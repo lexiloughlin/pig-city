@@ -1,0 +1,30 @@
+name: Pig City performance and regression checks
+on:
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'assets/js/**'
+      - 'scripts/**'
+      - '.github/workflows/performance-check.yml'
+  workflow_dispatch:
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - name: Performance invariants
+        run: node scripts/test-performance-optimizations.cjs
+      - name: Existing simulation and layout tests
+        run: |
+          npm run test:simulation
+          npm run test:districts
+          npm run test:vacation
+          npm run test:music
+      - name: Browser performance benchmark
+        run: xvfb-run -a node scripts/benchmark-city.cjs
