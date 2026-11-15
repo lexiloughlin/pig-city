@@ -9,12 +9,15 @@
   const SUPABASE_KEY = 'sb_publishable_ftYMUq_X7eiDnKXDb3ac6Q_uZ7Mgbi8'; // publishable: safe in the page, row-level security guards the data
   const LINK_KEY = 'pigcity-cloud'; // which cloud town this browser plays, and the version it last saved
   const $ = id => document.getElementById(id);
+  const sharedId = new URLSearchParams(location.search).get('share');
+  const validShareId = id => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id || '');
+  const sharingURL = id => location.origin + location.pathname + '?share=' + encodeURIComponent(id);
 
   let sb = null, user = null, link = null, lastSent = null, savedAt = 0, busy = false, status = '';
   let leaving = false; // a cloud town is loading: the old town on screen must not be saved over it
   try { link = JSON.parse(localStorage.getItem(LINK_KEY) || 'null'); } catch (e) {}
   const setLink = l => { link = l; try { if (l) localStorage.setItem(LINK_KEY, JSON.stringify(l)); else localStorage.removeItem(LINK_KEY); } catch (e) {} };
-  const linked = () => user && link && link.user === user.id;
+  const linked = () => !sharedId && user && link && link.user === user.id;
   // a town saved by a newer Pig City is open read-only: never upload it from here (older games lack these hooks)
   const locked = () => !!(T.readOnly && T.readOnly());
 
@@ -66,6 +69,7 @@
   // ---------- syncing ----------
   // Runs after sign-in and on every page load while signed in: decide which town this browser plays.
   async function connect() {
+    if (sharedId) return;
     try {
       const { data: towns, error } = await sb.from('towns').select('id, name, version, updated_at, pig_count, building_count').order('updated_at', { ascending: false });
       if (error) throw error;
@@ -117,6 +121,7 @@
     await push(true);
   }
   async function push(force) {
+    if (sharedId) return;
     if (!linked() || busy || leaving || locked()) return;
     const text = T.text();
     if (text === lastSent && !force) return;
@@ -139,13 +144,53 @@
     } catch (e) { fail(e); } finally { busy = false; }
   }
 
+  // ---------- publicly shareable, immutable city snapshots ----------
+  async function publish() {
+    if (sharedId) return T.toast('You are visiting someone else’s city.');
+    if (!sb) return T.toast('Sharing is loading. Try again.');
+    if (!user) return T.tellBox('Sign in using Cloud save first, then choose Share My City. This keeps your shared copy linked to your account.');
+    try {
+      const state = JSON.parse(T.text());
+      if (!T.valid(state)) throw Error('Your city could not be validated for sharing.');
+      const preview = T.summary();
+      if (!(await T.askYes('Publish a view-only snapshot of ' + preview.name + ' (' + preview.buildings + ' home buildings, ' + preview.pigs + ' residents)? Anyone with the link can view this copy. They cannot edit your original.', 'Create link'))) return;
+      // Immutable snapshot; no personal account identifiers, auth data, or gameplay tracking sent.
+      delete state.tracking;
+      const {data, error} = await sb.from('city_shares').insert({owner_id:user.id,name:preview.name,state}).select('id').single();
+      if (error) throw error;
+      const url = sharingURL(data.id);
+      let copied = false;
+      try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(url); copied = true; } } catch (e) {}
+      if (!copied) {
+        const field = document.createElement('textarea'); field.value=url;field.style.cssText='position:fixed;left:-9999px';document.body.appendChild(field);field.select();
+        try { copied = document.execCommand('copy'); } catch(e) {} field.remove();
+      }
+      if (!copied) await T.askText('Copy this city tour link',url,512);
+      T.toast(copied ? '🔗 City tour link copied! Share it with friends.' : '🔗 Your city tour is ready!');
+    } catch(e) { console.error('City share failed:',e); await T.tellBox('Could not share this city: '+e.message); }
+  }
+  async function openSharedCity() {
+    if (!sharedId) return;
+    if (!validShareId(sharedId)) return T.tellBox('This shared-city link is invalid. Your town is still safe.');
+    try {
+      const {data, error} = await sb.rpc('get_shared_city',{p_id:sharedId});
+      if (error) throw error;
+      if (!data || !data.state || !T.valid(data.state)) throw Error('This link is no longer available or contains an invalid city.');
+      if (T.tooNew(data.state)) throw Error('Update Pig City to view this newer city.');
+      T.preview(data.state,data.name);
+      T.toast('👀 Welcome to '+data.name+'! You are viewing a copy, not changing your saved city.');
+    } catch(e) { console.error('Could not load shared city:',e); await T.tellBox('Unable to open the shared city: '+e.message+'. Your own town is safe.'); }
+  }
+  window.pigCityShare={publish,openSharedCity};
+
   // ---------- start ----------
   const lib = document.createElement('script');
   lib.src = 'assets/vendor/supabase-2.118.0.js';
   lib.onload = () => {
     sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: !desktop } });
-    if (T.tracking) T.tracking.connect(() => ({ client: sb, userId: user && user.id, canSync: !!linked() && !locked() && !leaving }));
-    $('cloudBox').hidden = false;
+    if (T.tracking && !sharedId) T.tracking.connect(() => ({ client: sb, userId: user && user.id, canSync: !!linked() && !locked() && !leaving }));
+    $('cloudBox').hidden = !!sharedId;
+    if (sharedId) openSharedCity();
     $('cloudBtn').addEventListener('click', menu);
     render();
     sb.auth.onAuthStateChange((event, session) => {
@@ -153,7 +198,7 @@
       user = session ? session.user : null;
       render();
       // supabase-js asks that its own calls wait until this callback returns
-      if (user && user.id !== was) setTimeout(connect, 0);
+      if (user && user.id !== was && !sharedId) setTimeout(connect, 0);
       if (!user) { status = ''; savedAt = 0; lastSent = null; }
     });
     setInterval(() => { push(); render(); }, 30000);
