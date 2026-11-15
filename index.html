@@ -2474,6 +2474,9 @@ button.famchip:hover { background: #fff3e2; }
     initExtras(false); registerUnknownTypes();
     selected = null; selBld = null; tool = null;
     document.body.classList.add('shared-city-view');
+    $('buildPanel').hidden = true;
+    $('buildBar').hidden = true;
+    $('resetBtn').disabled = true;
     $('shareViewTitle').textContent = (name || G.townName || 'Pig City') + ' · Read-only tour. Your city was not changed.';
     $('shareViewNotice').hidden = false;
     $('shareCityBtn').hidden = true;
@@ -2481,11 +2484,21 @@ button.famchip:hover { background: #fff3e2; }
   }
   if (new URLSearchParams(location.search).has('share')) {
     // No game mutation actions in a public preview; navigation, inspection and audio remain enabled.
+    document.addEventListener('keydown', e => {
+      if (!document.body.classList.contains('shared-city-view')) return;
+      if (['Escape', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', '+', '-', '='].includes(e.key)) return;
+      if (e.target && ['INPUT','TEXTAREA'].includes(e.target.tagName)) return;
+      if (![' ', 'v', 'V'].includes(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); }
+    }, true);
+    canvas.addEventListener('click', e => {
+      if (!document.body.classList.contains('shared-city-view')) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+    }, true);
     document.addEventListener('click', e => {
       if (!document.body.classList.contains('shared-city-view')) return;
       const target = e.target.closest('button, input, select');
       if (!target) return;
-      if (target.closest('#viewtabs, #zoombar, #bldPanel') || ['soundBtn','musicBtn','sfxToggle','musicVolume','helpBtn','helpBtn2','famClose','askYes','askNo','bClose','leaveBuilding','roomBack'].includes(target.id)) return;
+      if (target.closest('#viewtabs, #zoombar') || ['soundBtn','musicBtn','sfxToggle','musicVolume','helpBtn','helpBtn2','famClose','askYes','askNo','bClose','leaveBuilding','roomBack'].includes(target.id)) return;
       e.preventDefault(); e.stopImmediatePropagation(); toast('👀 This is a read-only city tour. Your own town is untouched.');
     }, true);
   }
