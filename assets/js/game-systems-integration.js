@@ -2,14 +2,16 @@
  * Pig City Game Systems Integration
  * 
  * This file contains integration code to hook GameSystems into the main game loop.
- * It should be included before the main game logic runs.
+ * Loaded before the main game; notifications are supplied explicitly at startup.
  */
 
 // Initialize GameSystems in the game loop
 const GameSystemsIntegration = {
+  notify() {},
   
   // Called on game load/new game
-  initialize(town) {
+  initialize(town, {notify} = {}) {
+    this.notify = typeof notify === 'function' ? notify : () => {};
     GameSystems.initChallenges(town);
     GameSystems.initAchievements(town);
     
@@ -46,21 +48,21 @@ const GameSystemsIntegration = {
     // Check for random events (approximately once per day)
     if (town.nextEventTime && Date.now() > town.nextEventTime) {
       const event = GameSystems.selectRandomEvent();
-      const log = GameSystems.triggerRandomEvent(town, pigs, event);
-      toast(`${event.name}: ${event.desc}`);
+      GameSystems.triggerRandomEvent(town, pigs, event);
+      this.notify(`${event.name}: ${event.desc}`);
       town.nextEventTime = Date.now() + (3600 + Math.random() * 3600) * 1000;
     }
 
     // Check tier progression
     const tierUp = GameSystems.checkTierUp(town, pigs);
     if (tierUp) {
-      toast(`🎉 You've unlocked ${tierUp.tier.name}!`);
+      this.notify(`🎉 You've unlocked ${tierUp.tier.name}!`);
     }
 
     // Check achievements
     const achievement = GameSystems.checkAchievements(town, pigs);
     if (achievement) {
-      toast(`🏆 Achievement Unlocked: ${achievement.achievement.name}`);
+      this.notify(`🏆 Achievement Unlocked: ${achievement.achievement.name}`);
     }
   },
 
@@ -70,13 +72,13 @@ const GameSystemsIntegration = {
     const needs = [
       { emoji: '🍖', name: 'Hunger', val: pig.needs.hunger },
       { emoji: '⚡', name: 'Energy', val: pig.needs.energy },
-      { emoji: '😊', name: 'Happiness', val: pig.needs.happiness },
+      { emoji: '😊', name: 'Happiness', val: GameSystems.happinessOf(pig) },
       { emoji: '👥', name: 'Social', val: pig.needs.social }
     ];
 
     return needs.map(n => {
       const status = GameSystems.getNeedStatus(n.val);
-      return `${n.emoji} ${status.emoji} ${Math.round(n.val)}%`;
+      return `${n.emoji} ${n.name}: ${status.emoji} ${Math.round(n.val)}%`;
     }).join('  |  ');
   },
 
@@ -149,11 +151,11 @@ const GameSystemsIntegration = {
   // Record pig interaction (used by UI)
   recordInteraction(pig1, pig2, interactionType) {
     GameSystems.initPigRelationships(pig1);
-    GameSystems.initPigRelationships(pig2);
+    if (pig2) GameSystems.initPigRelationships(pig2);
 
     switch (interactionType) {
       case 'pet':
-        pig1.needs.happiness = Math.min(100, pig1.needs.happiness + 15);
+        GameSystems.boostHappiness(pig1, 15);
         break;
       case 'feed':
         pig1.needs.hunger = Math.min(100, pig1.needs.hunger + 20);
@@ -171,8 +173,9 @@ const GameSystemsIntegration = {
         }
         break;
       case 'date':
-        pig1.needs.happiness = Math.min(100, pig1.needs.happiness + 20);
-        pig2.needs.happiness = Math.min(100, pig2.needs.happiness + 20);
+        if (!pig2) return;
+        GameSystems.boostHappiness(pig1, 20);
+        GameSystems.boostHappiness(pig2, 20);
         
         if (!pig1.relationships[pig2.id]) {
           pig1.relationships[pig2.id] = { type: 'crush', strength: 50 };
@@ -188,8 +191,3 @@ const GameSystemsIntegration = {
     }
   }
 };
-
-// Hook into toast notifications for compatibility
-if (typeof toast === 'undefined') {
-  window.toast = (msg) => console.log(msg);
-}

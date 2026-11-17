@@ -520,6 +520,8 @@ button.famchip:hover { background: #fff3e2; }
 <script src="assets/js/theme-music.js"></script>
 <script src="assets/js/gameplay-store.js"></script>
 <script src="assets/js/gameplay-tracking.js"></script>
+<script src="assets/js/game-systems.js?v=2"></script>
+<script src="assets/js/game-systems-integration.js?v=2"></script>
 <script>
 (() => {
   const WHITE = '#fbf6ee', INK = '#3b2a1a';
@@ -9745,10 +9747,17 @@ button.famchip:hover { background: #fff3e2; }
   function syncBaby() { $('babyBtn').textContent = G.babiesOff ? '🍼 New piglets: paused (tap to resume)' : '🍼 New piglets: on (tap to pause)'; $('babyBtn').setAttribute('aria-pressed', G.babiesOff ? 'true' : 'false'); }
   $('babyBtn').addEventListener('click', () => { G.babiesOff = !G.babiesOff; syncBaby(); save(); sfx('tap'); toast(G.babiesOff ? '🍼 Piglets paused. Your town stays the same size while you plan.' : '🍼 Piglets are back! Happy pigs will have babies again.'); });
   // ---------- loop ----------
+  // Wire the add-ons before the first simulation step. Waiting for window.load
+  // lets animation frames call them while window.toast is still the #toast node.
+  let gameSystemsReady = false;
+  if (typeof GameSystemsIntegration !== 'undefined') {
+    try { GameSystemsIntegration.initialize(G, {notify: toast}); gameSystemsReady = true; }
+    catch (e) { console.error('game systems init failed', e); }
+  }
   simulation = new PigSimulation.Clock();
   simulation.every('production', .5, productionTick);
   simulation.every('enhancements', 1, dt => {
-    if (typeof GameSystemsIntegration !== 'undefined') {
+    if (gameSystemsReady) {
       try { GameSystemsIntegration.update(G, G.pigs, dt); } catch (e) { console.error('game systems update failed', e); }
     }
   });
@@ -9801,14 +9810,6 @@ button.famchip:hover { background: #fff3e2; }
   if (!seen) openTut();
   else if (!seen3) setTimeout(() => toast('✨ Pig City has a brand new 3D look! Drag to look around, scroll or pinch to zoom.'), 400);
   else if (!seen2) setTimeout(() => toast('✨ Pig City update: seasons, night time, pig personalities, Job City, cars, castle interiors and the PCSE!'), 400);
-  // Initialize game systems enhancements (game-systems*.js load after this script, so wait for them)
-  window.addEventListener('load', () => {
-    if (typeof GameSystemsIntegration === 'undefined') return;
-    window.toast = toast; // the add-on systems show messages with toast() (window.toast was the #toast element)
-    try { GameSystemsIntegration.initialize(G); } catch (e) { console.error('game systems init failed', e); return; }
-
-  });
-
   // Preserve the original save before adding optional tracking identities.
   if (!readOnly && window.GameplayTracking) {
     try {
@@ -9830,9 +9831,6 @@ button.famchip:hover { background: #fff3e2; }
   requestAnimationFrame(loop);
 })();
 </script>
-<script src="assets/js/game-systems.js"></script>
-<script src="assets/js/game-systems-integration.js"></script>
-
 <script src="assets/js/gameplay-ui.js"></script>
 <script src="assets/js/cloud-auth.js"></script>
 <script src="assets/cloud.js"></script>

@@ -1,0 +1,33 @@
+name: Resident wellbeing and save regressions
+on:
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'assets/js/**'
+      - 'scripts/**'
+      - 'package*.json'
+      - '.github/workflows/resident-wellbeing.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regressions:
+    runs-on: macos-14
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Notifications, happiness, timing and tracking
+        run: |
+          npm run test:wellbeing
+          npm run test:simulation
+          npm run test:tracking
+      - name: Actual browser startup, care and save preservation
+        run: |
+          npm run test:wellbeing:browser
+          npm run test:simulation:browser
+          npm run test:tracking:browser
