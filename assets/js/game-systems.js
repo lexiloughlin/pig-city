@@ -13,16 +13,31 @@
 
 const GameSystems = {
   // ============= PIG NEEDS SYSTEM =============
+
+  // Joy drives care, work and health in the core game. Keep the legacy needs
+  // field for save compatibility, but never let it become a second happiness.
+  happinessOf(pig) {
+    const value = Number.isFinite(pig.joy) ? pig.joy : pig.needs?.happiness;
+    return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 70;
+  },
+
+  boostHappiness(pig, amount) {
+    this.initPigNeeds(pig);
+    const value = Math.max(0, Math.min(100, this.happinessOf(pig) + amount));
+    if (Number.isFinite(pig.joy)) pig.joy = value;
+    pig.needs.happiness = value;
+  },
   
   initPigNeeds(pig) {
     if (!pig.needs) {
       pig.needs = {
         hunger: 70,      // 0-100, decays over time
         energy: 70,      // 0-100, low during work
-        happiness: 70,   // 0-100, affected by many things
+        happiness: this.happinessOf(pig), // Mirrors core Joy when available
         social: 70       // 0-100, decays without friends
       };
     }
+    if (Number.isFinite(pig.joy)) pig.needs.happiness = this.happinessOf(pig);
     if (!pig.lastNeedUpdate) pig.lastNeedUpdate = 0;
   },
 
@@ -39,7 +54,8 @@ const GameSystems = {
     };
 
     // Apply decay
-    for (const need in pig.needs) {
+    for (const need of Object.keys(decay)) {
+      if (need === 'happiness' && Number.isFinite(pig.joy)) continue;
       pig.needs[need] = Math.max(0, pig.needs[need] - decay[need] * dt);
     }
 
@@ -50,7 +66,7 @@ const GameSystems = {
     if (pig.water > 85) pig.needs.energy = Math.min(100, pig.needs.energy + 0.2 * boostTicks);
     
     // Happiness boost from being in a nice room
-    if (pig.room && pig.lastRoomTime > 0) {
+    if (!Number.isFinite(pig.joy) && pig.room && pig.lastRoomTime > 0) {
       pig.needs.happiness = Math.min(100, pig.needs.happiness + 0.1 * boostTicks);
     }
   },
@@ -315,7 +331,7 @@ const GameSystems = {
         break;
       case 'happiness':
         const randomPig = pigs[Math.floor(Math.random() * pigs.length)];
-        if (randomPig) randomPig.needs.happiness = Math.min(100, randomPig.needs.happiness + event.value);
+        if (randomPig) this.boostHappiness(randomPig, event.value);
         break;
       case 'relationship':
         if (pigs.length >= 2) {
