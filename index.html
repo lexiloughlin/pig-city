@@ -607,6 +607,8 @@ button.famchip:hover { background: #fff3e2; }
   ];
   // Bronson moves to town as CEO once Bron Corp opens in Job City
   const BRONSON = { name: 'Bronson', skin: { base: '#25272e', head: '#e8cfa6', suit: true, tie: '#e9b93b', pocket: '#e9b93b', ear: '#d99a80', nose: '#d97b7b', chin: '#f6efe2' } };
+  // Adam, Bronson's really smart lawyer friend, follows him to town and handles Bron Corp's legal work
+  const ADAM = { name: 'Adam', skin: { base: '#4a5160', head: '#f3ece0', suit: true, tie: '#7a1f3d', pocket: '#f6efe2', ear: '#d99a80', nose: '#d97b7b', glasses: true } };
   const COATS = [
     { c: '#c96d2c', dark: false }, { c: '#1e1b20', dark: true }, { c: '#d27b2f', dark: false }, { c: '#e6b866', dark: false },
     { c: '#f3ece0', dark: false }, { c: '#8a6a52', dark: true }, { c: '#b9a39a', dark: false }, { c: '#3d271b', dark: true }
@@ -671,7 +673,7 @@ button.famchip:hover { background: #fff3e2; }
     market:  { name: 'Veggie Market', ic: '🥕', cat: 'cbiz', cost: 90, desc: '3 jobs. Every shift brings home 🫑', city: true },
     sushi:   { name: 'Sushi Spot', ic: '🍣', cat: 'cbiz', cost: 70, desc: '2 jobs. Workers in Job City get happier at lunch', city: true },
     pcse:    { name: 'PCSE Tower', ic: '🏛️', cat: 'cbiz', cost: 160, desc: 'The Pig City Stock Exchange! 2×2, 3 trader jobs, opens the PCSE', city: true },
-    bbb:     { name: 'Bron Corp', ic: '💰', cat: 'cbiz', cost: 250, desc: 'The top bank in Pig City! The tallest 2×2 skyscraper, 4 banker jobs with the best pay in town, and CEO Bronson moves in to run it', city: true },
+    bbb:     { name: 'Bron Corp', ic: '💰', cat: 'cbiz', cost: 250, desc: 'The top bank in Pig City! The tallest 2×2 skyscraper, 4 banker jobs with the best pay in town, and CEO Bronson moves in to run it, with his lawyer friend Adam close behind', city: true },
     squealtopia: { name: 'Squealtopia HQ', ic: '🎢', cat: 'cbiz', cost: 280, desc: '🎡 The ultimate pig amusement park! A massive 2×2 HQ with 5 fantastic jobs - park designers, thrill engineers, and fun directors earn top 🪙. Builds attraction when complete!', city: true },
     dealer:  { name: 'Zoomies Motors', ic: '🚗', cat: 'cbiz', cost: 130, desc: '2 jobs. Unlocks buying new cars for your pigs', city: true },
     citytree: { name: 'Street Tree', ic: '🌳', cat: 'cdecor', cost: 10, desc: 'Shady sidewalk tree. City workers feel happier.', city: true },
@@ -1210,7 +1212,7 @@ button.famchip:hover { background: #fff3e2; }
   };
   const TRAIT_KEYS = Object.keys(TRAITS);
   const FOODS = [['🥕', 'carrots'], ['🫑', 'bell peppers'], ['🥬', 'romaine'], ['🍓', 'strawberries'], ['🥒', 'cucumber'], ['🌿', 'cilantro'], ['🍉', 'watermelon'], ['🍎', 'apple slices']];
-  const FOUNDER_TRAITS = { Toki: ['foodie', 0], Mochi: ['sleepy', 2], Poke: ['zoomies', 3], 'Miso Soup': ['social', 4], Masaki: ['brainy', 7], Bronson: ['brainy', 3] };
+  const FOUNDER_TRAITS = { Toki: ['foodie', 0], Mochi: ['sleepy', 2], Poke: ['zoomies', 3], 'Miso Soup': ['social', 4], Masaki: ['brainy', 7], Bronson: ['brainy', 3], Adam: ['brainy', 5] };
   const FOUNDER_FRIENDS = { Toki: 'Mochi', Mochi: 'Toki', Poke: 'Miso Soup', 'Miso Soup': 'Poke', Masaki: 'Poke' };
   const has = (p, t) => p.trait === t;
 
@@ -1620,7 +1622,7 @@ button.famchip:hover { background: #fff3e2; }
   const jobOf = p => p.job && listFor(p.job.map).find(b => b.x === p.job.x && b.y === p.job.y && JOBS[b.type]);
   const jobPlaces = () => allB().filter(b => JOBS[b.type]);
   const ceoOf = p => p.banker ? 'bank' : p.bronson ? 'bbb' : null;
-  const jobTitle = (p, b) => ceoOf(p) === b.type ? 'CEO' : JOBS[b.type].title;
+  const jobTitle = (p, b) => ceoOf(p) === b.type ? 'CEO' : p.adam && b.type === 'bbb' ? 'Lawyer' : JOBS[b.type].title;
   function bronsonArrives() {
     const h = G.buildings.find(b => b.type === 'hutch'), x = h ? h.x * T + T : 280, y = h ? (h.y + 2) * T + 10 : 240;
     const p = makePig(BRONSON.name, Object.assign({}, BRONSON.skin), x, y, true);
@@ -1630,6 +1632,17 @@ button.famchip:hover { background: #fff3e2; }
     trackCheckpoint();
     popup(x, y - 24, 'CEO in town! 💰', '#1f2f5c');
     toast('💰 Bronson moved to Pig City to run Bron Corp as CEO!');
+  }
+  function adamArrives() {
+    const bron = G.pigs.find(q => q.bronson);
+    const h = G.buildings.find(b => b.type === 'hutch'), x = h ? h.x * T + T + 26 : 310, y = h ? (h.y + 2) * T + 22 : 252;
+    const p = makePig(ADAM.name, Object.assign({}, ADAM.skin), x, y, true);
+    p.adam = true; p.car = { m: 'hatch', c: '#4a5160' }; p.joy = 100;
+    if (bron) p.friend = bron.id;
+    G.pigs.push(p);
+    trackCheckpoint();
+    popup(x, y - 24, 'Lawyer in town! ⚖️', '#1f2f5c');
+    toast("⚖️ Adam, Bronson's really smart lawyer friend, moved to Pig City!");
   }
   function hire(p, b, quiet) {
     const used = workersAt(b).map(q => q.job.slot);
@@ -4135,6 +4148,7 @@ button.famchip:hover { background: #fff3e2; }
       const open = jobPlaces().filter(b => workersAt(b).length < slotsOf(b));
       const idle = G.pigs.filter(q => !q.job && !q.noJob && !q.state && q.age >= 90 && q.health > 60);
       if (count('bbb') && !G.pigs.some(q => q.bronson)) bronsonArrives();
+      else if (G.pigs.some(q => q.bronson) && !G.pigs.some(q => q.adam)) adamArrives();
       let moved = false;
       for (const ceo of G.pigs.filter(q => ceoOf(q) && q.job && !q.noJob && !q.state)) {
         const own = ceoOf(ceo), cb = jobOf(ceo), free = open.find(b => b.type === own);
@@ -4142,7 +4156,9 @@ button.famchip:hover { background: #fff3e2; }
       }
       if (!moved && open.length && idle.length) {
         const boss = idle.find(q => ceoOf(q) && open.some(b => b.type === ceoOf(q)));
+        const law = !boss && idle.find(q => q.adam && open.some(b => b.type === 'bbb'));
         if (boss) hire(boss, open.find(b => b.type === ceoOf(boss)));
+        else if (law) hire(law, open.find(b => b.type === 'bbb'));
         else { const pool = idle.filter(q => !ceoOf(q)); hire(pick(pool.length ? pool : idle), pick(open)); }
       }
     }
