@@ -400,7 +400,7 @@ button.famchip:hover { background: #fff3e2; }
           <p class="small" id="bNext"></p>
           <div class="btns"><button class="btn alt" id="goInBtn" hidden>Go inside 🚪</button><button class="btn ghost" id="styleBtn" hidden title="Switch this home to the next house look">🎨 New look</button><button class="btn" id="upBtn">Upgrade</button><button class="btn ghost" id="bArts" hidden>Manage arts</button><button class="btn ghost" id="bClose">Close</button></div>
         </aside>
-        <div class="buildbar" id="buildBar"><button class="btn" id="builderBtn" aria-pressed="false" title="Builder mode: move buildings around (B)">🏗️ Builder mode</button><button class="btn" id="growBtn" title="Fill the empty land of Job City with streets and city blocks" hidden>🏙️ Grow city</button><button class="btn" id="vacationBtn" title="Build or visit a complete Vegas-inspired resort island">🌴 Vacation island</button><button class="btn" id="detailBtn" aria-pressed="true" title="When on, new shops, offices and homes come with a few matching props nearby (paid, removable)">✨ Auto-details: on</button><span class="buildtip" id="buildTip" hidden>Click a building to pick it up, then click where it should go. <b>Esc</b> puts it back. Whole districts move from the Neighborhoods panel.</span></div>
+        <div class="buildbar" id="buildBar"><button class="btn" id="builderBtn" aria-pressed="false" title="Builder mode: move buildings around (B)">🏗️ Builder mode</button><button class="btn" id="growBtn" title="Fill the empty land of Job City with streets and city blocks" hidden>🏙️ Grow city</button><button class="btn" id="vacationBtn" title="Build or visit a complete Vegas-inspired resort island">🌴 Vacation island</button><button class="btn" id="bashBtn" title="Gather Bronson and every pig in Home Town for Adam's Congrats on TCB party">🎉 Party for Adam</button><button class="btn" id="detailBtn" aria-pressed="true" title="When on, new shops, offices and homes come with a few matching props nearby (paid, removable)">✨ Auto-details: on</button><span class="buildtip" id="buildTip" hidden>Click a building to pick it up, then click where it should go. <b>Esc</b> puts it back. Whole districts move from the Neighborhoods panel.</span></div>
         <div class="zoombar" id="zoombar"><button class="ibtn" id="zStreet" title="Street view: walk around on foot (V)" aria-label="Street view" aria-pressed="false">🚶</button><button class="ibtn" id="zIn" title="Zoom in" aria-label="Zoom in">+</button><button class="ibtn" id="zOut" title="Zoom out" aria-label="Zoom out">−</button><button class="ibtn" id="zHome" title="Back to the middle" aria-label="Recenter">⌖</button><button class="ibtn" id="zBig" title="Big map: hide the side panels" aria-label="Big map">⛶</button><button class="ibtn" id="zMap" title="Planning overlays: neighborhoods, services, happiness" aria-label="Planning overlays">🗺️</button><button class="ibtn" id="zWalls" title="Walls up / cutaway / down" aria-label="Change wall view" hidden>🧱</button></div>
       </div>
       <div class="panel" id="buildPanel">
@@ -538,6 +538,8 @@ button.famchip:hover { background: #fff3e2; }
 <script src="assets/js/theme-music.js"></script>
 <script src="assets/js/gameplay-store.js"></script>
 <script src="assets/js/gameplay-tracking.js"></script>
+<script src="assets/js/game-systems.js?v=2"></script>
+<script src="assets/js/game-systems-integration.js?v=2"></script>
 <script>
 (() => {
   const WHITE = '#fbf6ee', INK = '#3b2a1a';
@@ -629,6 +631,8 @@ button.famchip:hover { background: #fff3e2; }
   ];
   // Bronson moves to town as CEO once Bron Corp opens in Job City
   const BRONSON = { name: 'Bronson', skin: { base: '#25272e', head: '#e8cfa6', suit: true, tie: '#e9b93b', pocket: '#e9b93b', ear: '#d99a80', nose: '#d97b7b', chin: '#f6efe2' } };
+  // Adam, Bronson's really smart lawyer friend, follows him to town. He runs Adam & Associates once it is built, and handles Bron Corp's legal work until then
+  const ADAM = { name: 'Adam', skin: { base: '#4a5160', head: '#f3ece0', suit: true, tie: '#7a1f3d', pocket: '#f6efe2', ear: '#d99a80', nose: '#d97b7b', glasses: true } };
   const COATS = [
     { c: '#c96d2c', dark: false }, { c: '#1e1b20', dark: true }, { c: '#d27b2f', dark: false }, { c: '#e6b866', dark: false },
     { c: '#f3ece0', dark: false }, { c: '#8a6a52', dark: true }, { c: '#b9a39a', dark: false }, { c: '#3d271b', dark: true }
@@ -695,7 +699,7 @@ button.famchip:hover { background: #fff3e2; }
     market:  { name: 'Veggie Market', ic: '🥕', cat: 'cbiz', cost: 90, desc: '3 jobs. Every shift brings home 🫑', city: true },
     sushi:   { name: 'Sushi Spot', ic: '🍣', cat: 'cbiz', cost: 70, desc: '2 jobs. Workers in Job City get happier at lunch', city: true },
     pcse:    { name: 'PCSE Tower', ic: '🏛️', cat: 'cbiz', cost: 160, desc: 'The Pig City Stock Exchange! 2×2, 3 trader jobs, opens the PCSE', city: true },
-    bbb:     { name: 'Bron Corp', ic: '💰', cat: 'cbiz', cost: 250, desc: 'The top bank in Pig City! The tallest 2×2 skyscraper, 4 banker jobs with the best pay in town, and CEO Bronson moves in to run it', city: true },
+    bbb:     { name: 'Bron Corp', ic: '💰', cat: 'cbiz', cost: 250, desc: 'The top bank in Pig City! The tallest 2×2 skyscraper, 4 banker jobs with the best pay in town, and CEO Bronson moves in to run it, with his lawyer friend Adam close behind', city: true },
     squealtopia: { name: 'Squealtopia HQ', ic: '🎢', cat: 'cbiz', cost: 280, desc: '🎡 The ultimate pig amusement park! A massive 2×2 HQ with 5 fantastic jobs - park designers, thrill engineers, and fun directors earn top 🪙. Builds attraction when complete!', city: true },
     dealer:  { name: 'Zoomies Motors', ic: '🚗', cat: 'cbiz', cost: 130, desc: '2 jobs. Unlocks buying new cars for your pigs', city: true },
     citytree: { name: 'Street Tree', ic: '🌳', cat: 'cdecor', cost: 10, desc: 'Shady sidewalk tree. City workers feel happier.', city: true },
@@ -720,6 +724,7 @@ button.famchip:hover { background: #fff3e2; }
     mochibakery: { name: 'Mochi Bakery', ic: '🍡', cat: 'cdown', cost: 70, city: true, desc: 'A pastel bakery with a window full of mochi and cakes. 2 baker jobs; shoppers pop in for treats' },
     misomarket:  { name: 'Miso Market', ic: '🥬', cat: 'cdown', cost: 110, city: true, desc: 'A neighborhood grocery with striped awnings and produce stalls. 2×2, 3 grocer jobs, +1 🫑 per shift; shoppers buy groceries' },
     wheekcoffee: { name: 'Wheek Coffee', ic: '☕', cat: 'cdown', cost: 120, city: true, desc: 'A big corner café with an outdoor terrace and a rooftop patio. 2×2, 3 barista jobs; the busiest coffee stop downtown' },
+    adamlaw:     { name: 'Adam & Associates', ic: '⚖️', cat: 'cdown', cost: 140, city: true, desc: 'A stately brick-and-limestone law firm with a columned porch and the scales of justice out front. 2 lawyer jobs, and Adam runs it as Managing Partner; pigs drop in for legal advice' },
     blossom:   { name: 'Blossom Tree', ic: '🌸', cat: 'street', cost: 14, both: true, desc: 'A pink blossom street tree in a round planter. Adds happiness.' },
     bikerack:  { name: 'Bike Rack', ic: '🚲', cat: 'street', cost: 9, both: true, desc: 'A rack of little pig bicycles.' },
     hydrant:   { name: 'Fire Hydrant', ic: '🧯', cat: 'street', cost: 5, city: true, desc: 'A cheerful red hydrant for the curb.' },
@@ -758,6 +763,7 @@ button.famchip:hover { background: #fff3e2; }
     resortpool:{cls:'Pool club',zone:'com',acts:['swim'],spend:1},
     showstage:{cls:'Show venue',zone:'com',acts:['music','dance'],spend:3},
     bronsonbank: { cls: 'Bank', zone: 'down', acts: ['work', 'shop'], spend: 3, perk: 'customers bank here · best service downtown' },
+    adamlaw:     { cls: 'Law firm', zone: 'down', acts: ['work', 'shop'], spend: 3, perk: 'pigs drop in for legal advice' },
     tokiramen:   { cls: 'Restaurant', zone: 'com', acts: ['eat'], spend: 2, perk: 'serves ramen to passers-by' },
     mochibakery: { cls: 'Bakery', zone: 'com', acts: ['shop', 'coffee'], spend: 2, perk: 'sells mochi and cakes' },
     misomarket:  { cls: 'Grocery', zone: 'com', acts: ['shop'], spend: 2, perk: 'sells groceries · +1 🫑 per shift' },
@@ -1167,6 +1173,7 @@ button.famchip:hover { background: #fff3e2; }
     squealtopia: { title: 'Thrill Engineer', place: 'Squealtopia HQ', emoji: '🎢', pay: 4, every: 4, slots: [4, 5, 6, 7] },
     finoffice: { title: 'Hay Broker', place: 'Hay Street Office', emoji: '📊', pay: 3, every: 5, slots: [2, 3, 4] },
     bronsonbank: { title: 'Teller', place: 'Bronson Bank', emoji: '🏦', pay: 4, every: 5, slots: [3, 4, 5] },
+    adamlaw:     { title: 'Lawyer', place: 'Adam & Associates', emoji: '⚖️', pay: 4, every: 5, slots: [2, 3, 4] },
     tokiramen:   { title: 'Ramen Chef', place: 'Toki Ramen', emoji: '🍜', pay: 2, every: 5 },
     mochibakery: { title: 'Baker', place: 'Mochi Bakery', emoji: '🍡', pay: 2, every: 5 },
     misomarket:  { title: 'Grocer', place: 'Miso Market', emoji: '🥬', pay: 2, every: 6, slots: [3, 4, 5] },
@@ -1196,7 +1203,8 @@ button.famchip:hover { background: #fff3e2; }
     squealtopia: ['Squealtopia HQ', 'Squealtopia Resort', 'Squealtopia Mega Park'],
     bronsonbank: ['Bronson Bank', 'Bronson Bank Tower', 'Bronson Bank Crown'], tokiramen: ['Toki Ramen', 'Toki Ramen House', 'Toki Ramen Izakaya'],
     mochibakery: ['Mochi Bakery', 'Mochi Pâtisserie', 'Mochi Grand Bakery'], misomarket: ['Miso Market', 'Miso Supermarket', 'Miso Food Hall'],
-    wheekcoffee: ['Wheek Coffee', 'Wheek Coffee House', 'Wheek Coffee Roastery']
+    wheekcoffee: ['Wheek Coffee', 'Wheek Coffee House', 'Wheek Coffee Roastery'],
+    adamlaw: ['Adam & Associates', 'Adam & Associates Chambers', 'Adam & Associates Tower']
   };
   // looks a pig home can have (b.v picks one)
   const HOUSE_STYLES = [{ n: ['Cavy Cottage', 'Cavy Townhouse'] }, { n: ['Craftsman Bungalow', 'Craftsman House'] }, { n: ['Farmhouse', 'Big Farmhouse'] }, { n: ['Brick Colonial', 'Grand Colonial'] }, { n: ['Victorian', 'Grand Victorian'] }];
@@ -1230,13 +1238,13 @@ button.famchip:hover { background: #fff3e2; }
     social:  { e: '🦋', name: 'Social Butterfly', desc: 'Loves company. Gets a big mood boost hanging out with its best friend.' },
     sleepy:  { e: '😴', name: 'Sleepy', desc: 'Naps a lot, especially at night and on benches. Stays calm, so joy drops slower.' },
     zoomies: { e: '⚡', name: 'Zoomies', desc: 'Runs fast and popcorns when happy. Play Parks count double for this pig.' },
-    brainy:  { e: '🧠', name: 'Brainy', desc: 'A natural analyst. Earns 50% more at Masaki Capital and Bron Corp.' },
+    brainy:  { e: '🧠', name: 'Brainy', desc: 'A natural analyst. Earns 50% more at Masaki Capital, Bron Corp and Adam & Associates.' },
     fancy:   { e: '💅', name: 'Fancy', desc: 'Loves being pampered. Earns more as a stylist and loves decorations.' },
     shy:     { e: '🌷', name: 'Shy', desc: 'Prefers quiet. Messy poop bothers this pig less, but parties are a lot.' }
   };
   const TRAIT_KEYS = Object.keys(TRAITS);
   const FOODS = [['🥕', 'carrots'], ['🫑', 'bell peppers'], ['🥬', 'romaine'], ['🍓', 'strawberries'], ['🥒', 'cucumber'], ['🌿', 'cilantro'], ['🍉', 'watermelon'], ['🍎', 'apple slices']];
-  const FOUNDER_TRAITS = { Toki: ['foodie', 0], Mochi: ['sleepy', 2], Poke: ['zoomies', 3], 'Miso Soup': ['social', 4], Masaki: ['brainy', 7], Bronson: ['brainy', 3] };
+  const FOUNDER_TRAITS = { Toki: ['foodie', 0], Mochi: ['sleepy', 2], Poke: ['zoomies', 3], 'Miso Soup': ['social', 4], Masaki: ['brainy', 7], Bronson: ['brainy', 3], Adam: ['brainy', 5] };
   const FOUNDER_FRIENDS = { Toki: 'Mochi', Mochi: 'Toki', Poke: 'Miso Soup', 'Miso Soup': 'Poke', Masaki: 'Poke' };
   const has = (p, t) => p.trait === t;
 
@@ -2336,8 +2344,8 @@ button.famchip:hover { background: #fff3e2; }
   const maxWorkers = t => Math.max(0, ...allB().filter(b => b.type === t).map(b => workersAt(b).length));
   const jobOf = p => p.job && listFor(p.job.map).find(b => b.x === p.job.x && b.y === p.job.y && JOBS[b.type]);
   const jobPlaces = () => allB().filter(b => JOBS[b.type]);
-  const ceoOf = p => p.banker ? 'bank' : p.bronson ? 'bbb' : null;
-  const jobTitle = (p, b) => ceoOf(p) === b.type ? 'CEO' : isArts(b) ? (jobOf(p) === b ? artJobs(b)[p.job.slot] : JOBS[b.type].title) : JOBS[b.type].title;
+  const ceoOf = p => p.banker ? 'bank' : p.bronson ? 'bbb' : p.adam ? 'adamlaw' : null;
+  const jobTitle = (p, b) => ceoOf(p) === b.type ? (p.adam ? 'Managing Partner' : 'CEO') : p.adam && b.type === 'bbb' ? 'Lawyer' : isArts(b) ? (jobOf(p) === b ? artJobs(b)[p.job.slot] : JOBS[b.type].title) : JOBS[b.type].title;
   function bronsonArrives() {
     const h = G.buildings.find(b => b.type === 'hutch'), x = h ? h.x * T + T : 280, y = h ? (h.y + 2) * T + 10 : 240;
     const p = makePig(BRONSON.name, Object.assign({}, BRONSON.skin), x, y, true);
@@ -2347,6 +2355,97 @@ button.famchip:hover { background: #fff3e2; }
     trackCheckpoint();
     popup(x, y - 24, 'CEO in town! 💰', '#1f2f5c');
     toast('💰 Bronson moved to Pig City to run Bron Corp as CEO!');
+  }
+  function adamArrives() {
+    if (G.pigs.some(q => q.adam)) return;
+    const bron = G.pigs.find(q => q.bronson);
+    const h = G.buildings.find(b => b.type === 'hutch'), x = h ? h.x * T + T + 26 : 310, y = h ? (h.y + 2) * T + 22 : 252;
+    const p = makePig(ADAM.name, Object.assign({}, ADAM.skin), x, y, true);
+    p.adam = true; p.car = { m: 'hatch', c: '#4a5160' }; p.joy = 100;
+    if (bron) p.friend = bron.id;
+    G.pigs.push(p);
+    trackCheckpoint();
+    popup(x, y - 24, 'Lawyer in town! ⚖️', '#1f2f5c');
+    toast("⚖️ Adam, Bronson's really smart lawyer friend, moved to Pig City!");
+  }
+  // ---------- Adam's "Congrats on TCB" party ----------
+  // Every pig (Bronson included) drops what it is doing and gathers in Home Town under a banner for Adam.
+  // G.bash = { t: seconds left, x, y: middle of the banner in Home Town world px }
+  let bashSlots = new Map(), bashN = -1;
+  function bashSite() {
+    const h = G.buildings.find(b => b.type === 'hutch'), hx = h ? h.x : COLS / 2, hy = h ? h.y : ROWS / 2;
+    const lr = landRectAt('home', hx, hy) || { x: 0, y: 0, w: COLS, h: ROWS }, busy = new Set();
+    for (const b of G.buildings) { const n = sz(b.type); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) busy.add((b.x + i) + ',' + (b.y + j)); }
+    // the open patch of grass closest to the first home, preferably in front of it so no roof hides the banner.
+    // Try a roomy 8×6 clearing first, then settle for a snug 6×4 one in a crowded town.
+    let best = null, bd = 1e9;
+    for (const [w, hh, mx] of [[8, 6, 1], [6, 4, 0]]) {
+      for (let y = lr.y; y + hh <= lr.y + lr.h; y++) for (let x = lr.x; x + w <= lr.x + lr.w; x++) {
+        let ok = true; for (let i = 0; i < w && ok; i++) for (let j = 0; j < hh; j++) if (busy.has((x + i) + ',' + (y + j))) { ok = false; break; }
+        const d = Math.hypot(x + w / 2 - hx - 1, y + hh / 2 - hy - 1) + (x + y + 2 < hx + hy ? 8 : 0); if (ok && d < bd) { bd = d; best = { x: x + mx, y }; }
+      }
+      if (best) break;
+    }
+    const t = best || { x: Math.max(0, Math.min(COLS - 6, hx - 2)), y: Math.max(0, Math.min(ROWS - 4, hy + 2)) };
+    return { x: (t.x + 3) * T, y: (t.y + .6) * T };
+  }
+  function startBash() {
+    if (!G.pigs.some(q => q.bronson)) bronsonArrives();
+    adamArrives();
+    const s = bashSite();
+    G.bash = { t: 150, x: s.x, y: s.y, c: 5 }; G.tcbParty = true; bashN = -1; G.stats.parties++;
+    if (view !== 'home') setView('home');
+    { const P = iso(s.x, s.y + 40); cams.home.x = P.x; cams.home.y = P.y - 10; cams.home.z = Math.max(cams.home.z, 1.5); }
+    celebrate(); sfx('party');
+    toast("🎉 Congrats on TCB, Adam! Bronson and the whole town are gathering for his party!");
+  }
+  function endBash() { G.bash = null; toast('🎉 What a party! Everyone is heading back to their day.'); }
+  function bashTick(p, dt) {
+    const b = G.bash;
+    if (p.state) return false; // pigs in the hospital stay in bed
+    let away = false;
+    if (p.trip) { p.trip = null; away = true; }
+    if (p.loc === 'park') { const a = parkAgents.find(q => q.p === p); if (a) sendHome(a); away = true; }
+    if ((p.loc || 'home') !== 'home') away = true;
+    if (away) { p.loc = 'home'; p.x = Math.max(20, Math.min(W - 20, b.x + (Math.random() - .5) * 280)); p.y = Math.max(20, Math.min(H - 12, b.y + 150 + Math.random() * 30)); p.hop = .5; }
+    p.working = false; p.nap = 0; p.wait = 0;
+    if (bashN !== G.pigs.length) { bashN = G.pigs.length; bashSlots = new Map(); let k = 0; for (const q of G.pigs) if (!q.adam && !q.bronson && !q.state) bashSlots.set(q.id, k++); }
+    let tx, ty;
+    if (p.adam) { tx = b.x - 25; ty = b.y + 22; }
+    else if (p.bronson) { tx = b.x + 25; ty = b.y + 22; }
+    else { const i = bashSlots.get(p.id) || 0, n = bashSlots.size, r = Math.floor(i / 5), cnt = Math.min(5, n - r * 5); tx = b.x + (i % 5 - (cnt - 1) / 2) * 46 + (r % 2 ? 12 : 0); ty = b.y + 58 + r * 32; }
+    tx = Math.max(16, Math.min(W - 16, tx)); ty = Math.max(20, Math.min(H - 10, ty));
+    const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
+    if (d > 2) { const sp = Math.min(d, 48 * dt); p.x += dx / d * sp; p.y += dy / d * sp; if (Math.abs(dx) > 1) p.face = dx > 0 ? 1 : -1; }
+    else {
+      p.face = p.adam ? 1 : p.bronson ? -1 : p.x < b.x ? 1 : -1;
+      if (Math.random() < dt * .45) p.hop = .4;
+      if (p.adam && Math.random() < dt * .3) popup(p.x, p.y - 28, pick(['🎉', '🥂', '⚖️', '🏦', '👏']), '#e07a9a', 'home');
+    }
+    p.joy = Math.min(100, p.joy + 3 * dt); p.tx = p.x; p.ty = p.y;
+    return true;
+  }
+  // the banner strung between two poles, with balloons, bunting and a cake table
+  function drawBash(c) {
+    const b = G.bash, A = iso(b.x - 116, b.y), Z = iso(b.x + 116, b.y), t = G.time || 0, PH = 62, Lw = Z.x - A.x;
+    { const K = iso(b.x, b.y + 4); c.fillStyle = 'rgba(0,0,0,.14)'; ell(c, K.x, K.y + 2, 12, 4); c.fill(); c.fillStyle = '#fffaf2'; rr(c, K.x - 11, K.y - 9, 22, 10, 2); c.fill(); c.lineWidth = 1.2; c.strokeStyle = INK; c.stroke(); c.font = '15px sans-serif'; c.textAlign = 'center'; c.fillText('🎂', K.x, K.y - 8); }
+    for (const P of [A, Z]) {
+      c.fillStyle = 'rgba(0,0,0,.14)'; ell(c, P.x, P.y, 6, 2.4); c.fill();
+      c.strokeStyle = INK; c.lineWidth = 4.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(P.x, P.y); c.lineTo(P.x, P.y - PH - 4); c.stroke();
+      c.strokeStyle = '#c79a6a'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(P.x, P.y); c.lineTo(P.x, P.y - PH - 4); c.stroke();
+      [['#e0483f', -9, 0], ['#f2b134', 8, .9], ['#5aa9e0', 0, 1.8]].forEach(([col, ox, ph], i) => {
+        const bx = P.x + ox + Math.sin(t * 1.6 + ph + P.x) * 1.6, by = P.y - PH - 22 - (i === 2 ? 9 : 0) + Math.sin(t * 2 + ph) * 1.2;
+        c.strokeStyle = 'rgba(60,40,40,.5)'; c.lineWidth = .8; c.beginPath(); c.moveTo(P.x, P.y - PH - 4); c.lineTo(bx, by + 8); c.stroke();
+        c.fillStyle = col; ell(c, bx, by, 6.5, 8); c.fill(); c.lineWidth = 1.2; c.strokeStyle = INK; c.stroke(); c.fillStyle = 'rgba(255,255,255,.55)'; ell(c, bx - 2, by - 3, 1.6, 2.4); c.fill();
+      });
+    }
+    c.save(); c.setTransform(c.getTransform().multiply(new DOMMatrix([1, HH / HW, 0, 1, A.x, A.y - PH])));
+    const cols = ['#e0483f', '#f2b134', '#5aa9e0', '#6fae3e', '#a98bd9', '#f48fb1'];
+    for (let i = 0; i < 12; i++) { const x0 = 4 + i * (Lw - 8) / 12, w = (Lw - 8) / 12; c.fillStyle = cols[i % 6]; c.beginPath(); c.moveTo(x0, 22); c.lineTo(x0 + w, 22); c.lineTo(x0 + w / 2, 31 + Math.sin(t * 3 + i) * .8); c.closePath(); c.fill(); c.lineWidth = .8; c.strokeStyle = INK; c.stroke(); }
+    c.fillStyle = '#fffaf2'; rr(c, 0, 0, Lw, 23, 3); c.fill(); c.lineWidth = 1.6; c.strokeStyle = INK; c.stroke();
+    c.fillStyle = '#e9b93b'; c.fillRect(2, 2, Lw - 4, 2.2); c.fillRect(2, 18.8, Lw - 4, 2.2);
+    c.font = '13.5px Chewy, Nunito, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#24315c'; c.fillText('CONGRATS ON TCB ADAM!', Lw / 2, 12, Lw - 12);
+    c.restore();
   }
   function hire(p, b, quiet, role) {
     if (p.emma && b.type !== PigArts.studio) return false;
@@ -3621,6 +3720,7 @@ button.famchip:hover { background: #fff3e2; }
       { const ad = autoDetail(nb); if (ad) setTimeout(() => popup((tx + sz(nb.type) / 2) * T, ty * T - 4, `+${ad} details ✨`, '#a77c4c', view), 350); }
       if ((tool === 'bank' || tool === 'pcse') && count('bank') + count('pcse') === 1) setTimeout(() => toast('🔔 The PCSE opening bell rang! Open the 📈 PCSE tab to trade.'), 3300);
       if (tool === 'bbb' && !G.pigs.some(q => q.bronson)) setTimeout(bronsonArrives, 3300);
+      if (tool === 'adamlaw' && !G.pigs.some(q => q.adam)) setTimeout(adamArrives, 3300);
       if (JOBS[tool] && tool !== 'bank') toast(`${B[tool].name} is open! Grown-up pigs will apply for its ${(JOBS[tool].slots || SLOT_N)[0]} jobs. ${JOBS[tool].emoji}`);
       popup(tx * T + sz(tool) * T / 2, ty * T + 8, 'Built!', '#5f8f2e', view);
       if (G.coins < B[tool].cost) tool = null;
@@ -3668,7 +3768,7 @@ button.famchip:hover { background: #fff3e2; }
   }
   // ---------- inside Job City workplaces ----------
   const WORKPLACES = { artstudio: {wall:0,floor:7}, artgallery: {wall:8,floor:6}, resorthotel:{wall:0,floor:6},casino:{wall:8,floor:6},resortpool:{wall:1,floor:1},showstage:{wall:8,floor:5},office: { wall: 2, floor: 1 }, factory: { wall: 6, floor: 4 }, market: { wall: 1, floor: 1 }, sushi: { wall: 3, floor: 0 }, dealer: { wall: 7, floor: 5 }, pcse: { wall: 5, floor: 6 }, bbb: { wall: 8, floor: 6 },
-    bronsonbank: { wall: 8, floor: 6 }, tokiramen: { wall: 3, floor: 0 }, mochibakery: { wall: 0, floor: 7 }, misomarket: { wall: 1, floor: 1 }, wheekcoffee: { wall: 9, floor: 0 } };
+    bronsonbank: { wall: 8, floor: 6 }, tokiramen: { wall: 3, floor: 0 }, mochibakery: { wall: 0, floor: 7 }, misomarket: { wall: 1, floor: 1 }, wheekcoffee: { wall: 9, floor: 0 }, adamlaw: { wall: 8, floor: 6 } };
   const isHome = b => !!b && (b.type === 'hutch' || b.type === 'townhouse');
   const canEnter = b => !!b && (isHome(b) || !!WORKPLACES[b.type] || !!JOBS[b.type] ||
     ['hospital', 'vet', 'haymill'].includes(b.type));
@@ -3723,6 +3823,14 @@ button.famchip:hover { background: #fff3e2; }
       stations: [[300, 238, 1], [100, 116, 1], [205, 176, -1], [310, 116, -1], [150, 236, 1]],
       seats: [[70, 172, 1, '🥕'], [200, 172, -1, '🥬'], [300, 172, 1, '🍎'], [60, 232, -1, '🫑'], [230, 232, 1, '🍋']]
     },
+    adamlaw: {
+      sign: ['ADAM & ASSOCIATES ⚖️', '#2a2f45', '#e6c46a'], closedAt: [200, 262],
+      props: [['columns', 200, 0, { xs: [24, 376] }], ['scales', 200, 45], ['banner', 200, 75, { text: 'JUSTICE FOR ALL PIGS' }],
+        ['shelf', 86, 34, { w: 110, items: 'books' }], ['shelf', 314, 34, { w: 110, items: 'books' }],
+        ['counter', 200, 150, { w: 210, top: '#7a4b2e', front: '#4a2c1c' }], ['sofa', 70, 240], ['table', 320, 246], ['plant', 22, 170], ['plant', 378, 170]],
+      stations: [[200, 128, 1], [120, 128, 1], [280, 128, -1], [330, 196, -1]],
+      seats: [[52, 236, 1, '📜'], [90, 236, -1, '☕'], [296, 238, 1, '📝'], [344, 238, -1, '⚖️']]
+    },
     bronsonbank: {
       sign: ['BRONSON BANK 🏦', '#1f2a4d', '#e6c46a'], closedAt: [200, 262],
       props: [['columns', 200, 0, { xs: [24, 376] }], ['vault', 330, 40], ['medal', 70, 40], ['tellers', 160, 150, { w: 240, n: 3 }],
@@ -3753,6 +3861,7 @@ button.famchip:hover { background: #fff3e2; }
         for (const dy of [0, 22]) for (let i = 0; i < w / 14 - 1; i++) { const ix = x - w / 2 + 8 + i * 14;
           if (o.items === 'bread') { c.fillStyle = ['#e0a85a', '#c98a4a', '#f2c27a'][i % 3]; ell(c, ix, y + dy - 5, 6, 5); c.fill(); line(1); }
           else if (o.items === 'jars') { c.fillStyle = ['#f48fb1', '#f7d36b', '#a8dcc4'][i % 3]; rr(c, ix - 4, y + dy - 12, 8, 12, 2); c.fill(); line(1); }
+          else if (o.items === 'books') { c.fillStyle = ['#7a1f3d', '#24315c', '#2f6a4f', '#c9a23a', '#5a3a2a'][(i + dy) % 5]; rr(c, ix - 5, y + dy - 15, 10, 15, 1.5); c.fill(); line(1); c.fillStyle = '#e6c46a'; c.fillRect(ix - 3.5, y + dy - 11, 7, 1.5); }
           else if (o.items === 'cups') { c.fillStyle = ['#fffaf2', '#f6c3cf', '#a8dcc4'][i % 3]; rr(c, ix - 4, y + dy - 9, 8, 9, 2); c.fill(); line(1); }
           else { c.fillStyle = ['#fffaf2', '#d9483b'][i % 2]; c.beginPath(); c.ellipse(ix, y + dy - 4, 6, 4, 0, Math.PI, 0); c.fill(); line(1); } } break; }
       case 'display': { const w = o.w || 160, h = o.small ? 22 : 32; c.fillStyle = '#fffaf2'; rr(c, x - w / 2, y - h, w, h + 16, 4); c.fill(); line(); c.fillStyle = 'rgba(190,230,240,.55)'; rr(c, x - w / 2 + 4, y - h + 4, w - 8, h - 6, 3); c.fill();
@@ -3775,6 +3884,7 @@ button.famchip:hover { background: #fff3e2; }
       case 'lights': for (let i = 0; i < 14; i++) { const lx = 20 + i * 27, ly = y + Math.sin(i / 13 * Math.PI) * 10; c.fillStyle = lit() ? '#fff3b0' : ['#f48fb1', '#fff1a8', '#8fd3c4'][i % 3]; ell(c, lx, ly, 3, 3.6); c.fill(); } break;
       case 'banner': c.fillStyle = '#fffaf2'; rr(c, x - 60, y - 10, 120, 16, 4); c.fill(); line(1.2); c.fillStyle = '#2f7a55'; c.font = 'bold 9px Nunito, sans-serif'; c.textAlign = 'center'; c.fillText(o.text || '', x, y + 2); break;
       case 'vault': c.fillStyle = '#9aa1ad'; c.beginPath(); c.arc(x, y, 28, 0, Math.PI * 2); c.fill(); line(2); c.fillStyle = '#c9cdd6'; c.beginPath(); c.arc(x, y, 20, 0, Math.PI * 2); c.fill(); line(1.2); c.strokeStyle = '#5a6070'; c.lineWidth = 3; for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3 + t * .2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * 14, y + Math.sin(a) * 14); c.stroke(); } break;
+      case 'scales': c.save(); c.translate(x, y); c.fillStyle = '#e6c46a'; c.beginPath(); c.arc(0, 0, 24, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#8a6a22'; c.lineWidth = 1; c.stroke(); c.fillStyle = '#2a2f45'; c.beginPath(); c.arc(0, 0, 20, 0, Math.PI * 2); c.fill(); lawScales(c, 11); c.restore(); break;
       case 'medal': c.save(); c.translate(x, y); pigMedal(c, 22); c.restore(); break;
       case 'closed': c.fillStyle = 'rgba(0,0,0,.12)'; ell(c, x, y + 2, 26, 4); c.fill(); c.strokeStyle = '#8a6a4a'; c.lineWidth = 3; c.beginPath(); c.moveTo(x - 20, y); c.lineTo(x - 14, y - 40); c.moveTo(x + 20, y); c.lineTo(x + 14, y - 40); c.stroke();
         c.fillStyle = '#3a4a44'; rr(c, x - 24, y - 44, 48, 34, 4); c.fill(); c.strokeStyle = '#c79a6a'; c.lineWidth = 3; c.stroke();
@@ -4552,11 +4662,13 @@ button.famchip:hover { background: #fff3e2; }
     toast(`${ev.e} Town event: ${ev.name}! ${ev.desc}`); sfx('party'); celebrate();
   }
   const evOn = id => G.event && G.event.id === id;
+  const partyHat = p => !!(G.party && G.party.ids.includes(p.id)) || evOn('parade') || !!G.bash;
   function worldTick(dt) {
     G.clock += dt;
     if (dayNum() !== G.lastDay) { G.lastDay = dayNum(); newDay(); }
     G.weather.t -= dt; if (G.weather.t <= 0) rollWeather();
     if (G.party) { G.party.t -= dt; if (G.party.t <= 0) G.party = null; }
+    if (G.bash) { G.bash.t -= dt; G.bash.c = (G.bash.c || 0) - dt; if (G.bash.c <= 0) { G.bash.c = 7; if (view === 'home') celebrate(); } if (G.bash.t <= 0) endBash(); }
     if (G.event) { G.event.t -= dt; if (G.event.t <= 0) { G.event = null; } }
     else { G.eventT -= dt; if (G.eventT <= 0) { G.eventT = DAY * (.9 + Math.random() * .8); startEvent(); } }
     marketTick(dt);
@@ -4671,6 +4783,7 @@ button.famchip:hover { background: #fff3e2; }
       pose.x = p.x; pose.y = p.y; pose.map = pigMap(p);
       p.age += dt; p.petCd = Math.max(0, p.petCd - dt); p.hop = Math.max(0, p.hop - dt);
       if (!p.leaveH) { p.leaveH = 7.3 + Math.random() * .9; p.backH = 16.8 + Math.random() * .9; }
+      if (G.bash && bashTick(p, dt)) continue; // everyone is at Adam's party
       if (p.trip) { driveTick(p, dt); p.food = Math.max(0, p.food - .3 * dt); p.water = Math.max(0, p.water - .3 * dt); continue; }
       if (parkPigTick(p, dt)) continue; // at the amusement park (or just leaving for it)
       // hospital: check in when sick, get treated, come out healthy
@@ -4775,7 +4888,7 @@ button.famchip:hover { background: #fff3e2; }
           if (p.workT >= J.every) {
             p.workT -= J.every;
             let pay = J.pay * (ceoOf(p) === wb.type ? 2 : 1);
-            if ((has(p, 'brainy') && (wb.type === 'bank' || wb.type === 'bbb')) || (has(p, 'fancy') && wb.type === 'salon')) pay = Math.round(pay * 1.5);
+            if ((has(p, 'brainy') && (wb.type === 'bank' || wb.type === 'bbb' || wb.type === 'adamlaw')) || (has(p, 'fancy') && wb.type === 'salon')) pay = Math.round(pay * 1.5);
             { const zb = zoneBonus.get(wb); if (zb === 'com' || (zb === 'down' && (['office', 'pcse', 'bank', 'bbb', 'finoffice'].includes(wb.type) || (PROFILE[wb.type] && PROFILE[wb.type].zone === 'down')))) pay += 1; if (zb === 'ind') { if (wb.type === 'factory') G.hay += 1; if (wb.type === 'market') G.veg += 1; } }
             if (isArts(wb)) {
               if (!PigArts.wage(artAt(wb), artWallet(p.id), pay)) continue;
@@ -4902,14 +5015,17 @@ button.famchip:hover { background: #fff3e2; }
       const open = jobPlaces().filter(b => workersAt(b).filter(p => !p.emma).length < slotsOf(b) - (b.type === PigArts.studio ? 1 : 0));
       const idle = G.pigs.filter(q => !q.emma && !q.job && !q.noJob && !q.state && q.age >= 90 && q.health > 60);
       if (count('bbb') && !G.pigs.some(q => q.bronson)) bronsonArrives();
+      else if ((count('adamlaw') || G.pigs.some(q => q.bronson)) && !G.pigs.some(q => q.adam)) adamArrives();
       let moved = false;
       for (const ceo of G.pigs.filter(q => ceoOf(q) && q.job && !q.noJob && !q.state)) {
         const own = ceoOf(ceo), cb = jobOf(ceo), free = open.find(b => b.type === own);
-        if (cb && cb.type !== own && free) { ceo.job = null; hire(ceo, free, true); toast(own === 'bank' ? 'Masaki left his old job to run Masaki Capital as CEO! 💼' : 'Bronson left his old job to run Bron Corp as CEO! 💰'); moved = true; break; }
+        if (cb && cb.type !== own && free) { ceo.job = null; hire(ceo, free, true); toast(own === 'bank' ? 'Masaki left his old job to run Masaki Capital as CEO! 💼' : own === 'adamlaw' ? 'Adam left his old job to run Adam & Associates as Managing Partner! ⚖️' : 'Bronson left his old job to run Bron Corp as CEO! 💰'); moved = true; break; }
       }
       if (!moved && open.length && idle.length) {
         const boss = idle.find(q => ceoOf(q) && open.some(b => b.type === ceoOf(q)));
+        const law = !boss && idle.find(q => q.adam && open.some(b => b.type === 'bbb'));
         if (boss) hire(boss, open.find(b => b.type === ceoOf(boss)));
+        else if (law) hire(law, open.find(b => b.type === 'bbb'));
         else { const pool = idle.filter(q => !ceoOf(q)); hire(pick(pool.length ? pool : idle), pick(open)); }
       }
     }
@@ -5643,7 +5759,7 @@ button.famchip:hover { background: #fff3e2; }
       finoffice: [72, 94, 116], hedge: [16, 16, 16], planter: [18, 18, 18], table: [30, 30, 30], busstop: [36, 36, 36], parkedcar: [18, 18, 18], mailbox: [22, 22, 22], trash: [18, 18, 18], coffeecart: [34, 34, 34], tunnel: [16, 16, 16], statue: [46, 46, 46], ticker: [44, 44, 44],
       police: [56, 64, 72], fire: [74, 82, 90], post: [50, 54, 58], furniture: [44, 48, 52], clothes: [44, 48, 52],
       diner: [46, 50, 54], store: [50, 56, 62], library: [48, 52, 56], school: [66, 74, 82], church: [100, 100, 100], townhall: [102, 102, 102],
-      bronsonbank: [214, 240, 266], tokiramen: [74, 86, 98], mochibakery: [74, 86, 98], misomarket: [68, 76, 86], wheekcoffee: [104, 118, 132], blossom: [52, 52, 52], bikerack: [14, 14, 14], hydrant: [15, 15, 15] })[b.type];
+      bronsonbank: [214, 240, 266], tokiramen: [74, 86, 98], mochibakery: [74, 86, 98], misomarket: [68, 76, 86], wheekcoffee: [104, 118, 132], adamlaw: [80, 94, 108], blossom: [52, 52, 52], bikerack: [14, 14, 14], hydrant: [15, 15, 15] })[b.type];
     const se = sprEntry(b); if (se && se.height) return se.height;
     return H ? H[l] : 48; // fallback keeps types without a height entry from breaking the renderer
   }
@@ -5789,6 +5905,17 @@ button.famchip:hover { background: #fff3e2; }
     c.save(); c.scale(r / 52, r / 52); c.translate(-3, 4); drawPig(c, { base: '#e6c46a', ear: '#b8902f', nose: '#b8902f', dark: true }, {}); c.restore();
   }
 
+  // the gold scales of justice that mark Adam & Associates
+  function lawScales(c, r) {
+    c.save(); c.strokeStyle = '#c9a23a'; c.fillStyle = '#e6c46a'; c.lineWidth = Math.max(.5, r * .16); c.lineCap = 'round';
+    c.beginPath(); c.moveTo(0, -r); c.lineTo(0, r); c.moveTo(-r, -r * .7); c.lineTo(r, -r * .7); c.moveTo(-r * .5, r); c.lineTo(r * .5, r); c.stroke();
+    for (const k of [-1, 1]) {
+      c.beginPath(); c.moveTo(k * r, -r * .7); c.lineTo(k * r - r * .42, r * .15); c.moveTo(k * r, -r * .7); c.lineTo(k * r + r * .42, r * .15); c.stroke();
+      c.beginPath(); c.arc(k * r, r * .15, r * .42, 0, Math.PI); c.closePath(); c.fill(); c.stroke();
+    }
+    c.beginPath(); c.arc(0, -r, r * .16, 0, Math.PI * 2); c.fill(); c.restore();
+  }
+
   // ---------- illustrated sprite overrides ----------
   // assets/sprites/manifest.js can map any building type (optionally per level: 'type@2') to a painted PNG/WebP:
   //   { src, night?, ax, ay, scale?, height? }  ax/ay = the pixel in the image where the footprint's bottom (south)
@@ -5865,6 +5992,40 @@ button.famchip:hover { background: #fff3e2; }
       const [sx, sy] = IP(o, 1, .85, H + (lv - 1) * 4); c.strokeStyle = '#c9a23a'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(sx, sy + 2); c.lineTo(sx, sy - 16); c.stroke();
       c.fillStyle = '#e0483f'; ell(c, sx, sy - 17, 1.7, 1.7); c.fill();
       if (lv >= 3) for (let i = 0; i < 6; i++) { const [x, y] = IP(o, .62 + i * .15, 1.18, h2 + 13); c.fillStyle = '#fff3c4'; ell(c, x, y, 1, 1); c.fill(); }
+    },
+    // Adam & Associates: a burgundy brick law firm on a limestone ground floor, with a columned porch, a pediment
+    // carrying the scales of justice, a brass plaque by the door and a green copper roof topped with gold scales.
+    adamlaw(c, b, o) {
+      const lv = L(b), H = htOf(b) - 16, STONE = '#efe4cf', BRICK = '#8f3b3f', NAVY = '#2a2f45', GOLD = '#d9b45a', s0 = b.x * 11 + b.y * 5;
+      dshadow(c, o, .12, .12, .76, .7, H);
+      poly(c, [IP(o, .08, .82), IP(o, .92, .82), IP(o, .92, .99), IP(o, .08, .99)], '#e9e1d6', 'rgba(120,100,90,.35)', .7); // front walk
+      // limestone ground floor, then the brick floors above it
+      dbox(c, o, .12, .12, .76, .7, 0, 24, STONE);
+      dbox(c, o, .1, .1, .8, .74, 24, 2, STONE, { hl: false, noAO: true });
+      dbox(c, o, .12, .12, .76, .7, 26, H - 34, BRICK, { noAO: true });
+      const rows = Math.max(1, Math.round((H - 52) / 13));
+      dwinGrid(c, o, 'L', .82, .15, .85, 41, H - 11, 3, rows, { seed: s0, frame: STONE, padA: .2, padZ: .2, transom: true });
+      dwinGrid(c, o, 'R', .88, .16, .78, 30, H - 11, 3, rows + 1, { seed: s0 + 30, frame: STONE, padA: .2, padZ: .2, transom: true });
+      // ground floor windows and the big wooden double door
+      dwin(c, o, 'L', .82, .15, .34, 5, 19, { seed: s0 + 50, frame: GOLD, warm: '#ffe2a0', transom: true });
+      dwin(c, o, 'L', .82, .66, .85, 5, 19, { seed: s0 + 51, frame: GOLD, warm: '#ffe2a0', transom: true });
+      dwin(c, o, 'R', .88, .3, .62, 5, 19, { seed: s0 + 52, frame: GOLD, warm: '#ffe2a0', transom: true });
+      poly(c, fquad(o, 'L', .824, .41, .59, 0, 18), '#4a2c1c', EDGE, .9);
+      poly(c, fquad(o, 'L', .826, .43, .495, 2, 16), '#6b4128', null); poly(c, fquad(o, 'L', .826, .505, .57, 2, 16), '#6b4128', null);
+      for (const a of [.485, .515]) { const [x, y] = fpt(o, 'L', .828, a, 8.5); c.fillStyle = GOLD; ell(c, x, y, .8, .8); c.fill(); }
+      poly(c, fquad(o, 'L', .826, .36, .4, 8, 13), GOLD, EDGE, .5); // brass plaque
+      // the porch: a step, four columns, a navy name board and a pediment with the scales of justice
+      dbox(c, o, .14, .82, .72, .12, 0, 1.6, '#e2d7c3', { hl: false, noAO: true });
+      for (const cu of [.19, .38, .62, .81]) cyl(c, o, cu, .89, .028, 1.6, 20, '#fbf6ec');
+      dbox(c, o, .14, .82, .72, .11, 21.6, 7.6, NAVY, { hl: false, noAO: true });
+      dtext(c, o, 'L', .932, .5, 27.1, 'ADAM &', '#e6c46a', 3.1); dtext(c, o, 'L', .932, .5, 23.7, 'ASSOCIATES', '#e6c46a', 3.1);
+      poly(c, [IP(o, .14, .93, 29.2), IP(o, .86, .93, 29.2), IP(o, .5, .93, 38)], STONE, EDGE, .9);
+      onWall(c, o, 'L', .931, .5, 32.6, cc => lawScales(cc, 2.6));
+      dpot(c, o, .12, .95, 0, '#fff1a8'); dpot(c, o, .88, .95, 0, '#fff1a8');
+      // cornice, green copper roof and the gold scales on top
+      dbox(c, o, .08, .08, .84, .78, H - 8, 3, STONE, { hl: false, noAO: true });
+      pyramid(c, o, .14, .14, .72, .66, H - 5, 11 + (lv - 1) * 2, '#4f8a7a', .02);
+      { const [x, y] = IP(o, .5, .47, H + 6 + (lv - 1) * 2); c.save(); c.translate(x, y - 6); lawScales(c, 5.5); c.restore(); }
     },
     // Toki Ramen: red storefront with a navy noren, wood lattice window, paper lanterns under the eaves,
     // a cream upper floor with timber beams and shoji windows, a slate gable roof and a steaming bowl on top.
@@ -8425,7 +8586,7 @@ button.famchip:hover { background: #fff3e2; }
     DISTRICTS['gen_' + k] = { name: K.name, ic: K.ic, map: K.map || 'city', zone: K.zone, kind: K.kind, character: K.character, crowd: K.crowd, w: 0, h: 0, roads: [], paths: [], xwalks: [], items: [], spots: [], conns: [], inspo: K.map === 'home' ? 'the town generator' : 'the city generator', blurb: K.map === 'home' ? 'a grown town block' : 'a grown city block', generated: true };
   // Irregular streets frame narrow home rows, wide shopping blocks and the south shore.
   const WATERFRONT_Y = ROWS - 3;
-  const CITY_LANDMARKS = ['bronsonbank', 'wheekcoffee', 'misomarket', 'tokiramen', 'mochibakery'];
+  const CITY_LANDMARKS = ['bronsonbank', 'wheekcoffee', 'misomarket', 'tokiramen', 'mochibakery', 'adamlaw'];
   function cityPlan() {
     const vx = [5, 12, 25, 34], hy = [12, 21, WATERFRONT_Y - 1];
     const cuts = (lines, lo, hi, solid) => { const ws = [...new Set(lines.concat(solid))].sort((a, b) => a - b), out = []; let s0 = lo; for (const w of ws) { if (w > s0) out.push([s0, w - 1]); s0 = w + 1; } if (s0 <= hi) out.push([s0, hi]); return out; };
@@ -9240,7 +9401,8 @@ button.famchip:hover { background: #fff3e2; }
     mochibakery: [[.35, .85, 10, 22, '255,200,180'], [.5, .85, 29, 16, '255,170,200']],
     misomarket: [[.6, 1.45, 12, 30, '220,255,225'], [1.4, 1.45, 12, 30, '220,255,225'], [1, 1.4, 'top', 26, '200,255,210']],
     wheekcoffee: [[.7, 1.4, 12, 30, '255,215,150'], [1.4, .7, 12, 30, '255,215,150'], [.7, 1.38, 'top', 22, '255,240,170'], [1.38, .7, 'top', 22, '255,240,170']],
-    bronsonbank: [[1, 1.7, 14, 30, '255,220,140'], [1, .85, 'top', 18, '255,90,80']]
+    bronsonbank: [[1, 1.7, 14, 30, '255,220,140'], [1, .85, 'top', 18, '255,90,80']],
+    adamlaw: [[.5, .95, 12, 24, '255,225,160']]
   };
   // a signal pole on each corner of a signalled crossroads; corners facing east-west traffic show its light
   function drawSignal(c, wx, wy, axis) {
@@ -9486,9 +9648,9 @@ button.famchip:hover { background: #fff3e2; }
     c.fillStyle = 'rgba(0,0,0,.14)'; ell(c, 1, 9 + hop, 13 * sc / .36, 3.2); c.fill();
     if (p.id === selected) { c.strokeStyle = '#fff'; c.lineWidth = 2.5; ell(c, 0, 9 + hop, 17 * sc / .36, 6); c.stroke(); c.strokeStyle = '#e9b93b'; c.lineWidth = 1.2; c.stroke(); }
     c.scale(p.face * sc, sc); drawPig(c, p.skin, { sad: p.health < 35, sleep: p.nap > 0 });
-    { const uni = !baby && uniformOf(p); if (uni) drawUniform(c, uni, !(G.party && G.party.ids.includes(p.id) || evOn('parade'))); }
-    if (G.party && G.party.ids.includes(p.id) || evOn('parade')) {
-      c.save(); c.translate(20, -20); c.rotate(.35); c.fillStyle = G.party && G.party.ids.includes(p.id) ? '#e07a9a' : '#7fc1ea';
+    { const uni = !baby && uniformOf(p); if (uni) drawUniform(c, uni, !(partyHat(p))); }
+    if (partyHat(p)) {
+      c.save(); c.translate(20, -20); c.rotate(.35); c.fillStyle = G.bash ? (p.adam ? '#e9b93b' : ['#e07a9a', '#7fc1ea', '#9cc65a', '#a98bd9'][p.id % 4]) : G.party && G.party.ids.includes(p.id) ? '#e07a9a' : '#7fc1ea';
       c.beginPath(); c.moveTo(-9, 0); c.lineTo(0, -26); c.lineTo(9, 0); c.closePath(); c.fill(); c.lineWidth = 2.2; c.strokeStyle = INK; c.stroke();
       c.fillStyle = '#ffd36b'; ell(c, 0, -27, 4, 4); c.fill(); c.stroke(); c.restore();
     }
@@ -10476,6 +10638,7 @@ button.famchip:hover { background: #fff3e2; }
       for (const rb of roombas) items.push({ d: dw(rb.x, rb.y), f: () => drawRoomba(c, rb) });
     }
     if (!builder) for (const p of G.pigs) if (p.state !== 'admitted' && !p.trip && pigMap(p) === view && onS(p.x, p.y)) items.push({ d: dw(p.x, p.y), f: () => drawPigAt(c, p) });
+    if (G.bash && view === 'home') items.push({ d: dw(G.bash.x, G.bash.y), f: () => drawBash(c) });
     if (street && view === street.m) items.push({ d: dw(street.x, street.y) + .001, f: () => drawStreetPig(c) });
     items.sort((a, b) => a.d - b.d).forEach(i => i.f());
     if (selBld && bl().includes(selBld)) footprint(c, selBld.x, selBld.y, sz(selBld.type), null, '#e9b93b', true);
@@ -10526,11 +10689,18 @@ button.famchip:hover { background: #fff3e2; }
   function syncBaby() { $('babyBtn').textContent = G.babiesOff ? '🍼 New piglets: paused (tap to resume)' : '🍼 New piglets: on (tap to pause)'; $('babyBtn').setAttribute('aria-pressed', G.babiesOff ? 'true' : 'false'); }
   $('babyBtn').addEventListener('click', () => { G.babiesOff = !G.babiesOff; syncBaby(); save(); sfx('tap'); toast(G.babiesOff ? '🍼 Piglets paused. Your town stays the same size while you plan.' : '🍼 Piglets are back! Happy pigs will have babies again.'); });
   // ---------- loop ----------
+  // Wire the add-ons before the first simulation step. Waiting for window.load
+  // lets animation frames call them while window.toast is still the #toast node.
+  let gameSystemsReady = false;
+  if (typeof GameSystemsIntegration !== 'undefined') {
+    try { GameSystemsIntegration.initialize(G, {notify: toast}); gameSystemsReady = true; }
+    catch (e) { console.error('game systems init failed', e); }
+  }
   simulation = new PigSimulation.Clock();
   simulation.every('production', .5, productionTick);
   simulation.every('arts', 1, artTick);
   simulation.every('enhancements', 1, dt => {
-    if (typeof GameSystemsIntegration !== 'undefined') {
+    if (gameSystemsReady) {
       try { GameSystemsIntegration.update(G, G.pigs, dt); } catch (e) { console.error('game systems update failed', e); }
     }
   });
@@ -10545,7 +10715,7 @@ button.famchip:hover { background: #fff3e2; }
     const el = $('banner'), ev = G.event && EVENTS.find(e => e.id === G.event.id);
     const party = G.party && G.pigs.filter(p => G.party.ids.includes(p.id)).map(p => p.name);
     const txt = saveProblem ? '⚠️ ' + saveProblem : recoveredSave ? '↩ A recovery save was opened. Export town to keep a separate copy.' : readOnly ? '🔒 This town was saved by a newer version of Pig City. Update the game to keep playing. Nothing is saved here, so your progress is safe.'
-      : party && party.length ? `🎂 Birthday party for ${party.join(' & ')}!` : ev ? `${ev.e} ${ev.name}: ${ev.desc}` : '';
+      : G.bash ? '🎉 Congrats on TCB, Adam! Party in Home Town' : party && party.length ? `🎂 Birthday party for ${party.join(' & ')}!` : ev ? `${ev.e} ${ev.name}: ${ev.desc}` : '';
     el.hidden = !txt; if (txt && el.textContent !== txt) el.textContent = txt;
   }
   function loop(t) {
@@ -10578,19 +10748,15 @@ button.famchip:hover { background: #fff3e2; }
     setHover(x, y) { hover = { x, y }; }, setTool(t) { tool = t; }, place(key) { placeDistrict(key); }, select(b) { selBld = b; renderBld(); },
     hoods: m => hoodsOf(m), at: (m, x, y) => listOf(m).find(b => covers(b, x, y)), walk: (m, h) => walkGrid(m, h), DECOR, sz, toScr: (tx, ty) => { const r = canvas.getBoundingClientRect(), p = isoToScr(iso(tx * T, ty * T)); return { x: p.x + r.left, y: p.y + r.top }; }, tick: (dt, n = 1) => { for (let i = 0; i < n; i++) simulation.advance(dt, 1, false, tick); }
   };
+  $('bashBtn').addEventListener('click', () => { if (!readOnly) startBash(); });
+  if (window.__pc) window.__pc.startBash = startBash;
+  // the party starts by itself once, the first time a town is opened after this update
+  else if (!readOnly && !G.tcbParty) setTimeout(() => { if (!G.tcbParty && !G.bash && !readOnly) startBash(); }, 3500);
   let seen = false, seen2 = false, seen3 = false;
   try { seen = !!localStorage.getItem('pigcity-seen'); seen2 = !!localStorage.getItem('pigcity-seen2'); seen3 = !!localStorage.getItem('pigcity-seen3'); localStorage.setItem('pigcity-seen', '1'); localStorage.setItem('pigcity-seen2', '1'); localStorage.setItem('pigcity-seen3', '1'); } catch (e) {}
   if (!seen) openTut();
   else if (!seen3) setTimeout(() => toast('✨ Pig City has a brand new 3D look! Drag to look around, scroll or pinch to zoom.'), 400);
   else if (!seen2) setTimeout(() => toast('✨ Pig City update: seasons, night time, pig personalities, Job City, cars, castle interiors and the PCSE!'), 400);
-  // Initialize game systems enhancements (game-systems*.js load after this script, so wait for them)
-  window.addEventListener('load', () => {
-    if (typeof GameSystemsIntegration === 'undefined') return;
-    window.toast = toast; // the add-on systems show messages with toast() (window.toast was the #toast element)
-    try { GameSystemsIntegration.initialize(G); } catch (e) { console.error('game systems init failed', e); return; }
-
-  });
-
   // Preserve the original save before adding optional tracking identities.
   if (!readOnly && window.GameplayTracking) {
     try {
@@ -10612,9 +10778,6 @@ button.famchip:hover { background: #fff3e2; }
   requestAnimationFrame(loop);
 })();
 </script>
-<script src="assets/js/game-systems.js"></script>
-<script src="assets/js/game-systems-integration.js"></script>
-
 <script src="assets/js/gameplay-ui.js"></script>
 <script src="assets/js/cloud-auth.js"></script>
 <script src="assets/cloud.js"></script>
