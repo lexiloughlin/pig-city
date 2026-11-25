@@ -274,6 +274,18 @@ button.famchip:hover { background: #fff3e2; }
   .chip { font-size: 13px; padding: 3px 9px; }
   .toast { font-size: 12px; white-space: normal; text-align: center; border-radius: 14px; }
 }
+.art-profile { white-space: pre-line; line-height: 1.5; }
+#artsDialog { width: min(680px, 92vw); max-height: 85vh; box-sizing: border-box; border: 2px solid #bd94ad; border-radius: 18px; background: #fff8eb; color: #523d49; padding: 20px; }
+#artsDialog::backdrop { background: #35213988; }
+#artsDialog header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#artsDialog h2, #artsDialog h3 { margin: 0; }
+#artsDialog nav, #artsDialog section { margin: 12px 0; }
+#artsDialog section { border: 1px solid #e3cbd8; border-radius: 12px; padding: 12px; display: flow-root; background: #fffcf6; }
+#artsDialog section canvas { float: left; margin: 0 12px 8px 0; max-width: 38%; height: auto; }
+#artsDialog button, #artsDialog select, #artsDialog input { margin: 3px; }
+#artsDialog button[aria-pressed=true] { background: #9e6f90; color: white; }
+#artsDialog input[type=number] { width: 6em; }
+#artsMessage:empty { display: none; }
 </style>
 </head>
 <body>
@@ -374,7 +386,7 @@ button.famchip:hover { background: #fff3e2; }
         <div class="banner" id="banner" hidden></div>
         <div class="streettip" id="streetTip" hidden></div>
         <div class="paused" id="pausedOv" hidden>Paused</div>
-        <div class="interior-nav" id="interiorNav" hidden>
+        <div class="interior-nav" id="interiorNav" hidden><button class="mini" id="interiorArts" hidden>Arts desk</button>
           <button class="btn ghost" id="leaveBuilding">← Back to map</button>
           <button class="btn ghost" id="roomBack" hidden>← Whole home</button>
           <div id="roomChoices" class="btns" aria-label="Rooms" hidden></div>
@@ -386,7 +398,7 @@ button.famchip:hover { background: #fff3e2; }
           <p class="small" id="bDesc" style="margin:0 0 6px"></p>
           <p class="small" id="bInfo" style="margin-top:0"></p>
           <p class="small" id="bNext"></p>
-          <div class="btns"><button class="btn alt" id="goInBtn" hidden>Go inside 🚪</button><button class="btn ghost" id="styleBtn" hidden title="Switch this home to the next house look">🎨 New look</button><button class="btn" id="upBtn">Upgrade</button><button class="btn ghost" id="bClose">Close</button></div>
+          <div class="btns"><button class="btn alt" id="goInBtn" hidden>Go inside 🚪</button><button class="btn ghost" id="styleBtn" hidden title="Switch this home to the next house look">🎨 New look</button><button class="btn" id="upBtn">Upgrade</button><button class="btn ghost" id="bArts" hidden>Manage arts</button><button class="btn ghost" id="bClose">Close</button></div>
         </aside>
         <div class="buildbar" id="buildBar"><button class="btn" id="builderBtn" aria-pressed="false" title="Builder mode: move buildings around (B)">🏗️ Builder mode</button><button class="btn" id="growBtn" title="Fill the empty land of Job City with streets and city blocks" hidden>🏙️ Grow city</button><button class="btn" id="vacationBtn" title="Build or visit a complete Vegas-inspired resort island">🌴 Vacation island</button><button class="btn" id="detailBtn" aria-pressed="true" title="When on, new shops, offices and homes come with a few matching props nearby (paid, removable)">✨ Auto-details: on</button><span class="buildtip" id="buildTip" hidden>Click a building to pick it up, then click where it should go. <b>Esc</b> puts it back. Whole districts move from the Neighborhoods panel.</span></div>
         <div class="zoombar" id="zoombar"><button class="ibtn" id="zStreet" title="Street view: walk around on foot (V)" aria-label="Street view" aria-pressed="false">🚶</button><button class="ibtn" id="zIn" title="Zoom in" aria-label="Zoom in">+</button><button class="ibtn" id="zOut" title="Zoom out" aria-label="Zoom out">−</button><button class="ibtn" id="zHome" title="Back to the middle" aria-label="Recenter">⌖</button><button class="ibtn" id="zBig" title="Big map: hide the side panels" aria-label="Big map">⛶</button><button class="ibtn" id="zMap" title="Planning overlays: neighborhoods, services, happiness" aria-label="Planning overlays">🗺️</button><button class="ibtn" id="zWalls" title="Walls up / cutaway / down" aria-label="Change wall view" hidden>🧱</button></div>
@@ -409,7 +421,7 @@ button.famchip:hover { background: #fff3e2; }
           <p class="pigname" id="pName"></p>
           <div class="tag" id="pTag"></div>
           <div class="traits" id="pTraits"></div>
-          <p class="small trait-desc" id="pTraitDesc"></p>
+          <p class="small trait-desc" id="pTraitDesc"></p><p class="small art-profile" id="pArt" hidden></p>
           <div id="pFamily" class="small pfamily"></div>
           <div id="pBank" class="small pfamily" hidden></div>
           <div id="pBars"></div>
@@ -514,6 +526,12 @@ button.famchip:hover { background: #fff3e2; }
   </div>
 </div>
 <script src="assets/sprites/manifest.js"></script>
+<dialog id="artsDialog" aria-labelledby="artsTitle">
+  <header><h2 id="artsTitle">Pig City Arts</h2><form method="dialog"><button class="mini" aria-label="Close arts panel">Close</button></form></header>
+  <p id="artsMessage" role="status"></p>
+  <div id="artsContent"></div>
+</dialog>
+<script src="assets/js/art-studio.js"></script>
 <script src="assets/js/simulation.js?v=6"></script>
 <script src="assets/js/district-identity.js"></script>
 <script src="assets/js/vacation-island.js"></script>
@@ -575,6 +593,12 @@ button.famchip:hover { background: #fff3e2; }
         c.fillStyle = '#fff'; ell(c, 25.8, -8.3, 1.3, 1.3); c.fill();
       }
     }
+    if (skin.beret) {
+      c.fillStyle = '#d8a9dd'; c.strokeStyle = INK; c.lineWidth = 1.5;
+      ell(c, 16, -22, 13, 5, -.18); c.fill(); c.stroke();
+      c.fillStyle = '#b77ebc'; ell(c, 17, -27, 2, 2); c.fill();
+      if (o.painting) { c.fillStyle = '#9ab49d'; ell(c, -1, 12, 11, 7); c.fill(); }
+    }
     if (skin.glasses && !o.sad) {
       c.lineWidth = 1.4; c.strokeStyle = INK;
       ell(c, 24.5, -7, 5.2, 5.2); c.stroke();
@@ -632,6 +656,8 @@ button.famchip:hover { background: #fff3e2; }
   // ---------- buildings ----------
   const B = {
     townhouse: { name: 'Townhouse', ic: '🏡', city: true, cat: 'cbiz', cost: 65, desc: 'A pastel row home with a little front garden.' },
+    artstudio: { name: PigArts.names.artstudio, ic: '🎨', cat: 'biz', cost: 90, desc: 'Painting, pottery and art lessons. Includes 60 coins of working capital.' },
+    artgallery: { name: PigArts.names.artgallery, ic: '🖼️', cat: 'biz', cost: 110, desc: 'Original artworks, consignment and rotating exhibitions. Includes 70 coins of working capital.' },
     hutch:  { name: 'Cavy Cottage', ic: '🏡', cat: 'home', cost: 70, desc: 'A home for 4 pigs with rooms you can furnish (needs a 2×2 patch)' },
     hay:    { name: 'Hay Field', ic: '🌾', cat: 'home', cost: 30, desc: '+1 🌾 every 6s. Slower in winter.' },
     water:  { name: 'Water Tower', ic: '💧', cat: 'home', cost: 25, desc: '+1 💧 every 5s. Faster when it rains.' },
@@ -1112,6 +1138,8 @@ button.famchip:hover { background: #fff3e2; }
   const ROAD = [5, 6], LANE_W = 226, LANE_E = 254, CURB_N = 206, CURB_S = 275;
   const RATE = { hay: 6, water: 5, garden: 10, bank: 4 };
   const JOBS = {
+    artstudio: { title: 'Studio assistant', place: PigArts.names.artstudio, emoji: '🎨', pay: 2, every: 32, shift: [8, 16.5], slots: [8, 8, 8] },
+    artgallery: { title: 'Gallery curator', place: PigArts.names.artgallery, emoji: '🖼️', pay: 2, every: 36, shift: [10, 19], slots: [7, 7, 7] },
     resorthotel:{title:'Resort Concierge',place:'Wheek Palms Resort',emoji:'🏨',pay:3,every:6,shift:[7.5,20.5],slots:[3,4,5]},
     casino:{title:'Casino Arcade Host',place:'Lucky Cavy Casino Arcade',emoji:'🎰',pay:3,every:6,shift:[14,23.9],slots:[3,4,5]},
     resortpool:{title:'Lifeguard',place:'Palm Pool Club',emoji:'🏊',pay:2,every:7,shift:[8.5,18.5],slots:[1,2,3]},
@@ -1554,6 +1582,7 @@ button.famchip:hover { background: #fff3e2; }
   }
   function save() {
     cityChunkRevision++;
+    artIndexValid = false;
     if (saveLocked || readOnly) return;
     trackCheckpoint();
     G.schema = SAVE_SCHEMA;
@@ -1588,6 +1617,7 @@ button.famchip:hover { background: #fff3e2; }
     pickFriends();
     initMarket();
     initBank();
+    addEmma();
     initPlanning();
     if (G.babiesOff === undefined) G.babiesOff = true;
     if (!G.city) { G.city = [{ type: 'office', x: 2, y: 2, t: 0, map: 'city' }]; G.cityNew = true; }
@@ -1599,6 +1629,695 @@ button.famchip:hover { background: #fff3e2; }
     for (const p of G.pigs) if (p.loc === 'city' && !G.city.length) p.loc = 'home';
     if (!G.goalsDone) { G.goalsDone = []; if (!fresh) { G.catchup = true; G.stats.built = Math.max(G.stats.built, G.buildings.length - 5); } }
   }
+  // Arts visits use the same door coordinates and citizen movement as local jobs.
+  const arts = () => PigArts.init(G);
+  const isArts = b => !!b && PigArts.types.includes(b.type);
+  const artBuildings = () => G.buildings.filter(isArts).concat((G.city || []).filter(isArts));
+  function artAt(b, capital) {
+    const account = PigArts.business(arts(), b, dayNum(), capital);
+    if (!readOnly && account.owner == null) account.owner = emma()?.id;
+    return account;
+  }
+  const artWallet = id => {
+    if (id === 'player') return { get balance() { return G.coins; }, set balance(n) { G.coins = n; } };
+    if (typeof id !== 'number') return arts().businesses[id];
+    const a = bankAcc({ id });
+    return { get balance() { return a.chk; }, set balance(n) { a.chk = n; } };
+  };
+  const emma = () => G.pigs.find(p => p.emma);
+  const artJobs = b => PigArts.roles[b.type];
+  const artClock = (day, hour) => (day - 1) * DAY + (hour - 7) * DAY / 24;
+  const artShiftConflict = (p, lesson) => !!p.job && lesson.hour < p.backH && lesson.hour + lesson.duration > p.leaveH;
+  const lessonTime = new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
+  const lessonLabel = l => {
+    const at = h => lessonTime.format(Date.UTC(2000, 0, 1, Math.floor(h), Math.round(h % 1 * 60)));
+    return `${l.name} · ${at(l.hour)}–${at(l.hour + l.duration)} · ${l.difficulty} · ${l.supplies} supplies · +${l.xp} XP`;
+  };
+  function addEmma() {
+    if (readOnly || G.pigs.some(p => p.emma)) return;
+    const p = makePig('Emma', { base: '#fff6e9', ear: '#dba294', rear: '#c28e61', eyePatch: '#b7835d', cheek: '#e3b48a', blaze: '#fff6e9', chin: '#fff6e9', glasses: true, beret: true }, 244, 245, true);
+    p.emma = true;
+    p.trait = 'fancy';
+    p.artXP = 48;
+    p.artReputation = 8;
+    p.friend = G.pigs.find(q => q.name === 'Toki')?.id;
+    p.artFriends = {};
+    G.pigs.push(p);
+  }
+  function artMove(p, b, dt) {
+    const spot = workSpot(b, 0), dx = spot.x - p.x, dy = spot.y - p.y, d = Math.hypot(dx, dy);
+    if (d < 3) return true;
+    const step = Math.min(d, 32 * dt);
+    p.x += dx / d * step;
+    p.y += dy / d * step;
+    if (Math.abs(dx) > 1) p.face = Math.sign(dx);
+    p.nap = 0;
+    return false;
+  }
+  const artPoses = new WeakMap();
+  function artWalk(p, dt) {
+    const visit = p.artVisit;
+    if (!visit || p.state) return false;
+    const b = artDestinations.get(visit.place);
+    if (!b || G.clock >= visit.until) { delete p.artVisit; return false; }
+    if ((p.food < 30 || p.water < 30 || p.health < 60) && !p.emma) { delete p.artVisit; return false; }
+    const map = b.map || 'home';
+    if (pigMap(p) !== map) {
+      visit.inside = false;
+      if (map === 'city') startCommute(p, b, 0);
+      else startHome(p);
+      return true;
+    }
+    visit.inside = artMove(p, b, dt);
+    return true;
+  }
+  const artDestinations = new Map();
+  function artVisit(p, b, kind, until, key) {
+    const place = PigArts.property(arts(), b);
+    if (p.artVisit?.key === key && p.artVisit.place === place && p.artVisit.kind === kind) return;
+    p.artVisit = { place, kind, until, key, inside: false };
+  }
+  let artIndexTown, artIndexValid = false;
+  const artDisplayIndex = new Map(), artArtistIndex = new Map();
+  function artIndex() {
+    if (artIndexValid && artIndexTown === G) return;
+    artDisplayIndex.clear();
+    artArtistIndex.clear();
+    for (const work of Object.values(G.arts?.artwork || {})) {
+      if (!artArtistIndex.has(work.artist)) artArtistIndex.set(work.artist, []);
+      artArtistIndex.get(work.artist).push(work);
+      if (work.display === null) continue;
+      if (!artDisplayIndex.has(work.display)) artDisplayIndex.set(work.display, []);
+      artDisplayIndex.get(work.display).push(work);
+    }
+    artIndexTown = G;
+    artIndexValid = true;
+  }
+  function artWorks(b) {
+    if (!b.artProperty || !G.arts) return [];
+    artIndex();
+    return artDisplayIndex.get(b.artProperty) || [];
+  }
+  function artistWorks(id) { artIndex(); return artArtistIndex.get(id) || []; }
+  function artArtist(s, b, p, category, subject) {
+    if (!PigArts.supplies(s, b, 1)) return null;
+    artIndexValid = false;
+    return PigArts.create(s, p, category, dayNum(), p.id, subject);
+  }
+  function artCustomer(b, p) {
+    const s = arts(), a = artAt(b);
+    PigArts.record(a, 'visitors');
+    const home = residents().get(p.id);
+    if (!home) return;
+    const occupied = artWorks(home).length;
+    if (occupied >= 2 + L(home) || PigArts.interest(p) < .25) return;
+    const wallet = artWallet(p.id);
+    const score = work => work.quality + (work.rarity === 'Rare' ? 18 : 0) +
+      (G.pigs.find(q => q.id === work.artist)?.artReputation || 0) + ((work.category + p.id) % 3 === 0 ? 22 : 0) - work.ask;
+    const event = activeArtEvent();
+    const reserved = event && !event.closed ? event.lot : null;
+    const work = artWorks(b).filter(work => work.status === 'available' && work.owner !== p.id &&
+      work.id !== reserved && work.ask <= wallet.balance * (.35 + PigArts.interest(p) * .5)).sort((x, y) => score(y) - score(x))[0];
+    if (work && artBuy(b, work, p.id)) {
+      work.display = PigArts.property(s, home);
+      p.joy = Math.min(100, p.joy + 7);
+      PigArts.record(a, 'reviews');
+      PigArts.record(a, 'satisfaction', Math.min(100, 70 + work.quality * .3));
+    }
+  }
+  function artBuy(b, work, customer, auctionPrice) {
+    const event = activeArtEvent();
+    if (auctionPrice === undefined && event?.lot === work.id && !event.closed) return false;
+    artIndexValid = false;
+    return PigArts.buy(work, customer, artWallet(customer), artWallet(work.owner), artAt(b), dayNum(),
+      auctionPrice === undefined ? null : arts().charity, auctionPrice);
+  }
+  function artReady(p) { return !p.state && !p.trip && ['home', 'city'].includes(pigMap(p)) && p.health > 60 && p.food > 35 && p.water > 35; }
+  function artTick() {
+    const s = arts(), day = dayNum(), h = hourNow(), clock = G.clock, places = artBuildings();
+    const studios = places.filter(b => b.type === PigArts.studio), galleries = places.filter(b => b.type === PigArts.gallery);
+    if (!places.length && !Object.keys(s.businesses).length) return;
+    const teacher = emma(), people = new Map(G.pigs.map(p => [p.id, p]));
+    const active = new Set();
+    artDestinations.clear();
+    for (const b of allB()) if (b.artProperty) artDestinations.set(b.artProperty, b);
+    for (const b of places) { const a = artAt(b); PigArts.rollDay(s, a, day); active.add(a.id); artDestinations.set(a.id, b); }
+    if (teacher && studios.length && jobOf(teacher) !== studios[0]) hire(teacher, studios[0], true);
+    const free = p => artReady(p) && (!p.job || h < p.leaveH || h >= p.backH);
+    const artPeople = G.pigs.filter(p => !p.emma && free(p));
+    for (const b of studios) {
+      const a = artAt(b);
+      for (const l of PigArts.sessions(day)) {
+        if (h < l.hour - (b.map === 'city' ? 3.4 : 1.6) || h >= l.hour) continue;
+        for (const p of artPeople) {
+          const child = l.id === 8;
+          if ((p.age < 90) !== child || artShiftConflict(p, l) || PigArts.interest(p) < .28) continue;
+          const wallet = artWallet(p.id);
+          if (wallet.balance >= (a.prices[l.id] || l.price) * 1.2) {
+            PigArts.book(s, a, l, p, p.id, wallet, day);
+          }
+        }
+      }
+    }
+    const bookings = Object.values(s.bookings).filter(q => q.state === 'scheduled');
+    for (const q of bookings) {
+      const b = artDestinations.get(q.business), a = s.businesses[q.business];
+      const start = artClock(q.day, q.lesson.hour), end = start + q.lesson.duration * DAY / 24;
+      if (q.students.length && active.has(a.id) && teacher && clock >= start - (b?.map === 'city' ? 34 : 16) && clock < end) {
+        if (artReady(teacher) && (!teacher.artVisit || teacher.artVisit.kind !== 'teaching' || !bookings.some(other => other.key === teacher.artVisit.key))) {
+          artVisit(teacher, b, 'teaching', end + 1, q.key);
+        }
+        for (const student of q.students) {
+          const p = people.get(student.pig);
+          if (p && free(p)) artVisit(p, b, 'lesson', end + 1, q.key);
+          if (p?.artVisit?.key === q.key && p.artVisit.inside && clock >= start && clock < end - 3 && !student.arrived) {
+            student.arrived = true; PigArts.record(a, 'visitors');
+          }
+        }
+      }
+      if (clock >= end || !active.has(a.id)) {
+        const present = new Map(q.students.flatMap(student => {
+          const p = people.get(student.pig);
+          return student.arrived && p ? [[p.id, p]] : [];
+        }));
+        const instructor = active.has(a.id) && q.taught ? teacher : null;
+        PigArts.settle(s, a, q, present, artWallet, instructor);
+        if (q.state === 'completed') artIndexValid = false;
+      } else if (clock >= start && teacher?.artVisit?.key === q.key && teacher.artVisit.inside) q.taught = true;
+    }
+    for (const order of Object.values(s.commissions)) if (order.state === 'pending' && order.due <= clock) {
+      PigArts.deliver(s, order, active.has(order.business) ? people.get(order.artist) : null, artWallet, day);
+      if (order.state === 'delivered') artIndexValid = false;
+    }
+    const studio = studios[0], gallery = galleries[0];
+    if (teacher && artReady(teacher) && teacher.artVisit?.kind !== 'teaching') {
+      if (gallery && h >= 16.25 && h < 19 && teacher.artVisit?.kind !== 'painting outdoors') artVisit(teacher, gallery, 'curating', artClock(day, 19), day);
+      else if (h >= 7 && h < 8.5) {
+        const inspiration = G.buildings.filter(b => ['cafe', 'garden', 'park', 'toys', 'salon'].includes(b.type));
+        if (inspiration.length) artVisit(teacher, inspiration[day % inspiration.length], 'finding inspiration', artClock(day, 8.5), day);
+      }
+    }
+    if (studio && gallery && teacher && artReady(teacher) && s.creationDay !== day && h >= 8 && h < 17) {
+      const a = artAt(studio), g = artAt(gallery);
+      if (s.creationDay === undefined || teacher.working || teacher.artVisit?.inside) {
+        s.creationDay = day;
+        const count = Object.values(s.artwork).some(work => work.artist === teacher.id) ? 1 : 3;
+        for (let i = 0; i < count; i++) {
+          const work = artArtist(s, a, teacher, (day - 1 + i) % PigArts.categories.length);
+          if (!work) break;
+          work.owner = g.id;
+          work.history[0].owner = g.id;
+          PigArts.list(work, g.id, g);
+        }
+      }
+    }
+    if (h >= 15 && h < 20) for (const p of G.pigs) {
+      if (!artReady(p) || p.emma || p.artPracticeDay === day || PigArts.interest(p) < .6) continue;
+      const job = jobOf(p);
+      if (job?.type !== PigArts.studio && !free(p)) continue;
+      p.artPracticeDay = day;
+      p.artXP = (p.artXP || 0) + (job?.type === PigArts.studio && p.working ? 3 : 1);
+      if (studio && p.artXP >= 12 && (p.id + day) % 3 === 0) {
+        const work = artArtist(s, artAt(studio), p, (p.id + day) % PigArts.categories.length);
+        if (work && gallery && p.artXP >= 24) PigArts.list(work, p.id, artAt(gallery));
+      }
+    }
+    if (gallery && h >= 16 && h < 19) {
+      for (const p of artPeople) {
+        if (p.age < 90 || p.artGalleryDay === day || PigArts.interest(p) < .27 ||
+          (p.artVisit && (p.artVisit.kind !== 'viewing art' || p.artVisit.place !== gallery.artProperty))) continue;
+        artVisit(p, gallery, 'viewing art', artClock(day, 19), day);
+        if (!p.artVisit.inside) continue;
+        p.artGalleryDay = day;
+        artCustomer(gallery, p);
+        if (studio && teacher && (day + p.id) % 6 === 0 && artWallet(p.id).balance >= 70) {
+          PigArts.commission(s, artAt(studio), teacher, 0, 'Portrait of ' + p.name, p.id, artWallet(p.id), clock, { name: p.name, coats: [p.skin] });
+        }
+      }
+    }
+    if (gallery) artEvents(gallery, teacher, artPeople, clock, day, h);
+    for (const p of G.pigs) if (p.artVisit && (!artDestinations.has(p.artVisit.place) || clock >= p.artVisit.until)) delete p.artVisit;
+  }
+  function activeArtEvent() {
+    const s = arts(), active = s.activeEvent;
+    return active ? s.exhibitions[active.day + ':' + active.id] : null;
+  }
+  function artEvents(gallery, teacher, people, clock, day, hour) {
+    const s = arts(), chosen = PigArts.nextEvents(day).filter(e => e.day === day && !s.exhibitions[day + ':' + e.id]);
+    let event = activeArtEvent();
+    if (event?.day !== day && chosen.length && hour >= 17 && hour < 18.8) {
+      const next = chosen.sort((a, b) => (s.lastEvent?.[a.id] || 0) - (s.lastEvent?.[b.id] || 0))[0];
+      s.lastEvent ||= {};
+      s.lastEvent[next.id] = day;
+      const outdoor = next.id === 5 ? G.buildings.find(b => b.type === 'park' || b.type === 'garden') : null;
+      const venue = outdoor || gallery;
+      const place = PigArts.property(s, venue);
+      artDestinations.set(place, venue);
+      const studentWorks = next.id === 7 ? Object.values(s.bookings).flatMap(q => q.students.map(student => s.artwork[student.artwork])).filter(Boolean) : [];
+      const works = studentWorks.length ? studentWorks : artWorks(gallery).filter(w => w.status === 'available');
+      const category = { 2: 8, 3: 2, 5: 0 }[next.id];
+      const featured = works.sort((a, b) => Number(b.category === category) - Number(a.category === category) || (a.category + day) % 9 - (b.category + day) % 9).slice(0, 8).map(w => w.id);
+      event = { ...next, place, started: clock, end: artClock(day, 19), featured, votes: {}, visitors: [], closed: false };
+      if (next.id === 6 && featured.length) { event.lot = featured[0]; event.bids = []; }
+      s.exhibitions[day + ':' + next.id] = event;
+      s.activeEvent = { id: next.id, day };
+      toast('🎨 ' + event.name + ' is open at ' + lvName(venue) + '!');
+    }
+    if (!event || event.closed) return;
+    if (clock >= event.end) {
+      event.closed = true;
+      const lot = s.artwork[event.lot];
+      if (lot) for (const bid of [...event.bids].reverse()) {
+        if (!artBuy(gallery, lot, bid.bidder, bid.price)) continue;
+        event.sale = bid;
+        break;
+      }
+      const tally = {};
+      for (const id of Object.values(event.votes)) tally[id] = (tally[id] || 0) + 1;
+      const winner = Object.keys(tally).sort((a, b) => tally[b] - tally[a] || +a - +b)[0];
+      if (winner) {
+        event.winner = +winner;
+        const artist = G.pigs.find(p => p.id === s.artwork[winner]?.artist), account = artAt(gallery);
+        if (artist) {
+          artist.artReputation = (artist.artReputation || 0) + 3;
+          artist.artXP = (artist.artXP || 0) + 3;
+          if (PigArts.transfer(account, artWallet(artist.id), 5)) PigArts.record(account, 'expenses', 5);
+        }
+      }
+      return;
+    }
+    const venue = artDestinations.get(event.place) || gallery;
+    if (venue !== gallery && teacher && artReady(teacher) && teacher.artVisit?.kind !== 'teaching') {
+      artVisit(teacher, venue, 'painting outdoors', event.end, day);
+    }
+    for (const p of people) {
+      if (event.visitors.includes(p.id) || (p.artVisit && p.artVisit.kind !== 'viewing art')) continue;
+      artVisit(p, venue, 'viewing art', event.end, day);
+      if (!p.artVisit.inside) continue;
+      event.visitors.push(p.id);
+      if (venue === gallery && p.artGalleryDay !== day) { p.artGalleryDay = day; artCustomer(gallery, p); }
+      const lot = s.artwork[event.lot];
+      if (lot && lot.owner !== p.id && PigArts.interest(p) >= .45) {
+        const price = event.bids.length ? event.bids.at(-1).price + 1 : lot.ask;
+        if (artWallet(p.id).balance * .8 >= price) event.bids.push({ bidder: p.id, price });
+      }
+      if (event.id === 5) p.artXP = (p.artXP || 0) + 2;
+      const work = event.featured[(p.id + day) % event.featured.length];
+      if (work) event.votes[p.id] = work;
+      p.joy = Math.min(100, p.joy + 4);
+      if (teacher?.artVisit?.inside && teacher.artVisit.place === event.place) {
+        teacher.artFriends ||= {};
+        teacher.artFriends[p.id] = (teacher.artFriends[p.id] || 0) + 1;
+      }
+    }
+  }
+
+  function drawArtFacade(c, b, o) {
+    const gallery = b.type === PigArts.gallery, wall = gallery ? '#f5e5cc' : '#edb8c8', trim = gallery ? '#a9814e' : '#7b9c80';
+    const height = 43 + L(b) * 4;
+    box(c, o, .09, .1, 1.78, 1.67, 0, height, wall);
+    cornice(c, o, .05, .06, 1.86, 1.75, height, trim, 6);
+    windowsL(c, o, 1.78, .23, 1.69, 18, height - 3, 3, 1, .12);
+    windowsR(c, o, 1.88, .25, 1.61, 16, height - 6, 3, 1, .15);
+    kdoor(c, o, 'L', 1.79, .77, 1.16, 16, trim);
+    const [x, y] = IP(o, .92, 1.81, height + 1);
+    sign(c, x, y, gallery ? 'THE EMMA GALLERY' : 'EMMA’S CREATIVE STUDIO', trim, '#fff7e7', 7);
+    for (const u of [.29, 1.57]) {
+      const [px, py] = IP(o, u, 1.92, 6);
+      if (gallery && u > 1) {
+        box(c, o, u - .12, 1.8, .23, .19, 0, 8, '#eee1c8');
+        c.fillStyle = '#af8954'; ell(c, px, py - 11, 5, 11, .45); c.fill();
+      } else {
+        box(c, o, u - .14, 1.8, .28, .19, 0, 6, trim);
+        for (let i = -1; i <= 1; i++) { c.fillStyle = i ? '#f0a5bc' : '#f7dc9b'; ell(c, px + i * 4, py - 5 - (i === 0 ? 4 : 0), 3, 3); c.fill(); }
+      }
+      const [wx, wy] = IP(o, u + .09, 1.79, 25);
+      c.fillStyle = '#fce0a1'; c.fillRect(wx - 3, wy - 4, 6, 8);
+      c.fillStyle = gallery ? '#b18e75' : '#9b709b'; c.fillRect(wx - 2, wy + 1, 4, 2);
+    }
+  }
+  const artRooms = b => b.type === PigArts.studio ? ['Painting room', 'Pottery workshop', 'Reception'] : ['Main exhibition', 'Featured collection', 'Gift shop & storage'];
+  const artStations = [[69, 143, 1], [175, 150, 1], [275, 149, -1], [324, 221, -1], [84, 216, 1], [225, 219, 1], [341, 120, -1], [45, 235, 1]];
+  const artSeats = [[114, 147, 1], [270, 147, -1], [114, 216, 1], [270, 216, -1]];
+  function artInteriorPigs(b) {
+    const room = Math.max(0, artRooms(b).indexOf(houseRoom));
+    const isStudio = b.type === PigArts.studio;
+    const visitors = G.pigs.filter(p => p.artVisit?.place === b.artProperty && p.artVisit.inside && artReady(p));
+    const staff = workersAt(b).filter(p => p.working && !visitors.includes(p));
+    const destination = (p, i) => {
+      const current = p.artVisit;
+      if (visitors.includes(p)) {
+        if (current.kind === 'teaching') {
+          const x = 198 + 50 * Math.sin(G.time * .6), y = 177 + 28 * Math.cos(G.time * .6);
+          return [x, y, Math.cos(G.time * .6) > 0 ? 1 : -1];
+        }
+        if (current.kind === 'lesson') return artSeats[Math.max(0, arts().bookings[current.key]?.students.findIndex(s => s.pig === p.id) ?? 0) % artSeats.length];
+        return [60 + ((i * 48 + G.time * 9) % 275), 123 + 41 * (i % 3), 1];
+      }
+      const [x, y, face] = artStations[p.job.slot % artStations.length];
+      const mobile = isStudio ? [2, 5, 7].includes(p.job.slot) : [2, 3, 5].includes(p.job.slot);
+      return [x + (mobile ? Math.sin(G.time * .6 + p.id) * 24 : 0), y, face];
+    };
+    return [...visitors, ...staff].filter(p => {
+      if (p.artVisit?.kind === 'lesson' || p.artVisit?.kind === 'teaching') {
+        return visitors.includes(p) && room === ([6, 7].includes(arts().bookings[p.artVisit.key]?.lesson.category) ? 1 : 0);
+      }
+      return visitors.includes(p) ? !isStudio && room !== 2 : (isStudio ? [0, 0, 0, 0, 1, 2, 2, 1] : [1, 2, 0, 1, 2, 0, 2])[p.job.slot] === room;
+    }).map((p, i) => {
+      const [x, y, facing] = destination(p, i);
+      let pose = artPoses.get(p);
+      const t = G.time;
+      if (!pose || pose.b !== b || pose.room !== room) {
+        pose = { b, room, x: 200, y: 255, t };
+        artPoses.set(p, pose);
+      }
+      const step = Math.min(1, Math.max(0, t - pose.t) * 3);
+      pose.x += (x - pose.x) * step;
+      pose.y += (y - pose.y) * step;
+      pose.t = t;
+      return { p, x: pose.x, y: pose.y, face: x < pose.x - 2 ? -1 : x > pose.x + 2 ? 1 : facing };
+    });
+  }
+  function frameArt(c, work, x, y, width, height) {
+    c.fillStyle = '#a47c52'; c.fillRect(x - 3, y - 3, width + 6, height + 6);
+    c.fillStyle = '#fcf4df'; c.fillRect(x - 1, y - 1, width + 2, height + 2);
+    PigArts.paint(c, work, x, y, width, height);
+  }
+  function drawArtInterior(c, b) {
+    const room = Math.max(0, artRooms(b).indexOf(houseRoom)), studio = b.type === PigArts.studio;
+    const props = [];
+    const prop = (k, x, y, o) => props.push({ y, f: () => iprop(c, k, x, y, o) });
+    const label = (word, x, y, size = 12) => { c.fillStyle = '#614947'; c.textAlign = 'center'; c.font = `bold ${size}px Nunito, sans-serif`; c.fillText(word, x, y); };
+    sign(c, 200, 18, artRooms(b)[room], studio ? '#a77d9f' : '#a9814e', '#fff7e7');
+    if (studio && room < 2) {
+      const active = G.pigs.filter(p => p.artVisit?.place === b.artProperty && ['lesson', 'teaching'].includes(p.artVisit.kind));
+      const booking = active.length && arts().bookings[active[0].artVisit.key];
+      if (booking) label(booking.lesson.name, 200, 51);
+      iprop(c, 'window', 58, 27, { w: 68 });
+      iprop(c, 'shelf', 333, 56, { items: 'jars', w: 95 });
+      prop('shelf', 340, 114, { items: 'cups', w: 68 });
+      prop('counter', 55, 111, { w: 63 });
+      props.push({ y: 112, f: () => label('🫧', 55, 98, 18) });
+      const finished = artistWorks(emma()?.id).slice(-2);
+      finished.forEach((w, i) => frameArt(c, w, 117 + i * 142, 45, 28, 21));
+      artSeats.forEach(([x, y, facing], i) => {
+        const px = x + 28 * facing;
+        if (room === 1) {
+          prop('table', px, y + 9, { w: 55 });
+          props.push({ y: y + 11, f: () => label(i % 2 ? '🏺' : '🪨', px, y - 2, 19) });
+          return;
+        }
+        props.push({ y: y + 9, f: () => {
+          c.strokeStyle = '#8d6d4d'; c.lineWidth = 3; c.beginPath();
+          c.moveTo(px - 13, y + 12); c.lineTo(px, y - 34); c.lineTo(px + 13, y + 12); c.stroke();
+          const seed = booking ? booking.day * 79 + i * 135 : i * 18 + 1;
+          c.fillStyle = '#fff8e7'; c.fillRect(px - 13, y - 30, 26, 20);
+          if (booking || i % 2) {
+            const progress = booking ? Math.max(3, Math.min(20, (G.clock - artClock(booking.day, booking.lesson.hour)) * 1.4)) : 9;
+            c.save(); c.beginPath(); c.rect(px - 13, y - 10 - progress, 26, progress); c.clip();
+            PigArts.paint(c, { seed, category: booking ? booking.lesson.category : i }, px - 13, y - 30, 26, 20); c.restore();
+          }
+          label('🎨', px + 13, y + 8, 12);
+        } });
+      });
+      prop('table', 200, 246, { w: 75 });
+      label(room ? 'Clay & sculpture' : 'Emma’s workstation', 200, 69, 9);
+    } else if (!studio && room < 2) {
+      const event = activeArtEvent();
+      const works = artWorks(b).filter(w => w.status === 'available' || w.status === 'exhibited');
+      const show = room ? (event?.day === dayNum() && event.featured.length
+        ? event.featured.map(id => arts().artwork[id]).filter(w => w && (w.display === b.artProperty || event.id === 7)) : works.slice(3)) : works.slice(0, 3);
+      show.slice(0, 5).forEach((work, i) => {
+        const x = 36 + i * 76;
+        if ([6, 7].includes(work.category)) {
+          prop('display', x + 21, 134, { small: true, w: 55 });
+          props.push({ y: 135, f: () => { frameArt(c, work, x + 4, 83, 35, 33); label(work.title.slice(0, 17), x + 21, 139, 8); } });
+        } else {
+          frameArt(c, work, x, 37, 42, 28);
+          label(work.title.slice(0, 18), x + 21, 76, 8);
+        }
+      });
+      if (!show.length) label('Artwork for this exhibition will appear here.', 200, 60);
+      iprop(c, 'lights', 200, 10, { n: 6 });
+      prop('sofa', 200, 219);
+      prop('plant', 36, 229);
+      prop('plant', 366, 229);
+    } else {
+      iprop(c, 'window', 73, 26, { w: 68 });
+      iprop(c, 'shelf', 322, 54, { items: 'jars', w: 98 });
+      prop('counter', 234, 137, { w: 166 });
+      prop('register', 268, 124);
+      prop('sofa', 80, 221);
+      prop('plant', 366, 234);
+      prop('display', 303, 219, { w: 90 });
+      label(studio ? 'Lesson check-in & supplies' : 'Prints, gifts & artwork storage', 200, 65);
+    }
+    return props;
+  }
+  function renderArtProfile(p) {
+    const node = $('pArt');
+    node.hidden = !p.emma && !p.artXP;
+    if (node.hidden) return;
+    const painted = artistWorks(p.id).length;
+    const base = `${PigArts.ranks[PigArts.level(p)]} · ${p.artXP || 0} XP · Reputation ${p.artReputation || 0} · ${painted} completed works`;
+    const home = residents().get(p.id);
+    const active = p.artVisit?.inside && artDestinations.get(p.artVisit.place);
+    const workplace = p.working && jobOf(p);
+    const location = p.trip ? 'Traveling' : active ? lvName(active) : workplace ? lvName(workplace) : pigMap(p) === 'city' ? 'Job City' : 'Home Town';
+    const friends = [...new Set([friendOf(p)?.name, ...Object.keys(p.artFriends || {}).map(id => G.pigs.find(q => q.id === +id)?.name)])].filter(Boolean).join(', ');
+    const day = dayNum(), today = p.emma ? PigArts.sessions(day).filter(l => artClock(day, l.hour) > G.clock) : [];
+    const upcoming = today.length ? today : p.emma ? PigArts.sessions(day + 1) : [];
+    const text = p.emma ? [base, 'Creative, fashionable, friendly, entrepreneurial and imaginative',
+      `Home ${home ? lvName(home) : 'between homes'} · ${location} · ${p.artVisit?.kind || (p.working ? 'working at the studio' : 'off duty')}`,
+      'Artist, instructor and owner of both arts businesses', `Checking ${artWallet(p.id).balance} 🪙 · Friends ${friends || 'making new friends'}`,
+      '7–8:30 inspiration · 8–16:30 studio and lessons · 16:15–19 gallery',
+      ...(artBuildings().some(b => b.type === PigArts.studio) ? upcoming.map(l => `Day ${today.length ? day : day + 1} · ${lessonLabel(l)}`) : []),
+      '“' + PigArts.dialogue[(dayNum() - 1) % PigArts.dialogue.length] + '”'].join('\n') : base;
+    if (text !== node.textContent) node.textContent = text;
+  }
+  function openArts(b = null, tab = b?.type === PigArts.studio ? 'Studio' : 'Gallery') {
+    const dialog = $('artsDialog'), body = $('artsContent');
+    const places = artBuildings();
+    const gallery = places.find(b => b.type === PigArts.gallery), studio = places.find(b => b.type === PigArts.studio);
+    const s = arts(), day = dayNum();
+    body.replaceChildren();
+    function add(tag, text, node = body) {
+      const el = document.createElement(tag);
+      el.textContent = text;
+      node.append(el);
+      return el;
+    }
+    function action(label, callback, node = body) {
+      const button = add('button', label, node);
+      button.type = 'button';
+      button.className = 'btn ghost';
+      button.disabled = readOnly;
+      button.onclick = callback;
+      return button;
+    }
+    function select(label, options, node = body) {
+      const wrap = add('label', label + ' ', node), input = add('select', '', wrap);
+      for (const [value, text] of options) input.add(new Option(text, value));
+      return input;
+    }
+    function run(fn, message) {
+      if (readOnly) return;
+      if (b && !artBuildings().includes(b)) return;
+      const result = fn();
+      if (result !== true) { $('artsMessage').textContent = result || 'This action is unavailable.'; return; }
+      save(); hudRes(); openArts(b, tab); $('artsMessage').textContent = message;
+    }
+    $('artsMessage').textContent = '';
+    $('artsTitle').textContent = b ? lvName(b) : 'Pig City Arts';
+    const nav = add('nav', '', body);
+    for (const key of ['Studio', 'Gallery', 'Collection', 'Commissions', 'Business', 'Events']) {
+      const button = action(key, () => openArts(b, key), nav);
+      button.disabled = false; button.setAttribute('aria-pressed', String(tab === key));
+    }
+    if (tab === 'Studio') {
+      if (!studio) add('p', 'Place Emma’s Creative Studio from Shops & jobs to open lessons.');
+      else {
+        const a = artAt(studio);
+        for (const l of PigArts.sessions(day)) {
+          const past = G.clock >= artClock(day, l.hour);
+          const d = day + (past ? 1 : 0);
+          const lesson = past ? PigArts.sessions(d).find(item => item.hour === l.hour) : l;
+          const session = s.bookings[d + ':' + a.id + ':' + lesson.id], seats = lesson.capacity - (session?.students.length || 0);
+          const card = add('section', '', body);
+          add('h3', lessonLabel(lesson), card);
+          add('p', `Day ${d} · ${a.prices[lesson.id] || lesson.price} 🪙 · ${seats}/${lesson.capacity} seats · ${session?.state || 'scheduled'}`, card);
+          const candidates = G.pigs.filter(p => !p.emma && (p.age < 90) === (lesson.id === 8));
+          if (!candidates.length) continue;
+          const pupil = select('Student', candidates.map(p => [p.id, p.name]), card);
+          action('Book with town coins', () => run(() => {
+            const p = G.pigs.find(p => p.id === +pupil.value);
+            if (!p || G.clock >= artClock(d, lesson.hour)) return 'This lesson has already started.';
+            if (artShiftConflict(p, lesson)) return p.name + ' has a work shift at that time.';
+            return PigArts.book(s, a, lesson, p, 'player', artWallet('player'), d) || 'Check available seats, existing bookings and town coins.';
+          }, 'Seat booked. Your student will walk to the studio before class.'), card);
+        }
+      }
+    }
+    function showArtwork(work, listing) {
+      const card = add('section', '', body);
+      const canvas = add('canvas', '', card); canvas.width = 128; canvas.height = 96;
+      canvas.setAttribute('aria-label', work.title); canvas.setAttribute('role', 'img');
+      frameArt(canvas.getContext('2d'), work, 4, 4, 120, 88);
+      add('h3', work.title, card);
+      add('p', `${work.artistName} · ${PigArts.categories[work.category]} · ${work.rarity} · Quality ${work.quality}/100 · Day ${work.day}`, card);
+      add('p', `Original value ${work.originalPrice} 🪙 · Market value ${work.value} 🪙`, card);
+      const inspect = add('details', '', card);
+      add('summary', 'Artist & ownership history', inspect);
+      const artist = G.pigs.find(p => p.id === work.artist);
+      add('p', artist ? `${work.artistName} · ${PigArts.ranks[PigArts.level(artist)]} · Reputation ${artist.artReputation || 0}` : work.artistName, inspect);
+      const location = allB().find(b => b.artProperty === work.display);
+      add('p', location ? 'Displayed at ' + lvName(location) : 'In storage', inspect);
+      for (const entry of work.history) add('p', `Day ${entry.day} · ${entry.owner === 'player' ? 'Your collection' : G.pigs.find(p => p.id === entry.owner)?.name || 'The Emma Gallery'} · ${entry.price} 🪙`, inspect);
+      const event = activeArtEvent();
+      if (listing && event?.lot === work.id && !event.closed) add('p', 'Bidding is open in Events.', card);
+      else if (listing && work.owner !== 'player') action('Buy for ' + work.ask + ' 🪙', () => run(() => artBuy(gallery, work, 'player') || 'This work is unavailable or you need more town coins.', 'Artwork added to your collection.'), card);
+      if (!listing) {
+        if (work.status === 'available') action('Withdraw listing', () => run(() => PigArts.unlist(work, 'player'), 'Listing withdrawn.'), card);
+        else {
+          const locations = allB().filter(b => canEnter(b) && !isArts(b));
+          const property = select('Display at', [['', 'Store in collection'], ...locations.map((b, i) => [i, `${lvName(b)} · ${b.x}, ${b.y}`])], card);
+          const current = locations.indexOf(location);
+          if (current >= 0) property.value = String(current);
+          action('Save display location', () => run(() => {
+            work.display = property.value !== '' ? PigArts.property(s, locations[+property.value]) : null;
+            return true;
+          }, 'Display location saved.'), card);
+          if (gallery) {
+            const ask = add('input', '', card); ask.type = 'number'; ask.min = 1; ask.max = 100000; ask.value = work.value;
+            ask.setAttribute('aria-label', 'Resale price');
+            action('List for resale', () => run(() => PigArts.list(work, 'player', artAt(gallery), ask.valueAsNumber) || 'Enter a whole price between 1 and 100,000 coins.', 'Listed in The Emma Gallery.'), card);
+          }
+        }
+      }
+    }
+    if (tab === 'Gallery') {
+      const listings = gallery ? artWorks(gallery).filter(w => w.status === 'available') : [];
+      if (!listings.length) add('p', gallery ? 'No artwork is currently for sale. Emma stocks the gallery after the studio opens.' : 'Place The Emma Gallery from Shops & jobs.');
+      listings.forEach(work => showArtwork(work, true));
+    }
+    if (tab === 'Collection') {
+      const owned = Object.values(s.artwork).filter(w => w.owner === 'player');
+      if (!owned.length) add('p', 'Purchased and commissioned artwork will appear here.');
+      owned.forEach(work => showArtwork(work, false));
+    }
+    if (tab === 'Commissions') {
+      if (!studio) add('p', 'Build the studio to commission an artist.');
+      else {
+        const qualified = G.pigs.filter(p => PigArts.level(p) >= 2);
+        const artist = select('Artist', qualified.map(p => [p.id, p.name + ' · from ' + (32 + PigArts.level(p) * 4) + ' 🪙']));
+        const kind = select('Commission', PigArts.commissions.map(([name], i) => [i, name]));
+        const subjectWrap = add('div', '');
+        let subjects, subject, targets;
+        function renderSubjects() {
+          subjectWrap.replaceChildren();
+          const type = +kind.value, blocks = allB().filter(b => b.map !== 'park');
+          targets = type === 0 ? G.pigs : type === 1 ? G.pigs.filter(p => parentsOf(p.id).length || pupsOf(p.id).length)
+            : type === 2 ? blocks : type === 3 ? blocks.filter(b => b.type === 'park') : type === 5 ? jobPlaces() : [];
+          subjects = [0, 1, 2, 3, 5].includes(type);
+          subject = subjects ? select('Subject', targets.map((p, i) => [i, p.name || lvName(p)]), subjectWrap)
+            : add('input', '', subjectWrap);
+          subject.setAttribute('aria-label', 'Artwork subject');
+          if (!subjects) { subject.maxLength = 70; subject.placeholder = 'Optional title'; }
+          else if (!targets.length) add('p', 'There are no eligible subjects yet.', subjectWrap);
+        }
+        kind.onchange = renderSubjects; renderSubjects();
+        action('Place commission', () => run(() => {
+          const p = G.pigs.find(p => p.id === +artist.value);
+          if (subjects && !subject.selectedOptions.length) return 'Choose a subject before placing the commission.';
+          const title = subjects ? PigArts.commissions[+kind.value][0] + ' · ' + subject.selectedOptions[0].text : subject.value.trim();
+          const target = subjects ? targets[+subject.value] : null;
+          const family = target && +kind.value === 1 ? [...parentsOf(target.id), ...pupsOf(target.id)] : [];
+          const relative = family.map(id => G.pigs.find(q => q.id === id)).find(Boolean);
+          const coats = target?.skin ? [target.skin, relative?.skin].filter(Boolean) : [];
+          const reference = target ? { name: target.name || lvName(target), type: target.type, coats } : undefined;
+          return PigArts.commission(s, artAt(studio), p, +kind.value, title, 'player', artWallet('player'), G.clock, reference) || 'Check your town balance and artist availability.';
+        }, 'Commission paid. Delivery takes about five and a half game hours.'));
+      }
+      Object.values(s.commissions).filter(q => q.customer === 'player').forEach(q => add('p', `${q.subject || PigArts.commissions[q.kind][0]} · ${q.artistName} · ${q.price} 🪙 · ${q.state}`));
+    }
+    if (tab === 'Business') {
+      if (!places.length) add('p', 'Place a studio or gallery to manage the business.');
+      for (const place of places) {
+        const a = artAt(place), card = add('section', '', body), t = a.totals;
+        add('h3', PigArts.names[place.type], card);
+        add('p', `Owner Emma · Cash ${a.balance} 🪙 · Reputation ${a.reputation} · ${s.stock} art supplies in stock`, card);
+        add('p', `Today ${a.today.visitors} visitors · ${a.today.bookings} bookings · ${a.today.sales} sales`, card);
+        add('p', `All-time revenue ${t.revenue} 🪙 · Commission ${t.commission} 🪙 · Wages ${t.wages} 🪙 · Supplies ${t.supplies} 🪙 · Operating expenses ${t.expenses} 🪙 · Profit ${r2(t.revenue - t.wages - t.supplies - t.expenses)} 🪙`, card);
+        add('p', t.reviews ? `Customer satisfaction ${Math.round(t.satisfaction / t.reviews)}% from ${t.reviews} reviews` : 'Customer satisfaction will appear after the first review.', card);
+        const workers = workersAt(place);
+        for (const worker of workers) {
+          const row = add('div', jobTitle(worker, place) + ' · ' + worker.name, card);
+          if (!worker.emma) action('Dismiss', () => run(() => {
+            worker.job = null; worker.working = false; worker.noJob = true; jobSig = ''; return true;
+          }, 'Employee dismissed.'), row);
+        }
+        const candidates = G.pigs.filter(p => !p.emma && p.age >= 90 && !workers.includes(p));
+        const vacancies = artJobs(place).map((name, i) => [i, name]).filter(([i]) => (place.type !== PigArts.studio || i !== 0) && !workers.some(p => p.job.slot === i));
+        if (candidates.length && vacancies.length) {
+          const pig = select('Applicant', candidates.map(p => [p.id, p.name]), card);
+          const role = select('Position', vacancies, card);
+          action('Hire', () => run(() => {
+            const applicant = G.pigs.find(p => p.id === +pig.value);
+            return applicant && hire(applicant, place, true, +role.value) || 'The position is already filled.';
+          }, 'Employee hired.'), card);
+        }
+        if (place.type === PigArts.studio) {
+          const lesson = select('Lesson', PigArts.lessons.map(l => [l.id, l.name]), card);
+          const input = add('input', '', card); input.type = 'number'; input.min = 1; input.max = 1000; input.value = a.prices[0] || PigArts.lessons[0].price;
+          input.setAttribute('aria-label', 'Lesson price');
+          lesson.onchange = () => { input.value = a.prices[lesson.value] || PigArts.lessons[lesson.value].price; };
+          action('Set price', () => run(() => {
+            const price = input.valueAsNumber;
+            if (!Number.isInteger(price) || price < 1 || price > 1000) return 'Enter a whole price between 1 and 1,000 coins.';
+            a.prices[lesson.value] = price; return true;
+          }, 'Lesson price saved.'), card);
+        }
+      }
+    }
+    if (tab === 'Events') {
+      const event = activeArtEvent();
+      if (event && !event.closed) {
+        add('h3', event.name);
+        add('p', `${event.visitors.length} visitors · ${Object.keys(event.votes).length} votes · Closes at 7:00 PM`);
+        const lot = s.artwork[event.lot];
+        if (lot?.status === 'available') {
+          const minimum = () => event.bids.length ? event.bids.at(-1).price + 1 : lot.ask;
+          add('p', `Auction lot · ${lot.title} · Next bid ${minimum()} 🪙`);
+          if (lot.owner !== 'player') {
+            const bid = add('input', '');
+            bid.type = 'number'; bid.min = minimum(); bid.value = minimum();
+            bid.setAttribute('aria-label', 'Auction bid');
+            action('Place bid', () => run(() => {
+              const price = bid.valueAsNumber;
+              if (event.closed || G.clock >= event.end || lot.status !== 'available') return 'Bidding has closed.';
+              if (!Number.isInteger(price) || price < minimum() || price > G.coins) return 'Enter a bid you can afford at or above the current minimum.';
+              event.bids.push({ bidder: 'player', price });
+              return true;
+            }, 'Bid recorded. The highest affordable bid wins at closing.'));
+          }
+        }
+        const options = event.featured.filter(id => s.artwork[id]).map(id => [id, s.artwork[id].title]);
+        if (options.length && !event.votes.player) {
+          const candidate = select('Favorite artwork', options);
+          action('Vote', () => run(() => {
+            if (event.closed || event.votes.player || G.clock >= event.end) return 'Voting has closed.';
+            event.votes.player = +candidate.value; return true;
+          }, 'Vote recorded.'));
+        }
+      }
+      const from = G.clock >= artClock(day, 17) ? day + 1 : day;
+      for (const next of PigArts.nextEvents(from)) add('p', `Day ${next.day} · 5 PM · ${next.name}`);
+      if (event?.closed && event.winner) add('p', 'Last winner · ' + s.artwork[event.winner]?.title);
+      if (event?.sale) add('p', `Last auction sale · ${event.sale.price} 🪙`);
+      if (s.charity.balance) add('p', `Charity funds raised ${s.charity.balance} 🪙`);
+    }
+    if (!dialog.open) dialog.showModal();
+  }
   load();
   initExtras(false);
   {
@@ -1606,7 +2325,7 @@ button.famchip:hover { background: #fff3e2; }
     for (const p of G.pigs) if (OLD_NAMES.has(p.name)) { const n = NAMES.find(n => !used.has(n)); if (n) { used.add(n); p.name = n; } }
   }
 
-  const SIZE = { resorthotel:2, casino:2, resortpool:2, showstage:2, police: 2, fire: 2, church: 2, school: 2, townhall: 2, hutch: 2, hospital: 2, office: 2, pcse: 2, bbb: 2, bronsonbank: 2, misomarket: 2, wheekcoffee: 2 };
+  const SIZE = { artstudio: 2, artgallery: 2, resorthotel:2, casino:2, resortpool:2, showstage:2, police: 2, fire: 2, church: 2, school: 2, townhall: 2, hutch: 2, hospital: 2, office: 2, pcse: 2, bbb: 2, bronsonbank: 2, misomarket: 2, wheekcoffee: 2 };
   const sz = t => SIZE[t] || 1;
   const PER_CASTLE = 4;
   const capacity = () => G.buildings.filter(b => b.type === 'hutch').reduce((n, b) => n + CAP[L(b) - 1], 0);
@@ -1618,7 +2337,7 @@ button.famchip:hover { background: #fff3e2; }
   const jobOf = p => p.job && listFor(p.job.map).find(b => b.x === p.job.x && b.y === p.job.y && JOBS[b.type]);
   const jobPlaces = () => allB().filter(b => JOBS[b.type]);
   const ceoOf = p => p.banker ? 'bank' : p.bronson ? 'bbb' : null;
-  const jobTitle = (p, b) => ceoOf(p) === b.type ? 'CEO' : JOBS[b.type].title;
+  const jobTitle = (p, b) => ceoOf(p) === b.type ? 'CEO' : isArts(b) ? (jobOf(p) === b ? artJobs(b)[p.job.slot] : JOBS[b.type].title) : JOBS[b.type].title;
   function bronsonArrives() {
     const h = G.buildings.find(b => b.type === 'hutch'), x = h ? h.x * T + T : 280, y = h ? (h.y + 2) * T + 10 : 240;
     const p = makePig(BRONSON.name, Object.assign({}, BRONSON.skin), x, y, true);
@@ -1629,9 +2348,11 @@ button.famchip:hover { background: #fff3e2; }
     popup(x, y - 24, 'CEO in town! 💰', '#1f2f5c');
     toast('💰 Bronson moved to Pig City to run Bron Corp as CEO!');
   }
-  function hire(p, b, quiet) {
-    const used = workersAt(b).map(q => q.job.slot);
-    let slot = [0, 1, 2, 3, 4, 5].slice(0, slotsOf(b)).find(k => !used.includes(k));
+  function hire(p, b, quiet, role) {
+    if (p.emma && b.type !== PigArts.studio) return false;
+    const used = workersAt(b).filter(q => q !== p).map(q => q.job.slot);
+    const available = Array.from({ length: slotsOf(b) }, (_, i) => i).filter(i => !used.includes(i) && (b.type !== PigArts.studio || (i === 0) === !!p.emma));
+    let slot = role === undefined ? available[0] : available.find(i => i === role);
     if (slot === undefined) return false;
     // the CEO always gets the big desk (slot 0)
     if (ceoOf(p) === b.type && slot !== 0) { const q = workersAt(b).find(w => w.job.slot === 0); if (q) q.job.slot = slot; slot = 0; }
@@ -1672,6 +2393,8 @@ button.famchip:hover { background: #fff3e2; }
 
   // ---------- ui ----------
   const $ = id => document.getElementById(id);
+  $('bArts').onclick = () => { if (isArts(selBld)) openArts(selBld); };
+  $('interiorArts').onclick = () => { if (isArts(insideB)) openArts(insideB); };
   let tool = null, selected = null, hover = null;
   const toolsEl = $('tools'), tabsEl = $('tabs');
   let cat = 'home', hoverTool = null;
@@ -1876,7 +2599,7 @@ button.famchip:hover { background: #fff3e2; }
       const c = $('pigcanvas').getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 240, 160);
       c.translate(118, 86); c.scale(2.6, 2.6); drawPig(c, p.skin);
     }
-    const age = p.age < 90 ? 'Baby 🍼' : p.age >= 999 ? 'Founder' : 'Grown up';
+    const age = p.age < 90 ? 'Baby 🍼' : p.age >= 999 && !p.emma ? 'Founder' : 'Grown up';
     const jb = jobOf(p);
     $('pTag').innerHTML = age + (jb ? ` · ${jobTitle(p, jb)} at ${JOBS[jb.type].place} ${JOBS[jb.type].emoji}` + (p.working ? '' : ' (on break)') : '') + (p.state === 'admitted' ? ' · <span class="sick">In the hospital 🏥</span>' : p.state ? ' · Heading to the hospital' : '') + (!p.state && p.health < 50 ? ' · <span class="sick">Feeling sick</span>' : '') + (p.joy < 30 ? ' · Lonely' : '');
     const tr = TRAITS[p.trait], fd = FOODS[p.fav], fr = friendOf(p), isBday = yearDay(dayNum()) === p.bday;
@@ -1894,7 +2617,7 @@ button.famchip:hover { background: #fff3e2; }
     const famSig = p.id + '|' + fam.par.map(kinName).join('&') + '|' + fam.pups.length;
     if ($('pFamily').dataset.sig !== famSig) {
       $('pFamily').dataset.sig = famSig;
-      const line = (fam.par.length ? 'Parents: ' + fam.par.map(kinName).join(' & ') : p.age >= 999 ? 'A founder of the town' : 'No family records yet') + (fam.pups.length ? ` · ${fam.pups.length} pup${fam.pups.length > 1 ? 's' : ''}` : '');
+      const line = (fam.par.length ? 'Parents: ' + fam.par.map(kinName).join(' & ') : p.age >= 999 && !p.emma ? 'A founder of the town' : 'No family records yet') + (fam.pups.length ? ` · ${fam.pups.length} pup${fam.pups.length > 1 ? 's' : ''}` : '');
       $('pFamily').innerHTML = '<span></span> <button class="pill link" id="famBtn" title="See parents, grandparents and pups">🌳 Family tree</button>';
       $('pFamily').firstChild.textContent = '👪 ' + line;
       $('famBtn').addEventListener('click', () => { openFamily(p.id); sfx('tap'); });
@@ -1913,6 +2636,7 @@ button.famchip:hover { background: #fff3e2; }
     }
     
     $('pTag').innerHTML += ` · ${pigStatus(p)}`;
+    renderArtProfile(p);
     $('carBtn').hidden = !(count('dealer') && p.age >= 90); $('carBtn').textContent = 'New car 80 🪙'; $('carBtn').disabled = G.coins < 80;
     $('petBtn').disabled = p.petCd > 0; $('treatBtn').disabled = G.veg < 1;
     renderJobSel(p);
@@ -1920,6 +2644,10 @@ button.famchip:hover { background: #fff3e2; }
   let jobSig = '';
   function renderJobSel(p) {
     const sel = $('jobSel');
+    if (p.emma) {
+      if (jobSig !== 'emma') sel.replaceChildren(new Option('Owner of both arts businesses'));
+      sel.disabled = true; jobSig = 'emma'; return;
+    }
     const places = jobPlaces();
     const sig = p.id + '|' + (p.age < 90) + '|' + (p.job ? p.job.x + ',' + p.job.y : '') + '|' + places.map(b => b.x + ',' + b.y + ':' + workersAt(b).length + ':' + L(b)).join(';');
     if (sig === jobSig || document.activeElement === sel) return; jobSig = sig;
@@ -1936,6 +2664,7 @@ button.famchip:hover { background: #fff3e2; }
   }
   $('jobSel').addEventListener('change', e => {
     const p = G.pigs.find(q => q.id === selected); if (!p) return;
+    if (p.emma) return;
     const v = e.target.value;
     p.job = null; p.working = false;
     if (!v) { p.noJob = true; trackEvent('job_left', p); toast(`${p.name} is taking some time off to relax. 🌸`); }
@@ -2459,7 +3188,10 @@ button.famchip:hover { background: #fff3e2; }
     const town = PigSimulation.decode(text);
     if (await askYes(`Recover backup with ${town.pigs.length} pigs and ${town.buildings.length} buildings? A backup of this town will be kept first.`, 'Recover')) useTown(text);
   };
-  $('exportBtn').after(backupButton, recoverButton);
+  const artsButton = document.createElement('button');
+  artsButton.id = 'artsBtn'; artsButton.className = 'btn ghost'; artsButton.textContent = '🎨 Arts';
+  artsButton.onclick = () => openArts(null, 'Collection');
+  $('exportBtn').after(backupButton, recoverButton, artsButton);
   // hooks for cloud saves (assets/cloud.js, web version only)
   window.pigTown = {
     text: townText,
@@ -2546,7 +3278,7 @@ button.famchip:hover { background: #fff3e2; }
     const b = selBld && bl().includes(selBld) ? selBld : null;
     if (!b) selBld = null;
     if (view === 'park' && pSel !== b) { pSel = b; parkPanelSig = ''; renderParkPanel(); } // the Squealtopia sidebar list follows the map selection
-    $('bldPanel').hidden = !b; if (!b) return;
+    $('bldPanel').hidden = !b; $('bArts').hidden = !isArts(b); if (!b) return;
     if (b.map === 'park') { renderParkBld(b); return; }
     const l = L(b);
     $('bName').textContent = lvName(b);
@@ -2852,6 +3584,11 @@ button.famchip:hover { background: #fff3e2; }
       const b = pickBuilding(s) || at(tx, ty); if (!b) { if (removeRoadAt(mapOfView(), tx, ty)) { popup(tx * T + T / 2, ty * T + 10, 'Cleared!', INK, view); sfx('tap'); hudRes(); save(); } return; }
       if (b.type === 'hutch' && (capacity() - CAP[L(b) - 1]) < G.pigs.length) { toast("Can't remove that home, your pigs need the room!"); return; }
       for (const q of workersAt(b)) { q.job = null; q.working = false; }
+      if (b.type === PigArts.gallery) {
+        const event = activeArtEvent();
+        if (event && !event.closed) event.closed = true;
+      }
+      if (b.artProperty) for (const work of artWorks(b)) { work.display = null; if (work.status === 'available') work.status = 'owned'; }
       bl().splice(bl().indexOf(b), 1); if (selBld === b) selBld = null; const refund = Math.floor(B[b.type].cost * [1, 2, 4][L(b) - 1] / 2); G.coins += refund;
       popup(b.x * T + T / 2, b.y * T + 10, '+' + refund + ' 🪙', INK, view); sfx('tap'); hudRes(); syncTools(); save(); return;
     }
@@ -2866,7 +3603,19 @@ button.famchip:hover { background: #fff3e2; }
       if (!B[tool].both && !!B[tool].city !== (view === 'city')) { toast(view === 'city' ? 'That one belongs in Home Town.' : 'That one belongs in Job City.'); return; }
       const nb = { type: tool, x: tx, y: ty, t: 0 }; if (view === 'city') nb.map = 'city'; if (tool === 'hutch') { nb.room = { wall: 0, floor: 0, items: [] }; nb.v = Math.floor(Math.random() * HOUSE_STYLES.length); }
       if (tool === 'parkedcar') nb.v = Math.floor(Math.random() * PARKED.length); if (tool === 'finoffice') nb.v = Math.floor(Math.random() * FIRMS.length);
-      G.coins -= B[tool].cost; bl().push(nb); G.stats.built++; sfx('build');
+      if (isArts(nb) && artBuildings().some(b => b.type === nb.type)) { toast('Emma already owns this business. Move it in Builder mode.'); return; }
+      G.coins -= B[tool].cost; bl().push(nb);
+      if (isArts(nb)) {
+        const state = arts(), capital = nb.type === PigArts.studio ? 60 : 70;
+        const previous = Object.values(state.businesses).find(account => account.type === nb.type);
+        if (previous) nb.artProperty = previous.id;
+        const account = artAt(nb, previous ? 0 : capital);
+        if (previous) account.balance += capital;
+        if (nb.type === PigArts.gallery) for (const work of Object.values(state.artwork)) {
+          if (work.owner === account.id && !work.display) PigArts.list(work, account.id, account);
+        }
+      }
+      G.stats.built++; sfx('build');
       { const P = isoToScr(iso((tx + sz(tool) / 2) * T, (ty + sz(tool) / 2) * T)); for (let i = 0; i < 16; i++) confetti.push({ x: P.x + (Math.random() - .5) * 20, y: P.y - 10, vx: (Math.random() - .5) * 120, vy: -60 - Math.random() * 80, r: Math.random() * 6, vr: (Math.random() - .5) * 12, c: ['#c9a23a', '#a77c4c', '#fff', '#9cc65a'][i % 4], life: .8 + Math.random() * .4 }); }
       if (DECOR[tool]) G.stats.decor++;
       { const ad = autoDetail(nb); if (ad) setTimeout(() => popup((tx + sz(nb.type) / 2) * T, ty * T - 4, `+${ad} details ✨`, '#a77c4c', view), 350); }
@@ -2918,7 +3667,7 @@ button.famchip:hover { background: #fff3e2; }
     return true;
   }
   // ---------- inside Job City workplaces ----------
-  const WORKPLACES = { resorthotel:{wall:0,floor:6},casino:{wall:8,floor:6},resortpool:{wall:1,floor:1},showstage:{wall:8,floor:5},office: { wall: 2, floor: 1 }, factory: { wall: 6, floor: 4 }, market: { wall: 1, floor: 1 }, sushi: { wall: 3, floor: 0 }, dealer: { wall: 7, floor: 5 }, pcse: { wall: 5, floor: 6 }, bbb: { wall: 8, floor: 6 },
+  const WORKPLACES = { artstudio: {wall:0,floor:7}, artgallery: {wall:8,floor:6}, resorthotel:{wall:0,floor:6},casino:{wall:8,floor:6},resortpool:{wall:1,floor:1},showstage:{wall:8,floor:5},office: { wall: 2, floor: 1 }, factory: { wall: 6, floor: 4 }, market: { wall: 1, floor: 1 }, sushi: { wall: 3, floor: 0 }, dealer: { wall: 7, floor: 5 }, pcse: { wall: 5, floor: 6 }, bbb: { wall: 8, floor: 6 },
     bronsonbank: { wall: 8, floor: 6 }, tokiramen: { wall: 3, floor: 0 }, mochibakery: { wall: 0, floor: 7 }, misomarket: { wall: 1, floor: 1 }, wheekcoffee: { wall: 9, floor: 0 } };
   const isHome = b => !!b && (b.type === 'hutch' || b.type === 'townhouse');
   const canEnter = b => !!b && (isHome(b) || !!WORKPLACES[b.type] || !!JOBS[b.type] ||
@@ -3118,6 +3867,7 @@ button.famchip:hover { background: #fff3e2; }
   function sign(c, x, y, txt, bg, fg = '#fff', size = 10) { c.font = `bold ${size}px Nunito, sans-serif`; const w = c.measureText(txt).width + 14; c.fillStyle = bg; rr(c, x - w / 2, y - size, w, size + 8, 5); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.5; c.stroke(); c.fillStyle = fg; c.textAlign = 'center'; c.fillText(txt, x, y + 1); }
   // draws the fixed fixtures of each workplace; returns depth-sorted props that pigs can stand behind
   function workScene(c, b) {
+    if (isArts(b)) return drawArtInterior(c, b);
     if (INTERIORS[b.type]) return interiorScene(c, b);
     const t = G.time || 0, props = [], lv = L(b), slots = JOBS[b.type] ? slotsOf(b) : 0;
     switch (b.type) {
@@ -3278,6 +4028,7 @@ button.famchip:hover { background: #fff3e2; }
   }
   function insidePigList() {
     if (!insideB) return [];
+    if (isArts(insideB)) return artInteriorPigs(insideB);
     if (isWork(insideB)) return workersHere(insideB).map(p => { const s = stationOf(insideB, p.job.slot); return { p, x: s.x, y: s.y + Math.sin((G.time || 0) * 3 + p.id) * .8 * (p.working ? 1 : 0), face: s.face, sleep: false }; });
     return insideResidents().map(p => { const s = insidePigs.get(p.id); return s ? { p, x: s.x, y: s.y, face: s.face, sleep: s.sleep } : null; }).filter(Boolean);
   }
@@ -3287,6 +4038,7 @@ button.famchip:hover { background: #fff3e2; }
     const W = RW, H = RH;
     drawRoom(c, insideB);
     const work = isWork(insideB), props = work ? workScene(c, insideB) : [];
+    if (!isArts(insideB)) artWorks(insideB).slice(0, 6).forEach((piece, i) => frameArt(c, piece, 22 + i * 61, 44, 29, 22));
     const its = insideB.room.items;
     for (const it of its) if (F[it.k].cat === 'wall') drawFurn(c, it);
     for (const it of its) if (F[it.k].under) drawFurn(c, it);
@@ -3305,7 +4057,13 @@ button.famchip:hover { background: #fff3e2; }
       items.push({ y: s.y + (s.sleep ? 40 : work ? -.5 : 10), f: () => {
         c.save(); c.translate(s.x, s.y); c.fillStyle = 'rgba(0,0,0,.12)'; ell(c, 0, 12, 18, 4); c.fill();
         if (p.id === selected) { c.strokeStyle = '#fff'; c.lineWidth = 2.5; ell(c, 0, 12, 24, 7); c.stroke(); }
-        const sc = p.age < 90 ? .34 : .46; c.scale(s.face * sc, sc); drawPig(c, p.skin, { sleep: s.sleep }); if (work) drawHat(c, insideB.type, p);
+        const painting = p.artVisit?.kind === 'lesson' || p.artVisit?.kind === 'teaching';
+        const sc = p.age < 90 ? .34 : .46;
+        if (painting && isArts(insideB)) {
+          c.strokeStyle = '#916346'; c.lineWidth = 2; c.beginPath();
+          c.moveTo(s.face * 10, 5); c.lineTo(s.face * 19, -2 + Math.sin(G.time * 7 + p.id) * 3); c.stroke();
+        }
+        c.scale(s.face * sc, sc); drawPig(c, p.skin, { sleep: s.sleep, painting: isArts(insideB) && (painting || p.working) }); if (work) drawHat(c, insideB.type, p);
         c.restore();
         if (!preview && work && p.working && JOBS[jobOf(p)?.type]) {
           const jb = jobOf(p); 
@@ -3431,7 +4189,7 @@ button.famchip:hover { background: #fff3e2; }
   function setView(v) {
     if (v === 'inside' && !insideB) v = 'home';
     if (builder && v !== 'home' && v !== 'city') setBuilder(false); moving = null;
-    view = v; if (v !== 'inside') workRoom = false; tool = null; hoverTool = null; selBld = null; hover = null; mapPointer = null; isleFocus = null;
+    view = v; if (v !== 'inside' || isArts(insideB)) workRoom = false; tool = null; hoverTool = null; selBld = null; hover = null; mapPointer = null; isleFocus = null;
     cat = curCats()[0][0];
     document.querySelectorAll('.vtab').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v ? 'true' : 'false'));
     $('insideTab').hidden = !insideB;
@@ -3818,8 +4576,8 @@ button.famchip:hover { background: #fff3e2; }
     if(land&&!land.main){const road=nearestRoad('city',b.x+n/2,b.y+n/2,Math.max(land.w,land.h));if(road)return {x:(road[0]+.5)*T+((slot%3)-1)*6,y:(road[1]+.5)*T};}
     return { x: Math.max(18, Math.min(W - 18, cx + (slot - 1.5) * 27)), y: north ? CURB_N : CURB_S };
   }
-  function startCommute(p, wb) {
-    const pk = parkSpot(wb, p.job.slot); p.park = pk;
+  function startCommute(p, wb, slot = p.job.slot) {
+    const pk = parkSpot(wb, slot); p.park = pk;
     const rh = roadRoute('home', { x: p.x, y: p.y }, { x: (COLS - 1) * T + 20, y: HOME_ROAD * T + 20 }), rc = roadRoute('city', { x: 20, y: ROAD[ROAD.length - 1] * T + 20 }, pk);
     p.trip = { to: 'city', i: 0, j: 1, x: p.x, y: p.y, dir: 1, legs: [
       { map: 'home', pts: rh ? [[p.x, p.y], ...rh, [W + (GPAD + NB) * T, HL_E]] : [[p.x, p.y], [p.x, HL_E], [W + (GPAD + NB) * T, HL_E]] },
@@ -3863,7 +4621,8 @@ button.famchip:hover { background: #fff3e2; }
   function logPay(p, b, pay) {
     trackEvent('wage_paid', p, { amount: pay }, b);
     const J = G.jd; J.total += pay; J.pig[p.id] = (J.pig[p.id] || 0) + pay;
-    bankPay(p, pay);
+    if (!isArts(b)) bankPay(p, pay);
+    else { const a = bankAcc(p); a.inc = r2(a.inc + pay); }
     const k = (b.map === 'city' ? '🏙️ ' : b.map === 'park' ? '🎢 ' : '🏡 ') + JOBS[b.type].place; J.place[k] = (J.place[k] || 0) + pay;
   }
 
@@ -3967,6 +4726,7 @@ button.famchip:hover { background: #fff3e2; }
       const bad = p.food < 12 || p.water < 12 || p.joy < 8;
       p.health += (bad ? -1.6 : .5 + vets * 1.5) * dt;
       p.health = Math.max(0, Math.min(100, p.health));
+      if (p.emma && p.health <= 0) { p.health = 25; p.nap = 10; }
       if (p.health <= 0) {
         trackEvent('pig_relocated', p, { reason: 'grandmas_farm' });
         G.pigs.splice(i, 1);
@@ -3984,6 +4744,11 @@ button.famchip:hover { background: #fff3e2; }
       const wb = jobOf(p);
       if (p.job && !wb) p.job = null;
       p.working = false;
+      if (artWalk(p, dt)) continue;
+      if ((isArts(wb) || p.emma) && !p.state && !inCity && (hourH < 7 || hourH >= (wb ? p.backH : 19))) {
+        const dwelling = home.get(p.id);
+        if (dwelling) { artMove(p, dwelling, dt); continue; }
+      }
       const cityJob = wb && wb.map === 'city';
       if (inCity && !cityJob) { startHome(p); continue; } // job gone while downtown: drive home
       if (wb && wb.map !== 'park' && !p.state) {
@@ -3997,7 +4762,7 @@ button.famchip:hover { background: #fff3e2; }
             startHome(p); continue;
           }
         }
-        if ((!cityJob || inCity) && able) {
+        if ((!cityJob || inCity) && able && (!isArts(wb) || (hourH >= p.leaveH && hourH < p.backH))) {
           // lunch hour: downtown workers walk over to a district café or coffee cart, then head back to their desks
           const lunch = cityJob ? lunchSpot(p, wb) : null;
           const spot = lunch ? { x: lunch.x * T + (p.id * 7 % 13 - 6), y: lunch.y * T + (p.id * 5 % 9 - 4) } : workSpot(wb, p.job.slot), dx = spot.x - p.x, dy = spot.y - p.y, d = Math.hypot(dx, dy);
@@ -4012,7 +4777,11 @@ button.famchip:hover { background: #fff3e2; }
             let pay = J.pay * (ceoOf(p) === wb.type ? 2 : 1);
             if ((has(p, 'brainy') && (wb.type === 'bank' || wb.type === 'bbb')) || (has(p, 'fancy') && wb.type === 'salon')) pay = Math.round(pay * 1.5);
             { const zb = zoneBonus.get(wb); if (zb === 'com' || (zb === 'down' && (['office', 'pcse', 'bank', 'bbb', 'finoffice'].includes(wb.type) || (PROFILE[wb.type] && PROFILE[wb.type].zone === 'down')))) pay += 1; if (zb === 'ind') { if (wb.type === 'factory') G.hay += 1; if (wb.type === 'market') G.veg += 1; } }
-            G.coins += pay; G.stats.jobPay += pay; logPay(p, wb, pay); if (view === pigMap(p)) sfx('coin');
+            if (isArts(wb)) {
+              if (!PigArts.wage(artAt(wb), artWallet(p.id), pay)) continue;
+              if (wb.type === PigArts.studio) p.artXP = (p.artXP || 0) + 1;
+            } else G.coins += pay;
+            G.stats.jobPay += pay; logPay(p, wb, pay); if (view === pigMap(p)) sfx('coin');
             popup(p.x, p.y - 22, `+${pay} 🪙 ${J.emoji}`, '#1f2f5c', pigMap(p));
             if (view === 'inside' && insideB === wb) { const s0 = stationOf(wb, p.job.slot); popup(s0.x, s0.y - 34, `+${pay} 🪙`, '#1f2f5c', 'inside'); }
             if (wb.type === 'factory') { G.hay += 2; popup(p.x, p.y - 34, '+2 🌾', '#5f8f2e', 'city'); }
@@ -4130,8 +4899,8 @@ button.famchip:hover { background: #fff3e2; }
     G.hireT = (G.hireT || 0) - dt;
     if (G.hireT <= 0) {
       G.hireT = 4;
-      const open = jobPlaces().filter(b => workersAt(b).length < slotsOf(b));
-      const idle = G.pigs.filter(q => !q.job && !q.noJob && !q.state && q.age >= 90 && q.health > 60);
+      const open = jobPlaces().filter(b => workersAt(b).filter(p => !p.emma).length < slotsOf(b) - (b.type === PigArts.studio ? 1 : 0));
+      const idle = G.pigs.filter(q => !q.emma && !q.job && !q.noJob && !q.state && q.age >= 90 && q.health > 60);
       if (count('bbb') && !G.pigs.some(q => q.bronson)) bronsonArrives();
       let moved = false;
       for (const ceo of G.pigs.filter(q => ceoOf(q) && q.job && !q.noJob && !q.state)) {
@@ -4867,6 +5636,7 @@ button.famchip:hover { background: #fff3e2; }
   }
   // building heights (iso px) for picking and signs
   function htOf(b) {
+    if (isArts(b)) return 65;
     if (VacationIsland.types.includes(b.type)) return b.type==='resorthotel' ? 140+L(b)*20 : ({casino:80,resortpool:30,showstage:60,palm:55,resortsign:85})[b.type];
     const l = L(b) - 1;
     const H = ({ hutch: [80, 84, 60], hospital: [44, 56, 68], vet: [50, 50, 50], bank: [60, 70, 120], cafe: [52, 64, 72], salon: [50, 62, 70], toys: [52, 64, 72], sitter: [36, 40, 44], roomba: [12, 12, 12], water: [48, 52, 50], hay: [10, 18, 30], garden: [10, 10, 30], park: [40, 40, 40], tree: [46, 46, 46], citytree: [46, 46, 46], flowers: [10, 10, 10], bench: [22, 22, 22], lantern: [42, 42, 42], streetlamp: [46, 46, 46], pond: [8, 8, 8], fountain: [32, 32, 32], office: [124, 148, 172], factory: [48, 50, 52], market: [30, 34, 36], sushi: [36, 40, 44], dealer: [32, 36, 40], pcse: [80, 92, 104], bbb: [180, 206, 232],
@@ -5743,7 +6513,8 @@ button.famchip:hover { background: #fff3e2; }
     const lv = L(b), n = sz(b.type), t = G.time || 0;
     c.save(); c.lineJoin = 'round';
     const art = b.type === 'hutch' ? null : spriteArt(b);
-    if (VacationIsland.types.includes(b.type)) { drawVacationBuilding(c,b,o); }
+    if (isArts(b)) drawArtFacade(c, b, o);
+    else if (VacationIsland.types.includes(b.type)) { drawVacationBuilding(c,b,o); }
     else if (districtFacade(c, b, o)) { /* themed architecture already drawn */ }
     else if (b.plain) {
       const wall = ['#e8c4a2', '#b7d5c6', '#d6c7e8', '#edc3c7'][b.v || 0];
@@ -6727,6 +7498,7 @@ button.famchip:hover { background: #fff3e2; }
     return { scale, x: (vw - 580 * scale) / 2, y: 72 + (vh - 72 - 490 * scale) / 2 };
   };
   function overviewRooms() {
+    if (isArts(insideB)) return artRooms(insideB).map((name, i, rooms) => ({ name, x: 70 + i * 440 / rooms.length, y: 96, w: 440 / rooms.length, h: 310 }));
     if (!isHome(insideB)) return [{ name: 'Main room', x: 70, y: 96, w: 440, h: 310 }];
     const rooms = planOf(insideB).rooms;
     const columns = rooms.length > 6 ? 3 : 2;
@@ -6778,7 +7550,7 @@ button.famchip:hover { background: #fff3e2; }
       drawInside(c, true); c.restore();
       c.fillStyle = '#a87963'; c.fillRect(70, 379, 440, 27);
       c.font = 'bold 14px Nunito, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fffaf2';
-      c.fillText('Main room', 290, 397);
+      for (const room of rooms) c.fillText(room.name, room.x + room.w / 2, 397);
     }
     c.font = 'bold 24px Chewy, sans-serif'; c.textAlign = 'center'; c.fillStyle = INK;
     c.fillText(lvName(insideB), 290, 467);
@@ -6790,6 +7562,7 @@ button.famchip:hover { background: #fff3e2; }
   const inRoomR = (r, x, y) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
   function roomLabels() {
     $('interiorNav').hidden = view !== 'inside';
+    $('interiorArts').hidden = !isArts(insideB);
     if (view !== 'inside' || !insideB) return;
     const base = `${B[insideB.type].ic} ${insideName(insideB)}`;
     const choices = $('roomChoices');
@@ -6822,7 +7595,7 @@ button.famchip:hover { background: #fff3e2; }
       houseRoom = name;
       ensureHouse(insideB).sel = name;
       houseCamRoom();
-    } else workRoom = true;
+    } else { workRoom = true; if (isArts(insideB)) houseRoom = name; }
     roomLabels(); tool = null; drawTools(); renderCozy(); sfx('wheek');
   }
   function exitRoom() { houseRoom = null; workRoom = false; roomLabels(); tool = null; drawTools(); renderCozy(); sfx('tap'); }
@@ -6951,6 +7724,13 @@ button.famchip:hover { background: #fff3e2; }
         for (const it of H.items) if (it.wall === sg.dir && (sg.dir === 'u' ? it.y === sg.k && it.x === sg.s : it.x === sg.k && it.y === sg.s)) wallFurn(c, it, o, h);
       } });
     }
+    const collection = artWorks(b).slice(0, pl.rooms.length * 3);
+    collection.forEach((work, i) => {
+      const room = pl.rooms[Math.floor(i / 3)];
+      if (RM && RM !== room) return;
+      const [x, y] = IP(o, room.x + (i % 3 + .6) / 3 * room.w, room.y + .1, 54);
+      items.push({ d: room.x + room.y + .1, f: () => frameArt(c, work, x - 9, y - 7, 18, 13) });
+    });
     for (const it of H.items) if (!it.wall && !F[it.k].under && (!RM || inRoomR(RM, it.x, it.y))) { const { w, d } = fDims(it.k, it.r); items.push({ d: it.x + it.y + (w + d) / 2 - .05, f: () => furnSprite(c, it, o) }); }
     if (hover && tool && F[tool] && F[tool].cat !== 'wall' && F[tool].cat !== 'tool' && !F[tool].under && houseFits(b, tool, hover.x, hover.y, placeRot)) { const { w, d } = fDims(tool, placeRot); items.push({ d: hover.x + hover.y + (w + d) / 2 - .05, f: () => furnSprite(c, { k: tool, x: hover.x, y: hover.y, r: placeRot }, o, .55) }); }
     if (hover && tool && F[tool] && F[tool].cat === 'wall') { const sp = wallSpot(b, tool, hover.x, hover.y); if (sp) items.push({ d: 999, f: () => { c.globalAlpha = .6; wallFurn(c, Object.assign({ k: tool }, sp), o, 99); c.globalAlpha = 1; } }); }
@@ -8904,6 +9684,7 @@ button.famchip:hover { background: #fff3e2; }
   // called from the main pig loop: returns true when the park is looking after this pig this tick
   function parkPigTick(p, dt) {
     if (p.loc === 'park') return true; // moved by parkTick
+    if (p.emma || p.artVisit) return false;
     if (pigMap(p) !== 'home' || p.state || p.trip || p.nap > 0) return false;
     const P = G.park; if (!P || !P.rides.length) return false;
     const h = hourNow(), wb = jobOf(p);
@@ -9747,6 +10528,7 @@ button.famchip:hover { background: #fff3e2; }
   // ---------- loop ----------
   simulation = new PigSimulation.Clock();
   simulation.every('production', .5, productionTick);
+  simulation.every('arts', 1, artTick);
   simulation.every('enhancements', 1, dt => {
     if (typeof GameSystemsIntegration !== 'undefined') {
       try { GameSystemsIntegration.update(G, G.pigs, dt); } catch (e) { console.error('game systems update failed', e); }
@@ -9792,7 +10574,7 @@ button.famchip:hover { background: #fff3e2; }
   if (readOnly) $('gameplayStatus').textContent = 'Tracking is paused for this newer save.';
   // test hook: only with ?debug in the URL (used by automated screenshot tests, never in normal play)
   if (/[?&]debug\b/.test(location.search)) window.__pc = {
-    get G() { return G; }, themeMusic, planVacationIsland, vacationSiteOK, vacationCost, buildVacationIsland, hire, parkSpot, roadRoute, goIsland, VacationIsland, characterOf, buildingCharacter, districtProfile, activitySpots, actWeight, busyness, walkerLook, cityPlan, growTown, drawSprite, isoBuilding, markGround, renderHoods, lockSave() { saveLocked = true; }, pause(value = true) { paused = value; }, simulation, productionTick, useTown, get saveProblem() { return saveProblem; }, selectPig(id) { selected = id; renderPig(); }, B, DISTRICTS, setView, cams, cam, iso, T, save, crowds, presetLayout, checkLayout, sprites, kinds, chunkBuildings, districtStep, districtNear, draw, startStreet, stopStreet, streetTick, goInside, setBuilder, growCity,
+    get G() { return G; }, themeMusic, artTick, artAt, artWallet, artBuy, openArts, enterRoom, planVacationIsland, vacationSiteOK, vacationCost, buildVacationIsland, hire, parkSpot, roadRoute, goIsland, VacationIsland, characterOf, buildingCharacter, districtProfile, activitySpots, actWeight, busyness, walkerLook, cityPlan, growTown, drawSprite, isoBuilding, markGround, renderHoods, lockSave() { saveLocked = true; }, pause(value = true) { paused = value; }, simulation, productionTick, useTown, get saveProblem() { return saveProblem; }, selectPig(id) { selected = id; renderPig(); }, B, DISTRICTS, setView, cams, cam, iso, T, save, crowds, presetLayout, checkLayout, sprites, kinds, chunkBuildings, districtStep, districtNear, draw, startStreet, stopStreet, streetTick, goInside, setBuilder, growCity,
     setHover(x, y) { hover = { x, y }; }, setTool(t) { tool = t; }, place(key) { placeDistrict(key); }, select(b) { selBld = b; renderBld(); },
     hoods: m => hoodsOf(m), at: (m, x, y) => listOf(m).find(b => covers(b, x, y)), walk: (m, h) => walkGrid(m, h), DECOR, sz, toScr: (tx, ty) => { const r = canvas.getBoundingClientRect(), p = isoToScr(iso(tx * T, ty * T)); return { x: p.x + r.left, y: p.y + r.top }; }, tick: (dt, n = 1) => { for (let i = 0; i < n; i++) simulation.advance(dt, 1, false, tick); }
   };
