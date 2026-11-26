@@ -74,6 +74,14 @@ body.bigmap #zBig { background: var(--wood-dark); color: #fff; }
 .interior-nav { position: absolute; top: 10px; left: 10px; right: 58px; z-index: 2; pointer-events: none; }
 .interior-nav button { pointer-events: auto; }
 #roomChoices { margin-top: 6px; }
+#pigPicker { position: absolute; z-index: 5; max-width: calc(100% - 16px); max-height: min(260px, 70%); overflow: auto; padding: 8px; background: #fff8ef; border: 2px solid #bd7898; border-radius: 12px; box-shadow: 0 3px 10px #35213933; }
+#pigPicker button { display: flex; align-items: center; gap: 6px; width: 100%; }
+#pigPicker canvas { width: 44px; height: 32px; }
+#pigDismiss { float: right; }
+@media (max-width: 860px) {
+  #pigPanel.profile-open { position: fixed; inset: auto 12px 10px auto; z-index: 6; width: min(330px, calc(100% - 24px)); box-sizing: border-box; max-height: 38dvh; overflow: auto; overscroll-behavior: contain; }
+}
+#pigInfo.guest-profile > :not(#pigcanvas):not(#pName):not(#pTag) { display: none; }
 .building-drawer { position: absolute; z-index: 3; top: 10px; right: 52px; width: min(300px, calc(100% - 64px)); max-height: calc(100% - 68px); overflow: auto; overscroll-behavior: contain; touch-action: pan-y; animation: building-drawer-in .18s ease-out; }
 .stage .building-drawer canvas { width: 220px; max-width: 100%; height: auto; cursor: default; }
 @keyframes building-drawer-in { from { opacity: 0; transform: translateX(16px); } }
@@ -385,6 +393,7 @@ button.famchip:hover { background: #fff3e2; }
         <div class="toast" id="toast" style="opacity:0"></div>
         <div class="banner" id="banner" hidden></div>
         <div class="streettip" id="streetTip" hidden></div>
+        <div id="pigPicker" role="group" aria-label="Choose a guinea pig" hidden></div>
         <div class="paused" id="pausedOv" hidden>Paused</div>
         <div class="interior-nav" id="interiorNav" hidden><button class="mini" id="interiorArts" hidden>Arts desk</button>
           <button class="btn ghost" id="leaveBuilding">← Back to map</button>
@@ -414,7 +423,7 @@ button.famchip:hover { background: #fff3e2; }
 
     <div class="side">
       <div class="panel" id="pigPanel">
-        <h2>Your pig</h2>
+        <h2><button class="mini" id="pigDismiss" hidden aria-label="Close pig profile">Close</button>Your pig</h2>
         <div id="pigEmpty" class="small">Click a pig in town (or in the list below) to check on it.</div>
         <div id="pigInfo" hidden>
           <canvas id="pigcanvas" width="240" height="160"></canvas>
@@ -2014,11 +2023,11 @@ button.famchip:hover { background: #fff3e2; }
   function drawArtInterior(c, b) {
     const room = Math.max(0, artRooms(b).indexOf(houseRoom)), studio = b.type === PigArts.studio;
     const props = [];
-    const prop = (k, x, y, o) => props.push({ y, f: () => iprop(c, k, x, y, o) });
+    const prop = (k, x, y, o) => props.push({ y, cover: true, f: (c) => iprop(c, k, x, y, o) });
     const label = (word, x, y, size = 12) => { c.fillStyle = '#614947'; c.textAlign = 'center'; c.font = `bold ${size}px Nunito, sans-serif`; c.fillText(word, x, y); };
     sign(c, 200, 18, artRooms(b)[room], studio ? '#a77d9f' : '#a9814e', '#fff7e7');
     if (studio && room < 2) {
-      const active = G.pigs.filter(p => p.artVisit?.place === b.artProperty && ['lesson', 'teaching'].includes(p.artVisit.kind));
+      const active = G.pigs.filter(p => p.artVisit && p.artVisit.place === b.artProperty && ['lesson', 'teaching'].includes(p.artVisit.kind));
       const booking = active.length && arts().bookings[active[0].artVisit.key];
       if (booking) label(booking.lesson.name, 200, 51);
       iprop(c, 'window', 58, 27, { w: 68 });
@@ -2210,7 +2219,7 @@ button.famchip:hover { background: #fff3e2; }
     }
     if (tab === 'Collection') {
       const owned = Object.values(s.artwork).filter(w => w.owner === 'player');
-      if (!owned.length) add('p', 'Purchased and commissioned artwork will appear here.');
+      if (!owned.length) add('p', 'Painted, purchased and commissioned artwork will appear here.');
       owned.forEach(work => showArtwork(work, false));
     }
     if (tab === 'Commissions') {
@@ -2518,7 +2527,7 @@ button.famchip:hover { background: #fff3e2; }
       return;
     }
     const defs = view === 'inside' ? F : B;
-    Object.entries(defs).filter(([, b]) => (isHouse() ? (b.hcat || b.cat) === cat : b.cat === cat) && !(b.house && view === 'inside' && !isHouse()) && (view === 'inside' || !SHARED_CATS.includes(b.cat) || b.both || !!b.city === (view === 'city'))).forEach(([k, b]) => {
+    Object.entries(defs).filter(([, b]) => !b.prize && (isHouse() ? (b.hcat || b.cat) === cat : b.cat === cat) && !(b.house && view === 'inside' && !isHouse()) && (view === 'inside' || !SHARED_CATS.includes(b.cat) || b.both || !!b.city === (view === 'city'))).forEach(([k, b]) => {
       const el = document.createElement('button');
       el.className = 'tool'; el.dataset.k = k; el.setAttribute('aria-pressed', 'false'); el.title = b.desc || `Coziness +${b.cozy}`;
       const bth = view !== 'inside' && hasThumb(k);
@@ -2690,14 +2699,20 @@ button.famchip:hover { background: #fff3e2; }
   }
   const BAR = [['food', 'Food', '#e0a43a'], ['water', 'Water', '#5aa9e0'], ['joy', 'Joy', '#e07a9a'], ['health', 'Health', '#5f8f2e']];
   function renderPig(redraw) {
-    const p = G.pigs.find(q => q.id === selected);
+    const visitor = selectedGuest?.id === selected ? selectedGuest : null;
+    const p = visitor ? { name: visitor.guest.name, skin: visitor.skin, id: visitor.id } : G.pigs.find(q => q.id === selected);
+    $('pigDismiss').hidden = !p;
+    $('pigPanel').classList.toggle('profile-open', !!p);
     $('pigEmpty').hidden = !!p; $('pigInfo').hidden = !p;
     if (!p) return;
+    const info = $('pigInfo');
+    info.classList.toggle('guest-profile', !!visitor);
     if (redraw || $('pName').dataset.id != p.id) {
       $('pName').dataset.id = p.id; $('pName').textContent = p.name;
       const c = $('pigcanvas').getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 240, 160);
       c.translate(118, 86); c.scale(2.6, 2.6); drawPig(c, p.skin);
     }
+    if (visitor) { $('pTag').textContent = visitor.guest.activity(); return; }
     const age = p.age < 90 ? 'Baby 🍼' : p.age >= 999 && !p.emma ? 'Founder' : 'Grown up';
     const jb = jobOf(p);
     $('pTag').innerHTML = age + (jb ? ` · ${jobTitle(p, jb)} at ${JOBS[jb.type].place} ${JOBS[jb.type].emoji}` + (p.working ? '' : ' (on break)') : '') + (p.state === 'admitted' ? ' · <span class="sick">In the hospital 🏥</span>' : p.state ? ' · Heading to the hospital' : '') + (!p.state && p.health < 50 ? ' · <span class="sick">Feeling sick</span>' : '') + (p.joy < 30 ? ' · Lonely' : '');
@@ -2734,7 +2749,8 @@ button.famchip:hover { background: #fff3e2; }
       $('pRelationships').innerHTML = `💕 Relationships:<br>${relsHTML}`;
     }
     
-    $('pTag').innerHTML += ` · ${pigStatus(p)}`;
+    const visibleHere = view === 'inside' && insideB && pigTargets.some(hit => hit.id === p.id);
+    $('pTag').append(document.createTextNode(` · ${pigStatus(p)}${visibleHere && !p.artVisit ? ' · ' + insideName(insideB) : ''}`));
     renderArtProfile(p);
     $('carBtn').hidden = !(count('dealer') && p.age >= 90); $('carBtn').textContent = 'New car 80 🪙'; $('carBtn').disabled = G.coins < 80;
     $('petBtn').disabled = p.petCd > 0; $('treatBtn').disabled = G.veg < 1;
@@ -3429,7 +3445,7 @@ button.famchip:hover { background: #fff3e2; }
   $('bClose').addEventListener('click', () => { selBld = null; renderBld(); });
 
   // ---------- input ----------
-  const cssPt = e => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  const cssPt = e => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * vw / r.width, y: (e.clientY - r.top) * vh / r.height }; };
   function toWorld(e) {
     const r = canvas.getBoundingClientRect();
     if (view === 'inside' && !isHouse()) return { x: (e.clientX - r.left) / r.width * OW, y: (e.clientY - r.top) / r.height * OH };
@@ -3467,17 +3483,145 @@ button.famchip:hover { background: #fff3e2; }
     }
     return hover && at(hover.x, hover.y);
   }
-  function pickPig(s) {
-    let best = null, bd = 15;
-    for (const p of G.pigs) {
-      if (p.state === 'admitted') continue;
-      const cands = [];
-      if (pigMap(p) === view) cands.push(pigPos(p));
-      if (view === 'city' && !p.trip && pigMap(p) === 'city' && p.park) cands.push({ x: p.park.x, y: p.park.y });
-      for (const q of cands) { const P = iso(q.x, q.y), d = Math.hypot(P.x - s.x, P.y - 8 - s.y); if (d < bd) { bd = d; best = p; } }
-    }
-    return best;
+  // Store the transform and paint order of sprites from the last displayed frame.
+  // The pointer is projected into the same backing-store coordinates as the canvas.
+  const pigTargets = [], pigCovers = [], guestIds = new WeakMap(), diningGuests = new WeakMap();
+  let guestNumber = 0, selectedGuest = null, pigLayer = 0, pigFrameView, pigPreview = false;
+  const pigPicker = $('pigPicker');
+  const coverPixel = document.createElement('canvas');
+  coverPixel.width = coverPixel.height = 1;
+  const coverContext = coverPixel.getContext('2d', { willReadFrequently: true });
+  function guestId(actor) {
+    if (!guestIds.has(actor)) guestIds.set(actor, 'guest-' + ++guestNumber);
+    return guestIds.get(actor);
   }
+  function pigSprite(c, id, skin, options, top = -24, guest = null) {
+    if (id === selected) {
+      c.save();
+      c.strokeStyle = '#ef9fbe'; c.lineWidth = 3;
+      ell(c, 2, 0, skin.fluffy ? 45 : 42, 25); c.stroke();
+      c.restore();
+    }
+    drawPig(c, skin, options);
+    registerPig(c, id, skin, top, guest);
+  }
+  function pigHeadTarget(c, id, skin, x, y, rx, ry, guest = null) {
+    c.save(); c.translate(x, y);
+    if (id === selected) { c.strokeStyle = '#ef9fbe'; c.lineWidth = 1.3; ell(c, 0, 0, rx + 1, ry + 1); c.stroke(); }
+    registerPig(c, id, skin, -ry, guest, [rx, ry]);
+    c.restore();
+  }
+  function parkGuest(a) {
+    return { name: 'Park guest ' + a.id, activity: () => a.state === 'ride' ? 'On a ride' :
+      a.state === 'queue' ? 'Waiting in line' : a.state === 'snack' ? 'Having a snack' : 'Visiting ' + PARK_NAME };
+  }
+  function ridePassenger(c, a, x, y, rx, ry) {
+    if (!a) return;
+    c.fillStyle = a.skin.head || a.skin.base;
+    ell(c, x, y, rx, ry); c.fill();
+    pigHeadTarget(c, a.p?.id ?? guestId(a), a.skin, x, y, rx, ry, a.p ? null : parkGuest(a));
+  }
+  function registerPig(c, id, skin, top, guest, bounds = null) {
+    if (c !== ctx || id == null || pigPreview) return;
+    const m = c.getTransform(), x = m.e, y = m.f;
+    const sx = Math.hypot(m.a, m.b), sy = Math.hypot(m.c, m.d);
+    if (!sx || !sy || x < -60 * sx || y < -60 * sy || x > canvas.width + 60 * sx || y > canvas.height + 60 * sy) return;
+    pigTargets.push({ id, skin, top, guest, bounds, m, sx, sy, layer: pigLayer });
+  }
+  function pigBuildingCover(b, height = htOf(b) + 120) {
+    const o = iso(b.x * T, b.y * T), n = sz(b.type);
+    return [o.x - n * HW - 40, o.y - height, o.x + n * HW + 40, o.y + 2 * n * HH + 40];
+  }
+  function drawPigLayers(c, items, key, preview = false) {
+    items.sort((a, b) => a[key] - b[key]);
+    const m = !preview && c.getTransform();
+    pigPreview = preview;
+    for (const item of items) {
+      if (m) {
+        pigLayer++;
+        if (item.cover) pigCovers.push({ draw: item.f, bounds: item.cover, m, layer: pigLayer });
+      }
+      item.f(c);
+    }
+    pigPreview = false;
+  }
+  function coveredPig(hit, x, y) {
+    const c = coverContext;
+    const budget = spriteBudget;
+    let drawn = false;
+    for (const { draw, bounds, m, layer } of pigCovers) {
+      if (layer <= hit.layer) continue;
+      if (bounds !== true) {
+        const px = (x - m.e) / m.a, py = (y - m.f) / m.d;
+        if (px < bounds[0] || px > bounds[2] || py < bounds[1] || py > bounds[3]) continue;
+      }
+      if (!drawn) { c.resetTransform(); c.clearRect(0, 0, 1, 1); drawn = true; }
+      c.save(); c.setTransform(m.a, m.b, m.c, m.d, m.e - x + .5, m.f - y + .5);
+      draw(c); c.restore();
+    }
+    spriteBudget = budget;
+    return drawn && c.getImageData(0, 0, 1, 1).data[3] > 200;
+  }
+  function pigsAt(point, touch = false, firstOnly = false) {
+    if (pigFrameView !== view) return [];
+    const x = point.x * canvas.width / vw, y = point.y * canvas.height / vh;
+    const pad = (touch ? 8 : 3) * canvas.width / vw;
+    const hits = [];
+    for (let i = pigTargets.length - 1; i >= 0; i--) {
+      const hit = pigTargets[i], { m, sx, sy, skin, top, bounds } = hit;
+      const dx = x - m.e, dy = y - m.f;
+      if (Math.abs(dx) > 60 * (sx + sy) + pad || Math.abs(dy) > 60 * (sx + sy) + pad) continue;
+      const u = (dx * m.a + dy * m.b) / (sx * sx), v = (dx * m.c + dy * m.d) / (sy * sy);
+      const body = (px, py) => (u / (skin.fluffy ? 42 + px : 38 + px)) ** 2 + (v / (24 + py)) ** 2 <= 1 ||
+        u >= 9 - px && u <= 47 + px && v >= top - py && v <= 9 + py;
+      const fits = (px, py) => bounds
+        ? Math.abs(u) <= bounds[0] + px && Math.abs(v) <= bounds[1] + py : body(px, py);
+      if (!fits(pad / sx, pad / sy) || hits.some(other => other.id === hit.id)) continue;
+      if (coveredPig(hit, x, y)) continue;
+      hits.push({ ...hit, direct: fits(0, 0) });
+      if (firstOnly) break;
+    }
+    return hits.sort((a, b) => Number(b.direct) - Number(a.direct));
+  }
+  function selectRenderedPig(hit) {
+    selectedGuest = hit.guest ? hit : null;
+    selected = hit.id;
+    if (selBld) { selBld = null; renderBld(); }
+    pigPicker.hidden = true;
+    if (document.body.classList.contains('bigmap')) setBig(false);
+    listSig = '';
+    renderPig(true);
+    sfx('tap');
+  }
+  function pickRenderedPig(e) {
+    pigPicker.hidden = true;
+    const point = cssPt(e), hits = pigsAt(point, e.pointerType === 'touch' || e.sourceCapabilities?.firesTouchEvents);
+    const first = hits[0];
+    if (!first) return false;
+    const close = hits.filter(hit => Math.hypot(hit.m.e - first.m.e, hit.m.f - first.m.f) <=
+      Math.max(5 * canvas.width / vw, 18 * Math.min(hit.sx, first.sx)));
+    if (close.length === 1) selectRenderedPig(first);
+    else {
+      pigPicker.replaceChildren();
+      for (const hit of close) {
+        const button = document.createElement('button'), portrait = document.createElement('canvas');
+        button.className = 'mini'; portrait.width = 88; portrait.height = 64;
+        const c = portrait.getContext('2d'); c.translate(43, 34); c.scale(.85, .85); drawPig(c, hit.skin);
+        const name = hit.guest?.name || G.pigs.find(p => p.id === hit.id)?.name;
+        button.append(portrait, document.createTextNode(name || 'Visiting pig'));
+        button.onclick = () => selectRenderedPig(hit);
+        pigPicker.append(button);
+      }
+      pigPicker.hidden = false;
+      pigPicker.style.left = Math.max(8, Math.min(point.x, vw - pigPicker.offsetWidth - 8)) + 'px';
+      pigPicker.style.top = Math.max(8, Math.min(point.y, vh - pigPicker.offsetHeight - 8)) + 'px';
+      pigPicker.querySelector('button').focus({ preventScroll: true });
+    }
+    return true;
+  }
+  $('pigDismiss').onclick = () => {
+    selected = null; selectedGuest = null; pigPicker.hidden = true; listSig = ''; renderPig(); hudList();
+  };
   let sweeping = false;
   function scoopNear(w, rad) {
     let n = 0;
@@ -3489,24 +3633,37 @@ button.famchip:hover { background: #fff3e2; }
     return n;
   }
   // drag to pan, wheel / pinch to zoom, broom tool drag-sweeps
-  const ptrs = new Map(); let drag = null, dragMoved = false, pinch0 = null;
+  const ptrs = new Map();
+  let pigHover = null;
+  function updatePigCursor() {
+    if (!ptrs.size) canvas.style.cursor = pigHover && pigsAt(cssPt(pigHover), false, true).length ? 'pointer' : '';
+  }
+  let drag = null, dragMoved = false, pinch0 = null;
   canvas.addEventListener('pointerdown', e => {
     try { canvas.setPointerCapture(e.pointerId); } catch (x) {}
-    ptrs.set(e.pointerId, cssPt(e)); dragMoved = false;
+    if (!ptrs.size) dragMoved = false;
+    const point = cssPt(e);
+    ptrs.set(e.pointerId, point);
+    if (ptrs.size > 1) dragMoved = true;
     if (view === 'inside' && !isHouse()) return;
-    if (tool === 'broom' && view === 'home') { sweeping = true; scoopNear(toWorld(e), 22); return; }
-    if (view === 'park' && tool === 'ppath' && ptrs.size === 1) { parkPaint = true; lastPP = null; parkPaintAt(e); return; }
-    if (tool === 'bridge' && (view === 'home' || view === 'city') && ptrs.size === 1) { const w = toWorld(e), x = Math.floor(w.x / T), y = Math.floor(w.y / T); bridgeLine = { s: [x, y], e: [x, y], path: bridgePath(mapOfView(), [x, y], [x, y]) }; return; }
-    if ((tool === 'road' || tool === 'path') && (view === 'home' || view === 'city') && ptrs.size === 1) { paintMode = tool; paintTile(e); return; }
-    if ((tool === 'zone' || tool === 'island') && (view === 'home' || view === 'city') && ptrs.size === 1) { const w = toWorld(e), x = Math.floor(w.x / T), y = Math.floor(w.y / T); zoneDrag = { x0: x, y0: y, x1: x, y1: y, kind: tool }; return; }
+    const paintTool = ['broom', 'ppath', 'bridge', 'road', 'path', 'zone', 'island'].includes(tool);
+    const onPig = paintTool && ptrs.size === 1 && pigsAt(point, e.pointerType === 'touch', true).length > 0;
+    if (!onPig && tool === 'broom' && view === 'home') { sweeping = true; scoopNear(toWorld(e), 22); return; }
+    if (!onPig && view === 'park' && tool === 'ppath' && ptrs.size === 1) { parkPaint = true; lastPP = null; parkPaintAt(e); return; }
+    if (!onPig && tool === 'bridge' && (view === 'home' || view === 'city') && ptrs.size === 1) { const w = toWorld(e), x = Math.floor(w.x / T), y = Math.floor(w.y / T); bridgeLine = { s: [x, y], e: [x, y], path: bridgePath(mapOfView(), [x, y], [x, y]) }; return; }
+    if (!onPig && (tool === 'road' || tool === 'path') && (view === 'home' || view === 'city') && ptrs.size === 1) { paintMode = tool; paintTile(e); return; }
+    if (!onPig && (tool === 'zone' || tool === 'island') && (view === 'home' || view === 'city') && ptrs.size === 1) { const w = toWorld(e), x = Math.floor(w.x / T), y = Math.floor(w.y / T); zoneDrag = { x0: x, y0: y, x1: x, y1: y, kind: tool }; return; }
     if (ptrs.size === 2) { const [a, b2] = [...ptrs.values()]; pinch0 = { d: Math.hypot(a.x - b2.x, a.y - b2.y), z: cam().z }; drag = null; }
     else { const p = cssPt(e); drag = { x: p.x, y: p.y, cx: cam().x, cy: cam().y }; }
   });
   canvas.addEventListener('pointermove', e => {
     mapPointer = { clientX: e.clientX, clientY: e.clientY };
     const w = toWorld(e), k = view === 'inside' && !isHouse() ? IS : 1; hover = { x: Math.floor(w.x / T / k), y: Math.floor(w.y / T / k) };
-    if (!ptrs.has(e.pointerId)) return;
-    ptrs.set(e.pointerId, cssPt(e));
+    const point = cssPt(e), start = ptrs.get(e.pointerId);
+    if (!start) { pigHover = e.pointerType !== 'touch' ? mapPointer : null; updatePigCursor(); return; }
+    if (view === 'inside' && !isHouse() && Math.hypot(point.x - start.x, point.y - start.y) > 5) dragMoved = true;
+    if (view === 'inside' && !isHouse()) return;
+    ptrs.set(e.pointerId, point);
     if (sweeping) { scoopNear(w, 22); return; }
     if (parkPaint) { parkPaintAt(e); return; }
     if (paintMode) { paintTile(e); return; }
@@ -3521,7 +3678,7 @@ button.famchip:hover { background: #fff3e2; }
   });
   const endPtr = e => { if (parkPaint) { parkPaint = false; lastPP = null; ppCache = null; save(); } if (bridgeLine) { if (e.type === 'pointerup') buildBridgeLine(); bridgeLine = null; } if (zoneDrag && e.type === 'pointerup') { updateZoneEnd(e); finishZone(); } zoneDrag = null; if (paintMode) { if (paintMode === 'bridge') bridgeReport(); paintMode = null; lastPaint = null; save(); } ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = null; if (!ptrs.size) { drag = null; sweeping = false; canvas.style.cursor = ''; } };
   canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
-  canvas.addEventListener('pointerleave', () => { mapPointer = null; hover = null; });
+  canvas.addEventListener('pointerleave', () => { mapPointer = null; pigHover = null; hover = null; if (!ptrs.size) canvas.style.cursor = ''; });
   let wheelZoom = null, zoomingUntil = 0;
   function zoomAt(sx, sy, f) {
     zoomingUntil = performance.now() + 180;
@@ -3584,7 +3741,7 @@ button.famchip:hover { background: #fff3e2; }
   // Walking speed, reach and zoom live in STREET; the walker is never saved.
   const STREET = { speed: 70, run: 1.8, reach: .7, zoom: 2.2, r: 6 };
   let street = null;
-  const streetSkin = () => { const p = G.pigs.find(q => q.id === selected) || G.pigs.find(q => q.age >= 999) || G.pigs[0]; return p ? { skin: p.skin, name: p.name } : { skin: COATS[0] ? { base: COATS[0].c, ear: '#e0a08a' } : { base: '#c98a5a', ear: '#e0a08a' }, name: 'You' }; };
+  const streetSkin = () => { const p = G.pigs.find(q => q.id === selected) || G.pigs.find(q => q.age >= 999) || G.pigs[0]; return p ? { id: p.id, skin: p.skin, name: p.name } : { skin: COATS[0] ? { base: COATS[0].c, ear: '#e0a08a' } : { base: '#c98a5a', ear: '#e0a08a' }, name: 'You' }; };
   function blocksWalk(m, wx, wy) {
     const tx = Math.floor(wx / T), ty = Math.floor(wy / T);
     if (!isLand(m, tx, ty) && !isRoad(m, tx, ty) && !nbLand(m, tx, ty)) return true;
@@ -3603,7 +3760,7 @@ button.famchip:hover { background: #fff3e2; }
     }
     if (!best) { toast('No open ground here to walk on. Scroll to a street and try again.'); return; }
     const look = streetSkin();
-    street = { m, x: best.x, y: best.y, face: 1, step: 0, moving: false, skin: look.skin, name: look.name, zoom0: cm.z, door: null };
+    street = { m, x: best.x, y: best.y, face: 1, step: 0, moving: false, skin: look.skin, name: look.name, id: look.id, zoom0: cm.z, door: null };
     if (builder) setBuilder(false); tool = null; selBld = null; renderBld(); syncTools();
     $('zStreet').setAttribute('aria-pressed', 'true'); sfx('tap');
     toast('🚶 Street view: walk with WASD or the arrow keys, hold Shift to run, press Enter at a door to go inside, Esc to stop.');
@@ -3658,12 +3815,13 @@ button.famchip:hover { background: #fff3e2; }
     const P = iso(street.x, street.y), bob = street.moving ? Math.abs(Math.sin(street.step)) * 2 : 0;
     c.save(); c.translate(P.x, P.y); c.fillStyle = 'rgba(0,0,0,.18)'; ell(c, 1, 7, 11, 3); c.fill();
     c.strokeStyle = '#e9b93b'; c.lineWidth = 1.6; ell(c, 1, 7, 13, 4.2); c.stroke();
-    c.translate(0, -bob); c.scale(street.face * .3, .3); drawPig(c, street.skin, {}); c.restore();
+    c.translate(0, -bob); c.scale(street.face * .3, .3); pigSprite(c, street.id, street.skin, {}, street.skin.beret ? -30 : -24); c.restore();
     c.font = 'bold 8px Nunito, sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#fff'; c.strokeText(street.name, P.x, P.y - 15 - bob); c.fillStyle = INK; c.fillText(street.name, P.x, P.y - 15 - bob);
   }
   $('zStreet').addEventListener('click', () => { if (street) stopStreet(); else startStreet(); });
   canvas.addEventListener('click', e => {
-    if (dragMoved) { dragMoved = false; return; }
+    if (dragMoved) return;
+    if (pickRenderedPig(e)) return;
     const w = toWorld(e), tx = Math.floor(w.x / T), ty = Math.floor(w.y / T);
     if (showingOverview()) {
       const point = cssPt(e), { x, y, scale } = overviewFrame();
@@ -3673,9 +3831,9 @@ button.famchip:hover { background: #fff3e2; }
       return;
     }
     if (isHouse()) { houseClick(cssPt(e)); return; }
-    if (view === 'inside') { const wi = { x: w.x / IS, y: w.y / IS }; insideClick(wi, Math.floor(wi.x / T), Math.floor(wi.y / T)); return; }
+    if (view === 'inside') { const wi = { x: w.x / IS, y: w.y / IS }; insideClick(Math.floor(wi.x / T), Math.floor(wi.y / T)); return; }
     const sp = cssPt(e), s = scrToIso(sp.x, sp.y);
-    if (view === 'park') { parkClick(tx, ty, w); return; }
+    if (view === 'park') { parkClick(tx, ty); return; }
     if (view === 'home' || view === 'city') hover = { x: tx, y: ty };
     if (builder) { builderClick(s, tx, ty); return; }
     if (tool === 'broom' || tool === 'road' || tool === 'path' || tool === 'zone' || tool === 'bridge' || tool === 'island') return;
@@ -3728,8 +3886,6 @@ button.famchip:hover { background: #fff3e2; }
     }
     const b = pickBuilding(s);
     if (b) { selBld = b; renderBld(); return; }
-    const pg = pickPig(s);
-    if (pg) { selected = pg.id; pg.hop = .4; renderPig(true); listSig = ''; sfx('tap'); return; }
     if (view === 'home' && scoopNear(w, 18)) return;
     selBld = null; renderBld();
   });
@@ -3737,6 +3893,7 @@ button.famchip:hover { background: #fff3e2; }
     if (!$('askBox').hidden) return; // typing in a name box
     const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
     if (!typing && (e.key === 'v' || e.key === 'V') && (view === 'home' || view === 'city')) { if (street) stopStreet(); else startStreet(); return; }
+    if (e.key === 'Escape' && !pigPicker.hidden) { pigPicker.hidden = true; return; }
     if (street && view === street.m && !typing) {
       if (e.key === 'Escape' && !selBld) { stopStreet(); return; }
       if (e.key === 'Enter') { e.preventDefault(); streetEnter(); return; }
@@ -3902,12 +4059,15 @@ button.famchip:hover { background: #fff3e2; }
     const IN = INTERIORS[b.type], props = [], open = workersHere(b).length > 0, full = open ? shopFullness(b) : 0, slot = Math.floor((G.time || 0) / 25);
     for (const p of IN.props) if (p[2] < 80) iprop(c, p[0], p[1], p[2], p[3]);
     sign(c, 200, 26, IN.sign[0], IN.sign[1], IN.sign[2], 11);
-    if (!open) { const [cx2, cy2] = IN.closedAt || [200, 262]; props.push({ y: cy2, f: () => iprop(c, 'closed', cx2, cy2) }); } // a chalkboard A-frame on the floor, clear of the wall decor
-    for (const p of IN.props) if (p[2] >= 80) props.push({ y: (p[3] && p[3].d) || p[2], f: () => iprop(c, p[0], p[1], p[2], p[3]) }); // o.d: draw order override (things sitting on a counter)
+    if (!open) { const [cx2, cy2] = IN.closedAt || [200, 262]; props.push({ y: cy2, cover: true, f: (c) => iprop(c, 'closed', cx2, cy2) }); } // a chalkboard A-frame on the floor, clear of the wall decor
+    for (const p of IN.props) if (p[2] >= 80) props.push({ y: (p[3] && p[3].d) || p[2], cover: true, f: (c) => iprop(c, p[0], p[1], p[2], p[3]) }); // o.d: draw order override (things sitting on a counter)
     IN.seats.forEach(([x, y, face, icon], i) => {
       if (hsh(i, dayNum(), slot + i) >= full) return;
       const skin = GUEST_SKINS[(i * 7 + dayNum() + slot) % GUEST_SKINS.length];
-      props.push({ y: y + .5, f: () => { c.save(); c.translate(x, y + Math.sin((G.time || 0) * 2 + i) * .6); c.fillStyle = 'rgba(0,0,0,.1)'; ell(c, 0, 12, 16, 3.5); c.fill(); c.scale(face * .42, .42); drawPig(c, skin, { chew: Math.sin((G.time || 0) * 6 + i) > .3 ? 1.5 : 0 }); c.restore();
+      let seating = diningGuests.get(b);
+      if (!seating || seating.slot !== slot) { seating = { slot, seats: [] }; diningGuests.set(b, seating); }
+      const guest = seating.seats[i] ||= { name: 'Customer ' + (i + 1), activity: () => 'Visiting ' + lvName(b) };
+      props.push({ y: y + .5, f: (c) => { c.save(); c.translate(x, y + Math.sin((G.time || 0) * 2 + i) * .6); c.fillStyle = 'rgba(0,0,0,.1)'; ell(c, 0, 12, 16, 3.5); c.fill(); c.scale(face * .42, .42); pigSprite(c, guestId(guest), skin, { chew: Math.sin((G.time || 0) * 6 + i) > .3 ? 1.5 : 0 }, -24, guest); c.restore();
         if (icon && hsh(i, slot, 3) < .6) { c.font = '11px sans-serif'; c.textAlign = 'center'; c.fillText(icon, x + face * 14, y - 16 + Math.sin((G.time || 0) * 3 + i) * 1.2); } } });
     });
     return props;
@@ -3989,14 +4149,14 @@ button.famchip:hover { background: #fff3e2; }
         sign(c, 135, 76, 'WHEEK TECH 🐹', '#5aa9e0', '#fff', 9);
         for (let i = 0; i < Math.max(slots, 3); i++) {
           const [dx, dy] = DESKS[i];
-          props.push({ y: dy, f: () => {
+          props.push({ y: dy, cover: true, f: (c) => {
             c.fillStyle = '#c99a5b'; rr(c, dx - 36, dy - 14, 72, 8, 2); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.5; c.stroke();
             c.fillStyle = '#a77c4c'; c.fillRect(dx - 34, dy - 6, 68, 16); c.strokeRect(dx - 34, dy - 6, 68, 16);
             screenLines(c, dx + 2, dy - 38, 28, 22, i * 3); c.fillStyle = '#2f3440'; c.fillRect(dx + 13, dy - 16, 6, 3);
             c.fillStyle = '#fff'; c.font = '9px sans-serif'; c.textAlign = 'center'; c.fillText('☕', dx + 28, dy - 15);
           } });
         }
-        props.push({ y: 260, f: () => { c.fillStyle = '#9fd3f2'; rr(c, 362, 200, 18, 26, 4); c.fill(); c.strokeStyle = INK; c.stroke(); c.fillStyle = '#e8eef4'; c.fillRect(360, 226, 22, 30); c.strokeRect(360, 226, 22, 30); } });
+        props.push({ y: 260, cover: true, f: (c) => { c.fillStyle = '#9fd3f2'; rr(c, 362, 200, 18, 26, 4); c.fill(); c.strokeStyle = INK; c.stroke(); c.fillStyle = '#e8eef4'; c.fillRect(360, 226, 22, 30); c.strokeRect(360, 226, 22, 30); } });
         break;
       }
       case 'pcse': {
@@ -4008,14 +4168,14 @@ button.famchip:hover { background: #fff3e2; }
         { const tk = STOCKS.map(k => `${k.s} ${G.mkt.st[k.s].p.toFixed(1)}`).join('   ·   ') + '   ·   '; c.save(); c.beginPath(); c.rect(18, 60, 364, 10); c.clip(); c.font = 'bold 8px Nunito, sans-serif'; c.fillStyle = '#ffd36b'; c.textAlign = 'left'; const w = c.measureText(tk).width, off = (t * 25) % w; c.fillText(tk, 20 - off, 68); c.fillText(tk, 20 - off + w, 68); c.restore(); }
         for (let i = 0; i < Math.max(slots, 3); i++) {
           const [dx, dy] = DESKS[i], k = STOCKS[i % STOCKS.length];
-          props.push({ y: dy, f: () => {
+          props.push({ y: dy, cover: true, f: (c) => {
             c.fillStyle = '#3b3f4a'; rr(c, dx - 38, dy - 14, 76, 8, 2); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.5; c.stroke();
             c.fillStyle = '#2f3440'; c.fillRect(dx - 36, dy - 6, 72, 16); c.strokeRect(dx - 36, dy - 6, 72, 16);
             miniChart(c, dx - 4, dy - 36, 20, 18, G.mkt.st[k.s].hist.slice(-20)); miniChart(c, dx + 18, dy - 36, 20, 18, G.mkt.st[STOCKS[(i + 2) % 6].s].hist.slice(-20));
             c.fillStyle = '#c9a23a'; c.font = 'bold 7px Nunito, sans-serif'; c.textAlign = 'center'; c.fillText(k.s, dx + 6, dy - 39);
           } });
         }
-        props.push({ y: 268, f: () => { c.fillStyle = '#8a6a52'; rr(c, 340, 240, 46, 14, 3); c.fill(); c.strokeStyle = INK; c.stroke(); c.font = '34px sans-serif'; c.textAlign = 'center'; c.fillText('🐂', 363, 242); } });
+        props.push({ y: 268, cover: true, f: (c) => { c.fillStyle = '#8a6a52'; rr(c, 340, 240, 46, 14, 3); c.fill(); c.strokeStyle = INK; c.stroke(); c.font = '34px sans-serif'; c.textAlign = 'center'; c.fillText('🐂', 363, 242); } });
         break;
       }
       case 'bbb': {
@@ -4046,7 +4206,7 @@ button.famchip:hover { background: #fff3e2; }
         // desks: slot 0 is the CEO's big mahogany desk, the rest are banker desks with green lamps
         for (let i = 0; i < Math.max(slots, 4); i++) {
           const [dx, dy] = BBB_DESKS[i], ceo = i === 0;
-          props.push({ y: dy, f: () => {
+          props.push({ y: dy, cover: true, f: (c) => {
             const w = ceo ? 92 : 70;
             c.fillStyle = ceo ? '#7a3e2a' : '#8a5a34'; rr(c, dx - w / 2, dy - 14, w, 8, 2); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.5; c.stroke();
             c.fillStyle = ceo ? '#5e2e1f' : '#6e4628'; c.fillRect(dx - w / 2 + 2, dy - 6, w - 4, 16); c.strokeRect(dx - w / 2 + 2, dy - 6, w - 4, 16);
@@ -4061,7 +4221,7 @@ button.famchip:hover { background: #fff3e2; }
           } });
         }
         // a pile of gold bars by the vault
-        props.push({ y: 262, f: () => {
+        props.push({ y: 262, cover: true, f: (c) => {
           const bar = (x, y) => { c.fillStyle = '#f2c94c'; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 18, y); c.lineTo(x + 15, y - 7); c.lineTo(x + 3, y - 7); c.closePath(); c.fill(); c.strokeStyle = '#a77c2a'; c.lineWidth = 1.2; c.stroke(); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(x + 5, y - 6, 6, 1.5); };
           for (let i = 0; i < 3; i++) bar(338 + i * 16, 258); for (let i = 0; i < 2; i++) bar(346 + i * 16, 251); bar(354, 244);
           if (Math.sin(t * 3) > .6) { c.fillStyle = '#fff'; c.font = '10px sans-serif'; c.textAlign = 'center'; c.fillText('✨', 372, 238); }
@@ -4073,12 +4233,12 @@ button.famchip:hover { background: #fff3e2; }
         c.strokeStyle = '#7a838c'; c.lineWidth = 6; c.beginPath(); c.moveTo(0, 22); c.lineTo(400, 22); c.moveTo(330, 22); c.lineTo(330, 74); c.stroke();
         for (const gx of [60, 120]) { c.fillStyle = '#fff'; ell(c, gx, 46, 12, 12); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.5; c.stroke(); const a = Math.sin(t * 2 + gx) * 1.2 - .6; c.beginPath(); c.moveTo(gx, 46); c.lineTo(gx + Math.cos(a) * 9, 46 + Math.sin(a) * 9); c.strokeStyle = '#e0483f'; c.stroke(); }
         sign(c, 230, 50, 'HAY FACTORY 🌾', '#b4654a', '#fff', 10);
-        props.push({ y: 186, f: () => {
+        props.push({ y: 186, cover: true, f: (c) => {
           c.fillStyle = '#5c6670'; c.fillRect(16, 172, 368, 16); c.strokeStyle = INK; c.lineWidth = 1.5; c.strokeRect(16, 172, 368, 16);
           for (let x = 22; x < 384; x += 14) { c.fillStyle = '#9aa3ac'; ell(c, x, 189, 3, 3); c.fill(); }
           for (let i = 0; i < 6; i++) { const x = 20 + ((t * 34 + i * 62) % 350); c.fillStyle = '#ecc55a'; rr(c, x, 160, 22, 13, 2); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.2; c.stroke(); c.strokeStyle = '#c99a3c'; c.beginPath(); c.moveTo(x + 7, 160); c.lineTo(x + 7, 173); c.moveTo(x + 15, 160); c.lineTo(x + 15, 173); c.stroke(); }
         } });
-        props.push({ y: 175, f: () => { c.fillStyle = '#7a838c'; rr(c, 2, 96, 46, 80, 4); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.5; c.stroke(); for (let k = 0; k < 3; k++) { c.fillStyle = Math.sin(t * 4 + k) > 0 ? '#5fe08a' : '#2f8f4a'; ell(c, 14 + k * 10, 108, 3, 3); c.fill(); } c.fillStyle = '#ecc55a'; c.beginPath(); c.moveTo(352, 176); c.quadraticCurveTo(376, 130, 398, 176); c.closePath(); c.fill(); c.stroke(); } });
+        props.push({ y: 175, cover: true, f: (c) => { c.fillStyle = '#7a838c'; rr(c, 2, 96, 46, 80, 4); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.5; c.stroke(); for (let k = 0; k < 3; k++) { c.fillStyle = Math.sin(t * 4 + k) > 0 ? '#5fe08a' : '#2f8f4a'; ell(c, 14 + k * 10, 108, 3, 3); c.fill(); } c.fillStyle = '#ecc55a'; c.beginPath(); c.moveTo(352, 176); c.quadraticCurveTo(376, 130, 398, 176); c.closePath(); c.fill(); c.stroke(); } });
         break;
       }
       case 'market': {
@@ -4087,35 +4247,35 @@ button.famchip:hover { background: #fff3e2; }
           for (let i = 0; i < 22; i++) { c.fillStyle = ['#ff8a3d', '#e0483f', '#5fb04a', '#f2b134', '#a98bd9', '#5fae48'][(i + s * 2) % 6]; ell(c, 22 + i * 11, 18 + s * 18, 4, 4); c.fill(); }
         }
         sign(c, 325, 30, 'VEGGIE MARKET', '#5fae48', '#fff', 9); c.font = '20px sans-serif'; c.textAlign = 'center'; c.fillText('🥕🥬🍓', 325, 64);
-        const crate = (x, y, col) => props.push({ y, f: () => { c.fillStyle = '#c99a5b'; c.fillRect(x - 26, y - 16, 52, 18); c.strokeStyle = INK; c.lineWidth = 1.5; c.strokeRect(x - 26, y - 16, 52, 18); c.strokeStyle = 'rgba(80,50,20,.4)'; c.beginPath(); c.moveTo(x - 26, y - 8); c.lineTo(x + 26, y - 8); c.stroke(); for (let i = 0; i < 6; i++) { c.fillStyle = col; ell(c, x - 18 + i * 7, y - 19, 4.5, 4); c.fill(); c.strokeStyle = INK; c.lineWidth = .8; c.stroke(); } } });
+        const crate = (x, y, col) => props.push({ y, cover: true, f: (c) => { c.fillStyle = '#c99a5b'; c.fillRect(x - 26, y - 16, 52, 18); c.strokeStyle = INK; c.lineWidth = 1.5; c.strokeRect(x - 26, y - 16, 52, 18); c.strokeStyle = 'rgba(80,50,20,.4)'; c.beginPath(); c.moveTo(x - 26, y - 8); c.lineTo(x + 26, y - 8); c.stroke(); for (let i = 0; i < 6; i++) { c.fillStyle = col; ell(c, x - 18 + i * 7, y - 19, 4.5, 4); c.fill(); c.strokeStyle = INK; c.lineWidth = .8; c.stroke(); } } });
         crate(140, 180, '#ff8a3d'); crate(240, 180, '#e0483f'); crate(140, 258, '#5fb04a'); crate(250, 258, '#f2b134');
-        props.push({ y: 202, f: () => { c.fillStyle = '#5fae48'; c.fillRect(296, 190, 84, 14); c.strokeStyle = INK; c.lineWidth = 1.5; c.strokeRect(296, 190, 84, 14); c.fillStyle = '#e8eef4'; c.fillRect(296, 172, 84, 18); c.strokeRect(296, 172, 84, 18); c.fillStyle = '#2f3440'; rr(c, 344, 156, 26, 16, 2); c.fill(); c.fillStyle = '#8fe07a'; c.font = 'bold 7px Nunito, sans-serif'; c.textAlign = 'center'; c.fillText(`${Math.round(G.jd.place['🏙️ Veggie Market'] || 0)}🪙`, 357, 167); } });
+        props.push({ y: 202, cover: true, f: (c) => { c.fillStyle = '#5fae48'; c.fillRect(296, 190, 84, 14); c.strokeStyle = INK; c.lineWidth = 1.5; c.strokeRect(296, 190, 84, 14); c.fillStyle = '#e8eef4'; c.fillRect(296, 172, 84, 18); c.strokeRect(296, 172, 84, 18); c.fillStyle = '#2f3440'; rr(c, 344, 156, 26, 16, 2); c.fill(); c.fillStyle = '#8fe07a'; c.font = 'bold 7px Nunito, sans-serif'; c.textAlign = 'center'; c.fillText(`${Math.round(G.jd.place['🏙️ Veggie Market'] || 0)}🪙`, 357, 167); } });
         break;
       }
       case 'sushi': {
         for (let i = 0; i < 5; i++) { c.fillStyle = i % 2 ? '#2f3440' : '#c8343c'; c.fillRect(40 + i * 64, 0, 40, 38); c.fillStyle = '#fff'; c.font = '14px sans-serif'; c.textAlign = 'center'; c.fillText(['🍣', '🍙', '🍤', '🍜', '🍵'][i], 60 + i * 64, 28); }
         for (const lx of [20, 380]) { c.fillStyle = '#e0483f'; ell(c, lx, 56 + Math.sin(t * 2 + lx) * 1.2, 9, 12); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.2; c.stroke(); }
         sign(c, 200, 60, 'SUSHI SPOT 🍣', '#3b3f4a', '#fff', 10);
-        props.push({ y: 190, f: () => {
+        props.push({ y: 190, cover: true, f: (c) => {
           c.fillStyle = '#c99a5b'; c.fillRect(14, 172, 372, 10); c.strokeStyle = INK; c.lineWidth = 1.5; c.strokeRect(14, 172, 372, 10);
           c.fillStyle = '#a77c4c'; c.fillRect(18, 182, 364, 22); c.strokeRect(18, 182, 364, 22);
           c.fillStyle = '#9aa3ac'; c.fillRect(14, 166, 372, 6);
           for (let i = 0; i < 9; i++) { const x = 18 + ((t * 26 + i * 42) % 364); c.fillStyle = ['#e0483f', '#5aa9e0', '#f2b134'][i % 3]; ell(c, x, 166, 9, 3.5); c.fill(); c.font = '10px sans-serif'; c.textAlign = 'center'; c.fillText(['🍣', '🍙', '🍤'][i % 3], x, 167); }
         } });
-        for (let i = 0; i < 5; i++) props.push({ y: 240, f: () => { const x = 60 + i * 70; c.fillStyle = '#3b3f4a'; c.fillRect(x - 2, 218, 4, 20); c.fillStyle = '#e0483f'; ell(c, x, 216, 12, 5); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.2; c.stroke(); } });
+        for (let i = 0; i < 5; i++) props.push({ y: 240, cover: true, f: (c) => { const x = 60 + i * 70; c.fillStyle = '#3b3f4a'; c.fillRect(x - 2, 218, 4, 20); c.fillStyle = '#e0483f'; ell(c, x, 216, 12, 5); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.2; c.stroke(); } });
         break;
       }
       case 'dealer': {
         skyline(c, 16, 10, 368, 52);
         c.fillStyle = '#e0483f'; c.fillRect(0, 62, 400, 12); c.fillStyle = '#fff'; c.font = 'bold 9px Nunito, sans-serif'; c.textAlign = 'center'; c.fillText('ZOOMIES MOTORS · NEW ZOOMSTER GT IN STOCK ⚡', 200, 71);
-        const show = (x, y, car, rot) => props.push({ y, f: () => {
+        const show = (x, y, car, rot) => props.push({ y, cover: true, f: (c) => {
           c.fillStyle = 'rgba(0,0,0,.08)'; ell(c, x, y + 4, 64, 14); c.fill(); c.fillStyle = '#cfd6dc'; ell(c, x, y, 60, 13); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.5; c.stroke();
           c.save(); c.translate(x, y - 2); c.scale(2.3, 2.3); drawCar(c, 0, 0, Math.sin(t * .5 + rot) > 0 ? 1 : -1, car, null, false); c.restore();
           if (Math.sin(t * 3 + rot) > .7) { c.font = '12px sans-serif'; c.textAlign = 'center'; c.fillText('✨', x + 30, y - 34); }
           sign(c, x, y + 24, car.m === 'sport' ? '80 🪙' : '80 🪙', '#fff', INK, 8);
         } });
         show(110, 196, { m: 'sport', c: '#f2b134' }, 0); show(300, 210, { m: lv === 3 ? 'limo' : 'jeep', c: '#5aa9e0' }, 2);
-        props.push({ y: 140, f: () => { c.fillStyle = '#fbf6ee'; c.fillRect(230, 118, 110, 20); c.strokeStyle = INK; c.lineWidth = 1.5; c.strokeRect(230, 118, 110, 20); c.fillStyle = '#e0483f'; c.fillRect(230, 118, 110, 5); } });
+        props.push({ y: 140, cover: true, f: (c) => { c.fillStyle = '#fbf6ee'; c.fillRect(230, 118, 110, 20); c.strokeStyle = INK; c.lineWidth = 1.5; c.strokeRect(230, 118, 110, 20); c.fillStyle = '#e0483f'; c.fillRect(230, 118, 110, 5); } });
         break;
       }
     }
@@ -4125,14 +4285,14 @@ button.famchip:hover { background: #fff3e2; }
         iprop(c, 'shelf', 76, 47, { items: 'jars', w: 100 });
         iprop(c, 'shelf', 324, 47, { items: 'cups', w: 100 });
         for (const x of [56, 152, 248, 344]) {
-          props.push({ y: 116, f: () => iprop(c, 'display', x, 116, { small: true, w: 72 }) });
+          props.push({ y: 116, cover: true, f: (c) => iprop(c, 'display', x, 116, { small: true, w: 72 }) });
         }
       } else {
         iprop(c, 'window', 76, 40, {});
         iprop(c, 'window', 324, 40, {});
-        props.push({ y: 126, f: () => iprop(c, 'counter', 200, 126, { w: 132 }) });
+        props.push({ y: 126, cover: true, f: (c) => iprop(c, 'counter', 200, 126, { w: 132 }) });
       }
-      props.push({ y: 240, f: () => { iprop(c, 'plant', 38, 240, {}); iprop(c, 'plant', 362, 240, {}); } });
+      props.push({ y: 240, cover: true, f: (c) => { iprop(c, 'plant', 38, 240, {}); iprop(c, 'plant', 362, 240, {}); } });
     }
     return props;
   }
@@ -4161,10 +4321,10 @@ button.famchip:hover { background: #fff3e2; }
     }
     if (hover && tool === 'remove') { const it = furnAt(hover.x, hover.y < WALL_R ? 0 : hover.y); if (it) { c.fillStyle = 'rgba(217,69,90,.35)'; rr(c, it.x * T + 2, it.y * T + 2, (F[it.k].w || 1) * T - 4, T - 4, 6); c.fill(); } }
     const items = props.slice();
-    for (const it of its) if (F[it.k].cat === 'floor' && !F[it.k].under) items.push({ y: it.y * T + 36, f: () => drawFurn(c, it) });
+    for (const it of its) if (F[it.k].cat === 'floor' && !F[it.k].under) items.push({ y: it.y * T + 36, cover: true, f: (c) => drawFurn(c, it) });
     for (const s of insidePigList()) {
       const p = s.p;
-      items.push({ y: s.y + (s.sleep ? 40 : work ? -.5 : 10), f: () => {
+      items.push({ y: s.y + (s.sleep ? 40 : work ? -.5 : 10), f: (c) => {
         c.save(); c.translate(s.x, s.y); c.fillStyle = 'rgba(0,0,0,.12)'; ell(c, 0, 12, 18, 4); c.fill();
         if (p.id === selected) { c.strokeStyle = '#fff'; c.lineWidth = 2.5; ell(c, 0, 12, 24, 7); c.stroke(); }
         const painting = p.artVisit?.kind === 'lesson' || p.artVisit?.kind === 'teaching';
@@ -4173,7 +4333,7 @@ button.famchip:hover { background: #fff3e2; }
           c.strokeStyle = '#916346'; c.lineWidth = 2; c.beginPath();
           c.moveTo(s.face * 10, 5); c.lineTo(s.face * 19, -2 + Math.sin(G.time * 7 + p.id) * 3); c.stroke();
         }
-        c.scale(s.face * sc, sc); drawPig(c, p.skin, { sleep: s.sleep, painting: isArts(insideB) && (painting || p.working) }); if (work) drawHat(c, insideB.type, p);
+        c.scale(s.face * sc, sc); (preview ? drawPig(c, p.skin, { sleep: s.sleep }) : pigSprite(c, p.id, p.skin, { sleep: s.sleep, painting: isArts(insideB) && (painting || p.working) }, insideB.type === 'sushi' ? -50 : work ? -38 : p.skin.beret ? -30 : -24)); if (work) drawHat(c, insideB.type, p);
         c.restore();
         if (!preview && work && p.working && JOBS[jobOf(p)?.type]) {
           const jb = jobOf(p); 
@@ -4188,7 +4348,7 @@ button.famchip:hover { background: #fff3e2; }
         if (!preview && (!s.sleep || p.id === selected)) { c.font = '11px Nunito, sans-serif'; c.textAlign = 'center'; c.fillStyle = INK; c.fillText(p.name, s.x, s.y + 26); }
       } });
     }
-    items.sort((a, b) => a.y - b.y).forEach(i => i.f());
+    drawPigLayers(c, items, 'y', preview);
     const dk = darkness();
     if (dk > 0) {
       c.fillStyle = `rgba(22,26,64,${(work ? .22 : .38) * dk})`; c.fillRect(0, 0, W, H);
@@ -4220,7 +4380,7 @@ button.famchip:hover { background: #fff3e2; }
     for (const q of confetti) { c.globalAlpha = Math.min(1, q.life / .5); c.save(); c.translate(q.x, q.y); c.rotate(q.r); c.fillStyle = q.c; c.fillRect(-3, -1.5, 6, 3); c.restore(); }
     c.globalAlpha = 1;
   }
-  function insideClick(w, tx, ty) {
+  function insideClick(tx, ty) {
     const R = insideB.room;
     if (ty < WALL_R && (tool === 'remove' || (F[tool] && F[tool].cat === 'wall'))) ty = 0;
     if (tool === 'remove') {
@@ -4235,9 +4395,7 @@ button.famchip:hover { background: #fff3e2; }
       popup(tx * T + (F[tool].w || 1) * T / 2, ty * T + 6, `Cozy! +${F[tool].cozy} 🛋️`, '#c96a85', 'inside');
       hudRes(); syncTools(); renderCozy(); save(); return;
     }
-    let best = null, bd = 26;
-    for (const s of insidePigList()) { const d = Math.hypot(s.x - w.x, s.y - 6 - w.y); if (d < bd) { bd = d; best = s; } }
-    if (best) { selected = best.p.id; best.p.hop = .4; popup(best.x, best.y - 26, '♥', '#e07a9a', 'inside'); renderPig(true); listSig = ''; sfx('wheek'); }
+
   }
   function renderCozy() {
     const el = $('cozy');
@@ -4299,6 +4457,7 @@ button.famchip:hover { background: #fff3e2; }
   function setView(v) {
     if (v === 'inside' && !insideB) v = 'home';
     if (builder && v !== 'home' && v !== 'city') setBuilder(false); moving = null;
+    pigPicker.hidden = true; pigFrameView = null; pigHover = null; updatePigCursor();
     view = v; if (v !== 'inside' || isArts(insideB)) workRoom = false; tool = null; hoverTool = null; selBld = null; hover = null; mapPointer = null; isleFocus = null;
     cat = curCats()[0][0];
     document.querySelectorAll('.vtab').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v ? 'true' : 'false'));
@@ -4325,6 +4484,8 @@ button.famchip:hover { background: #fff3e2; }
   // ---------- jobs dashboard ----------
   function pigStatus(p) {
     if (p.state) return '🏥 At the hospital';
+    const visit = p.artVisit && artDestinations.get(p.artVisit.place);
+    if (visit) return p.artVisit.inside ? p.artVisit.kind + ' · ' + lvName(visit) : 'Heading to ' + lvName(visit);
     if (p.loc === 'park') { const a = parkAgents.find(q => q.p === p); return a && a.work ? (a.state === 'staff' ? `🎟️ Running a ride at ${PARK_NAME}` : `🚗 Heading to work at ${PARK_NAME}`) : `🎢 Having fun at ${PARK_NAME}`; }
     if (p.trip) return p.trip.to === 'city' ? '🚗 Driving to work' : '🚗 Driving home';
     const jb = jobOf(p);
@@ -5235,7 +5396,7 @@ button.famchip:hover { background: #fff3e2; }
   }
   // level 3: modern redesigns
   // ---------- cars ----------
-  function drawCar(c, x, y, dir, car, skin, driving, spin = 0) {
+  function drawCar(c, x, y, dir, car, skin, driving, spin = 0, id = null) {
     const m = car.m, len = m === 'limo' ? 40 : m === 'van' ? 28 : m === 'bug' ? 22 : 26, h = m === 'van' ? 13 : m === 'sport' ? 7 : 9;
     c.save(); c.translate(x, y); c.scale(dir, 1); c.lineJoin = 'round';
     c.fillStyle = 'rgba(0,0,0,.18)'; ell(c, 0, 1, len / 2 + 2, 2.6); c.fill();
@@ -5254,6 +5415,7 @@ button.famchip:hover { background: #fff3e2; }
       c.fillStyle = skin.ear || '#e0a08a'; ell(c, hx - 2.5, hy - 3, 1.8, 1.3); c.fill();
       c.fillStyle = '#0b0809'; ell(c, hx + 2, hy, .9, .9); c.fill();
       c.fillStyle = skin.nose || '#e07a7a'; ell(c, hx + 4.3, hy + 1.5, .9, .8); c.fill();
+      pigHeadTarget(c, id, skin, hx, hy, 5, 5);
       c.restore();
     }
     // body
@@ -7752,6 +7914,7 @@ button.famchip:hover { background: #fff3e2; }
     cams.inside.z = Math.max(.8, Math.min(3.4, Math.min(vw * .92 / wd, vh * .92 / ht)));
   }
   function enterRoom(name) {
+    pigFrameView = null; pigPicker.hidden = true;
     if (isHome(insideB)) {
       houseRoom = name;
       ensureHouse(insideB).sel = name;
@@ -7759,7 +7922,7 @@ button.famchip:hover { background: #fff3e2; }
     } else { workRoom = true; if (isArts(insideB)) houseRoom = name; }
     roomLabels(); tool = null; drawTools(); renderCozy(); sfx('wheek');
   }
-  function exitRoom() { houseRoom = null; workRoom = false; roomLabels(); tool = null; drawTools(); renderCozy(); sfx('tap'); }
+  function exitRoom() { pigFrameView = null; pigPicker.hidden = true; houseRoom = null; workRoom = false; roomLabels(); tool = null; drawTools(); renderCozy(); sfx('tap'); }
   function furnThumb(k, cv) {
     const d = F[k], c = cv.getContext('2d'), W2 = cv.width, H2 = cv.height; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W2, H2);
     try {
@@ -7873,7 +8036,7 @@ button.famchip:hover { background: #fff3e2; }
     for (const sg of pl.segs) {
       if (RM && !((sg.dir === 'u' && sg.k === RM.y && sg.s >= RM.x && sg.s < RM.x + RM.w) || (sg.dir === 'v' && sg.k === RM.x && sg.s >= RM.y && sg.s < RM.y + RM.h))) continue;
       const h = RM ? ROOM_WH : wh(sg), r = sg.face, st = r ? (H.style[r.name] || { wall: 0, floor: 0 }) : null, face = r ? (WALLS[st.wall] || WALLS[0])[0] : '#e6dccb', ext = '#d9cfbf';
-      items.push({ d: sg.k + sg.s + .5, f: () => {
+      items.push({ d: sg.k + sg.s + .5, f: (c) => {
         if (sg.door) { const hh = Math.min(h, 40); if (h > 30) { if (sg.dir === 'u') { box(c, o, sg.s, sg.k - .06, .1, .12, 0, h, ext); box(c, o, sg.s + .9, sg.k - .06, .1, .12, 0, h, ext); box(c, o, sg.s, sg.k - .06, 1, .12, hh, h - hh, face, { left: shade(face, -.04) }); } else { box(c, o, sg.k - .06, sg.s, .12, .1, 0, h, ext); box(c, o, sg.k - .06, sg.s + .9, .12, .1, 0, h, ext); box(c, o, sg.k - .06, sg.s, .12, 1, hh, h - hh, face, { right: shade(face, -.14) }); } } return; }
         const top = RM ? '#fffaf2' : h <= WALL_H[1] ? '#5c4a3a' : '#f4ede0';
         if (sg.dir === 'u') { box(c, o, sg.s, sg.k - .06, 1, .12, 0, h, face, { left: r ? shade(face, -.03) : ext, right: shade(ext, -.2), top }); if (r) qL(c, o, sg.k + .06, sg.s, sg.s + 1, 0, 3, '#8a5a34'); }
@@ -7890,25 +8053,25 @@ button.famchip:hover { background: #fff3e2; }
       const room = pl.rooms[Math.floor(i / 3)];
       if (RM && RM !== room) return;
       const [x, y] = IP(o, room.x + (i % 3 + .6) / 3 * room.w, room.y + .1, 54);
-      items.push({ d: room.x + room.y + .1, f: () => frameArt(c, work, x - 9, y - 7, 18, 13) });
+      items.push({ d: room.x + room.y + .1, f: (c) => frameArt(c, work, x - 9, y - 7, 18, 13) });
     });
-    for (const it of H.items) if (!it.wall && !F[it.k].under && (!RM || inRoomR(RM, it.x, it.y))) { const { w, d } = fDims(it.k, it.r); items.push({ d: it.x + it.y + (w + d) / 2 - .05, f: () => furnSprite(c, it, o) }); }
-    if (hover && tool && F[tool] && F[tool].cat !== 'wall' && F[tool].cat !== 'tool' && !F[tool].under && houseFits(b, tool, hover.x, hover.y, placeRot)) { const { w, d } = fDims(tool, placeRot); items.push({ d: hover.x + hover.y + (w + d) / 2 - .05, f: () => furnSprite(c, { k: tool, x: hover.x, y: hover.y, r: placeRot }, o, .55) }); }
-    if (hover && tool && F[tool] && F[tool].cat === 'wall') { const sp = wallSpot(b, tool, hover.x, hover.y); if (sp) items.push({ d: 999, f: () => { c.globalAlpha = .6; wallFurn(c, Object.assign({ k: tool }, sp), o, 99); c.globalAlpha = 1; } }); }
+    for (const it of H.items) if (!it.wall && !F[it.k].under && (!RM || inRoomR(RM, it.x, it.y))) { const { w, d } = fDims(it.k, it.r); items.push({ d: it.x + it.y + (w + d) / 2 - .05, cover: true, f: (c) => furnSprite(c, it, o) }); }
+    if (hover && tool && F[tool] && F[tool].cat !== 'wall' && F[tool].cat !== 'tool' && !F[tool].under && houseFits(b, tool, hover.x, hover.y, placeRot)) { const { w, d } = fDims(tool, placeRot); items.push({ d: hover.x + hover.y + (w + d) / 2 - .05, f: (c) => furnSprite(c, { k: tool, x: hover.x, y: hover.y, r: placeRot }, o, .55) }); }
+    if (hover && tool && F[tool] && F[tool].cat === 'wall') { const sp = wallSpot(b, tool, hover.x, hover.y); if (sp) items.push({ d: 999, f: (c) => { c.globalAlpha = .6; wallFurn(c, Object.assign({ k: tool }, sp), o, 99); c.globalAlpha = 1; } }); }
     for (const p of houseResidents()) {
       const s = housePigs.get(p.id); if (!s) continue;
       if (RM && !inRoomR(RM, s.u, s.v)) continue;
-      items.push({ d: s.u + s.v, f: () => {
+      items.push({ d: s.u + s.v, f: (c) => {
         const [px, py] = IP(o, s.u, s.v), sc = p.age < 90 ? .3 : .42, bob = s.moving ? Math.abs(Math.sin(t * 10 + p.id)) * 1.5 : 0;
         c.save(); c.translate(px, py - bob); c.fillStyle = 'rgba(0,0,0,.14)'; ell(c, 1, 9 + bob, 14, 3.5); c.fill();
         if (p.id === selected) { c.strokeStyle = '#fff'; c.lineWidth = 2.5; ell(c, 0, 9 + bob, 18, 6); c.stroke(); }
-        c.scale(s.face * sc, sc); drawPig(c, p.skin, { sleep: s.sleep && !s.path.length }); c.restore();
+        c.scale(s.face * sc, sc); pigSprite(c, p.id, p.skin, { sleep: s.sleep && !s.path.length }, p.skin.beret ? -30 : -24); c.restore();
         c.textAlign = 'center';
         if (s.sleep && !s.path.length) { c.font = '11px Chewy, sans-serif'; c.fillStyle = '#1f2f5c'; const k2 = (t * .8 + p.id) % 1; c.globalAlpha = 1 - k2; c.fillText('z', px + 9 + k2 * 6, py - 12 - k2 * 10); c.fillText('Z', px + 14 + k2 * 4, py - 21 - k2 * 8); c.globalAlpha = 1; }
         else if (p.id === selected || !s.moving) { c.font = 'bold 9px Nunito, sans-serif'; c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.85)'; c.strokeText(p.name, px, py - 16); c.fillStyle = INK; c.fillText(p.name, px, py - 16); }
       } });
     }
-    items.sort((a, b2) => a.d - b2.d).forEach(i => i.f());
+    drawPigLayers(c, items, 'd');
     // night
     if (dk > 0) {
       c.setTransform(dprNow, 0, 0, dprNow, 0, 0); c.fillStyle = `rgba(22,26,64,${.4 * dk})`; c.fillRect(0, 0, vw, vh);
@@ -7959,9 +8122,6 @@ button.famchip:hover { background: #fff3e2; }
       pop(tx + .5, ty + .5, `Cozy! +${d.cozy} 🛋️`, '#c96a85');
       hudRes(); syncTools(); renderCozy(); save(); return;
     }
-    let best = null, bd = 18;
-    for (const p of houseResidents()) { const st = housePigs.get(p.id); if (!st) continue; const [px, py] = IP(o, st.u, st.v), dd = Math.hypot(px - s.x, py - 8 - s.y); if (dd < bd) { bd = dd; best = p; } }
-    if (best) { selected = best.id; best.hop = .4; const st = housePigs.get(best.id); pop(st.u, st.v, '♥', '#e07a9a'); renderPig(true); listSig = ''; sfx('wheek'); return; }
     if (!RM && !tool) { const r = roomAt(pl, tx, ty); if (r) enterRoom(r.name); }
   }
   function turnPlacing() { placeRot ^= 1; sfx('tap'); syncTools(); }
@@ -9203,7 +9363,8 @@ button.famchip:hover { background: #fff3e2; }
     c.save(); c.globalAlpha = al; c.translate(P.x, P.y); c.fillStyle = 'rgba(0,0,0,.14)'; ell(c, 1, 6, 9, 2.4); c.fill();
     c.translate(0, -bob); c.scale(a.face * .25, .25);
     if (a.carry === 'pack') { c.fillStyle = a.col || '#5aa9e0'; rr(c, -32, -30, 22, 26, 6); c.fill(); c.lineWidth = 2.2; c.strokeStyle = INK; c.stroke(); }
-    drawPig(c, a.skin, {});
+    pigSprite(c, guestId(a), a.skin, {}, a.hat || a.carry === 'pack' ? -33 : -24,
+      { name: 'Town visitor', activity: () => a.act ? 'Visiting town · ' + a.act : 'Walking around town' });
     c.lineWidth = 2; c.strokeStyle = INK;
     if (a.apron) { c.fillStyle = a.apron; rr(c, 12, -8, 18, 26, 4); c.fill(); c.stroke(); c.beginPath(); c.moveTo(14, -8); c.lineTo(20, -18); c.stroke(); }
     if (a.carry === 'pack') { c.beginPath(); c.moveTo(-12, -24); c.quadraticCurveTo(0, -10, 2, 6); c.stroke(); }
@@ -9471,11 +9632,11 @@ button.famchip:hover { background: #fff3e2; }
     sfx('goal'); celebrate();
     toast(city ? `🏙️ The city grew: ${r.blocks} blocks, ${r.buildings} buildings and ${r.roads} street tiles. Try 🚶 street view!` : `🏘️ The town grew: ${r.blocks} blocks, ${r.buildings} buildings and ${r.roads} street tiles.`);
   });
-  function drawBoat(c, x, y, dir, car, skin) {
+  function drawBoat(c, x, y, dir, car, skin, id) {
     const t = G.time || 0, bob = Math.sin(t * 3 + x * .05) * 1.2;
     c.save(); c.translate(x, y + bob); c.scale(dir, 1); c.lineJoin = 'round';
     c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 1.4; for (let i = 1; i < 3; i++) { c.beginPath(); c.moveTo(-14 - i * 6, 2 + i); c.quadraticCurveTo(-18 - i * 6, -1, -22 - i * 6, 2 + i); c.stroke(); }
-    if (skin) { c.fillStyle = skin.head || skin.base; ell(c, 0, -10, 5, 4.6); c.fill(); c.strokeStyle = EDGE; c.lineWidth = 1; c.stroke(); c.fillStyle = '#0b0809'; ell(c, 2.3, -10.5, .9, .9); c.fill(); }
+    if (skin) { c.fillStyle = skin.head || skin.base; ell(c, 0, -10, 5, 4.6); c.fill(); c.strokeStyle = EDGE; c.lineWidth = 1; c.stroke(); c.fillStyle = '#0b0809'; ell(c, 2.3, -10.5, .9, .9); c.fill(); pigHeadTarget(c, id, skin, 0, -10, 5, 4.6); }
     c.fillStyle = car.c; c.beginPath(); c.moveTo(-15, -6); c.lineTo(16, -6); c.quadraticCurveTo(14, 3, 8, 4); c.lineTo(-11, 4); c.quadraticCurveTo(-15, 1, -15, -6); c.closePath(); c.fill(); c.strokeStyle = EDGE; c.lineWidth = 1.3; c.stroke();
     c.fillStyle = '#fffaf2'; c.fillRect(-13, -3.5, 27, 2.2);
     c.restore();
@@ -9647,7 +9808,7 @@ button.famchip:hover { background: #fff3e2; }
     c.save(); c.translate(P.x, P.y - hop);
     c.fillStyle = 'rgba(0,0,0,.14)'; ell(c, 1, 9 + hop, 13 * sc / .36, 3.2); c.fill();
     if (p.id === selected) { c.strokeStyle = '#fff'; c.lineWidth = 2.5; ell(c, 0, 9 + hop, 17 * sc / .36, 6); c.stroke(); c.strokeStyle = '#e9b93b'; c.lineWidth = 1.2; c.stroke(); }
-    c.scale(p.face * sc, sc); drawPig(c, p.skin, { sad: p.health < 35, sleep: p.nap > 0 });
+    c.scale(p.face * sc, sc); pigSprite(c, p.id, p.skin, { sad: p.health < 35, sleep: p.nap > 0 }, partyHat(p) ? -50 : uniformOf(p) ? -35 : p.skin.beret ? -30 : -24);
     { const uni = !baby && uniformOf(p); if (uni) drawUniform(c, uni, !(partyHat(p))); }
     if (partyHat(p)) {
       c.save(); c.translate(20, -20); c.rotate(.35); c.fillStyle = G.bash ? (p.adam ? '#e9b93b' : ['#e07a9a', '#7fc1ea', '#9cc65a', '#a98bd9'][p.id % 4]) : G.party && G.party.ids.includes(p.id) ? '#e07a9a' : '#7fc1ea';
@@ -10035,9 +10196,7 @@ button.famchip:hover { background: #fff3e2; }
     }
     if (n) { sfx('scoop'); hudRes(); }
   }
-  let clickW = { x: 0, y: 0 };
-  function parkClick(tx, ty, wpt) {
-    clickW = wpt || { x: (tx + .5) * T, y: (ty + .5) * T };
+  function parkClick(tx, ty) {
     const P = ensurePark();
     if (tool === 'ppath') return;
     if (tool === 'pbull') {
@@ -10063,9 +10222,6 @@ button.famchip:hover { background: #fff3e2; }
       if (G.coins < B[tool].cost) tool = null;
       hudRes(); syncTools(); save(); return;
     }
-    const w = { x: (tx + .5) * T, y: (ty + .5) * T };
-    let best = null, bd = 22; for (const a of parkAgents) { if (!a.p || a.state === 'ride' || a.state === 'drive' || a.state === 'driveOut') continue; const d = Math.hypot(a.x - clickW.x, a.y - clickW.y); if (d < bd) { bd = d; best = a; } }
-    if (best) { selected = best.p.id; best.hop = .5; renderPig(true); listSig = ''; sfx('wheek'); return; }
     const b = pAt(tx, ty); selBld = b || null; renderBld(); if (b) sfx('tap'); // renderBld keeps pSel (the sidebar list) in step
   }
 
@@ -10206,7 +10362,7 @@ button.famchip:hover { background: #fff3e2; }
         const prog = rt.phase === 'run' ? rt.prog : 0; let s = prog * tot, i = 0; while (i < lens.length - 1 && s > lens[i]) { s -= lens[i]; i++; }
         const f = lens[i] ? s / lens[i] : 0, lx = P2[i][0] + (P2[i + 1][0] - P2[i][0]) * f, ly = P2[i][1] + (P2[i + 1][1] - P2[i][1]) * f;
         c.fillStyle = '#8a5a34'; rr(c, lx - 9, ly - 6, 18, 7, 3); c.fill(); c.strokeStyle = EDGE; c.lineWidth = 1; c.stroke();
-        if (rt.riders.length) { c.fillStyle = '#d9a066'; ell(c, lx - 3, ly - 8, 3, 2.6); c.fill(); ell(c, lx + 4, ly - 8, 3, 2.6); c.fill(); }
+        ridePassenger(c, rt.riders[0], lx - 3, ly - 8, 3, 2.6); ridePassenger(c, rt.riders[1], lx + 4, ly - 8, 3, 2.6);
         if (rt.phase === 'run' && prog > .82 && prog < .95) { c.fillStyle = 'rgba(255,255,255,.85)'; const [px, py] = IP(o, .55, 1.9); for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI - Math.PI, r = 8 + (prog - .82) * 120; ell(c, px + Math.cos(a) * r, py + Math.sin(a) * r * .6 - 4, 2.4, 2.4); c.fill(); } }
         break;
       }
@@ -10246,7 +10402,7 @@ button.famchip:hover { background: #fff3e2; }
           let s = (along - k * 15 + tot * 2) % tot, i = 0; while (s > lens[i] && i < lens.length - 1) { s -= lens[i]; i++; }
           const j = (i + 1) % P2.length, f = lens[i] ? s / lens[i] : 0, x = P2[i][0] + (P2[j][0] - P2[i][0]) * f, y = P2[i][1] + (P2[j][1] - P2[i][1]) * f;
           c.fillStyle = ['#7cc35a', '#9fd97a', '#7cc35a', '#9fd97a'][k]; rr(c, x - 7, y - 8, 14, 7, 2.5); c.fill(); c.strokeStyle = EDGE; c.lineWidth = 1; c.stroke();
-          if (rt.riders.length > k * 3) { c.fillStyle = '#d9a066'; ell(c, x - 2, y - 10, 2.8, 2.4); c.fill(); c.fillStyle = '#e0a08a'; ell(c, x - 4, y - 12, 1.2, 1.2); c.fill(); }
+          ridePassenger(c, rt.riders[k * 3], x - 2, y - 10, 2.8, 2.4);
         }
         { const [x, y] = IP(o, 1.75, 3.5, 6); c.fillStyle = '#fffaf2'; rr(c, x - 36, y - 40, 72, 15, 7); c.fill(); c.strokeStyle = EDGE; c.lineWidth = 1.2; c.stroke(); c.fillStyle = '#e0483f'; c.font = 'bold 10px Chewy, sans-serif'; c.textAlign = 'center'; c.fillText('WHEEKINATOR', x, y - 29); }
         break;
@@ -10359,7 +10515,7 @@ button.famchip:hover { background: #fff3e2; }
         const prog = rt.phase === 'run' ? rt.prog : 0; let s = prog * tot, i = 0; while (i < lens.length - 1 && s > lens[i]) { s -= lens[i]; i++; }
         const f = lens[i] ? s / lens[i] : 0, cx = P2[i][0] + (P2[i + 1][0] - P2[i][0]) * f, cy = P2[i][1] + (P2[i + 1][1] - P2[i][1]) * f;
         c.fillStyle = '#d9a066'; rr(c, cx - 8, cy - 5, 16, 7, 2.5); c.fill(); c.strokeStyle = EDGE; c.lineWidth = 1; c.stroke();
-        if (rt.riders.length) { c.fillStyle = '#e0a08a'; ell(c, cx - 2, cy - 7, 3, 2.4); c.fill(); ell(c, cx + 4, cy - 7, 3, 2.4); c.fill(); }
+        ridePassenger(c, rt.riders[0], cx - 2, cy - 7, 3, 2.4); ridePassenger(c, rt.riders[1], cx + 4, cy - 7, 3, 2.4);
         { const [x, y] = IP(o, 1.8, 2.7, 6); c.fillStyle = '#fffaf2'; rr(c, x - 28, y - 30, 56, 10, 5); c.fill(); c.strokeStyle = EDGE; c.lineWidth = 1; c.stroke(); c.fillStyle = '#a8784f'; c.font = 'bold 8px Chewy, sans-serif'; c.textAlign = 'center'; c.fillText('EL TOKI', x, y - 23); }
         break;
       }
@@ -10371,7 +10527,7 @@ button.famchip:hover { background: #fff3e2; }
           c.strokeStyle = '#c4b5ec'; c.lineWidth = 3; c.beginPath(); for (let i = 0; i <= 32; i++) { const a = i / 32 * Math.PI * 2, r = lsize / 2 * Math.sin(a + Math.PI / 2), xx = lx + Math.cos(a) * (lsize / 2), yy = ly + Math.sin(a) * (lsize / 4); const [x, y] = IP(o, xx, yy, baseZ + r); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();
         }
         const [tx, ty] = IP(o, 1.5, 2.4, 8); c.fillStyle = '#d9a066'; rr(c, tx - 6, ty - 5, 12, 6, 2); c.fill(); c.strokeStyle = EDGE; c.lineWidth = 1; c.stroke();
-        if (rt.riders.length) { c.fillStyle = '#e0a08a'; ell(c, tx, ty - 7, 2.8, 2.2); c.fill(); }
+        ridePassenger(c, rt.riders[0], tx, ty - 7, 2.8, 2.2);
         { const [x, y] = IP(o, 1.5, 3.8, 5); c.fillStyle = '#fffaf2'; rr(c, x - 26, y - 28, 52, 9, 5); c.fill(); c.strokeStyle = EDGE; c.lineWidth = 1; c.stroke(); c.fillStyle = '#c4b5ec'; c.font = 'bold 8px Chewy, sans-serif'; c.textAlign = 'center'; c.fillText('WHEEKTRO', x, y - 21); }
         break;
       }
@@ -10396,7 +10552,7 @@ button.famchip:hover { background: #fff3e2; }
         const prog = rt.phase === 'run' ? rt.prog : 0; let s = prog * tot, i = 0; while (i < lens.length - 1 && s > lens[i]) { s -= lens[i]; i++; }
         const f = lens[i] ? s / lens[i] : 0, cx = P2[i][0] + (P2[i + 1][0] - P2[i][0]) * f, cy = P2[i][1] + (P2[i + 1][1] - P2[i][1]) * f;
         c.fillStyle = '#d9a066'; rr(c, cx - 8, cy - 5, 16, 7, 2.5); c.fill(); c.strokeStyle = EDGE; c.lineWidth = 1; c.stroke();
-        if (rt.riders.length > 1) { c.fillStyle = '#e0a08a'; ell(c, cx - 3, cy - 7, 3, 2.4); c.fill(); ell(c, cx + 3, cy - 7, 3, 2.4); c.fill(); }
+        ridePassenger(c, rt.riders[0], cx - 3, cy - 7, 3, 2.4); ridePassenger(c, rt.riders[1], cx + 3, cy - 7, 3, 2.4);
         { const [x, y] = IP(o, 2.8, 2.8, 5); c.fillStyle = '#fffaf2'; rr(c, x - 32, y - 32, 64, 11, 5); c.fill(); c.strokeStyle = EDGE; c.lineWidth = 1; c.stroke(); c.fillStyle = '#a8784f'; c.font = 'bold 8px Chewy, sans-serif'; c.textAlign = 'center'; c.fillText('GOLIATH GUINEA', x, y - 24); }
         break;
       }
@@ -10425,7 +10581,7 @@ button.famchip:hover { background: #fff3e2; }
         const prog = rt.phase === 'run' ? rt.prog : 0; let s = prog * tot, i = 0; while (i < lens.length - 1 && s > lens[i]) { s -= lens[i]; i++; }
         const f = lens[i] ? s / lens[i] : 0, cx = P2[i][0] + (P2[i + 1][0] - P2[i][0]) * f, cy = P2[i][1] + (P2[i + 1][1] - P2[i][1]) * f;
         c.fillStyle = '#d9a066'; rr(c, cx - 9, cy - 6, 18, 8, 3); c.fill(); c.strokeStyle = EDGE; c.lineWidth = 1; c.stroke();
-        if (rt.riders.length > 1) { c.fillStyle = '#e0a08a'; for (let k = 0; k < Math.min(rt.riders.length, 3); k++) { ell(c, cx - 4 + k * 4, cy - 8, 3, 2.5); c.fill(); } }
+        for (let k = 0; k < Math.min(rt.riders.length, 3); k++) ridePassenger(c, rt.riders[k], cx - 4 + k * 4, cy - 8, 3, 2.5);
         { const [x, y] = IP(o, 2, 3.7, 10); c.fillStyle = '#fffaf2'; rr(c, x - 40, y - 34, 80, 12, 6); c.fill(); c.strokeStyle = EDGE; c.lineWidth = 1.2; c.stroke(); c.fillStyle = '#9cc65a'; c.font = 'bold 9px Chewy, sans-serif'; c.textAlign = 'center'; c.fillText('MOCHI\'S MEGA ZOOMIES', x, y - 26); }
         break;
       }
@@ -10469,7 +10625,7 @@ button.famchip:hover { background: #fff3e2; }
     const P = iso(a.x, a.y), sc = a.kid ? .26 : .34, hop = a.hop > 0 ? Math.abs(Math.sin(a.hop * 16)) * 5 : 0;
     c.save(); c.translate(P.x, P.y - hop); c.fillStyle = 'rgba(0,0,0,.14)'; ell(c, 1, 8 + hop, 12 * sc / .34, 3); c.fill();
     if (a.p && a.p.id === selected) { c.strokeStyle = '#fff'; c.lineWidth = 2.5; ell(c, 0, 8 + hop, 16, 5.5); c.stroke(); }
-    c.scale(a.face * sc, sc); drawPig(c, a.skin, {}); c.restore();
+    c.scale(a.face * sc, sc); pigSprite(c, a.p?.id ?? guestId(a), a.skin, {}, a.skin.beret ? -30 : -24, a.p ? null : parkGuest(a)); c.restore();
     c.textAlign = 'center';
     if (a.state === 'staff') { c.font = '11px sans-serif'; c.fillText('🎟️', P.x, P.y - 16 + Math.sin(G.time * 3 + a.id) * 1.2); }
     else if (a.p && (a.state === 'walk' || a.state === 'queue') && a.id % 3 === 0) { c.font = 'bold 9px Nunito, sans-serif'; c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.85)'; c.strokeText(a.p.name, P.x, P.y - 15); c.fillStyle = INK; c.fillText(a.p.name, P.x, P.y - 15); }
@@ -10493,23 +10649,23 @@ button.famchip:hover { background: #fff3e2; }
     for (const b of P.rides) {
       const n = sz(b.type); if (!onS((b.x + n / 2) * T, (b.y + n / 2) * T)) continue;
       const o = iso(b.x * T, b.y * T);
-      items.push({ d: b.x + b.y + n - .01, f: () => { if (isRide(b.type)) drawRideArt(c, b, o, rtOf(b)); else if (isStand(b.type)) drawStandArt(c, b, o); else drawDecorArt(c, b, o); } });
+      items.push({ d: b.x + b.y + n - .01, cover: pigBuildingCover(b, 220), f: (c) => { if (isRide(b.type)) drawRideArt(c, b, o, rtOf(b)); else if (isStand(b.type)) drawStandArt(c, b, o); else drawDecorArt(c, b, o); } });
     }
     if (hover && tool && B[tool] && B[tool].park && !['ppath', 'pbull'].includes(tool) && pFits(tool, hover.x, hover.y)) {
       const hb = { type: tool, x: hover.x, y: hover.y }, o = iso(hb.x * T, hb.y * T), n = sz(tool);
-      items.push({ d: hb.x + hb.y + n, f: () => { c.globalAlpha = .55; if (isRide(tool)) drawRideArt(c, hb, o, { anim: G.time, spd: 0, phase: 'load', prog: 0, riders: [] }); else if (isStand(tool)) drawStandArt(c, hb, o); else drawDecorArt(c, hb, o); c.globalAlpha = 1; } });
+      items.push({ d: hb.x + hb.y + n, f: (c) => { c.globalAlpha = .55; if (isRide(tool)) drawRideArt(c, hb, o, { anim: G.time, spd: 0, phase: 'load', prog: 0, riders: [] }); else if (isStand(tool)) drawStandArt(c, hb, o); else drawDecorArt(c, hb, o); c.globalAlpha = 1; } });
     }
-    items.push({ d: (PCOLS - 1) + (P_BLVD + 2) - .01, f: () => drawGate(c) });
+    items.push({ d: (PCOLS - 1) + (P_BLVD + 2) - .01, f: (c) => drawGate(c) });
     // queue lines: guests wait in a neat row on the entry tile
     for (const b of P.rides) { if (!isRide(b.type)) continue; const rt = rtOf(b), e = entryOf(b); if (!e) continue; rt.queue.forEach((a, i) => { const ang = i * .9, r = 4 + i * 2.2; a.x = (e[0] + .5) * T + Math.cos(ang) * r; a.y = (e[1] + .5) * T + Math.sin(ang) * r; }); }
     for (const a of parkAgents) {
       if (a.state === 'ride') continue;
-      if (a.p && a.carX !== undefined && (a.parked || a.state === 'drive' || a.state === 'driveOut')) { const cp = iso(a.carX, a.carY), driving = a.state === 'drive' || a.state === 'driveOut'; items.push({ d: dw(a.carX, a.carY), f: () => drawCar(c, cp.x, cp.y, a.carDir || -1, a.p.car, driving ? a.p.skin : null, driving) }); }
+      if (a.p && a.carX !== undefined && (a.parked || a.state === 'drive' || a.state === 'driveOut')) { const cp = iso(a.carX, a.carY), driving = a.state === 'drive' || a.state === 'driveOut'; items.push({ d: dw(a.carX, a.carY), f: (c) => drawCar(c, cp.x, cp.y, a.carDir || -1, a.p.car, driving ? a.p.skin : null, driving, 0, a.p.id) }); }
       if (a.state === 'drive' || a.state === 'driveOut') continue;
       if (!onS(a.x, a.y)) continue;
-      items.push({ d: dw(a.x, a.y), f: () => drawAgent(c, a) });
+      items.push({ d: dw(a.x, a.y), f: (c) => drawAgent(c, a) });
     }
-    items.sort((a, b2) => a.d - b2.d).forEach(i => i.f());
+    drawPigLayers(c, items, 'd');
     // status bubbles over rides
     c.textAlign = 'center'; c.font = '12px sans-serif';
     for (const b of P.rides) {
@@ -10579,6 +10735,8 @@ button.famchip:hover { background: #fff3e2; }
 
   function draw() {
     const c = ctx;
+    pigTargets.length = pigCovers.length = pigLayer = 0;
+    pigFrameView = view;
     if (view === 'dash' || view === 'pcse' || view === 'bank') return;
     if (showingOverview()) { drawBuildingOverview(c); return; }
     if (isHouse()) { drawHouse(c); return; }
@@ -10616,31 +10774,31 @@ button.famchip:hover { background: #fff3e2; }
     if (builder && moving && moving.hood) dGhost = districtMovePreview(c);
     else if (builder && moving) { const b = moving.b, n = sz(b.type); footprint(c, b.x, b.y, n, 'rgba(255,255,255,.25)', '#e9b93b', true); if (mt) { const ok = fits(b.type, mt.x, mt.y, b); footprint(c, mt.x, mt.y, n, ok ? 'rgba(156,198,90,.45)' : 'rgba(217,69,90,.35)', ok ? '#fff' : '#d9455a'); } }
     else if (builder && hover) { const hb = hoveredBuilding(); if (hb) { footprint(c, hb.x, hb.y, sz(hb.type), 'rgba(233,185,59,.35)', '#e9b93b'); const dh = hb.did && hoodsOf(view).find(h => h.id === hb.did); if (dh) outlineRect(c, dh.x, dh.y, dh.w, dh.h, 'rgba(233,185,59,.9)'); } }
-    for (const b of visibleBuildings) { if (builder && moving && moving.hood && b.did === moving.hood.id) { items.push({ d: b.x + b.y + sz(b.type) - .01, f: () => { c.globalAlpha = .35; drawSprite(c, b, iso(b.x * T, b.y * T)); c.globalAlpha = 1; } }); continue; }
-      if (builder && moving && moving.b === b) { if (mt) { const g = Object.assign(Object.create(Object.getPrototypeOf(b)), b, { x: mt.x, y: mt.y }); items.push({ d: mt.x + mt.y + sz(b.type) - .01, f: () => { c.globalAlpha = .8; drawSprite(c, g, iso(mt.x * T, mt.y * T)); c.globalAlpha = 1; } }); } else items.push({ d: b.x + b.y + sz(b.type) - .01, f: () => { c.globalAlpha = .5; drawSprite(c, b, iso(b.x * T, b.y * T)); c.globalAlpha = 1; } }); continue; }
-      if (!bOnScreen(b, VR)) continue; items.push({ d: b.x + b.y + sz(b.type) - .01, f: () => drawSprite(c, b, iso(b.x * T, b.y * T)) }); }
+    for (const b of visibleBuildings) { if (builder && moving && moving.hood && b.did === moving.hood.id) { items.push({ d: b.x + b.y + sz(b.type) - .01, f: (c) => { c.globalAlpha = .35; drawSprite(c, b, iso(b.x * T, b.y * T)); c.globalAlpha = 1; } }); continue; }
+      if (builder && moving && moving.b === b) { if (mt) { const g = Object.assign(Object.create(Object.getPrototypeOf(b)), b, { x: mt.x, y: mt.y }); items.push({ d: mt.x + mt.y + sz(b.type) - .01, f: (c) => { c.globalAlpha = .8; drawSprite(c, g, iso(mt.x * T, mt.y * T)); c.globalAlpha = 1; } }); } else items.push({ d: b.x + b.y + sz(b.type) - .01, f: (c) => { c.globalAlpha = .5; drawSprite(c, b, iso(b.x * T, b.y * T)); c.globalAlpha = 1; } }); continue; }
+      if (!bOnScreen(b, VR)) continue; items.push({ d: b.x + b.y + sz(b.type) - .01, cover: pigBuildingCover(b), f: (c) => drawSprite(c, b, iso(b.x * T, b.y * T)) }); }
     if (hover && tool && B[tool] && !B[tool].any && !['bulldoze', 'upgrade', 'broom'].includes(tool) && fits(tool, hover.x, hover.y) && (B[tool].both || !!B[tool].city === (view === 'city'))) {
-      const hb = { type: tool, x: hover.x, y: hover.y }; items.push({ d: hb.x + hb.y + sz(tool), f: () => { c.globalAlpha = .6; drawSprite(c, hb, iso(hb.x * T, hb.y * T)); c.globalAlpha = 1; } });
+      const hb = { type: tool, x: hover.x, y: hover.y }; items.push({ d: hb.x + hb.y + sz(tool), f: (c) => { c.globalAlpha = .6; drawSprite(c, hb, iso(hb.x * T, hb.y * T)); c.globalAlpha = 1; } });
     }
-    if (dGhost) for (const g of dGhost) items.push({ d: g.x + g.y + sz(g.type) - .005, f: () => { c.globalAlpha = .62; drawSprite(c, g, iso(g.x * T, g.y * T)); c.globalAlpha = 1; } });
-    if (!builder) for (const h of hoodsOf(view)) { const list = crowds.get(h.id); if (list) for (const a of list) if (onS(a.x, a.y)) items.push({ d: dw(a.x, a.y), f: () => drawWalker(c, a) }); }
-    if (!builder && (view === 'home' || view === 'city')) for (const a of visitors[view]) if (onS(a.x, a.y)) items.push({ d: dw(a.x, a.y), f: () => drawWalker(c, a) });
-    if (!builder && (view === 'home' || view === 'city')) for (const car of traffic.get(view) || []) { const p = carPos(car); if (onS(p.x, p.y)) items.push({ d: dw(p.x, p.y), f: () => drawTCar(c, car) }); }
-    if (!builder && (view === 'home' || view === 'city')) for (const call of calls[view]) { const n = sz(call.b.type), x = (call.b.x + n) * T, y = (call.b.y + n) * T; if (onS(x, y)) items.push({ d: dw(x + T * 2, y + T * 2), f: () => drawCall(c, call) }); }
-    if (view === 'home' || view === 'city') for (const sg of signalsOf(view)) for (const [ox, oy, ax] of SIG_POLES) { const wx = (sg.x + ox) * T, wy = (sg.y + oy) * T; if (onS(wx, wy)) items.push({ d: dw(wx, wy), f: () => drawSignal(c, wx, wy, ax) }); }
+    if (dGhost) for (const g of dGhost) items.push({ d: g.x + g.y + sz(g.type) - .005, f: (c) => { c.globalAlpha = .62; drawSprite(c, g, iso(g.x * T, g.y * T)); c.globalAlpha = 1; } });
+    if (!builder) for (const h of hoodsOf(view)) { const list = crowds.get(h.id); if (list) for (const a of list) if (onS(a.x, a.y)) items.push({ d: dw(a.x, a.y), f: (c) => drawWalker(c, a) }); }
+    if (!builder && (view === 'home' || view === 'city')) for (const a of visitors[view]) if (onS(a.x, a.y)) items.push({ d: dw(a.x, a.y), f: (c) => drawWalker(c, a) });
+    if (!builder && (view === 'home' || view === 'city')) for (const car of traffic.get(view) || []) { const p = carPos(car); if (onS(p.x, p.y)) items.push({ d: dw(p.x, p.y), f: (c) => drawTCar(c, car) }); }
+    if (!builder && (view === 'home' || view === 'city')) for (const call of calls[view]) { const n = sz(call.b.type), x = (call.b.x + n) * T, y = (call.b.y + n) * T; if (onS(x, y)) items.push({ d: dw(x + T * 2, y + T * 2), f: (c) => drawCall(c, call) }); }
+    if (view === 'home' || view === 'city') for (const sg of signalsOf(view)) for (const [ox, oy, ax] of SIG_POLES) { const wx = (sg.x + ox) * T, wy = (sg.y + oy) * T; if (onS(wx, wy)) items.push({ d: dw(wx, wy), f: (c) => drawSignal(c, wx, wy, ax) }); }
     if (!builder) for (const p of G.pigs) {
-      if (p.trip && pigMap(p) === view) { const tr = p.trip, P = iso(tr.x, tr.y), u = tr.x / T, far = view === 'home' ? u - (COLS + GPAD + 2) : -(GPAD + 2) - u, al = Math.max(0, Math.min(1, 1 - far / 4)); if (al > 0) items.push({ d: dw(tr.x, tr.y), f: () => { c.globalAlpha = al; if (isWater(view, Math.floor(tr.x / T), Math.floor(tr.y / T))) drawBoat(c, P.x, P.y, tr.dir, p.car, p.skin); else drawCar(c, P.x, P.y, tr.dir, p.car, p.skin, true, tr.spin); c.globalAlpha = 1; } }); }
-      else if (view === 'city' && !p.trip && pigMap(p) === 'city' && p.park) { const P = iso(p.park.x, p.park.y); items.push({ d: dw(p.park.x, p.park.y), f: () => drawCar(c, P.x, P.y, p.park.y < 240 ? -1 : 1, p.car, p.skin, false) }); }
+      if (p.trip && pigMap(p) === view) { const tr = p.trip, P = iso(tr.x, tr.y), u = tr.x / T, far = view === 'home' ? u - (COLS + GPAD + 2) : -(GPAD + 2) - u, al = Math.max(0, Math.min(1, 1 - far / 4)); if (al > 0) items.push({ d: dw(tr.x, tr.y), f: (c) => { c.globalAlpha = al; if (isWater(view, Math.floor(tr.x / T), Math.floor(tr.y / T))) drawBoat(c, P.x, P.y, tr.dir, p.car, p.skin, p.id); else drawCar(c, P.x, P.y, tr.dir, p.car, p.skin, true, tr.spin, p.id); c.globalAlpha = 1; } }); }
+      else if (view === 'city' && !p.trip && pigMap(p) === 'city' && p.park) { const P = iso(p.park.x, p.park.y); items.push({ d: dw(p.park.x, p.park.y), f: (c) => drawCar(c, P.x, P.y, p.park.y < 240 ? -1 : 1, p.car, p.skin, false) }); }
     }
     if (view === 'home' && !builder) {
-      for (const q of G.poops) { if (!onS(q.x, q.y)) continue; const P = iso(q.x, q.y); items.push({ d: dw(q.x, q.y) - .02, f: () => drawPoop(c, P.x, P.y, q.a, 1.2) }); }
-      for (const st of sitters) items.push({ d: dw(st.x, st.y), f: () => drawSitter(c, st) });
-      for (const rb of roombas) items.push({ d: dw(rb.x, rb.y), f: () => drawRoomba(c, rb) });
+      for (const q of G.poops) { if (!onS(q.x, q.y)) continue; const P = iso(q.x, q.y); items.push({ d: dw(q.x, q.y) - .02, f: (c) => drawPoop(c, P.x, P.y, q.a, 1.2) }); }
+      for (const st of sitters) items.push({ d: dw(st.x, st.y), f: (c) => drawSitter(c, st) });
+      for (const rb of roombas) items.push({ d: dw(rb.x, rb.y), f: (c) => drawRoomba(c, rb) });
     }
-    if (!builder) for (const p of G.pigs) if (p.state !== 'admitted' && !p.trip && pigMap(p) === view && onS(p.x, p.y)) items.push({ d: dw(p.x, p.y), f: () => drawPigAt(c, p) });
-    if (G.bash && view === 'home') items.push({ d: dw(G.bash.x, G.bash.y), f: () => drawBash(c) });
-    if (street && view === street.m) items.push({ d: dw(street.x, street.y) + .001, f: () => drawStreetPig(c) });
-    items.sort((a, b) => a.d - b.d).forEach(i => i.f());
+    if (!builder) for (const p of G.pigs) if (p.state !== 'admitted' && !p.trip && pigMap(p) === view && onS(p.x, p.y)) items.push({ d: dw(p.x, p.y), f: (c) => drawPigAt(c, p) });
+    if (G.bash && view === 'home') items.push({ d: dw(G.bash.x, G.bash.y), f: (c) => drawBash(c) });
+    if (street && view === street.m) items.push({ d: dw(street.x, street.y) + .001, f: (c) => drawStreetPig(c) });
+    drawPigLayers(c, items, 'd');
     if (selBld && bl().includes(selBld)) footprint(c, selBld.x, selBld.y, sz(selBld.type), null, '#e9b93b', true);
     // night lights (in world space so they follow the camera)
     const dk = darkness();
@@ -10723,8 +10881,8 @@ button.famchip:hover { background: #fff3e2; }
     const dt = Math.min(.1, elapsed);
     simulation.advance(elapsed, G.speed, paused || readOnly || document.hidden, tick);
     // a drawing error must never stop the simulation or autosave: log it (once a second at most) and keep going
-    applyWheelZoom(); panKeys(dt); streetTick(dt); updateMapHover(); try { draw(); } catch (e) { try { if (ctx.reset) ctx.reset(); } catch (e2) {} if (t - drawErrT > 1000) { drawErrT = t; console.error('Pig City: draw failed', e); } } sweepSprites(dt);
-    uiT -= dt; if (uiT <= 0) { uiT = .25; hudRes(); hudList(); renderPig(); syncTools(); hudGoals(); renderBld(); renderStocks(); renderBanner(); renderDash(); renderBank(); renderHoods(); renderIsleTabs(); renderParkPanel(); }
+    applyWheelZoom(); panKeys(dt); streetTick(dt); updateMapHover(); try { draw(); } catch (e) { pigFrameView = null; try { if (ctx.reset) ctx.reset(); } catch (e2) {} if (t - drawErrT > 1000) { drawErrT = t; console.error('Pig City: draw failed', e); } } sweepSprites(dt);
+    uiT -= dt; if (uiT <= 0) { uiT = .25; updatePigCursor(); hudRes(); hudList(); renderPig(); syncTools(); hudGoals(); renderBld(); renderStocks(); renderBanner(); renderDash(); renderBank(); renderHoods(); renderIsleTabs(); renderParkPanel(); }
     requestAnimationFrame(loop);
   }
   document.addEventListener('visibilitychange', () => { last = null; simulation.reset(); if (document.hidden) save(); });
@@ -10744,7 +10902,9 @@ button.famchip:hover { background: #fff3e2; }
   if (readOnly) $('gameplayStatus').textContent = 'Tracking is paused for this newer save.';
   // test hook: only with ?debug in the URL (used by automated screenshot tests, never in normal play)
   if (/[?&]debug\b/.test(location.search)) window.__pc = {
-    get G() { return G; }, themeMusic, artTick, artAt, artWallet, artBuy, openArts, enterRoom, planVacationIsland, vacationSiteOK, vacationCost, buildVacationIsland, hire, parkSpot, roadRoute, goIsland, VacationIsland, characterOf, buildingCharacter, districtProfile, activitySpots, actWeight, busyness, walkerLook, cityPlan, growTown, drawSprite, isoBuilding, markGround, renderHoods, lockSave() { saveLocked = true; }, pause(value = true) { paused = value; }, simulation, productionTick, useTown, get saveProblem() { return saveProblem; }, selectPig(id) { selected = id; renderPig(); }, B, DISTRICTS, setView, cams, cam, iso, T, save, crowds, presetLayout, checkLayout, sprites, kinds, chunkBuildings, districtStep, districtNear, draw, startStreet, stopStreet, streetTick, goInside, setBuilder, growCity,
+    get G() { return G; }, get selectedPig() { return selected; },
+    pigTargetPoints: () => pigTargets.map(({ id, m, sx, sy }) => ({ id, x: m.e * vw / canvas.width, y: m.f * vh / canvas.height, sx, sy })),
+    themeMusic, artTick, artAt, artWallet, artBuy, openArts, enterRoom, planVacationIsland, vacationSiteOK, vacationCost, buildVacationIsland, hire, parkSpot, roadRoute, goIsland, VacationIsland, characterOf, buildingCharacter, districtProfile, activitySpots, actWeight, busyness, walkerLook, cityPlan, growTown, drawSprite, isoBuilding, markGround, renderHoods, lockSave() { saveLocked = true; }, pause(value = true) { paused = value; }, simulation, productionTick, useTown, get saveProblem() { return saveProblem; }, selectPig(id) { selected = id; renderPig(); }, B, DISTRICTS, setView, cams, cam, iso, T, save, crowds, presetLayout, checkLayout, sprites, kinds, chunkBuildings, districtStep, districtNear, draw, startStreet, stopStreet, streetTick, goInside, setBuilder, growCity,
     setHover(x, y) { hover = { x, y }; }, setTool(t) { tool = t; }, place(key) { placeDistrict(key); }, select(b) { selBld = b; renderBld(); },
     hoods: m => hoodsOf(m), at: (m, x, y) => listOf(m).find(b => covers(b, x, y)), walk: (m, h) => walkGrid(m, h), DECOR, sz, toScr: (tx, ty) => { const r = canvas.getBoundingClientRect(), p = isoToScr(iso(tx * T, ty * T)); return { x: p.x + r.left, y: p.y + r.top }; }, tick: (dt, n = 1) => { for (let i = 0; i < n; i++) simulation.advance(dt, 1, false, tick); }
   };

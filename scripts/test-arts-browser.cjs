@@ -27,8 +27,13 @@ app.whenReady().then(async () => {
         document.querySelector('canvas#c, #stage canvas').dispatchEvent(new MouseEvent('click', {clientX:p.x, clientY:p.y, bubbles:true}));
       };
       pc.pause(); pc.G.coins = 600;
+      // Building tools yield to visible pigs, so keep the placement tiles clear.
+      const positions = pc.G.pigs.map(p => [p.x, p.y]);
+      for (const p of pc.G.pigs) p.x = p.y = -2000;
+      pc.draw();
       clickTile('artstudio', 7, 3);
       clickTile('artgallery', 10, 5);
+      pc.G.pigs.forEach((p, i) => { [p.x, p.y] = positions[i]; });
       const studio = pc.G.buildings.find(b => b.type === 'artstudio');
       const gallery = pc.G.buildings.find(b => b.type === 'artgallery');
       window.fixture = { studio, gallery };
