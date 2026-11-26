@@ -425,7 +425,7 @@ button.famchip:hover { background: #fff3e2; }
           <p class="small" id="bNext"></p>
           <div class="btns"><button class="btn alt" id="goInBtn" hidden>Go inside 🚪</button><button class="btn ghost" id="styleBtn" hidden title="Switch this home to the next house look">🎨 New look</button><button class="btn" id="upBtn">Upgrade</button><button class="btn alt" id="bPlaytime" hidden>🎮 Play</button><button class="btn ghost" id="bArts" hidden>Manage arts</button><button class="btn ghost" id="bClose">Close</button></div>
         </aside>
-        <div class="buildbar" id="buildBar"><button class="btn" id="builderBtn" aria-pressed="false" title="Builder mode: move buildings around (B)">🏗️ Builder mode</button><button class="btn" id="growBtn" title="Fill the empty land of Job City with streets and city blocks" hidden>🏙️ Grow city</button><button class="btn" id="vacationBtn" title="Build or visit a complete Vegas-inspired resort island">🌴 Vacation island</button><button class="btn" id="bashBtn" title="Gather Bronson and every pig in Home Town for Adam's Congrats on TCB party">🎉 Party for Adam</button><button class="btn" id="detailBtn" aria-pressed="true" title="When on, new shops, offices and homes come with a few matching props nearby (paid, removable)">✨ Auto-details: on</button><span class="buildtip" id="buildTip" hidden>Click a building to pick it up, then click where it should go. <b>Esc</b> puts it back. Whole districts move from the Neighborhoods panel.</span></div>
+        <div class="buildbar" id="buildBar"><button class="btn" id="builderBtn" aria-pressed="false" title="Builder mode: move buildings around (B)">🏗️ Builder mode</button><button class="btn" id="growBtn" title="Fill the empty land of Job City with streets and city blocks" hidden>🏙️ Grow city</button><button class="btn" id="squeakvilleBtn">🏝️ Squeakville Island</button><button class="btn" id="vacationBtn" title="Build or visit a complete Vegas-inspired resort island">🌴 Vacation island</button><button class="btn" id="bashBtn" title="Gather Bronson and every pig in Home Town for Adam's Congrats on TCB party">🎉 Party for Adam</button><button class="btn" id="detailBtn" aria-pressed="true" title="When on, new shops, offices and homes come with a few matching props nearby (paid, removable)">✨ Auto-details: on</button><span class="buildtip" id="buildTip" hidden>Click a building to pick it up, then click where it should go. <b>Esc</b> puts it back. Whole districts move from the Neighborhoods panel.</span></div>
         <div class="zoombar" id="zoombar"><button class="ibtn" id="zStreet" title="Street view: walk around on foot (V)" aria-label="Street view" aria-pressed="false">🚶</button><button class="ibtn" id="zIn" title="Zoom in" aria-label="Zoom in">+</button><button class="ibtn" id="zOut" title="Zoom out" aria-label="Zoom out">−</button><button class="ibtn" id="zHome" title="Back to the middle" aria-label="Recenter">⌖</button><button class="ibtn" id="zBig" title="Big map: hide the side panels" aria-label="Big map">⛶</button><button class="ibtn" id="zMap" title="Planning overlays: neighborhoods, services, happiness" aria-label="Planning overlays">🗺️</button><button class="ibtn" id="zWalls" title="Walls up / cutaway / down" aria-label="Change wall view" hidden>🧱</button></div>
       </div>
       <div class="panel" id="buildPanel">
@@ -569,7 +569,7 @@ button.famchip:hover { background: #fff3e2; }
 <script src="assets/js/playtime-town.js"></script>
 <script src="assets/js/playtime.js"></script>
 <script src="assets/js/art-studio.js"></script>
-<script src="assets/js/simulation.js?v=6"></script>
+<script src="assets/js/simulation.js?v=7"></script>
 <script src="assets/js/district-identity.js"></script>
 <script src="assets/js/vacation-island.js"></script>
 <script src="assets/js/theme-music.js"></script>
@@ -718,6 +718,10 @@ button.famchip:hover { background: #fff3e2; }
     haymill: { name: 'Hay Mill', ic: '🌾', cat: 'biz', cost: 85, desc: 'Play the Hay Harvest game to earn bonus 🪙. Once per day!' },
     roller:  { name: 'Roller Coaster', ic: '🎢', cat: 'biz', cost: 120, desc: 'Play the Pressure Rush game to race your pig and earn bonus 🪙. 3 free plays then wait!' },
     // small-town buildings for Home Town (the Town tab)
+    'sizzle-hotpot': { name: 'Sizzle Hotpot Stall', ic: '🍲', cat: 'cbiz', cost: 85, city: true, desc: '2 jobs · serves bubbling hotpot' },
+    'lantern-night-market': { name: 'Lantern Night Market', ic: '🏮', cat: 'cdown', cost: 125, city: true, desc: '2×2 · 3 jobs · serves street food and sells snacks' },
+    'popcorn-kiosk': { name: 'Popcorn Kiosk', ic: '🍿', cat: 'town', cost: 55, desc: '2 jobs · serves fresh popcorn' },
+    'clover-produce-stand': { name: 'Clover Produce Stand', ic: '🥕', cat: 'town', cost: 60, desc: '2 jobs · sells fresh greens and vegetables' },
     diner:    { name: "Poke's Diner", ic: '🍔', cat: 'town', cost: 85, desc: 'A red-and-cream diner with a long window and a neon sign. 2 cook jobs; hungry neighbors stop in to eat' },
     store:    { name: 'General Store', ic: '🛒', cat: 'town', cost: 80, desc: 'An old wooden general store with a porch awning and crates out front. 2 shopkeeper jobs; neighbors shop here' },
     library:  { name: 'Wheek Library', ic: '📚', cat: 'town', cost: 110, desc: 'A little stone library with columns and a green roof. 2 librarian jobs' },
@@ -813,6 +817,10 @@ button.famchip:hover { background: #fff3e2; }
     misomarket:  { cls: 'Grocery', zone: 'com', acts: ['shop'], spend: 2, perk: 'sells groceries · +1 🫑 per shift' },
     wheekcoffee: { cls: 'Café', zone: 'com', acts: ['coffee', 'eat'], spend: 2, perk: 'the busiest coffee stop downtown' },
     cafe:        { cls: 'Café', zone: 'com', acts: ['coffee'], spend: 1 },
+    'sizzle-hotpot': { cls: 'Restaurant', zone: 'com', acts: ['eat'], spend: 1, perk: 'serves bubbling hotpot' },
+    'lantern-night-market': { cls: 'Food market', zone: 'com', acts: ['eat', 'shop'], spend: 2, perk: 'serves street food and sells snacks' },
+    'popcorn-kiosk': { cls: 'Snack stand', zone: 'com', acts: ['eat'], spend: 1, perk: 'serves fresh popcorn' },
+    'clover-produce-stand': { cls: 'Produce stand', zone: 'com', acts: ['shop'], spend: 1, perk: 'sells fresh greens and vegetables' },
     diner:       { cls: 'Restaurant', zone: 'com', acts: ['eat'], spend: 2, perk: 'serves burgers and hay fries to passers-by' },
     store:       { cls: 'General store', zone: 'com', acts: ['shop'], spend: 1, perk: 'neighbors shop here' },
     library:     { cls: 'Library', zone: 'com' }, school: { cls: 'School', zone: 'com' },
@@ -1002,7 +1010,28 @@ button.famchip:hover { background: #fff3e2; }
       conns: [['W',4,'road'],['E',4,'road'],['W',3,'path'],['E',3,'path'],['W',5,'path'],['E',5,'path']]
     }
   };
+  const SQUEAKVILLE = 'Squeakville Island';
   DISTRICTS.vacation = VacationIsland.preset;
+  DISTRICTS.squeakville = {
+    name: SQUEAKVILLE, ic: '🏝️', map: 'home', zone: 'res', kind: 'cozy', islandOnly: true, crowd: 8, w: 14, h: 14,
+    inspo: 'Home Town',
+    roads: [[0, 7, 14, 1], [7, 1, 1, 13]],
+    paths: [[0, 6, 14, 1], [0, 8, 14, 1], [6, 0, 1, 14], [8, 0, 1, 14], [0, 2, 7, 1], [8, 2, 6, 1], [0, 11, 7, 1], [8, 11, 6, 1]],
+    xwalks: [[3, 7], [7, 5], [7, 9], [10, 7]],
+    items: [
+      ['hutch', 1, 0, 0], ['hutch', 4, 0, 1], ['hutch', 9, 0, 4],
+      ['garden', 11, 0], ['hay', 12, 1], ['water', 13, 0],
+      ['hospital', 1, 3], ['school', 4, 3], ['police', 9, 3], ['fire', 12, 3],
+      ['cafe', 1, 5], ['diner', 4, 5], ['clover-produce-stand', 10, 5], ['post', 13, 5],
+      ['townhall', 1, 9], ['church', 4, 9], ['park', 9, 9], ['popcorn-kiosk', 10, 9], ['pond', 12, 9],
+      ['sitter', 1, 12], ['roomba', 3, 12], ['vet', 5, 12], ['bank', 9, 12], ['library', 12, 12],
+      ['tree', 0, 1], ['flowers', 3, 1], ['blossom', 3, 5], ['bench', 5, 5], ['lantern', 9, 5],
+      ['bench', 11, 9], ['flowers', 13, 9], ['tree', 0, 12], ['planter', 11, 12]
+    ],
+    spots: [['coffee', 1.5, 6.5], ['eat', 4.5, 6.5], ['shop', 10.5, 6.5], ['play', 9.5, 8.5],
+      ['eat', 10.5, 8.5], ['sit', 11.5, 8.5], ['photo', 2, 8.5], ['stroll', 8.5, 11.5]],
+    conns: [['W', 7, 'road'], ['E', 7, 'road'], ['N', 7, 'path'], ['S', 7, 'road']]
+  };
   // each preset shows up as a tool in the Districts tab; it costs what its parts cost, with a 20% bulk-builder discount
   for (const [k, P] of Object.entries(DISTRICTS)) {
     if(P.islandOnly)continue;
@@ -1170,9 +1199,40 @@ button.famchip:hover { background: #fff3e2; }
     // Ceiling features
     beam:    { name: 'Exposed Beam', ic: '🪵', cat: 'wall', cost: 17, cozy: 1, house: true },
     remove:  { name: 'Remove', ic: '🧹', cat: 'tool', cost: 0, desc: 'Click furniture to put it away (refunds half)' },
+    move:    { name: 'Move', ic: '↔️', cat: 'tool', cost: 0, house: true, desc: 'Pick floor furniture, then click its new spot' },
     turn:    { name: 'Turn', ic: '🔄', cat: 'tool', cost: 0, desc: 'Click furniture to turn it to face the other way' }
   };
-  const IN_CATS = [['floor', '🛋️ Furniture'], ['wall', '🖼️ Wall decor'], ['style', '🎨 Walls & floor'], ['tool', '🛠️ Tools']];
+  for (const [id, item] of Object.entries({
+    'gingham-bed': { name: 'Gingham Bed', ic: '🛏️', hcat: 'bed', w: 2, d: 2, cost: 42, cozy: 5, sprite: { width: 112, anchorY: 0.84 } },
+    'paw-wardrobe': { name: 'Paw Wardrobe', ic: '🚪', hcat: 'bed', w: 1, d: 1, cost: 34, cozy: 4, sprite: { width: 52, anchorY: 0.90 } },
+    'garden-window-seat': { name: 'Garden Window Seat', ic: '🪟', hcat: 'floor', w: 2, d: 1, cost: 40, cozy: 5, sprite: { width: 82, anchorY: 0.89 } },
+    'rose-sofa': { name: 'Rose Sofa', ic: '🛋️', hcat: 'floor', w: 2, d: 1, cost: 36, cozy: 4, sprite: { width: 83, anchorY: 0.82 } },
+    'blossom-coffee-table': { name: 'Blossom Coffee Table', ic: '🌸', hcat: 'floor', w: 1, d: 1, cost: 24, cozy: 3, sprite: { width: 53, anchorY: 0.86 } },
+    'scalloped-rug': { name: 'Scalloped Rug', ic: '🌸', hcat: 'floor', w: 2, d: 2, cost: 20, cozy: 3, sprite: { width: 108, anchorY: 0.50 }, under: true },
+    'ivy-bookcase': { name: 'Ivy Bookcase', ic: '📚', hcat: 'floor', w: 1, d: 1, cost: 34, cozy: 4, sprite: { width: 57, anchorY: 0.90 } },
+    'writing-desk': { name: 'Writing Desk & Lamp', ic: '📝', hcat: 'bed', w: 2, d: 1, cost: 36, cozy: 4, sprite: { width: 82, anchorY: 0.89 } },
+    'mint-fridge': { name: 'Mint Fridge', ic: '🧊', hcat: 'kitchen', w: 1, d: 1, cost: 36, cozy: 3, sprite: { width: 51, anchorY: 0.93 } },
+    'rose-range': { name: 'Rose Range', ic: '🍳', hcat: 'kitchen', w: 1, d: 1, cost: 34, cozy: 3, sprite: { width: 53, anchorY: 0.89 } },
+    'clawfoot-tub': { name: 'Clawfoot Tub', ic: '🛁', hcat: 'kitchen', w: 2, d: 1, cost: 38, cozy: 4, sprite: { width: 79, anchorY: 0.88 } },
+    'rose-vanity': { name: 'Rose Vanity', ic: '🪞', hcat: 'kitchen', w: 1, d: 1, cost: 34, cozy: 4, sprite: { width: 56, anchorY: 0.92 } },
+    'paw-monstera': { name: 'Paw Monstera', ic: '🪴', hcat: 'floor', w: 1, d: 1, cost: 20, cozy: 3, sprite: { width: 51, anchorY: 0.95 } }
+  })) F[id] = { cat: 'floor', house: true, ...item };
+  for (const [id, item] of Object.entries({
+    'ramen-counter': { name: 'Ramen Counter', ic: '🍜', w: 2, cost: 38, cozy: 4, sprite: { dir: 'cozy-food', width: 84, anchorY: 0.91 } },
+    'espresso-machine': { name: 'Espresso Station', ic: '☕', w: 2, cost: 30, cozy: 3, sprite: { dir: 'cozy-food', width: 74, anchorY: 0.91 } },
+    'pastry-case': { name: 'Pastry Case', ic: '🥐', w: 2, cost: 32, cozy: 4, sprite: { dir: 'cozy-food', width: 83, anchorY: 0.91 } },
+    'produce-crates': { name: 'Produce Crates', ic: '🥕', w: 2, cost: 24, cozy: 3, sprite: { dir: 'cozy-food', width: 84, anchorY: 0.9 } },
+    'market-register': { name: 'Checkout Counter', ic: '🛒', w: 2, cost: 25, cozy: 3, sprite: { dir: 'cozy-food', width: 82, anchorY: 0.89 } },
+    'market-cooler': { name: 'Market Cooler', ic: '🧊', w: 2, cost: 34, cozy: 3, sprite: { dir: 'cozy-food', width: 80, anchorY: 0.93 } },
+    'hotpot-station': { name: 'Hotpot Station', ic: '🍲', w: 2, cost: 36, cozy: 4, sprite: { dir: 'cozy-food', width: 86, anchorY: 0.89 } },
+    'ramen-bowl': { name: 'Ramen Bowl', ic: '🍜', w: 1, cost: 8, cozy: 1, sprite: { dir: 'cozy-food', width: 32, anchorY: 0.87 } },
+    'mochi-tray': { name: 'Mochi Tray', ic: '🍡', w: 1, cost: 9, cozy: 1, sprite: { dir: 'cozy-food', width: 37, anchorY: 0.89 } },
+    'latte-and-pastry': { name: 'Latte & Pastry', ic: '☕', w: 1, cost: 9, cozy: 1, sprite: { dir: 'cozy-food', width: 37, anchorY: 0.88 } },
+    'hotpot-platter': { name: 'Hotpot Ingredients', ic: '🥬', w: 1, cost: 10, cozy: 1, sprite: { dir: 'cozy-food', width: 39, anchorY: 0.89 } },
+    'market-greens': { name: 'Market Greens', ic: '🥬', w: 1, cost: 12, cozy: 2, sprite: { dir: 'cozy-food', width: 48, anchorY: 0.87 } }
+  })) F[id] = { cat: 'floor', hcat: 'food', ...item };
+  const FOOD_CAT = ['food', '🍜 Food & shop'];
+  const IN_CATS = [['floor', '🛋️ Furniture'], FOOD_CAT, ['wall', '🖼️ Wall decor'], ['style', '🎨 Walls & floor'], ['tool', '🛠️ Tools']];
   const WALLS = [['#f7dfe2', 'Pink'], ['#e3efd9', 'Mint'], ['#dfe8f7', 'Sky'], ['#f6ead0', 'Butter'], ['#e8dcf2', 'Lilac'], ['#2f3440', 'Night'], ['#b9bdc4', 'Steel'], ['#f4f6f8', 'White'], ['#f5e6d3', 'Cream'], ['#ffe8a3', 'Lemon']];
   const FLOORS = [['#c99a5b', 'Wood'], ['#e9e4dc', 'Tile'], ['#d98fa4', 'Carpet'], ['#e8c86a', 'Hay'], ['#9a9fa6', 'Concrete'], ['#dde6ee', 'Gloss'], ['#2e3f66', 'Navy'], ['#fff3c4', 'Checker'], ['#f6d3dc', 'Gingham']];
   // ---------- cars ----------
@@ -1199,6 +1259,10 @@ button.famchip:hover { background: #fff3e2; }
     cafe:  { title: 'Barista', place: 'Hay Latte Café', emoji: '☕', pay: 2, every: 5 },
     salon: { title: 'Stylist', place: 'Fluff Salon', emoji: '✂️', pay: 3, every: 7 },
     toys:  { title: 'Toy Seller', place: 'Toy Shop', emoji: '🧸', pay: 2, every: 6 },
+    'sizzle-hotpot': { title: 'Hotpot Chef', place: 'Sizzle Hotpot Stall', emoji: '🍲', pay: 2, every: 5 },
+    'lantern-night-market': { title: 'Food Stall Cook', place: 'Lantern Night Market', emoji: '🏮', pay: 2, every: 5, slots: [3, 4, 5] },
+    'popcorn-kiosk': { title: 'Popcorn Maker', place: 'Popcorn Kiosk', emoji: '🍿', pay: 2, every: 5 },
+    'clover-produce-stand': { title: 'Produce Seller', place: 'Clover Produce Stand', emoji: '🥕', pay: 2, every: 5 },
     diner: { title: 'Cook', place: "Poke's Diner", emoji: '🍔', pay: 2, every: 5 },
     police: { title: 'Police Officer', place: 'Pig Police Station', emoji: '👮', pay: 3, every: 6, slots: [2, 3, 4] },
     fire: { title: 'Firefighter', place: 'Pig Fire Station', emoji: '🚒', pay: 3, every: 6, slots: [2, 3, 4] },
@@ -1573,6 +1637,7 @@ button.famchip:hover { background: #fff3e2; }
   // it is shown, but this copy of the game never writes over it (web storage, Mac save file or cloud).
   //   1 = everything before the downtown update (saves had no schema field)   2 = downtown landmarks + districts
   //   4 = home upgrades capped at level 2; 5 = centralized scheduler residuals; 6 = resort island buildings
+  //   7 = food venues and workplace food decor
   const SAVE_SCHEMA = PigSimulation.SCHEMA;
   const schemaOf = s => (s && Number.isFinite(s.schema) ? s.schema : 1);
   let readOnly = false;
@@ -2379,7 +2444,7 @@ button.famchip:hover { background: #fff3e2; }
     for (const p of G.pigs) if (OLD_NAMES.has(p.name)) { const n = NAMES.find(n => !used.has(n)); if (n) { used.add(n); p.name = n; } }
   }
 
-  const SIZE = { artstudio: 2, artgallery: 2, resorthotel:2, casino:2, resortpool:2, showstage:2, police: 2, fire: 2, church: 2, school: 2, townhall: 2, hutch: 2, hospital: 2, office: 2, pcse: 2, bbb: 2, bronsonbank: 2, misomarket: 2, wheekcoffee: 2 };
+  const SIZE = { 'lantern-night-market': 2, artstudio: 2, artgallery: 2, resorthotel:2, casino:2, resortpool:2, showstage:2, police: 2, fire: 2, church: 2, school: 2, townhall: 2, hutch: 2, hospital: 2, office: 2, pcse: 2, bbb: 2, bronsonbank: 2, misomarket: 2, wheekcoffee: 2 };
   const sz = t => SIZE[t] || 1;
   const PER_CASTLE = 4;
   const capacity = () => G.buildings.filter(b => b.type === 'hutch').reduce((n, b) => n + CAP[L(b) - 1], 0);
@@ -2540,7 +2605,7 @@ button.famchip:hover { background: #fff3e2; }
   const $ = id => document.getElementById(id);
   $('bArts').onclick = () => { if (isArts(selBld)) openArts(selBld); };
   $('interiorArts').onclick = () => { if (isArts(insideB)) openArts(insideB); };
-  let tool = null, selected = null, hover = null;
+  let tool = null, selected = null, hover = null, furnitureMove = null;
   const toolsEl = $('tools'), tabsEl = $('tabs');
   let cat = 'home', hoverTool = null;
   function drawTools() {
@@ -2564,14 +2629,16 @@ button.famchip:hover { background: #fff3e2; }
       return;
     }
     const defs = view === 'inside' ? F : B;
-    Object.entries(defs).filter(([, b]) => !b.prize && (isHouse() ? (b.hcat || b.cat) === cat : b.cat === cat) && !(b.house && view === 'inside' && !isHouse()) && (view === 'inside' || !SHARED_CATS.includes(b.cat) || b.both || !!b.city === (view === 'city'))).forEach(([k, b]) => {
+    const house = isHouse();
+    Object.entries(defs).filter(([, b]) => !b.prize && (house || (view === 'inside' && b.hcat === 'food') ? (b.hcat || b.cat) === cat : b.cat === cat) && !(b.house && view === 'inside' && !isHouse()) && (view === 'inside' || !SHARED_CATS.includes(b.cat) || b.both || !!b.city === (view === 'city'))).forEach(([k, b]) => {
       const el = document.createElement('button');
       el.className = 'tool'; el.dataset.k = k; el.setAttribute('aria-pressed', 'false'); el.title = b.desc || `Coziness +${b.cozy}`;
       const bth = view !== 'inside' && hasThumb(k);
-      el.innerHTML = `${(isHouse() && k !== 'remove' && k !== 'turn') || bth ? '<canvas class="thumb" width="168" height="120"></canvas>' : `<span class="ic" aria-hidden="true">${b.ic}</span>`}<b>${b.name}</b>${b.cost ? `<span class="cost">${b.cost} 🪙</span>` : '<span class="cost">0 🪙</span>'}`;
-      if (isHouse() && k !== 'remove' && k !== 'turn') furnThumb(k, el.querySelector('canvas'));
+      const furnitureThumb = view === 'inside' && (b.sprite || (house && b.cat !== 'tool'));
+      el.innerHTML = `${furnitureThumb || bth ? '<canvas class="thumb" width="168" height="120"></canvas>' : `<span class="ic" aria-hidden="true">${b.ic}</span>`}<b>${b.name}</b>${b.cost ? `<span class="cost">${b.cost} 🪙</span>` : '<span class="cost">0 🪙</span>'}`;
+      if (furnitureThumb) furnThumb(k, el.querySelector('canvas'));
       else if (bth) bldThumb(k, el.querySelector('canvas'));
-      el.addEventListener('click', () => { tool = tool === k ? null : k; sfx('tap'); syncTools(); });
+      el.addEventListener('click', () => { tool = tool === k ? null : k; furnitureMove = null; sfx('tap'); syncTools(); });
       el.addEventListener('pointerenter', () => { hoverTool = k; syncTools(); });
       el.addEventListener('pointerleave', () => { hoverTool = null; syncTools(); });
       toolsEl.appendChild(el);
@@ -2582,6 +2649,11 @@ button.famchip:hover { background: #fff3e2; }
   const thumbCache = new Map();
   const hasThumb = k => B[k] && ['cdown', 'cbiz', 'cdecor', 'street', 'home', 'biz', 'town', 'help', 'decor'].includes(B[k].cat) && !['roomba', 'sitter'].includes(k);
   function bldThumb(k, cv) {
+    const entry = sprEntry({ type: k });
+    if (entry?.src) {
+      spriteThumb(cv, sprLoad(entry.src));
+      return;
+    }
     let img = thumbCache.get(k);
     if (!img) {
       img = document.createElement('canvas'); img.width = 168; img.height = 120; const c = img.getContext('2d'), n = sz(k), h = htOf({ type: k, lvl: 1 });
@@ -2600,7 +2672,7 @@ button.famchip:hover { background: #fff3e2; }
     if (view === 'inside' && cat === 'style') return;
     const show = (hoverTool && TD(hoverTool) ? hoverTool : null) || (tool && TD(tool) ? tool : null);
     if (view === 'inside') {
-      $('toolHint').innerHTML = show ? (show === 'remove' ? 'Click furniture to put it away (you get half the coins back).' : show === 'turn' ? 'Click any furniture in the house to turn it to face the other way.' : `<b>${F[show].ic} ${F[show].name}</b> · ${F[show].cost} 🪙 · Coziness +${F[show].cozy}${F[show].cat === 'wall' ? ' · goes on the wall' : ''}${F[show].w > 1 ? ` · ${F[show].w} tiles wide` : ''}${isHouse() && F[show].cat !== 'wall' && show === tool ? ` · facing ${placeRot ? 'right ↘' : 'left ↙'} <button class="btn" id="turnBtn" style="padding:2px 10px;font-size:13px;margin-left:6px">🔄 Turn (R)</button>` : ''}`)
+      $('toolHint').innerHTML = show ? (show === 'remove' ? 'Click furniture to put it away (you get half the coins back).' : show === 'move' ? (furnitureMove ? 'Click its new spot. Press R to turn or Esc to cancel.' : 'Click a floor tile occupied by the furniture you want to move.') : show === 'turn' ? 'Click any furniture in the house to turn it to face the other way.' : `<b>${F[show].ic} ${F[show].name}</b> · ${F[show].cost} 🪙 · Coziness +${F[show].cozy}${F[show].cat === 'wall' ? ' · goes on the wall' : ''}${F[show].w > 1 ? ` · ${F[show].w} tiles wide` : ''}${isHouse() && F[show].cat !== 'wall' && show === tool ? ` · facing ${placeRot ? 'right ↘' : 'left ↙'} <button class="btn" id="turnBtn" style="padding:2px 10px;font-size:13px;margin-left:6px">🔄 Turn (R)</button>` : ''}`)
         : isHouse() ? (houseRoom ? `Decorating the ${houseRoom}: pick furniture, then click a spot in the room. Wall decor goes on the two back walls.` : 'Click any room to step inside and decorate it. Or pick furniture and click a floor tile. Press 🧱 for walls up, cutaway or down.') : 'Pick furniture, then click the room to place it. Cozier rooms keep the pigs who live here happier. Click a pig to check on it.';
       return;
     }
@@ -3754,7 +3826,10 @@ button.famchip:hover { background: #fff3e2; }
     const b = insideB;
     if (!b) return;
     insideB = null;
-    setView(b.map || 'home');
+    const map = b.map || 'home';
+    const island = map === 'park' ? null : landRectAt(map, b.x, b.y);
+    setView(map);
+    if (island && !island.main) goIsland(map, island);
     selBld = b;
     renderBld();
   });
@@ -3942,7 +4017,7 @@ button.famchip:hover { background: #fff3e2; }
       if (e.key === 'Shift') keysDown.add('shift');
     }
     if (e.key === 'Escape' && selBld) { selBld = null; renderBld(); return; }
-    if (e.key === 'Escape') { if (!$('tutorial').hidden) closeTut(); if (builder) { if (moving) { moving = null; sfx('tap'); } else setBuilder(false); return; } tool = null; syncTools(); }
+    if (e.key === 'Escape') { if (!$('tutorial').hidden) closeTut(); if (builder) { if (moving) { moving = null; sfx('tap'); } else setBuilder(false); return; } tool = null; furnitureMove = null; syncTools(); }
     if ((e.key === 'b' || e.key === 'B') && (view === 'home' || view === 'city') && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) setBuilder(!builder);
     if ((e.key === 'r' || e.key === 'R') && isHouse() && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) turnPlacing();
     if ((e.key === 'r' || e.key === 'R') && (view === 'home' || view === 'city') && tool && B[tool] && B[tool].district && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) rotateDistrict();
@@ -3968,6 +4043,10 @@ button.famchip:hover { background: #fff3e2; }
   // ---------- inside Job City workplaces ----------
   const WORKPLACES = {
     playarcade: { wall: 4, floor: 7 },
+    'sizzle-hotpot': { wall: 3, floor: 0 },
+    'lantern-night-market': { wall: 4, floor: 0 },
+    'popcorn-kiosk': { wall: 3, floor: 0 },
+    'clover-produce-stand': { wall: 1, floor: 0 },
     artstudio: {wall:0,floor:7}, artgallery: {wall:8,floor:6}, resorthotel:{wall:0,floor:6},casino:{wall:8,floor:6},resortpool:{wall:1,floor:1},showstage:{wall:8,floor:5},office: { wall: 2, floor: 1 }, factory: { wall: 6, floor: 4 }, market: { wall: 1, floor: 1 }, sushi: { wall: 3, floor: 0 }, dealer: { wall: 7, floor: 5 }, pcse: { wall: 5, floor: 6 }, bbb: { wall: 8, floor: 6 },
     bronsonbank: { wall: 8, floor: 6 }, tokiramen: { wall: 3, floor: 0 }, mochibakery: { wall: 0, floor: 7 }, misomarket: { wall: 1, floor: 1 }, wheekcoffee: { wall: 9, floor: 0 }, adamlaw: { wall: 8, floor: 6 } };
   const isHome = b => !!b && (b.type === 'hutch' || b.type === 'townhouse');
@@ -3999,6 +4078,38 @@ button.famchip:hover { background: #fff3e2; }
   // Customers fill seats by time of day and how busy the shop has been today, and only while a worker is in.
   // To give another building an interior: add a WORKPLACES entry (wall/floor style) and an INTERIORS entry.
   const INTERIORS = {
+    'sizzle-hotpot': {
+      sign: ['SIZZLE HOTPOT STALL 🍲', '#bd626e', '#fff'],
+      props: [['window', 72, 38, { w: 70 }], ['window', 328, 38, { w: 70 }],
+        ['counter', 200, 143, { w: 248, front: '#bd626e' }], ['pot', 200, 133], ['register', 288, 133],
+        ['table', 100, 226], ['table', 300, 226], ['plant', 24, 234]],
+      stations: [[112, 122, 1], [176, 122, 1], [224, 122, -1], [288, 122, -1], [330, 122, -1]],
+      seats: [[76, 216, 1, '🍲'], [124, 216, -1, '🍲'], [276, 216, 1, '🍲'], [324, 216, -1, '🍲']]
+    },
+    'lantern-night-market': {
+      sign: ['LANTERN NIGHT MARKET 🏮', '#84669e', '#fff'],
+      props: [['window', 72, 38, { w: 70 }], ['window', 328, 38, { w: 70 }],
+        ['counter', 200, 143, { w: 248, front: '#84669e' }], ['display', 200, 133], ['register', 288, 133],
+        ['table', 100, 226], ['table', 300, 226], ['plant', 24, 234]],
+      stations: [[112, 122, 1], [176, 122, 1], [224, 122, -1], [288, 122, -1], [330, 122, -1]],
+      seats: [[76, 216, 1, '🏮'], [124, 216, -1, '🏮'], [276, 216, 1, '🏮'], [324, 216, -1, '🏮']]
+    },
+    'popcorn-kiosk': {
+      sign: ['POPCORN KIOSK 🍿', '#cb776f', '#fff'],
+      props: [['window', 72, 38, { w: 70 }], ['window', 328, 38, { w: 70 }],
+        ['counter', 200, 143, { w: 248, front: '#cb776f' }], ['display', 200, 133], ['register', 288, 133],
+        ['table', 100, 226], ['table', 300, 226], ['plant', 24, 234]],
+      stations: [[112, 122, 1], [176, 122, 1], [224, 122, -1], [288, 122, -1], [330, 122, -1]],
+      seats: [[76, 216, 1, '🍿'], [124, 216, -1, '🍿'], [276, 216, 1, '🍿'], [324, 216, -1, '🍿']]
+    },
+    'clover-produce-stand': {
+      sign: ['CLOVER PRODUCE STAND 🥕', '#648662', '#fff'],
+      props: [['window', 72, 38, { w: 70 }], ['window', 328, 38, { w: 70 }],
+        ['counter', 200, 143, { w: 248, front: '#648662' }], ['bins', 200, 133], ['register', 288, 133],
+        ['bins', 110, 220, { w: 130 }], ['bins', 290, 220, { w: 130 }]],
+      stations: [[112, 122, 1], [176, 122, 1], [224, 122, -1], [288, 122, -1], [330, 122, -1]],
+      seats: []
+    },
     tokiramen: {
       sign: ['TOKI RAMEN 🍜', '#d9483b', '#fff'],
       props: [['lanterns', 200, 12, { n: 6 }], ['window', 52, 22, { w: 56 }], ['menu', 330, 22, { title: 'MENU', lines: ['Shoyu 6', 'Miso 7', 'Tonkotsu 8', 'Gyoza 4'] }],
@@ -4478,7 +4589,7 @@ button.famchip:hover { background: #fff3e2; }
     curCats().forEach(([k, label]) => {
       const t = document.createElement('button');
       t.className = 'tab'; t.dataset.c = k; t.setAttribute('role', 'tab'); t.textContent = label;
-      t.addEventListener('click', () => { cat = k; tool = null; drawTools(); sfx('tap'); });
+      t.addEventListener('click', () => { cat = k; tool = null; furnitureMove = null; drawTools(); sfx('tap'); });
       tabsEl.appendChild(t);
     });
   }
@@ -4522,7 +4633,7 @@ button.famchip:hover { background: #fff3e2; }
     if (v === 'inside' && !insideB) v = 'home';
     if (builder && v !== 'home' && v !== 'city') setBuilder(false); moving = null;
     pigPicker.hidden = true; pigFrameView = null; pigHover = null; updatePigCursor();
-    view = v; if (v !== 'inside' || isArts(insideB)) workRoom = false; tool = null; hoverTool = null; selBld = null; hover = null; mapPointer = null; isleFocus = null;
+    furnitureMove = null; view = v; if (v !== 'inside' || isArts(insideB)) workRoom = false; tool = null; hoverTool = null; selBld = null; hover = null; mapPointer = null; isleFocus = null;
     cat = curCats()[0][0];
     document.querySelectorAll('.vtab').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v ? 'true' : 'false'));
     $('insideTab').hidden = !insideB;
@@ -4963,6 +5074,31 @@ button.famchip:hover { background: #fff3e2; }
     const k = (b.map === 'city' ? '🏙️ ' : b.map === 'park' ? '🎢 ' : '🏡 ') + JOBS[b.type].place; J.place[k] = (J.place[k] || 0) + pay;
   }
 
+  const homeCrossings = new WeakMap();
+  function homeTravelTarget(actor, target) {
+    if (!islandsOf('home').length) return target;
+    const sx = Math.floor(actor.x / T), sy = Math.floor(actor.y / T);
+    const tx = Math.floor(target.x / T), ty = Math.floor(target.y / T);
+    const from = landRectAt('home', sx, sy), to = landRectAt('home', tx, ty);
+    if (!to || (from && (from.main && to.main || from.id != null && from.id === to.id))) {
+      homeCrossings.delete(actor);
+      return target;
+    }
+    const key = roadVer + ':' + cityChunkRevision + ':' + tx + ',' + ty;
+    let crossing = homeCrossings.get(actor);
+    if (!crossing || crossing.key !== key) {
+      crossing = { key, points: roadRoute('home', actor, target), next: 0 };
+      homeCrossings.set(actor, crossing);
+    }
+    if (!crossing.points) return actor;
+    while (crossing.next < crossing.points.length) {
+      const [x, y] = crossing.points[crossing.next];
+      if (Math.hypot(actor.x - x, actor.y - y) > 1.5) return { x, y };
+      crossing.next++;
+    }
+    return target;
+  }
+
   // ---------- simulation ----------
   const pigPoses = new WeakMap();
   function productionTick(dt) {
@@ -5103,8 +5239,11 @@ button.famchip:hover { background: #fff3e2; }
         if ((!cityJob || inCity) && able && (!isArts(wb) || (hourH >= p.leaveH && hourH < p.backH))) {
           // lunch hour: downtown workers walk over to a district café or coffee cart, then head back to their desks
           const lunch = cityJob ? lunchSpot(p, wb) : null;
-          const spot = lunch ? { x: lunch.x * T + (p.id * 7 % 13 - 6), y: lunch.y * T + (p.id * 5 % 9 - 4) } : workSpot(wb, p.job.slot), dx = spot.x - p.x, dy = spot.y - p.y, d = Math.hypot(dx, dy);
-          if (d > 3) { const sp = Math.min(d, (lunch ? 34 : 24) * dt); p.x += dx / d * sp; p.y += dy / d * sp; if (Math.abs(dx) > 1) p.face = dx > 0 ? 1 : -1; continue; }
+          const spot = lunch ? { x: lunch.x * T + (p.id * 7 % 13 - 6), y: lunch.y * T + (p.id * 5 % 9 - 4) } : workSpot(wb, p.job.slot);
+          const aim = cityJob ? spot : homeTravelTarget(p, spot);
+          const dx = aim.x - p.x, dy = aim.y - p.y, d = Math.hypot(dx, dy);
+          if (d > (aim === spot ? 3 : 1.5)) { const sp = Math.min(d, (lunch ? 34 : 24) * dt); p.x += dx / d * sp; p.y += dy / d * sp; if (Math.abs(dx) > 1) p.face = dx > 0 ? 1 : -1; continue; }
+          if (aim !== spot) continue;
           if (lunch) { p.act = lunch.k; p.actT = G.time + .3; p.joy = Math.min(100, p.joy + .8 * dt); continue; }
           p.working = true; p.face = p.job.slot % 2 ? -1 : 1; p.tx = p.x; p.ty = p.y;
           p.joy -= .2 * dt;
@@ -5141,9 +5280,11 @@ button.famchip:hover { background: #fff3e2; }
       if (p.nap > 0 && !p.state) continue;
       if (p.wait > 0) p.wait -= dt;
       else {
-        const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy);
+        const target = { x: p.tx, y: p.ty }, aim = homeTravelTarget(p, target);
+        if (aim === p) continue;
+        const dx = aim.x - p.x, dy = aim.y - p.y, d = Math.hypot(dx, dy);
         const sp = (p.age < 90 ? 26 : 20) * (has(p, 'zoomies') ? 1.6 : 1) * (dark > .6 ? .75 : 1) * (p.state === 'walking' ? 1.4 : p.health < 50 ? .5 : 1);
-        if (d < 2 && !p.state) {
+        if (aim === target && d < 2 && !p.state) {
           p.wait = 1 + Math.random() * 3;
           // just reached a district spot: hang out there for a bit (café, bench, park, bus stop...)
           if (p.goAct) { p.act = p.goAct; p.goAct = null; p.wait = 4 + Math.random() * 5; p.actT = G.time + p.wait; p.joy = Math.min(100, p.joy + 4); }
@@ -5154,7 +5295,7 @@ button.famchip:hover { background: #fff3e2; }
           else if (fr && Math.random() < (has(p, 'social') ? .6 : .3)) { p.tx = Math.max(24, Math.min(W - 24, fr.x + (Math.random() - .5) * 40)); p.ty = Math.max(30, Math.min(H - 20, fr.y + (Math.random() - .5) * 30)); }
           else { const hc = home.get(p.id); if (hc) { const n2 = sz(hc.type); const lr = landRectAt('home', hc.x, hc.y) || { x: 0, y: 0, w: COLS, h: ROWS }; p.tx = Math.max(lr.x * T + 16, Math.min((lr.x + lr.w) * T - 16, (hc.x + n2 / 2) * T + (Math.random() - .5) * 11 * T)); p.ty = Math.max(lr.y * T + 20, Math.min((lr.y + lr.h) * T - 12, (hc.y + n2 + 1) * T + (Math.random() - .5) * 9 * T)); } else { p.tx = 24 + Math.random() * (W - 48); p.ty = 30 + Math.random() * (H - 50); } }
         }
-        else { p.x += dx / d * sp * dt; p.y += dy / d * sp * dt; if (Math.abs(dx) > 1) p.face = dx > 0 ? 1 : -1; }
+        else if (d > 0) { const step = Math.min(d, sp * dt); p.x += dx / d * step; p.y += dy / d * step; if (Math.abs(dx) > 1) p.face = dx > 0 ? 1 : -1; }
       }
     }
     // pig sitters
@@ -5181,9 +5322,12 @@ button.famchip:hover { background: #fff3e2; }
       else {
         st.idleT -= dt;
         if (st.idleT <= 0 || st.tx === undefined) { st.idleT = 3 + Math.random() * 3; st.tx = home.x * T + T / 2 + (Math.random() - .5) * 90; st.ty = home.y * T + T + (Math.random() - .3) * 60; }
-        tx = Math.max(12, Math.min(W - 12, st.tx)); ty = Math.max(20, Math.min(H - 8, st.ty));
+        const land = landRectAt('home', home.x, home.y) || { x: 0, y: 0, w: COLS, h: ROWS };
+        tx = Math.max(land.x * T + 12, Math.min((land.x + land.w) * T - 12, st.tx));
+        ty = Math.max(land.y * T + 20, Math.min((land.y + land.h) * T - 8, st.ty));
       }
-      const dx = tx - st.x, dy = ty - st.y, d = Math.hypot(dx, dy);
+      const target = { x: tx, y: ty }, aim = homeTravelTarget(st, target);
+      const dx = aim.x - st.x, dy = aim.y - st.y, d = Math.hypot(dx, dy);
       if (st.act > 0) {
         st.act -= dt;
         if (st.act <= 0 && pig) {
@@ -5199,10 +5343,10 @@ button.famchip:hover { background: #fff3e2; }
           popup(pig.x, pig.y - 22, what, '#e07a9a');
           st.target = null;
         }
-      } else if (d > 3) {
+      } else if (d > (aim === target ? 3 : 1.5)) {
         const sp = Math.min(d, (pig ? 48 : 22) * dt);
         st.x += dx / d * sp; st.y += dy / d * sp; st.step += dt * 10; if (Math.abs(dx) > .5) st.face = dx > 0 ? 1 : -1;
-      } else if (pig) st.act = .9;
+      } else if (pig && aim === target) st.act = .9;
     });
     // sitters restock from the market when supplies run dry
     if (sitters.length) {
@@ -5525,6 +5669,14 @@ button.famchip:hover { background: #fff3e2; }
   }
   function drawFurn(c, it) {
     const d = F[it.k], x = it.x * T, y = it.y * T + (d.cat === 'wall' ? 22 : 0), w = (d.w || 1) * T, cx = x + w / 2, t = G.time || 0;
+    if (d.sprite) {
+      const image = furnitureImage(it.k);
+      if (image.naturalWidth) {
+        const width = Math.min(d.sprite.width, w - 4), height = width * image.naturalHeight / image.naturalWidth;
+        c.drawImage(image, cx - width / 2, y + 36 - height * d.sprite.anchorY, width, height);
+      }
+      return;
+    }
     c.save(); c.strokeStyle = INK; c.lineWidth = 1.8; c.lineJoin = 'round';
     const sh = (rx = w / 2 - 4) => { c.fillStyle = 'rgba(0,0,0,.13)'; ell(c, cx, y + 36, rx, 4); c.fill(); };
     switch (it.k) {
@@ -5979,6 +6131,7 @@ button.famchip:hover { background: #fff3e2; }
   // building heights (iso px) for picking and signs
   function htOf(b) {
     if (isArts(b)) return 65;
+    if (sprEntry(b)?.height) return sprEntry(b).height;
     if (VacationIsland.types.includes(b.type)) return b.type==='resorthotel' ? 140+L(b)*20 : ({casino:80,resortpool:30,showstage:60,palm:55,resortsign:85})[b.type];
     const l = L(b) - 1;
     const H = ({ hutch: [80, 84, 60], hospital: [44, 56, 68], vet: [50, 50, 50], bank: [60, 70, 120], cafe: [52, 64, 72], salon: [50, 62, 70], toys: [52, 64, 72], sitter: [36, 40, 44], roomba: [12, 12, 12], water: [48, 52, 50], hay: [10, 18, 30], garden: [10, 10, 30], park: [40, 40, 40], tree: [46, 46, 46], citytree: [46, 46, 46], flowers: [10, 10, 10], bench: [22, 22, 22], lantern: [42, 42, 42], streetlamp: [46, 46, 46], pond: [8, 8, 8], fountain: [32, 32, 32], office: [124, 148, 172], factory: [48, 50, 52], market: [30, 34, 36], sushi: [36, 40, 44], dealer: [32, 36, 40], pcse: [80, 92, 104], bbb: [180, 206, 232],
@@ -7004,6 +7157,14 @@ button.famchip:hover { background: #fff3e2; }
         roofProp(c, o, 'coin', .5, .5, h + 14);
         break;
       }
+      case 'sizzle-hotpot': shop(c, o, b, '#f2b5aa', '#b06268', '#d67573', '#fff5db', '🍲'); break;
+      case 'popcorn-kiosk': shop(c, o, b, '#f5c2bd', '#bc726e', '#ed8791', '#fff0cd', '🍿'); break;
+      case 'clover-produce-stand': shop(c, o, b, '#c4dca9', '#648662', '#91b681', '#fffaf2', '🥕'); break;
+      case 'lantern-night-market':
+        gableV(c, o, .1, .1, 1.8, 1.8, 26, 13, '#8f6ca2', '#a586ba');
+        box(c, o, .16, .16, 1.68, 1.54, 0, 26, '#efc292');
+        qL(c, o, 1.71, .3, 1.7, 8, 20, '#9a6655');
+        break;
       case 'cafe': shop(c, o, b, '#ffd9b8', '#c98b6b', '#e5866f', '#fffaf2', '☕'); break;
       case 'salon': shop(c, o, b, '#f9d4e2', '#c79ad8', '#f48fb1', '#fffaf2', '✂️'); break;
       case 'toys': shop(c, o, b, '#fff0b8', '#9ccfe0', '#7fc1ea', '#fffaf2', '🧸'); break;
@@ -7391,7 +7552,8 @@ button.famchip:hover { background: #fff3e2; }
     const { w, d } = fDims(it.k, it.r), r = it.r ? 1 : 0, kind = 'f:' + it.k + '|' + r;
     const P0 = IP(o, it.x, it.y);
     if (alpha !== undefined) c.globalAlpha = alpha;
-    stampSprite(c, kind, darkness() > .4 ? 1 : 0, { l: d * HW + 34, r: w * HW + 34, t: 120, b: (w + d) * HH + 24 }, (cx, o2) => isoFurn(cx, { k: it.k, x: 0, y: 0, r }, o2), { x: P0[0], y: P0[1] });
+    if (F[it.k].sprite) drawFurnitureImage(c, it, o);
+    else stampSprite(c, kind, darkness() > .4 ? 1 : 0, { l: d * HW + 34, r: w * HW + 34, t: 120, b: (w + d) * HH + 24 }, (cx, o2) => isoFurn(cx, { k: it.k, x: 0, y: 0, r }, o2), { x: P0[0], y: P0[1] });
     if (alpha !== undefined) c.globalAlpha = 1;
   }
   // forget sprites nobody has drawn for a while (old seasons, day/night swaps)
@@ -7580,7 +7742,7 @@ button.famchip:hover { background: #fff3e2; }
     3: { W: 16, H: 11, rooms: [['Living Room', 0, 0, 6, 5], ['Kitchen', 6, 0, 5, 4], ['Dining Room', 11, 0, 5, 4], ['Bedroom', 0, 5, 6, 6], ['Bathroom', 6, 4, 4, 3], ['Media Room', 6, 7, 4, 4], ['Playroom', 10, 4, 6, 7]] }
   };
   const ROOM_STYLE = { 'Living Room': [0, 0], Kitchen: [3, 1], Bedroom: [4, 2], Bathroom: [2, 1], Playroom: [1, 3], 'Dining Room': [3, 0], 'Media Room': [5, 6] };
-  const HOUSE_CATS = [['floor', '🛋️ Living'], ['bed', '🛏️ Bedroom'], ['kitchen', '🍳 Kitchen & bath'], ['sweet', '🧁 Sweets & café'], ['wall', '🖼️ Wall decor'], ['style', '🎨 Walls & floor'], ['tool', '🛠️ Tools']];
+  const HOUSE_CATS = [['floor', '🛋️ Living'], ['bed', '🛏️ Bedroom'], ['kitchen', '🍳 Kitchen & bath'], ['sweet', '🧁 Sweets & café'], FOOD_CAT, ['wall', '🖼️ Wall decor'], ['style', '🎨 Walls & floor'], ['tool', '🛠️ Tools']];
   const WALL_H = [6, 14, 60], WALL_MODES = ['Walls down', 'Cutaway', 'Walls up'];
   const isHouse = () => view === 'inside' && isHome(insideB);
   const planCache = {};
@@ -7657,15 +7819,15 @@ button.famchip:hover { background: #fff3e2; }
   }
   const fDims = (k, r) => r ? { w: F[k].d || 1, d: F[k].w || 1 } : { w: F[k].w || 1, d: F[k].d || 1 };
   let placeRot = 0; // direction for the next piece of furniture: 0 faces down-left, 1 faces down-right
-  function houseItemAt(b, x, y, under) {
+  function houseItemAt(b, x, y, under, ignore) {
     const its = b.house.items;
-    for (let i = its.length - 1; i >= 0; i--) { const it = its[i]; if (it.wall) continue; const { w, d } = fDims(it.k, it.r); if (x >= it.x && x < it.x + w && y >= it.y && y < it.y + d && (under === undefined || !!F[it.k].under === under)) return it; }
+    for (let i = its.length - 1; i >= 0; i--) { const it = its[i]; if (it.wall || it === ignore) continue; const { w, d } = fDims(it.k, it.r); if (x >= it.x && x < it.x + w && y >= it.y && y < it.y + d && (under === undefined || !!F[it.k].under === under)) return it; }
     return null;
   }
   function houseFits(b, k, x, y, rot, ignore) {
     const pl = planOf(b), { w, d } = fDims(k, rot), r = roomAt(pl, x, y);
     if (!r || x + w > r.x + r.w || y + d > r.y + r.h) return false;
-    for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) { const q = houseItemAt(b, x + i, y + j, !!F[k].under); if (q && q !== ignore) return false; }
+    for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) { const q = houseItemAt(b, x + i, y + j, !!F[k].under, ignore); if (q) return false; }
     return true;
   }
   // wall decor hangs on a room's back walls (the ones you can see)
@@ -7682,7 +7844,34 @@ button.famchip:hover { background: #fff3e2; }
     return s;
   }
   // ---------- furniture art (isometric) ----------
+  const furnitureImages = new Map();
+  function furnitureImage(k) {
+    if (!furnitureImages.has(k)) {
+      const image = new Image();
+      furnitureImages.set(k, image);
+      if (F[k].under) image.addEventListener('load', () => { hgCache = null; }, { once: true });
+      image.src = 'assets/sprites/' + (F[k].sprite.dir || 'pastel-furniture') + '/' + k + '.png';
+    }
+    return furnitureImages.get(k);
+  }
+  function drawFurnitureImage(c, it, o) {
+    const { width, anchorY } = F[it.k].sprite, { w, d } = fDims(it.k, it.r);
+    const image = furnitureImage(it.k);
+    if (!image.naturalWidth) return;
+    const height = width * image.naturalHeight / image.naturalWidth;
+    const [x, y] = IP(o, it.x + w / 2, it.y + d / 2);
+    c.save();
+    c.translate(x, y);
+    if (it.r) c.scale(-1, 1);
+    c.drawImage(image, -width / 2, -height * anchorY, width, height);
+    c.restore();
+  }
+  function furnitureDepth(it) {
+    const { w, d } = fDims(it.k, it.r);
+    return it.x + it.y + (w + d) / 2 - .05;
+  }
   function isoFurn(c, it, o, ghost) {
+    if (F[it.k].sprite) { drawFurnitureImage(c, it, o); return; }
     // turned furniture: draw it with u/v swapped and mirror the picture left-to-right, so its front faces down-right
     const k = it.k, x = it.r ? it.y : it.x, y = it.r ? it.x : it.y, { w, d } = fDims(k), t = G.time || 0, night = darkness() > .4;
     c.save(); c.lineJoin = 'round'; if (it.r) { c.translate(2 * o.x, 0); c.scale(-1, 1); }
@@ -7997,11 +8186,21 @@ button.famchip:hover { background: #fff3e2; }
       ensureHouse(insideB).sel = name;
       houseCamRoom();
     } else { workRoom = true; if (isArts(insideB)) houseRoom = name; }
-    roomLabels(); tool = null; drawTools(); renderCozy(); sfx('wheek');
+    roomLabels(); tool = null; furnitureMove = null; drawTools(); renderCozy(); sfx('wheek');
   }
-  function exitRoom() { pigFrameView = null; pigPicker.hidden = true; houseRoom = null; workRoom = false; roomLabels(); tool = null; drawTools(); renderCozy(); sfx('tap'); }
+  function exitRoom() { pigFrameView = null; pigPicker.hidden = true; houseRoom = null; workRoom = false; roomLabels(); tool = null; furnitureMove = null; drawTools(); renderCozy(); sfx('tap'); }
+  function spriteThumb(cv, image) {
+    const paint = () => {
+      const scale = Math.min((cv.width - 16) / image.naturalWidth, (cv.height - 12) / image.naturalHeight);
+      const w = image.naturalWidth * scale, h = image.naturalHeight * scale;
+      cv.getContext('2d').drawImage(image, (cv.width - w) / 2, (cv.height - h) / 2, w, h);
+    };
+    if (image.naturalWidth) paint();
+    else image.addEventListener('load', paint, { once: true });
+  }
   function furnThumb(k, cv) {
     const d = F[k], c = cv.getContext('2d'), W2 = cv.width, H2 = cv.height; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W2, H2);
+    if (d.sprite) { spriteThumb(cv, furnitureImage(k)); return; }
     try {
       if (d.cat === 'wall') {
         const w = d.w || 1, s = Math.min(2.2, (W2 - 20) / (w * HW), (H2 - 12) / (w * HH + 62));
@@ -8102,11 +8301,25 @@ button.famchip:hover { background: #fff3e2; }
     else { const g = c.createLinearGradient(0, 0, 0, vh); g.addColorStop(0, '#a8d371'); g.addColorStop(1, '#8cc45e'); c.fillStyle = g; c.fillRect(0, 0, vw, vh); }
     setCamTransform(c);
     houseGroundCached(c, o, b, pl, H, RM);
-    // hover preview
-    if (hover && tool) {
-      if (tool === 'remove' || tool === 'turn') { const it = houseItemAt(b, hover.x, hover.y); if (it) { const { w, d } = fDims(it.k, it.r); poly(c, [IP(o, it.x, it.y), IP(o, it.x + w, it.y), IP(o, it.x + w, it.y + d), IP(o, it.x, it.y + d)], tool === 'turn' ? 'rgba(127,193,234,.35)' : 'rgba(217,69,90,.35)', tool === 'turn' ? '#5aa9e0' : '#d9455a', 2); } }
-      else if (F[tool] && F[tool].cat !== 'wall' && F[tool].cat !== 'tool') { const ok = houseFits(b, tool, hover.x, hover.y, placeRot) && G.coins >= F[tool].cost, { w, d } = fDims(tool, placeRot); poly(c, [IP(o, hover.x, hover.y), IP(o, hover.x + w, hover.y), IP(o, hover.x + w, hover.y + d), IP(o, hover.x, hover.y + d)], ok ? 'rgba(255,255,255,.45)' : 'rgba(217,69,90,.3)', ok ? '#fff' : '#d9455a', 2); }
+    const held = tool === 'move' ? furnitureMove : null;
+    const placeKey = held ? held.item.k : tool;
+    const rotation = held ? held.r : placeRot;
+    const preview = hover && F[placeKey]?.cat === 'floor'
+      ? { k: placeKey, x: hover.x, y: hover.y, r: rotation } : null;
+    const fitsPreview = preview && (!RM || roomAt(pl, preview.x, preview.y) === RM)
+      && (held || G.coins >= F[placeKey].cost)
+      && houseFits(b, placeKey, preview.x, preview.y, rotation, held?.item);
+    const markFootprint = (it, fill, stroke) => {
+      const { x, y } = it, { w, d } = fDims(it.k, it.r);
+      poly(c, [IP(o, x, y), IP(o, x + w, y), IP(o, x + w, y + d), IP(o, x, y + d)], fill, stroke, 2);
+    };
+    if (held) markFootprint(held.item, 'rgba(127,193,234,.35)', '#5aa9e0');
+    if (preview) markFootprint(preview, fitsPreview ? 'rgba(255,255,255,.45)' : 'rgba(217,69,90,.3)', fitsPreview ? '#fff' : '#d9455a');
+    if (hover && ['remove', 'turn', 'move'].includes(tool) && !held) {
+      const it = houseItemAt(b, hover.x, hover.y, false) || houseItemAt(b, hover.x, hover.y, true);
+      if (it) markFootprint(it, tool === 'remove' ? 'rgba(217,69,90,.35)' : 'rgba(127,193,234,.35)', tool === 'remove' ? '#d9455a' : '#5aa9e0');
     }
+    if (fitsPreview && F[placeKey].under) furnSprite(c, preview, o, .55);
     // walls, furniture and pigs, sorted back to front
     const items = [];
     const wh = sg => sg.back ? WALL_H[2] : WALL_H[wallMode];
@@ -8132,8 +8345,12 @@ button.famchip:hover { background: #fff3e2; }
       const [x, y] = IP(o, room.x + (i % 3 + .6) / 3 * room.w, room.y + .1, 54);
       items.push({ d: room.x + room.y + .1, f: (c) => frameArt(c, work, x - 9, y - 7, 18, 13) });
     });
-    for (const it of H.items) if (!it.wall && !F[it.k].under && (!RM || inRoomR(RM, it.x, it.y))) { const { w, d } = fDims(it.k, it.r); items.push({ d: it.x + it.y + (w + d) / 2 - .05, cover: true, f: (c) => furnSprite(c, it, o) }); }
-    if (hover && tool && F[tool] && F[tool].cat !== 'wall' && F[tool].cat !== 'tool' && !F[tool].under && houseFits(b, tool, hover.x, hover.y, placeRot)) { const { w, d } = fDims(tool, placeRot); items.push({ d: hover.x + hover.y + (w + d) / 2 - .05, f: (c) => furnSprite(c, { k: tool, x: hover.x, y: hover.y, r: placeRot }, o, .55) }); }
+    for (const it of H.items) {
+      if (!it.wall && !F[it.k].under && (!RM || inRoomR(RM, it.x, it.y))) {
+        items.push({ d: furnitureDepth(it), cover: true, f: c => furnSprite(c, it, o) });
+      }
+    }
+    if (fitsPreview && !F[placeKey].under) items.push({ d: furnitureDepth(preview), f: c => furnSprite(c, preview, o, .55) });
     if (hover && tool && F[tool] && F[tool].cat === 'wall') { const sp = wallSpot(b, tool, hover.x, hover.y); if (sp) items.push({ d: 999, f: (c) => { c.globalAlpha = .6; wallFurn(c, Object.assign({ k: tool }, sp), o, 99); c.globalAlpha = 1; } }); }
     for (const p of houseResidents()) {
       const s = housePigs.get(p.id); if (!s) continue;
@@ -8173,6 +8390,22 @@ button.famchip:hover { background: #fff3e2; }
     const pop = (u, v, txt, col) => { const [px, py] = IP(o, u, v, 30); popup(px, py, txt, col, 'inside'); };
     const RM = curRoom();
     if (cat === 'style') { if (RM) return; const r = roomAt(pl, tx, ty); if (r) { H.sel = r.name; sfx('tap'); drawTools(); } return; }
+    if (tool === 'move') {
+      const room = roomAt(pl, tx, ty);
+      if (!room || (RM && room !== RM)) { toast('Choose a floor tile in the room.'); return; }
+      if (!furnitureMove) {
+        const item = houseItemAt(b, tx, ty, false) || houseItemAt(b, tx, ty, true);
+        if (!item) return;
+        furnitureMove = { item, r: item.r || 0 };
+        sfx('tap'); syncTools(); return;
+      }
+      const { item, r } = furnitureMove;
+      if (!houseFits(b, item.k, tx, ty, r, item)) { toast('That spot is taken or the furniture would cross a room boundary.'); return; }
+      item.x = tx; item.y = ty;
+      if (r) item.r = 1; else delete item.r;
+      furnitureMove = null;
+      sfx('tap'); syncTools(); save(); return;
+    }
     if (tool === 'remove') {
       let it = null, bd = 18;
       for (const q of H.items) if (q.wall) { const w = F[q.k].w || 1, [px, py] = q.wall === 'u' ? IP(o, q.x + w / 2, q.y, 33) : IP(o, q.x, q.y + w / 2, 33), dd = Math.hypot(px - s.x, py - s.y); if (dd < bd) { bd = dd; it = q; } }
@@ -8209,7 +8442,7 @@ button.famchip:hover { background: #fff3e2; }
     }
     if (!RM && !tool) { const r = roomAt(pl, tx, ty); if (r) enterRoom(r.name); }
   }
-  function turnPlacing() { placeRot ^= 1; sfx('tap'); syncTools(); }
+  function turnPlacing() { if (tool === 'move' && furnitureMove) furnitureMove.r ^= 1; else placeRot ^= 1; sfx('tap'); syncTools(); }
   document.addEventListener('click', e => { if (e.target && e.target.id === 'turnBtn') { e.stopPropagation(); turnPlacing(); } });
   function houseCamHome() { const pl = planOf(insideB), p = { x: (pl.W - pl.H) / 2 * HW, y: (pl.W + pl.H) / 2 * HH - 20 }; cams.inside.x = p.x; cams.inside.y = p.y; cams.inside.z = Math.max(.6, Math.min(1.5, Math.min(vw / ((pl.W + pl.H) * HW + 60), vh / ((pl.W + pl.H) * HH + 120)))); }
 
@@ -9755,17 +9988,22 @@ button.famchip:hover { background: #fff3e2; }
       c.setLineDash([5, 5]); c.strokeStyle = '#fff'; c.lineWidth = 1.3; { const a = alongU ? IP(O, x, y + .5) : IP(O, x + .5, y), b2 = alongU ? IP(O, x + 1, y + .5) : IP(O, x + .5, y + 1); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b2[0], b2[1]); c.stroke(); } c.setLineDash([]);
     }
   }
-  function vacationSiteOK(site) {
-    if(!site || ![0,1,2,3].includes(site.rot) || site.w!==14 || site.h!==14) return false;
-    if(site.x<WORLD.x0||site.y<WORLD.y0||site.x+site.w>WORLD.x1||site.y+site.h>WORLD.y1) return false;
-    if(landRects('city').some(r=>rectsHit(r,site,1))||rectsHit(commuteZone('city'),site,1))return false;
-    for(let x=site.x;x<site.x+site.w;x++)for(let y=site.y;y<site.y+site.h;y++)if(isRoad('city',x,y)||isPath('city',x,y)||G.city.some(b=>covers(b,x,y)))return false;
-    const expected=VacationIsland.candidates(COLS,ROWS,WORLD,(x,y)=>isRoad('city',x,y)).find(s=>s.x===site.x&&s.y===site.y&&s.rot===site.rot);
-    return !!expected && JSON.stringify(expected.bridge)===JSON.stringify(site.bridge) && site.bridge.every(([x,y])=>!isLand('city',x,y)&&!isRoad('city',x,y)&&!inCommute('city',x,y));
+  function islandBlueprintSites(map) {
+    return VacationIsland.candidates(COLS, ROWS, WORLD, (x, y) => isRoad(map, x, y)).filter(site => {
+      if (landRects(map).some(r => rectsHit(r, site, 1)) || rectsHit(commuteZone(map), site, 1)) return false;
+      if (listOf(map).some(b => rectsHit(site, { x: b.x, y: b.y, w: sz(b.type), h: sz(b.type) }))) return false;
+      for (let x = site.x; x < site.x + site.w; x++) {
+        for (let y = site.y; y < site.y + site.h; y++) if (isRoad(map, x, y) || isPath(map, x, y)) return false;
+      }
+      return site.bridge.every(([x, y]) => isWater(map, x, y));
+    });
   }
-  function planVacationIsland() {
-    return VacationIsland.candidates(COLS,ROWS,WORLD,(x,y)=>isRoad('city',x,y)).find(vacationSiteOK)||null;
+  function sameIslandSite(a, b) {
+    return !!b && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h &&
+      a.rot === b.rot && JSON.stringify(a.bridge) === JSON.stringify(b.bridge);
   }
+  const vacationSiteOK = site => islandBlueprintSites('city').some(candidate => sameIslandSite(candidate, site));
+  const planVacationIsland = () => islandBlueprintSites('city')[0] || null;
   function vacationCost(site) {
     const layout=presetLayout('vacation',site ? site.rot : 0);
     return B.island.cost+layout.items.reduce((sum,b)=>sum+B[b.type].cost,0)+layout.roads.length*B.road.cost+layout.paths.length*B.path.cost+2*B.bridge.cost;
@@ -9801,6 +10039,95 @@ button.famchip:hover { background: #fff3e2; }
     if(name===null)return;
     try{const island=buildVacationIsland(site,name);goIsland('city',island);sfx('goal');celebrate();toast(`🌴 ${island.name} is open! Hotels, casino arcades, poolside afternoons and Starlight Shows. Assign staff from the pig cards to open the venues.`);}
     catch(e){toast(e.message);}
+  });
+
+  const isSqueakville = (map, island) => island.kind === 'squeakville' ||
+    /^squeakville(?: island)?$/i.test(isleName(map, island).trim());
+
+  function legacySqueakville() {
+    return islandsOf('city').find(island => isSqueakville('city', island));
+  }
+  function canRelocateSqueakville(island) {
+    if (!island || G.city.some(b => rectsHit(island, { x: b.x, y: b.y, w: sz(b.type), h: sz(b.type) }))) return false;
+    if (hoodsOf('city').some(h => h.island !== island.id && rectsHit(h, island))) return false;
+    return [G.roads.city, G.paths.city, G.xwalks.city, G.bridges.city].every(tiles =>
+      tiles.every(key => !inRect(island, ...key.split(',').map(Number))));
+  }
+
+  function planSqueakville() {
+    return islandBlueprintSites('home')[0] || null;
+  }
+  function squeakvilleCost(site, source) {
+    const layout = presetLayout('squeakville', site.rot);
+    const parts = layout.items.reduce((sum, item) => sum + B[item.type].cost, 0) +
+      layout.roads.length * B.road.cost + layout.paths.length * B.path.cost;
+    return (source ? 0 : B.island.cost) + Math.round(parts * .8 / 5) * 5 + site.bridge.length * B.bridge.cost;
+  }
+  function buildSqueakville(site, source) {
+    if (readOnly || saveLocked) throw Error('Save recovery or an update is needed before building this island.');
+    if (islandsOf('home').some(island => isSqueakville('home', island))) throw Error('Squeakville already has a Home Town island.');
+    if (!islandBlueprintSites('home').some(candidate => sameIslandSite(candidate, site))) throw Error('That shoreline is no longer clear.');
+    if (source && (source !== legacySqueakville() || !canRelocateSqueakville(source))) throw Error('The old island has been developed. Open Squeakville again to choose a separate Home Town site.');
+    const cost = squeakvilleCost(site, source);
+    if (G.coins < cost) throw Error(`You need ${cost} 🪙 to build Squeakville.`);
+    const layout = presetLayout('squeakville', site.rot);
+    const used = new Set(['home', 'city'].flatMap(map => [...islandsOf(map), ...hoodsOf(map)]).map(r => r.id));
+    let id = Date.now() % 1e9;
+    while (used.has(id) || used.has(id + 1)) id += 2;
+    const { x, y, w, h, rot } = site;
+    const island = { id: source ? source.id : id, name: SQUEAKVILLE, x, y, w, h, kind: 'squeakville' };
+    const hood = { id: id + 1, island: island.id, name: SQUEAKVILLE, x, y, w, h, zone: 'res', preset: 'squeakville', rot,
+      roads: [], paths: [], xw: [],
+      spots: layout.spots.map(spot => ({ ...spot, x: x + spot.x, y: y + spot.y })),
+      conns: layout.conns.map(conn => ({ ...conn, x: x + conn.x, y: y + conn.y })) };
+    const tiles = list => list.map(([u, v]) => (x + u) + ',' + (y + v));
+    const buildings = layout.items.map(item => {
+      const building = { type: item.type, x: x + item.x, y: y + item.y, t: 0, did: hood.id };
+      if (item.v !== undefined) building.v = item.v;
+      if (item.type === 'hutch') building.room = { wall: 0, floor: 0, items: [] };
+      return building;
+    });
+
+    keepBackup('pigcity-manual-backup', townText());
+    if (source) {
+      G.islands.city = G.islands.city.filter(island => island !== source);
+      G.hoods.city = G.hoods.city.filter(hood => hood.island !== source.id);
+    }
+    G.coins -= cost;
+    G.islands.home.push(island);
+    for (const key of site.bridge.map(tile => tile.join(','))) {
+      bridgeSets.home.add(key);
+      G.bridges.home.push(key);
+    }
+    layStreets('home', hood, tiles(layout.roads), tiles(layout.paths), tiles(layout.xw),
+      tiles([...layout.covered].map(key => key.split(',').map(Number))));
+    G.buildings.push(...buildings);
+    G.hoods.home.push(hood);
+    G.stats.built += buildings.length;
+    G.stats.decor += buildings.filter(b => DECOR[b.type]).length;
+    if (!source) G.stats.islands = (G.stats.islands || 0) + 1;
+    G.stats.hoods = (G.stats.hoods || 0) + 1;
+    G.stats.districts = (G.stats.districts || 0) + 1;
+    markGround(); zoneT = 0; hoodSig = ''; walkCache.clear(); save(); hudRes();
+    return island;
+  }
+  $('squeakvilleBtn').addEventListener('click', async () => {
+    const existing = islandsOf('home').find(island => isSqueakville('home', island));
+    if (existing) { goIsland('home', existing); return; }
+    const site = planSqueakville();
+    if (!site) { toast('Squeakville needs a clear 14×14 patch of water next to a Home Town shoreline road.'); return; }
+    const oldIsland = legacySqueakville();
+    const source = canRelocateSqueakville(oldIsland) ? oldIsland : null;
+    const cost = squeakvilleCost(site, source);
+    if (G.coins < cost) { toast(`Squeakville costs ${cost} 🪙 including the starter town and bridge.`); return; }
+    const action = source ? 'Move the empty Squeakville plot from Job City to the Home Town shoreline and develop it? Its old bridge tiles stay in Job City.'
+      : oldIsland ? 'Build a Squeakville starter town off Home Town? Your developed island in Job City stays where it is.'
+      : 'Build Squeakville off Home Town with homes, farms, shops, civic services, and a bridge?';
+    if (!await askYes(`${action} Cost ${cost} 🪙. Your town is backed up first.`, source ? 'Move and build' : 'Build Squeakville')) return;
+    try {
+      const island = buildSqueakville(site, source);
+      goIsland('home', island); sfx('goal'); celebrate(); toast('🏝️ Squeakville is open! Use the Home Town build tools to make it your own.');
+    } catch (error) { toast(error.message); }
   });
 
   async function finishIsland(x, y, w, h) {
@@ -9843,7 +10170,11 @@ button.famchip:hover { background: #fff3e2; }
       b.addEventListener('click', () => { goIsland(a.m, a.isl); sfx('tap'); });
       $('viewtabs').insertBefore(b, before);
     }
-    if (isleFocus !== null) { const t = $('viewtabs').querySelector(`[data-v="${view}"]`); if (t) t.setAttribute('aria-selected', 'false'); }
+    const active = all.find(a => a.m === view && a.isl.id === isleFocus);
+    if (active) $('viewtabs').querySelector(`[data-v="${view}"]`)?.setAttribute('aria-selected', 'false');
+    if (view === 'home' || view === 'city') {
+      $('buildTitle').textContent = active ? `Build in ${active.name}` : view === 'city' ? 'Build downtown 🏙️' : 'Build';
+    }
   }
   function goIsland(m, isl) {
     if (view !== m) setView(m);
@@ -10980,7 +11311,7 @@ button.famchip:hover { background: #fff3e2; }
     const stub = t => { B[t] = { name: 'Mystery Building', ic: '❓', cat: 'unknown', cost: 0, both: true, unknown: true, desc }; };
     for (const b of G.buildings.concat(G.city || [])) if (b && typeof b.type === 'string' && !B[b.type]) stub(b.type);
     for (const b of (G.park && G.park.rides) || []) if (b && typeof b.type === 'string' && !B[b.type]) { stub(b.type); Object.assign(B[b.type], { name: 'Mystery Ride', park: true, cat: 'pdecor' }); PDECOR[b.type] = { name: 'Mystery Ride', ic: '❓', cost: 0, appeal: 0, desc }; }
-    const items = []; for (const b of G.buildings) { if (b.room && Array.isArray(b.room.items)) items.push(...b.room.items); if (b.house && Array.isArray(b.house.items)) items.push(...b.house.items); }
+    const items = []; for (const b of G.buildings.concat(G.city || [])) { if (b.room && Array.isArray(b.room.items)) items.push(...b.room.items); if (b.house && Array.isArray(b.house.items)) items.push(...b.house.items); }
     for (const it of items) if (it && typeof it.k === 'string' && !F[it.k]) F[it.k] = { name: 'Mystery Item', ic: '❓', cat: 'floor', cost: 0, cozy: 0, unknown: true, desc };
   }
   function playtimeWritable() { return !readOnly && !saveLocked; }
@@ -11144,7 +11475,7 @@ button.famchip:hover { background: #fff3e2; }
   if (/[?&]debug\b/.test(location.search)) window.__pc = {
     get G() { return G; }, get selectedPig() { return selected; },
     pigTargetPoints: () => pigTargets.map(({ id, m, sx, sy }) => ({ id, x: m.e * vw / canvas.width, y: m.f * vh / canvas.height, sx, sy })),
-    themeMusic, artTick, artAt, artWallet, artBuy, openArts, enterRoom, planVacationIsland, vacationSiteOK, vacationCost, buildVacationIsland, hire, parkSpot, roadRoute, goIsland, VacationIsland, characterOf, buildingCharacter, districtProfile, activitySpots, actWeight, busyness, walkerLook, cityPlan, growTown, drawSprite, isoBuilding, markGround, renderHoods, lockSave() { saveLocked = true; }, pause(value = true) { paused = value; }, simulation, productionTick, useTown, get saveProblem() { return saveProblem; }, selectPig(id) { selected = id; renderPig(); }, B, DISTRICTS, setView, cams, cam, iso, T, save, crowds, presetLayout, checkLayout, sprites, kinds, chunkBuildings, districtStep, districtNear, draw, startStreet, stopStreet, streetTick, goInside, setBuilder, growCity,
+    themeMusic, artTick, artAt, artWallet, artBuy, openArts, enterRoom, planVacationIsland, vacationSiteOK, vacationCost, buildVacationIsland, planSqueakville, squeakvilleCost, buildSqueakville, residents, hire, parkSpot, roadRoute, goIsland, VacationIsland, characterOf, buildingCharacter, districtProfile, activitySpots, actWeight, busyness, walkerLook, cityPlan, growTown, drawSprite, isoBuilding, markGround, renderHoods, lockSave() { saveLocked = true; }, pause(value = true) { paused = value; }, simulation, productionTick, useTown, get saveProblem() { return saveProblem; }, selectPig(id) { selected = id; renderPig(); }, B, DISTRICTS, setView, cams, cam, iso, T, save, crowds, presetLayout, checkLayout, sprites, kinds, chunkBuildings, districtStep, districtNear, draw, startStreet, stopStreet, streetTick, goInside, setBuilder, growCity,
     setHover(x, y) { hover = { x, y }; }, setTool(t) { tool = t; }, place(key) { placeDistrict(key); }, select(b) { selBld = b; renderBld(); },
     hoods: m => hoodsOf(m), at: (m, x, y) => listOf(m).find(b => covers(b, x, y)), walk: (m, h) => walkGrid(m, h), DECOR, sz, toScr: (tx, ty) => { const r = canvas.getBoundingClientRect(), p = isoToScr(iso(tx * T, ty * T)); return { x: p.x + r.left, y: p.y + r.top }; }, tick: (dt, n = 1) => { for (let i = 0; i < n; i++) simulation.advance(dt, 1, false, tick); }
   };
