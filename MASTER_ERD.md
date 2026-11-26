@@ -63,7 +63,7 @@ erDiagram
 ```
 
 - `town_versions` uniquely identifies each checkpoint by `(town_id, version)`. Its history retention is part of the save RPC.
-- The profile timestamp shown on `players` is part of the pending profile repair. The existing trigger sets it when an owner updates their profile.
+- The `players` trigger sets `updated_at` when an owner updates their profile. The field is nullable for profiles whose first recorded update is still pending.
 - The citizen and resource tables describe the current accepted checkpoint. They are relational projections, and data from prior versions remains in the checkpoint history. The numeric citizen ID is scoped to the town. Tracking ID, when present, helps reconcile the citizen with observed history.
 - `gameplay_events` uses `(player_id, town_id)` as a composite foreign key and deduplicates by `(player_id, event_id)`. Entity IDs within events are optional references in the record payload. They do not enforce a foreign key to current citizens or buildings.
 - `town_population_summary`, `gameplay_daily`, `gameplay_pig_snapshots` and `gameplay_latest_pigs` are invoker-security read models. They follow the underlying owner visibility policies.

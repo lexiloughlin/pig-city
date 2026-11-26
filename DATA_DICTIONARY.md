@@ -10,7 +10,7 @@ All relations below are in `public` unless shown otherwise. SQL Auth tables are 
 
 Current cloud identity linked to Supabase Auth. Player owns the profile through `id = auth.uid()`. A signup trigger inserts the profile. `deleted_at` marks a deletion request. An automatic 30-day purge was not identified in audited SQL.
 
-**Retention.** Retain through account life, then cascade from Auth deletion. The profile migration adds the nullable `updated_at` field the existing trigger expects. Existing rows keep a null timestamp until their next update. The repair passed in disposable PostgreSQL and is pending hosted deployment. [Migration history](DATABASE_MIGRATION_HISTORY.md).
+**Retention.** Retain through account life, then cascade from Auth deletion. The hosted profile migration added the nullable `updated_at` field the existing trigger expects. Existing rows keep a null timestamp until their next update. [Migration history](DATABASE_MIGRATION_HISTORY.md).
 
 | Columns | SQL type | Nullable | Default |
 | --- | --- | --- | --- |
@@ -18,7 +18,7 @@ Current cloud identity linked to Supabase Auth. Player owns the profile through 
 | `display_name` | `varchar(40)` | Yes | — |
 | `created_at` | `timestamptz` | No | `now()` |
 | `deleted_at` | `timestamptz` | Yes | — |
-| `updated_at` | `timestamptz` | Yes | Set by the profile update trigger after the pending repair. |
+| `updated_at` | `timestamptz` | Yes | Set on update by the profile trigger. |
 
 **Keys and constraints.** `FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE`, `PRIMARY KEY (id)`.
 
@@ -112,7 +112,7 @@ Append-only client-reported observations and actions. `game_day` is the game-clo
 
 ### `city_shares`
 
-Hosted-only schema drift. The game's public link feature uses a separately published snapshot with owner-managed direct table access. Read-only link retrieval uses `get_shared_city(p_id uuid)`, which is available to anonymous callers with the published snapshot ID. The function returns only the published name, state and creation time. There is no FK to a cloud town, so private town data and published snapshot lifecycle are distinct.
+The game's public link feature uses a separately published snapshot with owner-managed direct table access. Read-only link retrieval uses `get_shared_city(p_id uuid)`, which is available to anonymous callers with the published snapshot ID. The function returns only the published name, state and creation time. Private town data and published snapshots have separate lifecycles. [Recovered sharing migration](supabase/migrations/20261115003103_shared_city_snapshots.sql).
 
 **Retention.** Explicit unpublish or account deletion. No timed retention rule was identified.
 

@@ -2,7 +2,7 @@
 
 ## Scope and evidence
 
-Baseline is commit `240a3ce` plus the working-tree Pig Life implementation. This audit follows the loaded scripts, migration SQL and verified hosted schema. Hosted Supabase contains the cloud save, legacy pig and active gameplay telemetry tables, and an RLS-enabled `city_shares` table. The sharing SQL has been recovered in the repository under its hosted version, `20261115003103`. The first three migrations already exist as hosted schema objects and still need registry entries. The citizen and resource projections are verified in a disposable database and pending hosted deployment. [Migration history](DATABASE_MIGRATION_HISTORY.md) and [Gameplay tracking](docs/GAMEPLAY_TRACKING.md).
+The gameplay baseline is commit `240a3ce` plus the working-tree Pig Life implementation. This audit follows the loaded scripts, migration SQL and verified hosted schema. Hosted Supabase contains the cloud save, legacy pig and active gameplay telemetry tables, city sharing, and the citizen and resource projections. Supabase and the repository now record the same nine migration versions, including the recovered sharing SQL and the three manually installed legacy versions. [Migration history](DATABASE_MIGRATION_HISTORY.md) and [Gameplay tracking](docs/GAMEPLAY_TRACKING.md).
 
 The playable town is in-memory JavaScript state (`G`). The browser saves it as JSON under `pigcity-v1`. The Mac app also saves to `Saves/town.json` using the desktop bridge, and has a separate save backup. Signed-in town pushes send the same save to `towns.state`. Cloud save versions and restore points live in `town_versions`. In this audit, **save JSON** means all these paths, according to whether a device has cloud sync. A linked cloud copy is a checkpoint of client state.
 
@@ -56,7 +56,7 @@ The active reporting path is independent of the save. `gameplay-tracking.js` emi
 | `pigs`, pig achievements/health/work/care/genealogy/building relationships/statistics tables and legacy summaries | [Historical pig tracking migration](supabase/migrations/20261110000000_pig_tracking.sql) and [archived prototypes](docs/legacy/) | Historical tables with no active client writes. Existing owned data must remain readable under its security policies. Do not merge with current citizens by name. |
 
 | `city_shares` and `get_shared_city` | [Recovered shared snapshot migration](supabase/migrations/20261115003103_shared_city_snapshots.sql) matches the hosted registry. | Hosted owner-scoped snapshots and a public reader for a specific share ID. Tested owner publish and unpublish, private listing, and public-link reads in disposable PostgreSQL. |
-| `town_citizens`, `town_resource_balances`, `town_population_summary` | [Normalization migration](supabase/migrations/20261126020013_normalize_town_citizens_and_resources.sql), pending in hosted Supabase | Owner-scoped read-only SQL over normalized current values from accepted cloud saves. Backfill uses existing checkpoints. |
+| `town_citizens`, `town_resource_balances`, `town_population_summary` | [Normalization migration](supabase/migrations/20261126020013_normalize_town_citizens_and_resources.sql), deployed on hosted Supabase | Owner-scoped read-only SQL over normalized current values from accepted cloud saves. Backfill uses existing checkpoints. |
 
 ## Analytics readiness and data limitations
 
