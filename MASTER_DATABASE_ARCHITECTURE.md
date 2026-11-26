@@ -1,0 +1,61 @@
+# Pig City database architecture
+
+PostgreSQL is the target authority for cloud-backed persistent gameplay. Today the playable cloud save is a versioned snapshot in `public.towns.state`. That snapshot and its restore history remain necessary while the game migrates one domain at a time. The telemetry database measures what happened in the current client simulation. A telemetry event alone does not authorize a change to gameplay or balances.
+
+## Persistence layers
+
+| Layer | Current role | Direction |
+| --- | --- | --- |
+| Supabase Auth and `players` | Identity and owned town access | Keep authentication and owner checks at the database boundary. |
+| `towns` and `town_versions` | Versioned cloud checkpoints, optimistic conflict detection and restore | Preserve old clients, loads, exports and restoration. When a domain becomes relational, derive its checkpoint fields from the authoritative rows. |
+| `town_citizens`, `town_resource_balances` and `town_population_summary` | First additive relational projection of accepted cloud checkpoints | Use owner-scoped analytics now and promote verified domains to relational writes in a later cutover. |
+| `gameplay_towns`, `gameplay_events` and reporting views | Client-reported, owner-scoped observations and action history | Keep observations separate from authoritative commands and audited ledger entries. |
+| Browser IndexedDB / Electron SQLite | Durable local gameplay event history and sync queue | Keep offline history and retry using stable message IDs. |
+| Browser localStorage / Electron town JSON | Playable offline save and recovery | Keep cache, runtime checkpoints and an offline intent queue for domains that support offline actions. |
+| Hosted `city_shares` | A separately published city snapshot. RLS restricts direct owner access, while the link RPC exposes a selected share by ID. | Keep shared copies separate from private save and accounting authority. |
+| Legacy `player_games` and pig tables | Historical schema with archived client and documentation | Preserve records and verify provenance before mapping them to current towns. |
+
+See [the gameplay tracking documentation](docs/GAMEPLAY_TRACKING.md), [cloud save migration](supabase/migrations/20261103000000_cloud_saves.sql) and [coverage audit](DATABASE_COVERAGE_AUDIT.md).
+
+## Identity and ownership
+
+- Use `towns.id` and its owner as the cloud-save tenant. Telemetry uses a separate tracking town UUID and a primary key of `(player_id, town_id)`. Treat these IDs as separate even if values happen to match. Require an explicit, verified ownership mapping before joining them.
+- Pig numeric IDs are local game references. Existing tracking IDs can identify pigs and buildings through a rename or move. New persistent objects need a stable instance ID when they are created. When a legacy snapshot lacks one, allocate it deterministically from its original identity in that save, then persist it. Future moves and edits reuse that ID.
+- Use same-town composite foreign keys for references between residents, homes, workplaces, businesses, inventories and objects. A valid entity ID by itself does not authorize access from a different city. Definitions can be shared across towns under separate catalog keys.
+- Keep game time, wall-clock occurrence time and database receipt time distinct. Save ordering uses version or sequence under concurrency. Simulation time can rewind on restore.
+
+## Authority, history and configuration
+
+| Data | Target system |
+| --- | --- |
+| Static definitions | Versioned catalogs for buildings, items, roles, crops, products and mini-games. Each record has a stable code and a ruleset reference. |
+| Cloud gameplay state | Normalized town-scoped tables with keys, validity checks and explicit ownership. Copy a legacy snapshot field into a relational representation during migration and identify which representation owns writes. |
+| Durable history | Append-only domain events for meaningful actions. Use command IDs or stable natural observation keys to deduplicate retries. Include actor, affected entities, simulation time and relevant configuration version. |
+| Economic effects | Shared atomic coin and resource commands with exact amounts, balanced money postings and explicitly named resource sources or sinks. |
+| Configuration | Versioned economic rules identified on material events and transactions. Historical amounts remain reproducible after a rule changes. See [Economy configuration](ECONOMY_CONFIGURATION.md). |
+| Derived analytics | Owner-scoped SQL views for existing records. Materialize only when traffic justifies it and the owner boundary still holds. |
+| Checkpoints and visual metadata | JSONB for versioned recovery checkpoints, appearance parameters and genuinely flexible metadata. Keep camera transforms, particle effects and per-frame animation in memory. |
+
+## First relational foundation
+
+The normalization migration adds `public.town_citizens` and `public.town_resource_balances` scoped by the cloud `towns.id`. Each citizen row describes current identity, appearance metadata, needs and location map from the accepted save. Each resource row stores an exact numeric amount for coins, hay, water or vegetables. The invoker-security `public.town_population_summary` view reports current population under the same owner boundary. These objects were verified in disposable PostgreSQL and remain pending on hosted Supabase. [Database migration history](DATABASE_MIGRATION_HISTORY.md).
+
+A private trigger refreshes the projections in the cloud save transaction, and the migration backfills existing checkpoints. The save and restore RPCs remain the browser interface. Browser gameplay uses the same local runtime. This is a relational read model derived from an accepted checkpoint. The client-authoritative resource balances are suitable for snapshot reporting, while audited accounting and command authority are separate roadmap items. Existing telemetry and share flows stay independent.
+
+## Save and command contracts
+
+1. Load a known checkpoint and, once a domain is authoritative, its relational state at a recorded version. Hydrate a local runtime model for rendering, motion and UI.
+2. Group dirty records or queued intents by ownership and town. Submit on reliable action boundaries or through a bounded autosave batch. Reuse the same idempotency keys after a timeout or lost acknowledgment.
+3. A command validates identity, ownership, expected version, payload and domain invariants in a transaction. Lock affected accounts or inventory rows in a consistent order for spend and transfer operations. One commit applies state changes, histories and receipts together. A retry with the same key and payload returns the previous receipt. The same key with a different payload is an error.
+4. Mark a local write synchronized after acknowledgment. A stale save version or rejected command leaves the local intent recoverable. Resolve structural conflicts explicitly. Rebase economic commands only when their semantics are still valid. For example, recheck funds before retrying a purchase on a newer balance.
+5. Preserve explicit restore and import semantics. Restore publishes a new current version. Do not infer new financial or historical transactions from a snapshot rewind. For ledger-backed domains, reconcile through authorized adjustments or explicit branching before permitting historical restores.
+
+The current cloud save RPC and tracking batch RPC are distinct. The cloud save RPC keeps the last 20 versions plus the newest version per day within the most recent 30 days. Action history has no checked-in time-based retention policy. Set a measured, published policy for raw history, aggregates and backups before pruning. Keep idempotency records long enough for the longest supported offline retry window.
+
+## Security and observability
+
+Use Supabase Auth, table and column grants as appropriate, RLS with owner validation, and secure RPCs with narrow execution grants. Prefer invoker security where the transaction does not need supplemental privileges. A trigger or routine that needs elevated table access needs a fixed search path, fully qualified object names, and a documented audit of callers and inputs. Keep service-role keys on trusted infrastructure. Do not use user-editable auth metadata for authorization. Test policies as authenticated owners, other authenticated players and unauthenticated callers. Keep administrative analytics distinct from player-scoped access. [Supabase Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security).
+
+Index common town-scoped filters and foreign-key access patterns. Measure batch size, transaction latency, sync conflicts and failures. Treat version mismatches, malformed old saves and ownership mismatches as distinct cases. Keep gameplay responsive without a network call on each rendered frame. [PostgreSQL transactions](https://www.postgresql.org/docs/current/tutorial-transactions.html).
+
+The repository now contains the exact `city_shares` migration recorded on hosted Supabase. The verified hosted objects from the manually installed baseline still need entries in the migration registry. The deployment sequence starts with a recoverable backup. [Database migration history](DATABASE_MIGRATION_HISTORY.md), [ERD](MASTER_ERD.md), [data dictionary](DATA_DICTIONARY.md), and [migration roadmap](DATABASE_EXPANSION_ROADMAP.md).

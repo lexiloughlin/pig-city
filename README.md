@@ -29,6 +29,10 @@ Founders: Toki, Mochi, Poke, Miso Soup and Masaki (who runs Masaki Capital). Bui
 
 Play: https://lexiloughlin.github.io/pig-city/
 
+## Database development
+
+Follow the [database-first repository instructions](AGENTS.md) and [feature checklist](FEATURE_IMPLEMENTATION_CHECKLIST.md). The [coverage audit](DATABASE_COVERAGE_AUDIT.md) describes what is stored today. See the [master architecture](MASTER_DATABASE_ARCHITECTURE.md), [migration history](DATABASE_MIGRATION_HISTORY.md), and [roadmap](DATABASE_EXPANSION_ROADMAP.md) before changing or deploying the schema.
+
 ## Mac app
 
 Pig City can also run as a Mac app built with Electron. It comes in two separate builds: a local dev app, and a sandboxed Mac App Store build.
