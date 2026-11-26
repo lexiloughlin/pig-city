@@ -282,6 +282,18 @@ button.famchip:hover { background: #fff3e2; }
   .chip { font-size: 13px; padding: 3px 9px; }
   .toast { font-size: 12px; white-space: normal; text-align: center; border-radius: 14px; }
 }
+#pigLifeChooser { max-width: min(430px, 86vw); border: 2px solid var(--ink); border-radius: 18px; background: #fff8ed; color: var(--ink); }
+#pigLifeChooser::backdrop { background: #422c45aa; }
+.life-hud { background: #fff3e9; }
+.life-hud header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.life-hud header h2, .life-hud p { margin: 3px 0; }
+.life-hud progress { width: 100%; accent-color: #bd7294; }
+#lifeNeeds { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 8px; }
+#lifeNeeds meter { display: block; width: 100%; }
+body.pig-life .main { grid-template-columns: minmax(0, 1fr); }
+body.pig-life .side, body.pig-life #viewtabs, body.pig-life #buildBar, body.pig-life #buildPanel, body.pig-life #zoombar,
+body.pig-life #playtimeCenter, body.pig-life #playtimeInventory, body.pig-life #pigPlaytime,
+body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-life #importBtn, body.pig-life #roomBack, body.pig-life #roomChoices { display: none !important; }
 #playtimeDialog { width: min(650px, calc(100% - 24px)); max-height: 90dvh; overflow: auto; border: 2px solid var(--ink); border-radius: 20px; padding: 16px; background: #fffaf2; color: var(--ink); box-shadow: 0 5px 0 var(--ink); }
 #playtimeDialog::backdrop { background: rgba(46, 33, 49, .56); }
 #playtimeDialog header { align-items: center; }
@@ -326,6 +338,7 @@ button.famchip:hover { background: #fff3e2; }
         <button class="ibtn" data-spd="3" aria-pressed="false" title="Super fast">3×</button>
         <button class="ibtn" id="soundBtn" title="All sound and music on/off" aria-label="All sound and music">🔊</button>
         <button class="ibtn" id="musicBtn" title="Theme music: Village Chores Quartet" aria-label="Theme music" aria-pressed="true">🎵</button>
+        <button class="btn" id="pigLifeToggle" aria-pressed="false">Pig Life</button>
         <button class="btn ghost" id="playtimeCenter">Mini-Games</button>
         <button class="btn ghost" id="playtimeInventory">Playtime Inventory</button>
         <button class="ibtn" id="helpBtn" title="How to play" aria-label="How to play">?</button>
@@ -404,6 +417,16 @@ button.famchip:hover { background: #fff3e2; }
           <div class="dcard" style="margin-top:10px"><h3>📰 PCSE Newswire</h3><div id="news"></div></div>
         </div>
       </div>
+      <section id="pigLifeHud" class="panel life-hud" aria-labelledby="lifeName" hidden>
+        <header><h2 id="lifeName">Pig Life</h2><strong id="lifeCoins"></strong></header>
+        <p id="lifeLevel"></p>
+        <progress id="lifeXP" aria-label="Experience toward the next level"></progress>
+        <p id="lifeUnlock" class="small"></p>
+        <div id="lifeNeeds"></div>
+        <p id="lifeObjective"></p>
+        <div id="lifeActions" class="btns"></div>
+        <p class="small" id="lifeFeedback" role="status"></p>
+      </section>
       <div class="stage" id="stage">
         <canvas id="c" aria-label="Your guinea pig town. Click pigs to see them, click poop to scoop it, or pick a building and click grass to build."></canvas>
         <div class="toast" id="toast" style="opacity:0"></div>
@@ -557,6 +580,14 @@ button.famchip:hover { background: #fff3e2; }
   <p id="artsMessage" role="status"></p>
   <div id="artsContent"></div>
 </dialog>
+<dialog id="pigLifeChooser" aria-labelledby="pigLifeTitle">
+  <form method="dialog">
+    <h2 id="pigLifeTitle">Pig Life</h2>
+    <p>Choose a resident. Walk with WASD or the arrow keys and press Enter to use the first nearby action.</p>
+    <label>Guinea pig <select id="pigLifeResident"></select></label>
+    <div class="btns"><button class="btn" value="play">Play as this pig</button><button class="btn ghost" value="cancel">Stay in Explorer / Creative</button></div>
+  </form>
+</dialog>
 <dialog id="playtimeDialog" aria-labelledby="playtimeTitle">
   <header><h2 id="playtimeTitle">Pig City Playtime</h2><button type="button" class="btn ghost" data-close>Return to town</button></header>
   <p class="small" data-best></p>
@@ -568,6 +599,7 @@ button.famchip:hover { background: #fff3e2; }
 <script src="assets/js/playtime-arcade.js"></script>
 <script src="assets/js/playtime-town.js"></script>
 <script src="assets/js/playtime.js"></script>
+<script src="assets/js/pig-life.js"></script>
 <script src="assets/js/art-studio.js"></script>
 <script src="assets/js/simulation.js?v=7"></script>
 <script src="assets/js/district-identity.js"></script>
@@ -1409,6 +1441,8 @@ button.famchip:hover { background: #fff3e2; }
   for (let i = 0; i < 700; i++) flowers.push({ x: Math.random() * W, y: Math.random() * H, c: ['#fff', '#ffd6e0', '#fff1a8', '#d8c9f5'][i % 4], k: Math.random() < .5 });
 
   // ---------- state ----------
+  let life = null;
+  const lifeControls = p => !!life && life.pig === p;
   let G, nextId = 1, view = 'home', insideB = null;
   const bl = () => view === 'city' ? G.city : view === 'inside' ? [] : view === 'park' ? ensurePark().rides : G.buildings;
   const allB = () => G.buildings.concat(G.city || [], (G.park && G.park.rides) || []);
@@ -1871,12 +1905,12 @@ button.famchip:hover { background: #fff3e2; }
     return PigArts.buy(work, customer, artWallet(customer), artWallet(work.owner), artAt(b), dayNum(),
       auctionPrice === undefined ? null : arts().charity, auctionPrice);
   }
-  function artReady(p) { return !p.state && !p.trip && ['home', 'city'].includes(pigMap(p)) && p.health > 60 && p.food > 35 && p.water > 35; }
+  function artReady(p) { return !lifeControls(p) && !p.state && !p.trip && ['home', 'city'].includes(pigMap(p)) && p.health > 60 && p.food > 35 && p.water > 35; }
   function artTick() {
     const s = arts(), day = dayNum(), h = hourNow(), clock = G.clock, places = artBuildings();
     const studios = places.filter(b => b.type === PigArts.studio), galleries = places.filter(b => b.type === PigArts.gallery);
     if (!places.length && !Object.keys(s.businesses).length) return;
-    const teacher = emma(), people = new Map(G.pigs.map(p => [p.id, p]));
+    const owner = emma(), teacher = lifeControls(owner) ? null : owner, people = new Map(G.pigs.filter(p => !lifeControls(p)).map(p => [p.id, p]));
     const active = new Set();
     artDestinations.clear();
     for (const b of allB()) if (b.artProperty) artDestinations.set(b.artProperty, b);
@@ -3823,6 +3857,7 @@ button.famchip:hover { background: #fff3e2; }
   $('zHome').addEventListener('click', () => { if (curRoom()) houseCamRoom(); else if (isHouse()) houseCamHome(); else if (view === 'home' || view === 'city') { isleFocus = null; renderIsleTabs(); fitMap(); } else camHome(view); sfx('tap'); });
   $('roomBack').addEventListener('click', exitRoom);
   $('leaveBuilding').addEventListener('click', () => {
+    if (life) { lifeLeave(); return; }
     const b = insideB;
     if (!b) return;
     insideB = null;
@@ -3901,7 +3936,7 @@ button.famchip:hover { background: #fff3e2; }
     let vx = (rt ? 1 : 0) - (lf ? 1 : 0) + (dn ? 1 : 0) - (up ? 1 : 0), vy = (dn ? 1 : 0) - (up ? 1 : 0) + (lf ? 1 : 0) - (rt ? 1 : 0);
     const len = Math.hypot(vx, vy); street.moving = len > 0;
     if (len) {
-      const sp = STREET.speed * (k.has('shift') ? STREET.run : 1) * dt / len, nx = street.x + vx * sp, ny = street.y + vy * sp;
+      const sp = STREET.speed * (k.has('shift') ? STREET.run : 1) * (life ? PigLife.speed(life.profile) : 1) * dt / len, nx = street.x + vx * sp, ny = street.y + vy * sp;
       if (walkOk(street.m, nx, street.y)) street.x = nx; if (walkOk(street.m, street.x, ny)) street.y = ny; // slide along walls
       street.step += dt * 12; if (Math.abs(vx - vy) > .01) street.face = vx - vy > 0 ? 1 : -1;
       const home = street.m === 'home';
@@ -3923,6 +3958,7 @@ button.famchip:hover { background: #fff3e2; }
     }
     const cm = cam(), p = iso(street.x, street.y), f = Math.min(1, dt * 6);
     cm.z += (STREET.zoom - cm.z) * f; cm.x += (p.x - cm.x) * f; cm.y += (p.y - 20 - cm.y) * f; clampCam(cm);
+    if (life) { tip.hidden = true; return; }
     const b = streetDoor(); street.door = b;
     const txt = !b ? '' : canEnter(b) ? `${B[b.type].ic} ${lvName(b)} · <kbd>Enter</kbd> go inside` : `${B[b.type].ic} ${lvName(b)} · no inside to visit yet`;
     if (tip.dataset.t !== txt) { tip.dataset.t = txt; tip.innerHTML = txt; } tip.hidden = !txt;
@@ -3937,7 +3973,7 @@ button.famchip:hover { background: #fff3e2; }
   }
   $('zStreet').addEventListener('click', () => { if (street) stopStreet(); else startStreet(); });
   canvas.addEventListener('click', e => {
-    if (dragMoved) return;
+    if (dragMoved || life) return;
     if (pickRenderedPig(e)) return;
     const w = toWorld(e), tx = Math.floor(w.x / T), ty = Math.floor(w.y / T);
     if (showingOverview()) {
@@ -4009,6 +4045,15 @@ button.famchip:hover { background: #fff3e2; }
   window.addEventListener('keydown', e => {
     if (!$('askBox').hidden) return; // typing in a name box
     const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
+    if (life && !$('pigLifeChooser').open) {
+      if (typing) return;
+      if (/^(arrow(left|right|up|down)|[wasd]|shift)$/i.test(e.key)) {
+        keysDown.add(e.key.toLowerCase()); e.preventDefault();
+      } else if (e.key === 'Enter' && !e.repeat && e.target.tagName !== 'BUTTON') {
+        e.preventDefault(); lifeActions().find(action => !action[2])?.[1]();
+      } else if (e.key === 'Escape' && view === 'inside') lifeLeave();
+      return;
+    }
     if (!typing && (e.key === 'v' || e.key === 'V') && (view === 'home' || view === 'city')) { if (street) stopStreet(); else startStreet(); return; }
     if (e.key === 'Escape' && !pigPicker.hidden) { pigPicker.hidden = true; return; }
     if (street && view === street.m && !typing) {
@@ -4489,7 +4534,9 @@ button.famchip:hover { background: #fff3e2; }
     if (hover && tool === 'remove') { const it = furnAt(hover.x, hover.y < WALL_R ? 0 : hover.y); if (it) { c.fillStyle = 'rgba(217,69,90,.35)'; rr(c, it.x * T + 2, it.y * T + 2, (F[it.k].w || 1) * T - 4, T - 4, 6); c.fill(); } }
     const items = props.slice();
     for (const it of its) if (F[it.k].cat === 'floor' && !F[it.k].under) items.push({ y: it.y * T + 36, cover: true, f: (c) => drawFurn(c, it) });
-    for (const s of insidePigList()) {
+    const occupants = insidePigList().filter(s => !lifeControls(s.p));
+    if (life?.room && !preview) occupants.push({ ...life.room, p: life.pig });
+    for (const s of occupants) {
       const p = s.p;
       items.push({ y: s.y + (s.sleep ? 40 : work ? -.5 : 10), f: (c) => {
         c.save(); c.translate(s.x, s.y); c.fillStyle = 'rgba(0,0,0,.12)'; ell(c, 0, 12, 18, 4); c.fill();
@@ -4537,7 +4584,7 @@ button.famchip:hover { background: #fff3e2; }
     if (preview) return;
     if (work && JOBS[insideB.type]) {
       const W0 = W * IS, H0 = H * IS, here = workersHere(insideB), all = workersAt(insideB), today = Math.round(G.jd.place[(insideB.map === 'city' ? '🏙️ ' : '🏡 ') + JOBS[insideB.type].place] || 0);
-      const h = hourNow(), closed = insideB.map === 'city' && !here.length && (h < 7.3 || h >= 17.6);
+      const h = hourNow(), closed = !life && insideB.map === 'city' && !here.length && (h < 7.3 || h >= 17.6);
       const txt = closed ? `Closed for the night 🌙 Workers drive back in around 8am` : `${here.length}/${slotsOf(insideB)} at work · ${all.length - here.length ? (all.length - here.length) + ' on the way 🚗 · ' : ''}${today} 🪙 earned here today`;
       c.font = 'bold 13px Nunito, sans-serif'; c.textAlign = 'left'; const w = c.measureText(txt).width; c.fillStyle = 'rgba(255,255,255,.9)'; rr(c, 8, H0 - 30, w + 18, 22, 8); c.fill(); c.fillStyle = INK; c.fillText(txt, 17, H0 - 14);
       if (closed) { c.fillStyle = 'rgba(22,26,64,.25)'; c.fillRect(0, 0, W0, H0); c.save(); c.translate(W0 / 2, H0 / 2); c.rotate(-.06); c.fillStyle = '#c8343c'; rr(c, -80, -26, 160, 52, 10); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); c.fillStyle = '#fff'; c.font = '28px Chewy, sans-serif'; c.textAlign = 'center'; c.fillText('CLOSED', 0, 10); c.restore(); }
@@ -4984,7 +5031,7 @@ button.famchip:hover { background: #fff3e2; }
     if (bdays.length) {
       const names = bdays.map(p => p.name).join(' & ');
       G.party = { ids: bdays.map(p => p.id), t: 40 }; G.stats.parties++;
-      for (const p of G.pigs) { p.joy = Math.min(100, p.joy + (has(p, 'shy') ? 5 : 20)); p.hop = .6; }
+      for (const p of G.pigs) { if (lifeControls(p)) continue; p.joy = Math.min(100, p.joy + (has(p, 'shy') ? 5 : 20)); p.hop = .6; }
       G.coins += 15 * bdays.length; celebrate(); sfx('party');
       setTimeout(() => toast(`🎂 Happy birthday ${names}! The town threw a party (+${15 * bdays.length} 🪙)`), 900);
     }
@@ -5139,6 +5186,7 @@ button.famchip:hover { background: #fff3e2; }
     }
     for (let i = G.pigs.length - 1; i >= 0; i--) {
       const p = G.pigs[i];
+      if (lifeControls(p)) continue;
       let pose = pigPoses.get(p);
       if (!pose) { pose = {}; pigPoses.set(p, pose); }
       pose.x = p.x; pose.y = p.y; pose.map = pigMap(p);
@@ -5263,14 +5311,14 @@ button.famchip:hover { background: #fff3e2; }
             if (view === 'inside' && insideB === wb) { const s0 = stationOf(wb, p.job.slot); popup(s0.x, s0.y - 34, `+${pay} 🪙`, '#1f2f5c', 'inside'); }
             if (wb.type === 'factory') { G.hay += 2; popup(p.x, p.y - 34, '+2 🌾', '#5f8f2e', 'city'); }
             if (wb.type === 'market' || wb.type === 'misomarket') { G.veg += 1; popup(p.x, p.y - 34, '+1 🫑', '#5f8f2e', 'city'); }
-            if (wb.type === 'sushi') for (const q of G.pigs) if (pigMap(q) === 'city' && !q.trip) q.joy = Math.min(100, q.joy + 4);
+            if (wb.type === 'sushi') for (const q of G.pigs) if (!lifeControls(q) && pigMap(q) === 'city' && !q.trip) q.joy = Math.min(100, q.joy + 4);
             if (wb.type === 'dealer') G.mkt.st.ZOOM.shock += .15;
             if (wb.type === 'pcse' && Math.random() < .25) { const q = pick(STOCKS); G.mkt.st[q.s].shock += (Math.random() < .5 ? -1 : 1) * .3; }
             if (wb.type === 'salon') {
-              const others = G.pigs.filter(q => q !== p && !q.state && q.joy < 90);
+              const others = G.pigs.filter(q => q !== p && !lifeControls(q) && !q.state && q.joy < 90);
               if (others.length) { const q = pick(others); q.joy = Math.min(100, q.joy + (has(q, 'fancy') ? 30 : 15) * (evOn('spa') ? 1.5 : 1)); q.hop = .5; popup(q.x, q.y - 22, 'Fresh fluff ✨', '#a98bd9'); }
             }
-            if (wb.type === 'toys') for (const q of G.pigs) if (!q.state) q.joy = Math.min(100, q.joy + 2);
+            if (wb.type === 'toys') for (const q of G.pigs) if (!lifeControls(q) && !q.state) q.joy = Math.min(100, q.joy + 2);
           }
           continue;
         }
@@ -5305,13 +5353,13 @@ button.famchip:hover { background: #fff3e2; }
     sitters.forEach((st, i) => {
       const home = homes[i];
       let pig = st.target && G.pigs.find(q => q.id === st.target);
-      if (pig && (pig.state || pig.trip || pigMap(pig) !== 'home')) pig = null;
+      if (pig && (lifeControls(pig) || pig.state || pig.trip || pigMap(pig) !== 'home')) pig = null;
       if (!pig) {
         st.target = null;
         const taken = new Set(sitters.map(o => o.target));
         let best = null, bs = 72;
         for (const q of G.pigs) {
-          if (q.state || q.trip || pigMap(q) !== 'home' || taken.has(q.id) || (q.sitCd || 0) > G.time) continue;
+          if (lifeControls(q) || q.state || q.trip || pigMap(q) !== 'home' || taken.has(q.id) || (q.sitCd || 0) > G.time) continue;
           const sc = Math.min(q.joy, q.food + 10, q.water + 10);
           if (sc < bs) { bs = sc; best = q; }
         }
@@ -5382,11 +5430,11 @@ button.famchip:hover { background: #fff3e2; }
     if (G.hireT <= 0) {
       G.hireT = 4;
       const open = jobPlaces().filter(b => workersAt(b).filter(p => !p.emma).length < slotsOf(b) - (b.type === PigArts.studio ? 1 : 0));
-      const idle = G.pigs.filter(q => !q.emma && !q.job && !q.noJob && !q.state && q.age >= 90 && q.health > 60);
+      const idle = G.pigs.filter(q => !lifeControls(q) && !q.emma && !q.job && !q.noJob && !q.state && q.age >= 90 && q.health > 60);
       if (count('bbb') && !G.pigs.some(q => q.bronson)) bronsonArrives();
       else if ((count('adamlaw') || G.pigs.some(q => q.bronson)) && !G.pigs.some(q => q.adam)) adamArrives();
       let moved = false;
-      for (const ceo of G.pigs.filter(q => ceoOf(q) && q.job && !q.noJob && !q.state)) {
+      for (const ceo of G.pigs.filter(q => !lifeControls(q) && ceoOf(q) && q.job && !q.noJob && !q.state)) {
         const own = ceoOf(ceo), cb = jobOf(ceo), free = open.find(b => b.type === own);
         if (cb && cb.type !== own && free) { ceo.job = null; hire(ceo, free, true); toast(own === 'bank' ? 'Masaki left his old job to run Masaki Capital as CEO! 💼' : own === 'adamlaw' ? 'Adam left his old job to run Adam & Associates as Managing Partner! ⚖️' : 'Bronson left his old job to run Bron Corp as CEO! 💰'); moved = true; break; }
       }
@@ -5405,7 +5453,7 @@ button.famchip:hover { background: #fff3e2; }
     G.breedT -= dt;
     if (G.breedT <= 0) {
       G.breedT = sn === 'Spring' ? 15 : sn === 'Winter' ? 30 : 22;
-      const adults = G.pigs.filter(p => p.age >= 90 && p.health > 60 && pigMap(p) === 'home');
+      const adults = G.pigs.filter(p => !lifeControls(p) && p.age >= 90 && p.health > 60 && pigMap(p) === 'home');
       const avgJoy = G.pigs.reduce((s, p) => s + p.joy, 0) / Math.max(1, G.pigs.length);
       if (adults.length < 2) {}
       else if (G.pigs.length >= capacity()) { if (avgJoy > 55) toast('Your pigs want babies, but the homes are full! Build another cottage.'); }
@@ -8051,7 +8099,7 @@ button.famchip:hover { background: #fff3e2; }
     const pl = planOf(insideB), H = ensureHouse(insideB), dk = darkness();
     const beds = H.items.filter(i => i.k === 'bed' || i.k === 'hidey' || i.k === 'couch');
     const spots = []; for (const b of beds) { const n = b.k === 'hidey' ? 1 : (F[b.k].w || 1); for (let i = 0; i < n; i++) spots.push(b.r ? [b.x + .55, b.y + i + .5] : [b.x + i + .5, b.y + .55]); }
-    houseResidents().forEach((p, idx) => {
+    houseResidents().filter(p => !lifeControls(p)).forEach((p, idx) => {
       let s = housePigs.get(p.id);
       if (!s) { const e = pl.entry; s = { u: e.s + .5, v: pl.H - .5, path: [], wait: Math.random() * 2, face: 1 }; housePigs.set(p.id, s); }
       const sleepy = dk > .6 || p.nap > 0;
@@ -8352,8 +8400,10 @@ button.famchip:hover { background: #fff3e2; }
     }
     if (fitsPreview && !F[placeKey].under) items.push({ d: furnitureDepth(preview), f: c => furnSprite(c, preview, o, .55) });
     if (hover && tool && F[tool] && F[tool].cat === 'wall') { const sp = wallSpot(b, tool, hover.x, hover.y); if (sp) items.push({ d: 999, f: (c) => { c.globalAlpha = .6; wallFurn(c, Object.assign({ k: tool }, sp), o, 99); c.globalAlpha = 1; } }); }
-    for (const p of houseResidents()) {
-      const s = housePigs.get(p.id); if (!s) continue;
+    const occupants = houseResidents().filter(p => !lifeControls(p));
+    if (life?.room) occupants.push(life.pig);
+    for (const p of occupants) {
+      const s = lifeControls(p) ? life.room : housePigs.get(p.id); if (!s) continue;
       if (RM && !inRoomR(RM, s.u, s.v)) continue;
       items.push({ d: s.u + s.v, f: (c) => {
         const [px, py] = IP(o, s.u, s.v), sc = p.age < 90 ? .3 : .42, bob = s.moving ? Math.abs(Math.sin(t * 10 + p.id)) * 1.5 : 0;
@@ -10413,12 +10463,12 @@ button.famchip:hover { background: #fff3e2; }
   }
   // keep every town pig that is "at the park" attached to a walking agent (after loading a save, etc.)
   function syncTownAgents() {
-    for (const p of G.pigs) if (p.loc === 'park' && !parkAgents.some(a => a.p === p)) {
+    for (const p of G.pigs) if (!lifeControls(p) && p.loc === 'park' && !parkAgents.some(a => a.p === p)) {
       const s = slotPos(freeSlot());
       const a = newAgent({ p, skin: p.skin, kid: p.age < 90, slot: freeSlot(), work: !!(p.job && p.job.map === 'park'), x: gateIn().x, y: gateIn().y, state: 'choose' });
       a.carX = s.x; a.carY = s.y; a.parked = true;
     }
-    parkAgents = parkAgents.filter(a => !a.p || (G.pigs.includes(a.p) && a.p.loc === 'park'));
+    parkAgents = parkAgents.filter(a => !a.p || (G.pigs.includes(a.p) && !lifeControls(a.p) && a.p.loc === 'park'));
   }
   // called from the main pig loop: returns true when the park is looking after this pig this tick
   function parkPigTick(p, dt) {
@@ -11203,7 +11253,7 @@ button.famchip:hover { background: #fff3e2; }
     if (!builder && (view === 'home' || view === 'city')) for (const call of calls[view]) { const n = sz(call.b.type), x = (call.b.x + n) * T, y = (call.b.y + n) * T; if (onS(x, y)) items.push({ d: dw(x + T * 2, y + T * 2), f: (c) => drawCall(c, call) }); }
     if (view === 'home' || view === 'city') for (const sg of signalsOf(view)) for (const [ox, oy, ax] of SIG_POLES) { const wx = (sg.x + ox) * T, wy = (sg.y + oy) * T; if (onS(wx, wy)) items.push({ d: dw(wx, wy), f: (c) => drawSignal(c, wx, wy, ax) }); }
     if (!builder) for (const p of G.pigs) {
-      if (p.trip && pigMap(p) === view) { const tr = p.trip, P = iso(tr.x, tr.y), u = tr.x / T, far = view === 'home' ? u - (COLS + GPAD + 2) : -(GPAD + 2) - u, al = Math.max(0, Math.min(1, 1 - far / 4)); if (al > 0) items.push({ d: dw(tr.x, tr.y), f: (c) => { c.globalAlpha = al; if (isWater(view, Math.floor(tr.x / T), Math.floor(tr.y / T))) drawBoat(c, P.x, P.y, tr.dir, p.car, p.skin, p.id); else drawCar(c, P.x, P.y, tr.dir, p.car, p.skin, true, tr.spin, p.id); c.globalAlpha = 1; } }); }
+      if (!lifeControls(p) && p.trip && pigMap(p) === view) { const tr = p.trip, P = iso(tr.x, tr.y), u = tr.x / T, far = view === 'home' ? u - (COLS + GPAD + 2) : -(GPAD + 2) - u, al = Math.max(0, Math.min(1, 1 - far / 4)); if (al > 0) items.push({ d: dw(tr.x, tr.y), f: (c) => { c.globalAlpha = al; if (isWater(view, Math.floor(tr.x / T), Math.floor(tr.y / T))) drawBoat(c, P.x, P.y, tr.dir, p.car, p.skin, p.id); else drawCar(c, P.x, P.y, tr.dir, p.car, p.skin, true, tr.spin, p.id); c.globalAlpha = 1; } }); }
       else if (view === 'city' && !p.trip && pigMap(p) === 'city' && p.park) { const P = iso(p.park.x, p.park.y); items.push({ d: dw(p.park.x, p.park.y), f: (c) => drawCar(c, P.x, P.y, p.park.y < 240 ? -1 : 1, p.car, p.skin, false) }); }
     }
     if (view === 'home' && !builder) {
@@ -11211,7 +11261,7 @@ button.famchip:hover { background: #fff3e2; }
       for (const st of sitters) items.push({ d: dw(st.x, st.y), f: (c) => drawSitter(c, st) });
       for (const rb of roombas) items.push({ d: dw(rb.x, rb.y), f: (c) => drawRoomba(c, rb) });
     }
-    if (!builder) for (const p of G.pigs) if (p.state !== 'admitted' && !p.trip && pigMap(p) === view && onS(p.x, p.y)) items.push({ d: dw(p.x, p.y), f: (c) => drawPigAt(c, p) });
+    if (!builder) for (const p of G.pigs) if (p.state !== 'admitted' && !lifeControls(p) && !p.trip && pigMap(p) === view && onS(p.x, p.y)) items.push({ d: dw(p.x, p.y), f: (c) => drawPigAt(c, p) });
     if (G.bash && view === 'home') items.push({ d: dw(G.bash.x, G.bash.y), f: (c) => drawBash(c) });
     if (street && view === street.m) items.push({ d: dw(street.x, street.y) + .001, f: (c) => drawStreetPig(c) });
     drawPigLayers(c, items, 'd');
@@ -11275,7 +11325,7 @@ button.famchip:hover { background: #fff3e2; }
   simulation.every('arts', 1, artTick);
   simulation.every('enhancements', 1, dt => {
     if (gameSystemsReady) {
-      try { GameSystemsIntegration.update(G, G.pigs, dt); } catch (e) { console.error('game systems update failed', e); }
+      try { GameSystemsIntegration.update(G, G.pigs, dt, life?.pig); } catch (e) { console.error('game systems update failed', e); }
     }
   });
   for (const [name, task] of simulation.tasks) {
@@ -11299,8 +11349,9 @@ button.famchip:hover { background: #fff3e2; }
     simulation.advance(elapsed, G.speed, paused || readOnly || document.hidden || playing, tick);
     if (playing) { requestAnimationFrame(loop); return; }
     // a drawing error must never stop the simulation or autosave: log it (once a second at most) and keep going
-    applyWheelZoom(); panKeys(dt); streetTick(dt); updateMapHover(); try { draw(); } catch (e) { pigFrameView = null; try { if (ctx.reset) ctx.reset(); } catch (e2) {} if (t - drawErrT > 1000) { drawErrT = t; console.error('Pig City: draw failed', e); } } sweepSprites(dt);
-    uiT -= dt; if (uiT <= 0) { uiT = .25; updatePigCursor(); hudRes(); hudList(); renderPig(); syncTools(); hudGoals(); renderBld(); renderStocks(); renderBanner(); renderDash(); renderBank(); renderHoods(); renderIsleTabs(); renderParkPanel(); }
+    if (!life) { applyWheelZoom(); panKeys(dt); }
+    streetTick(dt); if (life) lifeTick(paused || document.hidden ? 0 : dt, dt); updateMapHover(); try { draw(); } catch (e) { pigFrameView = null; try { if (ctx.reset) ctx.reset(); } catch (e2) {} if (t - drawErrT > 1000) { drawErrT = t; console.error('Pig City: draw failed', e); } } sweepSprites(dt);
+    uiT -= dt; if (uiT <= 0) { uiT = .25; if (life) renderLife(); updatePigCursor(); hudRes(); hudList(); renderPig(); syncTools(); hudGoals(); renderBld(); renderStocks(); renderBanner(); renderDash(); renderBank(); renderHoods(); renderIsleTabs(); renderParkPanel(); }
     requestAnimationFrame(loop);
   }
   document.addEventListener('visibilitychange', () => { last = null; simulation.reset(); if (document.hidden) save(); });
@@ -11368,6 +11419,11 @@ button.famchip:hover { background: #fff3e2; }
     },
     finish(round, score, reward) {
       if (round.town !== G || !playtimeWritable() || !allB().includes(round.venue)) return 'This round could not be saved.';
+      if (life) {
+        if (round.pigId !== life.pig.id || score <= 0) return score + ' points';
+        lifeAward(Math.min(20, Math.max(3, Math.floor(score / 6))), Math.min(12, reward.coins || 0), 'Playtime complete');
+        return score + ' points · Pig Life rewards added to your resident';
+      }
       const artist = reward.painting && (G.pigs.find(p => p.id === round.pigId) || emma() || G.pigs[0]);
       if (reward.painting && !artist) return 'A citizen is needed to sign the painting.';
       const data = PigPlaytime.state(G);
@@ -11467,6 +11523,353 @@ button.famchip:hover { background: #fff3e2; }
     openPlaytime(insideB, G, games.length === 1 ? games[0] : null);
   };
 
+  // Pig Life drives the street avatar while the selected resident's simulation is suspended.
+  const lifeKey = b => [b.map || 'home', b.type, b.x, b.y].join(':');
+  const lifeHome = () => residents().get(life.pig.id) || G.buildings.find(b => b.type === 'hutch');
+  const lifePlaces = types => allB().filter(b => (b.map || 'home') !== 'park' && types.includes(b.type));
+  const lifeWorkplaces = () => {
+    const venues = lifePlaces(['cafe', 'wheekcoffee', 'clover-produce-stand', 'garden', 'mochibakery', 'diner']);
+    if (venues.length) return venues;
+    const fallback = lifePlaces(['hay', 'water', 'post', 'office', 'hutch']);
+    return fallback;
+  };
+  const lifeBakery = () => {
+    const venues = lifePlaces(['mochibakery', 'cafe', 'wheekcoffee', 'diner']);
+    return venues.length ? venues : lifeWorkplaces();
+  };
+  const lifeFestival = () => {
+    const venues = lifePlaces(['townhall', 'park', 'showstage']);
+    return venues.length ? venues : lifeWorkplaces();
+  };
+  function lifeApproach(b) {
+    const map = b.map || 'home', n = sz(b.type);
+    for (const [x, y] of [[b.x + n / 2, b.y + n + .22], [b.x - .22, b.y + n / 2],
+      [b.x + n + .22, b.y + n / 2], [b.x + n / 2, b.y - .22]]) {
+      if (walkOk(map, x * T, y * T)) return { x: x * T, y: y * T, map };
+    }
+    return null;
+  }
+  function lifeMessage(message) {
+    $('lifeFeedback').textContent = message;
+    renderLife();
+    save();
+  }
+  function lifeAward(xp, coins, label) {
+    const award = PigLife.reward(life.profile, xp, coins, dayNum());
+    const unlocked = award.advanced ? ' · Level ' + award.level + ' unlocked ' + PigLife.levels[award.level - 1].unlock : '';
+    sfx(award.advanced ? 'goal' : 'coin');
+    lifeMessage(label + ' · +' + award.xp + ' XP' + (award.coins ? ' · +' + award.coins + ' coins' : '') + unlocked);
+  }
+  function lifeDiscover(b) {
+    const key = lifeKey(b);
+    if (life.profile.discoveries[key]) return;
+    life.profile.discoveries[key] = true;
+    lifeAward(5, 0, 'Discovered ' + lvName(b));
+  }
+  function lifeAtStreet(position) {
+    const { pig } = life;
+    street = { m: position.map, x: position.x, y: position.y, face: 1, step: 0, moving: false,
+      skin: pig.skin, name: pig.name, id: pig.id, zoom0: cams[position.map].z, door: null };
+    setView(street.m);
+    const point = iso(street.x, street.y);
+    Object.assign(cam(), { x: point.x, y: point.y - 20, z: STREET.zoom });
+    life.profile.position = position;
+  }
+  function lifeEnter(b, discover = true) {
+    life.profile.inside = lifeKey(b);
+    life.room = null;
+    const home = isHome(b);
+    goInside(b);
+    if (home) {
+      const room = planOf(b).rooms[0];
+      const floor = [];
+      for (let y = room.y; y < room.y + room.h; y++) for (let x = room.x; x < room.x + room.w; x++) {
+        if (!houseItemAt(b, x, y, false)) floor.push({ u: x + .5, v: y + .5 });
+      }
+      life.room = { ...(floor.at(-1) || { u: room.x + .5, v: room.y + .5 }), face: 1, path: [] };
+    } else {
+      life.room = { x: 200, y: 245, face: 1, sleep: false };
+      if (showingOverview()) enterRoom(overviewRooms()[0].name);
+    }
+    if (discover) lifeDiscover(b);
+    lifeMessage('Inside ' + lvName(b) + '. Use the actions above or press Enter.');
+  }
+  function lifeLeave() {
+    if (!life || view !== 'inside') return;
+    if (insideB === lifeHome() && life.profile.tutorial === 'leave') life.profile.tutorial = 'work';
+    life.room = null; life.shift = null;
+    delete life.profile.inside;
+    insideB = null;
+    keysDown.clear();
+    setView(street.m);
+    lifeMessage('Back outside.');
+  }
+  function lifeStart(pig) {
+    if (life || readOnly || saveLocked || !pig) return;
+    const profile = PigLife.profile(G, pig.id);
+    G.pigLife.lastPig = pig.id;
+    const prior = { view, insideB, houseRoom, workRoom, selected, street, paused, cams: structuredClone(cams) };
+    life = { pig, profile, prior, room: null, shift: null, hudSignature: '' };
+    if (builder) setBuilder(false);
+    selected = pig.id;
+    paused = false; syncSpeed();
+    keysDown.clear(); wheelZoom = null;
+    if (!$('tutorial').hidden) $('tutorial').hidden = true;
+    document.body.classList.add('pig-life');
+    $('pigLifeToggle').textContent = 'Explorer / Creative';
+    $('pigLifeToggle').setAttribute('aria-pressed', 'true');
+    $('pigLifeHud').hidden = false;
+    $('lifeFeedback').textContent = '';
+    const home = lifeHome(), position = profile.position;
+    const homeDoor = home && lifeApproach(home);
+    const saved = position && ['home', 'city'].includes(position.map) && walkOk(position.map, position.x, position.y);
+    const door = saved ? position : homeDoor || { x: 20, y: (HOME_ROAD + .5) * T, map: 'home' };
+    lifeAtStreet(door);
+    const inside = allB().find(b => lifeKey(b) === profile.inside);
+    if (inside && canEnter(inside) && lifeApproach(inside)) {
+      lifeAtStreet(lifeApproach(inside)); lifeEnter(inside, false);
+    } else if (profile.tutorial === 'leave' && home && homeDoor) lifeEnter(home, false);
+    else {
+      delete profile.inside;
+      if (profile.tutorial === 'leave') profile.tutorial = 'work';
+      lifeMessage('Walk with WASD or arrows. The nearest actions appear above the map.');
+    }
+    $('pigLifeToggle').blur();
+  }
+  function lifeStop() {
+    const prior = life.prior;
+    life = null;
+    document.body.classList.remove('pig-life');
+    $('pigLifeToggle').textContent = 'Pig Life';
+    $('pigLifeToggle').setAttribute('aria-pressed', 'false');
+    $('pigLifeHud').hidden = true;
+    keysDown.clear(); wheelZoom = null;
+    insideB = prior.insideB; selected = prior.selected; street = prior.street;
+    paused = prior.paused; syncSpeed();
+    setView(prior.view);
+    workRoom = prior.workRoom; houseRoom = prior.houseRoom; roomLabels();
+    for (const [map, camera] of Object.entries(prior.cams)) Object.assign(cams[map], camera);
+    renderPig(); save();
+  }
+  function lifeShift(kind, venue) {
+    const job = PigLife.jobs[kind];
+    lifeDiscover(venue);
+    life.shift = { kind, venue, step: 0, ready: 0 };
+    lifeMessage(job.name + ' started. Complete all three tasks.');
+  }
+  function lifeShiftStep() {
+    const shift = life.shift, job = PigLife.jobs[shift.kind];
+    if (shift.ready > 0) return;
+    shift.step++;
+    if (shift.step < job.steps.length) {
+      shift.ready = .5;
+      lifeMessage('Task complete. Next up · ' + job.steps[shift.step]);
+      return;
+    }
+    life.shift = null;
+    const profile = life.profile;
+    profile.shifts++;
+    profile.energy = PigLife.clamp(profile.energy - 12);
+    profile.joy = PigLife.clamp(profile.joy + 6);
+    if (profile.tutorial === 'work') profile.tutorial = 'unlock';
+    else if (profile.tutorial === 'unlock' && shift.kind === 'bakery') profile.tutorial = 'rest';
+    lifeAward(job.xp, job.coins, job.name + ' complete');
+  }
+  function lifeRest() {
+    const p = life.profile;
+    p.energy = 100; p.joy = PigLife.clamp(p.joy + 12);
+    if (life.room) life.room.sleep = true;
+    if (p.tutorial === 'rest') { p.tutorial = 'done'; lifeAward(10, 0, 'First day complete. Your pig is well rested'); }
+    else lifeMessage('Your pig is well rested.');
+  }
+  function lifePillows(b) {
+    const house = ensureHouse(b), plan = planOf(b);
+    for (let y = 0; y < plan.H; y++) for (let x = 0; x < plan.W; x++) {
+      if (!houseFits(b, 'pillow', x, y, 0)) continue;
+      house.items.push({ k: 'pillow', x, y }); life.profile.pillows = true;
+      lifeMessage('Decorative pillows placed in your cottage.');
+      return;
+    }
+    lifeMessage('Your cottage is full. Make space in Explorer / Creative.');
+  }
+  function lifeDelivery(b) {
+    const p = life.profile;
+    const other = allB().filter(q => q !== b && (q.map || 'home') === street.m &&
+      (isHome(q) || JOBS[q.type]) && lifeApproach(q));
+    const target = other.sort((a, b) => Math.hypot(a.x * T - street.x, a.y * T - street.y) -
+      Math.hypot(b.x * T - street.x, b.y * T - street.y))[0];
+    if (!target) { lifeMessage('There are no delivery stops nearby yet.'); return; }
+    p.parcel = lifeKey(target);
+    lifeMessage('Deliver this parcel to ' + lvName(target) + '.');
+  }
+  const lifeDistance = b => {
+    const n = sz(b.type), x = street.x / T, y = street.y / T;
+    return Math.hypot(Math.max(b.x - x, 0, x - b.x - n), Math.max(b.y - y, 0, y - b.y - n));
+  };
+  function lifeActions() {
+    if (!life) return [];
+    const { profile: p, shift } = life, home = lifeHome(), level = PigLife.level(p), actions = [];
+    if (shift) return [[PigLife.jobs[shift.kind].steps[shift.step], lifeShiftStep, shift.ready > 0], ['End shift early', () => { life.shift = null; lifeMessage('Shift ended early.'); }]];
+    const near = view === 'inside' ? [insideB] : listOf(street.m)
+      .filter(b => !DECOR[b.type] && lifeDistance(b) < STREET.reach)
+      .sort((a, b) => lifeDistance(a) - lifeDistance(b)).slice(0, 3);
+    for (const b of near) {
+      if (view !== 'inside' && canEnter(b)) actions.push(['Enter ' + lvName(b), () => lifeEnter(b)]);
+      if (p.parcel === lifeKey(b)) actions.unshift(['Deliver parcel', () => {
+        delete p.parcel; p.deliveries++; lifeDiscover(b); lifeAward(25, 14, 'Parcel delivered');
+      }]);
+      if (view === 'inside' || !canEnter(b)) {
+        if (lifeWorkplaces().includes(b)) actions.push(['Start ' + (['garden', 'hay', 'water', 'clover-produce-stand'].includes(b.type) ? 'produce shift' : 'café shift'),
+          () => lifeShift(['garden', 'hay', 'water', 'clover-produce-stand'].includes(b.type) ? 'garden' : 'cafe', b)]);
+        if (level >= 2 && lifeBakery().includes(b)) actions.push(['Start bakery shift', () => lifeShift('bakery', b)]);
+        if (level >= 3 && !p.parcel && (b.type === 'post' || !lifePlaces(['post']).length && lifeWorkplaces().includes(b))) actions.push(['Pick up parcel', () => lifeDelivery(b)]);
+        if (level >= 5 && lifeFestival().includes(b)) actions.push(['Help at the festival', () => lifeShift('festival', b)]);
+      }
+      if (view === 'inside' && b === home) {
+        actions.unshift(['Rest in your cottage', lifeRest]);
+        if (level >= 4 && !p.pillows) actions.push(['Place cottage pillows', () => lifePillows(b)]);
+      }
+      if ((view === 'inside' || !canEnter(b)) && PigPlaytime.gamesAt(b).some(game => game !== 'gallery')) actions.push(['Open Playtime here', () => openPlaytime(b, G)]);
+      if (!p.discoveries[lifeKey(b)] && !canEnter(b)) actions.push(['Explore ' + lvName(b), () => lifeDiscover(b)]);
+    }
+    if (view === 'inside') {
+      const leave = ['Leave building', lifeLeave];
+      if (p.tutorial === 'leave') actions.unshift(leave);
+      else actions.push(leave);
+    }
+    else {
+      const neighbor = G.pigs.find(q => q !== life.pig && !q.trip && !q.state && pigMap(q) === street.m &&
+        Math.hypot(q.x - street.x, q.y - street.y) < 38);
+      if (neighbor) actions.push(['Talk to ' + neighbor.name, () => {
+        p.joy = PigLife.clamp(p.joy + 16);
+        if (p.helped[neighbor.id] !== dayNum()) {
+          p.helped[neighbor.id] = dayNum(); lifeAward(8, 2, 'Helped ' + neighbor.name + ' with their errands');
+        } else lifeMessage(neighbor.name + ' is happy to see you again.');
+      }]);
+    }
+    actions.push(['Eat a snack', () => { p.meals = PigLife.clamp(p.meals + 35); lifeMessage('Snack enjoyed.'); }, p.meals >= 99]);
+    actions.push(['Drink water', () => { p.water = PigLife.clamp(p.water + 45); lifeMessage('Thirst quenched.'); }, p.water >= 99]);
+    if (view !== 'inside' && !home) actions.push(['Rest on the grass', lifeRest]);
+    return actions;
+  }
+  function lifeObjective() {
+    const p = life.profile;
+    if (life.shift) return 'On shift · ' + life.shift.step + '/3 tasks done';
+    if (p.parcel) {
+      const target = allB().find(b => lifeKey(b) === p.parcel);
+      if (target) return lifeDirections('Deliver to', target);
+      delete p.parcel;
+    }
+    if (p.tutorial === 'leave') return 'First day · Leave your cottage and find your workplace.';
+    if (p.tutorial === 'work' || p.tutorial === 'unlock') {
+      const venues = p.tutorial === 'work' ? lifeWorkplaces() : lifeBakery();
+      const target = venues.filter(b => (b.map || 'home') === street.m).sort((a, b) => lifeDistance(a) - lifeDistance(b))[0] || venues[0];
+      return target ? lifeDirections(p.tutorial === 'work' ? 'Work your first shift at' : 'Try your unlocked bakery shift at', target)
+        : 'There’s no workplace yet. Add a garden or café in Explorer / Creative.';
+    }
+    if (p.tutorial === 'rest') return lifeHome() ? lifeDirections('Go home and rest at', lifeHome()) : 'Rest on the grass or add a cottage in Explorer / Creative.';
+    return 'Choose a shift, help a neighbor, or discover a new place.';
+  }
+  function lifeDirections(label, b) {
+    if (insideB === b && view === 'inside' || (b.map || 'home') === street.m && lifeDistance(b) < STREET.reach) return label + ' ' + lvName(b) + ' · nearby';
+    if ((b.map || 'home') !== street.m) return label + ' ' + lvName(b) + ' · take the highway to ' + ((b.map || 'home') === 'city' ? 'Job City' : 'Home Town');
+    const pos = iso(street.x, street.y), goal = iso((b.x + sz(b.type) / 2) * T, (b.y + sz(b.type) / 2) * T);
+    const dx = goal.x - pos.x, dy = goal.y - pos.y;
+    const direction = Math.abs(dx) > Math.abs(dy) ? dx > 0 ? '→' : '←' : dy > 0 ? '↓' : '↑';
+    return label + ' ' + lvName(b) + ' · ' + direction;
+  }
+  for (const [key, name] of [['meals', 'Hunger'], ['water', 'Thirst'], ['energy', 'Energy'], ['joy', 'Happiness']]) {
+    const label = document.createElement('label'), meter = document.createElement('meter');
+    label.append(name); meter.id = 'life-' + key; meter.max = 100; label.append(meter); $('lifeNeeds').append(label);
+  }
+  function renderLife() {
+    if (!life) return;
+    const { pig, profile: p } = life, level = PigLife.level(p), tier = PigLife.levels[level - 1], next = PigLife.levels[level];
+    $('lifeName').textContent = pig.name + ' · Pig Life';
+    $('lifeCoins').textContent = p.coins + ' coins';
+    $('lifeLevel').textContent = 'Level ' + level + ' · ' + tier.name + ' · ' + p.xp + ' XP';
+    $('lifeXP').max = next ? next.xp - tier.xp : 1;
+    $('lifeXP').value = next ? p.xp - tier.xp : 1;
+    $('lifeUnlock').textContent = next ? 'Next unlock · ' + next.unlock + ' in ' + (next.xp - p.xp) + ' XP' : 'All five levels unlocked';
+    for (const key of ['meals', 'water', 'energy', 'joy']) $('life-' + key).value = Math.round(p[key]);
+    $('lifeObjective').textContent = lifeObjective();
+    const actions = lifeActions();
+    const signature = JSON.stringify(actions.map(([label, , disabled]) => [label, disabled]));
+    if (signature === life.hudSignature) return;
+    life.hudSignature = signature;
+    const panel = $('lifeActions');
+    panel.replaceChildren();
+    actions.forEach(([label, , disabled], index) => {
+      const button = document.createElement('button');
+      button.className = 'btn ghost'; button.textContent = label; button.disabled = !!disabled;
+      button.onclick = () => {
+        const action = lifeActions()[index];
+        if (action?.[0] === label && !action[2]) { button.blur(); action[1](); }
+      };
+      panel.append(button);
+    });
+  }
+  function lifeTick(dt, motionDt) {
+    if (life.shift) life.shift.ready = Math.max(0, life.shift.ready - motionDt);
+    if (view !== 'inside') {
+      life.profile.position = { x: street.x, y: street.y, map: street.m };
+      if (life.shift && lifeDistance(life.shift.venue) >= STREET.reach) {
+        life.shift = null; lifeMessage('You left the work area. Start another shift when you return.');
+      }
+      PigLife.needs(life.profile, dt, street.moving);
+      const island = landRectAt(street.m, Math.floor(street.x / T), Math.floor(street.y / T));
+      if (island && !island.main && island.id != null) {
+        const key = 'island:' + street.m + ':' + island.id;
+        if (!life.profile.discoveries[key]) {
+          life.profile.discoveries[key] = true;
+          lifeAward(10, 0, 'Discovered ' + isleName(street.m, island));
+        }
+      }
+      return;
+    }
+    const room = life.room;
+    if (!room) return;
+    const up = keysDown.has('w') || keysDown.has('arrowup'), down = keysDown.has('s') || keysDown.has('arrowdown');
+    const left = keysDown.has('a') || keysDown.has('arrowleft'), right = keysDown.has('d') || keysDown.has('arrowright');
+    const x = Number(right) - Number(left), y = Number(down) - Number(up);
+    room.moving = !!(x || y);
+    if (room.moving) {
+      room.sleep = false;
+      if (x) room.face = x;
+      if (isHouse()) {
+        const plan = planOf(insideB), sp = 2.2 * motionDt * PigLife.speed(life.profile);
+        const walk = (u, v, axis) => {
+          const from = roomAt(plan, room.u, room.v), to = roomAt(plan, u, v);
+          if (!to || houseItemAt(insideB, Math.floor(u), Math.floor(v), false)) return false;
+          if (from === to) return true;
+          return plan.doors.some(door => door.dir === axis && Math.abs(door.s + .5 - (axis === 'v' ? v : u)) < .37 &&
+            (door.a === from && door.b === to || door.a === to && door.b === from));
+        };
+        const u = room.u + (x + y) * sp, v = room.v + (y - x) * sp;
+        if (walk(u, room.v, 'v')) room.u = u;
+        if (walk(room.u, v, 'u')) room.v = v;
+      } else {
+        const sp = 66 * motionDt * PigLife.speed(life.profile);
+        room.x = Math.max(18, Math.min(382, room.x + x * sp));
+        room.y = Math.max(98, Math.min(251, room.y + y * sp));
+      }
+    }
+    PigLife.needs(life.profile, dt, room.moving);
+  }
+  $('pigLifeToggle').onclick = () => {
+    if (life) { lifeStop(); return; }
+    if (readOnly || saveLocked || !G.pigs.length) { toast('A writable town with a resident is needed to play Pig Life.'); return; }
+    const chooser = $('pigLifeChooser'), list = $('pigLifeResident');
+    list.replaceChildren(...G.pigs.map(p => new Option(p.name + (G.pigLife?.residents?.[p.id] ? ' · Level ' + PigLife.level(G.pigLife.residents[p.id]) : ''), p.id)));
+    if (G.pigLife?.lastPig != null && G.pigs.some(p => p.id === G.pigLife.lastPig)) list.value = G.pigLife.lastPig;
+    chooser.returnValue = '';
+    chooser.showModal();
+  };
+  $('pigLifeChooser').addEventListener('keydown', event => event.stopPropagation());
+  $('pigLifeChooser').addEventListener('close', () => {
+    if ($('pigLifeChooser').returnValue === 'play') lifeStart(G.pigs.find(p => p.id === Number($('pigLifeResident').value)));
+  });
+
   registerUnknownTypes();
   if (readOnly) { paused = true; setTimeout(() => tellBox('This town was saved by a newer version of Pig City. You can look around, but this version won\'t save anything, so your progress stays safe. Update Pig City to keep playing.'), 500); }
   setView('home'); syncBaby(); hudRes(); renderPig(); hudGoals(); syncSound(); syncSpeed(); initMiniGame(); initRollerGame();
@@ -11475,6 +11878,9 @@ button.famchip:hover { background: #fff3e2; }
   if (/[?&]debug\b/.test(location.search)) window.__pc = {
     get G() { return G; }, get selectedPig() { return selected; },
     pigTargetPoints: () => pigTargets.map(({ id, m, sx, sy }) => ({ id, x: m.e * vw / canvas.width, y: m.f * vh / canvas.height, sx, sy })),
+    lifeState: () => life ? { x: street.x, y: street.y, map: street.m, inside: view === 'inside' && insideB?.type,
+      room: life.room && { ...life.room }, pig: life.pig.id } : null,
+    stepLife(dt) { streetTick(dt); if (life) { lifeTick(dt, dt); renderLife(); } },
     themeMusic, artTick, artAt, artWallet, artBuy, openArts, enterRoom, planVacationIsland, vacationSiteOK, vacationCost, buildVacationIsland, planSqueakville, squeakvilleCost, buildSqueakville, residents, hire, parkSpot, roadRoute, goIsland, VacationIsland, characterOf, buildingCharacter, districtProfile, activitySpots, actWeight, busyness, walkerLook, cityPlan, growTown, drawSprite, isoBuilding, markGround, renderHoods, lockSave() { saveLocked = true; }, pause(value = true) { paused = value; }, simulation, productionTick, useTown, get saveProblem() { return saveProblem; }, selectPig(id) { selected = id; renderPig(); }, B, DISTRICTS, setView, cams, cam, iso, T, save, crowds, presetLayout, checkLayout, sprites, kinds, chunkBuildings, districtStep, districtNear, draw, startStreet, stopStreet, streetTick, goInside, setBuilder, growCity,
     setHover(x, y) { hover = { x, y }; }, setTool(t) { tool = t; }, place(key) { placeDistrict(key); }, select(b) { selBld = b; renderBld(); },
     hoods: m => hoodsOf(m), at: (m, x, y) => listOf(m).find(b => covers(b, x, y)), walk: (m, h) => walkGrid(m, h), DECOR, sz, toScr: (tx, ty) => { const r = canvas.getBoundingClientRect(), p = isoToScr(iso(tx * T, ty * T)); return { x: p.x + r.left, y: p.y + r.top }; }, tick: (dt, n = 1) => { for (let i = 0; i < n; i++) simulation.advance(dt, 1, false, tick); }
@@ -11482,7 +11888,7 @@ button.famchip:hover { background: #fff3e2; }
   $('bashBtn').addEventListener('click', () => { if (!readOnly) startBash(); });
   if (window.__pc) window.__pc.startBash = startBash;
   // the party starts by itself once, the first time a town is opened after this update
-  else if (!readOnly && !G.tcbParty) setTimeout(() => { if (!G.tcbParty && !G.bash && !readOnly) startBash(); }, 3500);
+  else if (!readOnly && !G.tcbParty) setTimeout(() => { if (!life && !G.tcbParty && !G.bash && !readOnly) startBash(); }, 3500);
   let seen = false, seen2 = false, seen3 = false;
   try { seen = !!localStorage.getItem('pigcity-seen'); seen2 = !!localStorage.getItem('pigcity-seen2'); seen3 = !!localStorage.getItem('pigcity-seen3'); localStorage.setItem('pigcity-seen', '1'); localStorage.setItem('pigcity-seen2', '1'); localStorage.setItem('pigcity-seen3', '1'); } catch (e) {}
   if (!seen) openTut();
