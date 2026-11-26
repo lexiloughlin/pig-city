@@ -201,6 +201,12 @@
     artist.artReputation = (artist.artReputation || 0) + 1;
   }
   function paint(c, work, x, y, w, h) {
+    if (typeof work.playerCanvas === 'string' && /^[0-7]{192}$/.test(work.playerCanvas) && root.PigPlaytime) {
+      c.save();
+      root.PigPlaytime.paintGrid(c, work.playerCanvas, x, y, w, h);
+      c.restore();
+      return;
+    }
     let seed = work.seed >>> 0;
     for (const character of work.reference?.name || '') seed = Math.imul(seed ^ character.codePointAt(0), 16777619) >>> 0;
     const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };

@@ -282,6 +282,20 @@ button.famchip:hover { background: #fff3e2; }
   .chip { font-size: 13px; padding: 3px 9px; }
   .toast { font-size: 12px; white-space: normal; text-align: center; border-radius: 14px; }
 }
+#playtimeDialog { width: min(650px, calc(100% - 24px)); max-height: 90dvh; overflow: auto; border: 2px solid var(--ink); border-radius: 20px; padding: 16px; background: #fffaf2; color: var(--ink); box-shadow: 0 5px 0 var(--ink); }
+#playtimeDialog::backdrop { background: rgba(46, 33, 49, .56); }
+#playtimeDialog header { align-items: center; }
+#playtimeDialog h2 { margin: 0; }
+#playtimeDialog main button { margin: 3px; min-height: 44px; }
+#playtimeDialog canvas { display: block; width: 100%; height: auto; max-width: 480px; border-radius: 12px; }
+#playtimeDialog canvas:focus-visible { outline: 3px solid #57406c; }
+#playtimeDialog button[aria-pressed=true] { background: #e6d9ee; }
+#playtimeDialog meter { width: 100%; height: 24px; }
+#playtimeDialog .playtime-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 8px; }
+#playtimeDialog .playtime-cards section { padding: 8px; border: 1px solid #d9c4d3; border-radius: 12px; background: #fff5e9; }
+#playtimeDialog .playtime-cards canvas { width: 72px; }
+#playtimeDialog .playtime-cards small { display: block; }
+#playtimeDialog .playtime-grid:not([hidden]) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .art-profile { white-space: pre-line; line-height: 1.5; }
 #artsDialog { width: min(680px, 92vw); max-height: 85vh; box-sizing: border-box; border: 2px solid #bd94ad; border-radius: 18px; background: #fff8eb; color: #523d49; padding: 20px; }
 #artsDialog::backdrop { background: #35213988; }
@@ -312,6 +326,8 @@ button.famchip:hover { background: #fff3e2; }
         <button class="ibtn" data-spd="3" aria-pressed="false" title="Super fast">3×</button>
         <button class="ibtn" id="soundBtn" title="All sound and music on/off" aria-label="All sound and music">🔊</button>
         <button class="ibtn" id="musicBtn" title="Theme music: Village Chores Quartet" aria-label="Theme music" aria-pressed="true">🎵</button>
+        <button class="btn ghost" id="playtimeCenter">Mini-Games</button>
+        <button class="btn ghost" id="playtimeInventory">Playtime Inventory</button>
         <button class="ibtn" id="helpBtn" title="How to play" aria-label="How to play">?</button>
       </div>
       <div class="res" id="res" aria-live="polite"></div>
@@ -395,7 +411,7 @@ button.famchip:hover { background: #fff3e2; }
         <div class="streettip" id="streetTip" hidden></div>
         <div id="pigPicker" role="group" aria-label="Choose a guinea pig" hidden></div>
         <div class="paused" id="pausedOv" hidden>Paused</div>
-        <div class="interior-nav" id="interiorNav" hidden><button class="mini" id="interiorArts" hidden>Arts desk</button>
+        <div class="interior-nav" id="interiorNav" hidden><button class="mini" id="interiorArts" hidden>Arts desk</button><button class="mini" id="insidePlaytime" hidden>🎮 Play</button>
           <button class="btn ghost" id="leaveBuilding">← Back to map</button>
           <button class="btn ghost" id="roomBack" hidden>← Whole home</button>
           <div id="roomChoices" class="btns" aria-label="Rooms" hidden></div>
@@ -407,7 +423,7 @@ button.famchip:hover { background: #fff3e2; }
           <p class="small" id="bDesc" style="margin:0 0 6px"></p>
           <p class="small" id="bInfo" style="margin-top:0"></p>
           <p class="small" id="bNext"></p>
-          <div class="btns"><button class="btn alt" id="goInBtn" hidden>Go inside 🚪</button><button class="btn ghost" id="styleBtn" hidden title="Switch this home to the next house look">🎨 New look</button><button class="btn" id="upBtn">Upgrade</button><button class="btn ghost" id="bArts" hidden>Manage arts</button><button class="btn ghost" id="bClose">Close</button></div>
+          <div class="btns"><button class="btn alt" id="goInBtn" hidden>Go inside 🚪</button><button class="btn ghost" id="styleBtn" hidden title="Switch this home to the next house look">🎨 New look</button><button class="btn" id="upBtn">Upgrade</button><button class="btn alt" id="bPlaytime" hidden>🎮 Play</button><button class="btn ghost" id="bArts" hidden>Manage arts</button><button class="btn ghost" id="bClose">Close</button></div>
         </aside>
         <div class="buildbar" id="buildBar"><button class="btn" id="builderBtn" aria-pressed="false" title="Builder mode: move buildings around (B)">🏗️ Builder mode</button><button class="btn" id="growBtn" title="Fill the empty land of Job City with streets and city blocks" hidden>🏙️ Grow city</button><button class="btn" id="vacationBtn" title="Build or visit a complete Vegas-inspired resort island">🌴 Vacation island</button><button class="btn" id="bashBtn" title="Gather Bronson and every pig in Home Town for Adam's Congrats on TCB party">🎉 Party for Adam</button><button class="btn" id="detailBtn" aria-pressed="true" title="When on, new shops, offices and homes come with a few matching props nearby (paid, removable)">✨ Auto-details: on</button><span class="buildtip" id="buildTip" hidden>Click a building to pick it up, then click where it should go. <b>Esc</b> puts it back. Whole districts move from the Neighborhoods panel.</span></div>
         <div class="zoombar" id="zoombar"><button class="ibtn" id="zStreet" title="Street view: walk around on foot (V)" aria-label="Street view" aria-pressed="false">🚶</button><button class="ibtn" id="zIn" title="Zoom in" aria-label="Zoom in">+</button><button class="ibtn" id="zOut" title="Zoom out" aria-label="Zoom out">−</button><button class="ibtn" id="zHome" title="Back to the middle" aria-label="Recenter">⌖</button><button class="ibtn" id="zBig" title="Big map: hide the side panels" aria-label="Big map">⛶</button><button class="ibtn" id="zMap" title="Planning overlays: neighborhoods, services, happiness" aria-label="Planning overlays">🗺️</button><button class="ibtn" id="zWalls" title="Walls up / cutaway / down" aria-label="Change wall view" hidden>🧱</button></div>
@@ -444,6 +460,7 @@ button.famchip:hover { background: #fff3e2; }
             <button class="btn alt" id="treatBtn">Treat 🫑</button>
             <button class="btn ghost" id="renameBtn">Rename</button>
             <button class="btn ghost" id="carBtn" hidden>New car</button>
+            <button class="btn ghost" id="pigPlaytime" hidden>Ask about a mini-game</button>
           </div>
         </div>
       </div>
@@ -540,6 +557,17 @@ button.famchip:hover { background: #fff3e2; }
   <p id="artsMessage" role="status"></p>
   <div id="artsContent"></div>
 </dialog>
+<dialog id="playtimeDialog" aria-labelledby="playtimeTitle">
+  <header><h2 id="playtimeTitle">Pig City Playtime</h2><button type="button" class="btn ghost" data-close>Return to town</button></header>
+  <p class="small" data-best></p>
+  <main></main>
+  <p role="status"></p>
+  <button type="button" class="btn ghost" data-menu>Playtime menu</button>
+  <button type="button" class="btn ghost" data-pause hidden>Pause</button>
+</dialog>
+<script src="assets/js/playtime-arcade.js"></script>
+<script src="assets/js/playtime-town.js"></script>
+<script src="assets/js/playtime.js"></script>
 <script src="assets/js/art-studio.js"></script>
 <script src="assets/js/simulation.js?v=6"></script>
 <script src="assets/js/district-identity.js"></script>
@@ -610,6 +638,12 @@ button.famchip:hover { background: #fff3e2; }
       c.fillStyle = '#b77ebc'; ell(c, 17, -27, 2, 2); c.fill();
       if (o.painting) { c.fillStyle = '#9ab49d'; ell(c, -1, 12, 11, 7); c.fill(); }
     }
+    if (skin.festivalBow) {
+      c.fillStyle = '#d87caa'; c.strokeStyle = INK; c.lineWidth = 1.4;
+      ell(c, 7, -19, 7, 4.8, -.38); c.fill(); c.stroke();
+      ell(c, 17, -19, 7, 4.8, .38); c.fill(); c.stroke();
+      c.fillStyle = '#f6c0d8'; ell(c, 12, -19, 3.5, 3); c.fill(); c.stroke();
+    }
     if (skin.glasses && !o.sad) {
       c.lineWidth = 1.4; c.strokeStyle = INK;
       ell(c, 24.5, -7, 5.2, 5.2); c.stroke();
@@ -669,6 +703,7 @@ button.famchip:hover { background: #fff3e2; }
   // ---------- buildings ----------
   const B = {
     townhouse: { name: 'Townhouse', ic: '🏡', city: true, cat: 'cbiz', cost: 65, desc: 'A pastel row home with a little front garden.' },
+    playarcade: { name: 'Wheek Street Arcade', ic: '🕹️', cat: 'biz', cost: 120, desc: 'Nine playable arcade machines. Open a cabinet inside or view the Mini-Games center.' },
     artstudio: { name: PigArts.names.artstudio, ic: '🎨', cat: 'biz', cost: 90, desc: 'Painting, pottery and art lessons. Includes 60 coins of working capital.' },
     artgallery: { name: PigArts.names.artgallery, ic: '🖼️', cat: 'biz', cost: 110, desc: 'Original artworks, consignment and rotating exhibitions. Includes 70 coins of working capital.' },
     hutch:  { name: 'Cavy Cottage', ic: '🏡', cat: 'home', cost: 70, desc: 'A home for 4 pigs with rooms you can furnish (needs a 2×2 patch)' },
@@ -1124,6 +1159,8 @@ button.famchip:hover { background: #fff3e2; }
     safeBox: { name: 'Safe Box', ic: '💎', cat: 'floor', cost: 26, cozy: 1, house: true },
     safe:    { name: 'Wall Safe', ic: '🔐', cat: 'wall', cost: 22, cozy: 1, house: true },
     // Collection displays
+    playtimePlush: { name: 'Cavy Plush', ic: '🧸', cat: 'floor', cost: 0, cozy: 1, prize: 'plush' },
+    playtimeStar: { name: 'Star Plush', ic: '🌟', cat: 'floor', cost: 0, cozy: 2, prize: 'starPlush' },
     trophy: { name: 'Trophy Shelf', ic: '🏆', cat: 'wall', cost: 14, cozy: 1, house: true },
     displayCase: { name: 'Display Case', ic: '🎁', cat: 'floor', cost: 20, cozy: 2, house: true },
     collectibles: { name: 'Collectibles', ic: '🧩', cat: 'floor', cost: 18, cozy: 2, house: true },
@@ -1191,7 +1228,7 @@ button.famchip:hover { background: #fff3e2; }
   const MULT = [1, 1.5, 2], CAP = [4, 6, 8], BEDS = [3, 4, 6], SLOT_N = [2, 3, 4];
   const L = b => b.lvl || 1;
   const slotsOf = b => (JOBS[b.type].slots || SLOT_N)[L(b) - 1];
-  const upCost = b => B[b.type].cost * L(b);
+  const upCost = b => Math.max(1, B[b.type].cost * L(b) - (G.playtime?.materials > 0 ? 8 : 0));
   const lvlSum = t => G.buildings.filter(b => b.type === t).reduce((n, b) => n + L(b), 0);
   const LV_NAMES = {
     hutch: ['Cavy Cottage', 'Cavy Townhouse'], hay: ['Hay Field', 'Big Hay Field', 'Hydro Hay Dome'],
@@ -1979,7 +2016,7 @@ button.famchip:hover { background: #fff3e2; }
   function artInteriorPigs(b) {
     const room = Math.max(0, artRooms(b).indexOf(houseRoom));
     const isStudio = b.type === PigArts.studio;
-    const visitors = G.pigs.filter(p => p.artVisit?.place === b.artProperty && p.artVisit.inside && artReady(p));
+    const visitors = G.pigs.filter(p => p.artVisit?.place === b.artProperty && p.artVisit?.inside && artReady(p));
     const staff = workersAt(b).filter(p => p.working && !visitors.includes(p));
     const destination = (p, i) => {
       const current = p.artVisit;
@@ -2752,6 +2789,9 @@ button.famchip:hover { background: #fff3e2; }
     const visibleHere = view === 'inside' && insideB && pigTargets.some(hit => hit.id === p.id);
     $('pTag').append(document.createTextNode(` · ${pigStatus(p)}${visibleHere && !p.artVisit ? ' · ' + insideName(insideB) : ''}`));
     renderArtProfile(p);
+    const skills = G.playtime?.skills?.[p.id];
+    if (skills) $('pTag').append(document.createTextNode(' · ' + Object.entries(skills).map(([skill, xp]) => skill + ' Lv. ' + (1 + Math.floor(xp / 25))).join(' · ')));
+    $('pigPlaytime').hidden = false;
     $('carBtn').hidden = !(count('dealer') && p.age >= 90); $('carBtn').textContent = 'New car 80 🪙'; $('carBtn').disabled = G.coins < 80;
     $('petBtn').disabled = p.petCd > 0; $('treatBtn').disabled = G.veg < 1;
     renderJobSel(p);
@@ -3337,7 +3377,7 @@ button.famchip:hover { background: #fff3e2; }
     const cost = upCost(b);
     if (G.coins < cost) { toast(`You need ${cost} 🪙 to upgrade to ${lvName(b, l + 1)}.`); return false; }
     const old = lvName(b);
-    G.coins -= cost; b.lvl = l + 1; G.stats.ups++;
+    G.coins -= cost; if (G.playtime?.materials > 0) G.playtime.materials--; b.lvl = l + 1; G.stats.ups++;
     const cx = (b.x + sz(b.type) / 2) * T;
     const SP0 = view === 'inside' ? { x: vw / 2, y: vh / 2 } : isoToScr(iso(cx, (b.y + sz(b.type) / 2) * T)); for (let i = 0; i < 34; i++) confetti.push({ x: SP0.x + (Math.random() - .5) * 20, y: SP0.y - 30, vx: (Math.random() - .5) * 150, vy: -80 - Math.random() * 110, r: Math.random() * 6, vr: (Math.random() - .5) * 12, c: ['#e9b93b', '#fff', '#f4a3b8', '#9fe0ff'][i % 4], life: 1.2 + Math.random() * .6 });
     popup(cx, b.y * T + 4, 'Upgraded! ' + '⭐'.repeat(b.lvl), '#c9a23a', view);
@@ -3393,7 +3433,9 @@ button.famchip:hover { background: #fff3e2; }
     const b = selBld && bl().includes(selBld) ? selBld : null;
     if (!b) selBld = null;
     if (view === 'park' && pSel !== b) { pSel = b; parkPanelSig = ''; renderParkPanel(); } // the Squealtopia sidebar list follows the map selection
-    $('bldPanel').hidden = !b; $('bArts').hidden = !isArts(b); if (!b) return;
+    $('bldPanel').hidden = !b; $('bArts').hidden = !isArts(b);
+    $('bPlaytime').hidden = !PigPlaytime.gamesAt(b).length;
+    if (!b) return;
     if (b.map === 'park') { renderParkBld(b); return; }
     const l = L(b);
     $('bName').textContent = lvName(b);
@@ -3831,7 +3873,7 @@ button.famchip:hover { background: #fff3e2; }
       return;
     }
     if (isHouse()) { houseClick(cssPt(e)); return; }
-    if (view === 'inside') { const wi = { x: w.x / IS, y: w.y / IS }; insideClick(Math.floor(wi.x / T), Math.floor(wi.y / T)); return; }
+    if (view === 'inside') { const wi = { x: w.x / IS, y: w.y / IS }; insideClick(Math.floor(wi.x / T), Math.floor(wi.y / T), wi); return; }
     const sp = cssPt(e), s = scrToIso(sp.x, sp.y);
     if (view === 'park') { parkClick(tx, ty); return; }
     if (view === 'home' || view === 'city') hover = { x: tx, y: ty };
@@ -3924,7 +3966,9 @@ button.famchip:hover { background: #fff3e2; }
     return true;
   }
   // ---------- inside Job City workplaces ----------
-  const WORKPLACES = { artstudio: {wall:0,floor:7}, artgallery: {wall:8,floor:6}, resorthotel:{wall:0,floor:6},casino:{wall:8,floor:6},resortpool:{wall:1,floor:1},showstage:{wall:8,floor:5},office: { wall: 2, floor: 1 }, factory: { wall: 6, floor: 4 }, market: { wall: 1, floor: 1 }, sushi: { wall: 3, floor: 0 }, dealer: { wall: 7, floor: 5 }, pcse: { wall: 5, floor: 6 }, bbb: { wall: 8, floor: 6 },
+  const WORKPLACES = {
+    playarcade: { wall: 4, floor: 7 },
+    artstudio: {wall:0,floor:7}, artgallery: {wall:8,floor:6}, resorthotel:{wall:0,floor:6},casino:{wall:8,floor:6},resortpool:{wall:1,floor:1},showstage:{wall:8,floor:5},office: { wall: 2, floor: 1 }, factory: { wall: 6, floor: 4 }, market: { wall: 1, floor: 1 }, sushi: { wall: 3, floor: 0 }, dealer: { wall: 7, floor: 5 }, pcse: { wall: 5, floor: 6 }, bbb: { wall: 8, floor: 6 },
     bronsonbank: { wall: 8, floor: 6 }, tokiramen: { wall: 3, floor: 0 }, mochibakery: { wall: 0, floor: 7 }, misomarket: { wall: 1, floor: 1 }, wheekcoffee: { wall: 9, floor: 0 }, adamlaw: { wall: 8, floor: 6 } };
   const isHome = b => !!b && (b.type === 'hutch' || b.type === 'townhouse');
   const canEnter = b => !!b && (isHome(b) || !!WORKPLACES[b.type] || !!JOBS[b.type] ||
@@ -4138,6 +4182,18 @@ button.famchip:hover { background: #fff3e2; }
   // draws the fixed fixtures of each workplace; returns depth-sorted props that pigs can stand behind
   function workScene(c, b) {
     if (isArts(b)) return drawArtInterior(c, b);
+    if (b.type === 'playarcade') {
+      const names = ['Maze', 'Snake', 'Bricks', 'Memory', 'Match', 'Rhythm', 'Platform', 'Blocks', 'Runner'];
+      names.forEach((name, i) => {
+        const x = 71 + i % 3 * 127, y = 87 + Math.floor(i / 3) * 69;
+        c.fillStyle = ['#9472ae', '#74a391', '#d18c85'][i % 3];
+        rr(c, x - 30, y - 22, 60, 53, 5); c.fill(); c.strokeStyle = INK; c.stroke();
+        c.fillStyle = '#423754'; c.fillRect(x - 23, y - 15, 46, 20);
+        PigPlaytimeArcade.glyph(c, PigPlaytimeArcade.machines[PigPlaytimeArcade.arcade[i]][2], x, y - 4, 19, i);
+        c.fillStyle = '#fff5df'; c.font = 'bold 9px Nunito'; c.textAlign = 'center'; c.fillText(name, x, y + 19);
+      });
+      return [];
+    }
     if (INTERIORS[b.type]) return interiorScene(c, b);
     const t = G.time || 0, props = [], lv = L(b), slots = JOBS[b.type] ? slotsOf(b) : 0;
     switch (b.type) {
@@ -4380,7 +4436,15 @@ button.famchip:hover { background: #fff3e2; }
     for (const q of confetti) { c.globalAlpha = Math.min(1, q.life / .5); c.save(); c.translate(q.x, q.y); c.rotate(q.r); c.fillStyle = q.c; c.fillRect(-3, -1.5, 6, 3); c.restore(); }
     c.globalAlpha = 1;
   }
-  function insideClick(tx, ty) {
+  function insideClick(tx, ty, point) {
+    if (insideB.type === 'playarcade' && !tool) {
+      const col = Math.round((point.x - 71) / 127), row = Math.round((point.y - 87) / 69);
+      if (col >= 0 && col < 3 && row >= 0 && row < 3 &&
+          Math.abs(point.x - (71 + col * 127)) <= 30 && Math.abs(point.y - (87 + row * 69)) <= 31) {
+        openPlaytime(insideB, G, PigPlaytimeArcade.arcade[row * 3 + col]);
+        return;
+      }
+    }
     const R = insideB.room;
     if (ty < WALL_R && (tool === 'remove' || (F[tool] && F[tool].cat === 'wall'))) ty = 0;
     if (tool === 'remove') {
@@ -6836,7 +6900,14 @@ button.famchip:hover { background: #fff3e2; }
     const lv = L(b), n = sz(b.type), t = G.time || 0;
     c.save(); c.lineJoin = 'round';
     const art = b.type === 'hutch' ? null : spriteArt(b);
-    if (isArts(b)) drawArtFacade(c, b, o);
+    if (b.type === 'playarcade') {
+      box(c, o, .09, .09, .82, .82, 0, 34 + lv * 4, '#a884bb');
+      cornice(c, o, .06, .06, .88, .88, 34 + lv * 4, '#f0c690', 4);
+      windowsR(c, o, .91, .16, .81, 12, 24, 2, 1);
+      kdoor(c, o, 'L', .92, .36, .65, 16, '#694c7b');
+      const [x, y] = IP(o, .5, .94, 29);
+      sign(c, x, y, 'WHEEK ARCADE', '#644874', '#fff0ce', 5.2);
+    } else if (isArts(b)) drawArtFacade(c, b, o);
     else if (VacationIsland.types.includes(b.type)) { drawVacationBuilding(c,b,o); }
     else if (districtFacade(c, b, o)) { /* themed architecture already drawn */ }
     else if (b.plain) {
@@ -7677,6 +7748,11 @@ button.famchip:hover { background: #fff3e2; }
       // ---- music & fun ----
       case 'piano': box(c, o, x + .1, y + .12, .8, .4, 0, 30, '#2f3440'); box(c, o, x + .1, y + .52, .8, .3, 0, 13, '#2f3440'); box(c, o, x + .12, y + .52, .76, .28, 13, 2, '#fffaf2'); for (let i = 0; i < 10; i++) qL(c, o, y + .8, x + .16 + i * .07, x + .2 + i * .07, 15, 16.5, '#2f3440'); qL(c, o, y + .52, x + .2, x + .8, 20, 24, '#4a5060'); for (const [a, b2] of [[.15, .8], [.8, .8]]) box(c, o, x + a, y + b2, .05, .05, 0, 2, '#1f232c'); box(c, o, x + .3, y + .86, .4, .14, 0, 9, '#8a5a34'); box(c, o, x + .3, y + .86, .4, .14, 9, 2, '#f6b3c4'); break;
       case 'guitars': { const [px, py] = IP(o, x + .5, y + .5, 0); c.strokeStyle = '#2f3440'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(px - 9, py + 3); c.lineTo(px, py - 14); c.lineTo(px + 9, py + 3); c.moveTo(px, py - 14); c.lineTo(px, py + 6); c.stroke(); c.fillStyle = '#d97b3c'; ell(c, px + 1, py - 4, 8, 9.5); c.fill(); c.strokeStyle = EDGE; c.lineWidth = 1.2; c.stroke(); ell(c, px + 1, py - 16, 6.5, 7); c.fill(); c.stroke(); c.fillStyle = '#3b2a1a'; ell(c, px + 1, py - 7, 3, 3.3); c.fill(); c.fillStyle = '#8a5a34'; c.fillRect(px - .6, py - 42, 3.2, 28); c.strokeRect(px - .6, py - 42, 3.2, 28); c.fillStyle = '#3b2a1a'; c.fillRect(px - 1.6, py - 48, 5.2, 7); c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = .5; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(px + .2 + i * .9, py - 41); c.lineTo(px + .2 + i * .9, py - 2); c.stroke(); } } break;
+      case 'playtimePlush': case 'playtimeStar': {
+        const [px, py] = IP(o, x + .5, y + .5, 2);
+        c.font = '25px sans-serif'; c.textAlign = 'center'; c.fillText(F[k].ic, px, py);
+        break;
+      }
       case 'boardgames': box(c, o, x + .25, y + .3, .5, .4, 0, 5, '#e0483f'); box(c, o, x + .28, y + .32, .46, .36, 5, 5, '#5aa9e0'); box(c, o, x + .3, y + .35, .4, .3, 10, 5, '#f2b134'); qL(c, o, y + .7, x + .3, x + .7, 1, 4, '#fff3c4'); qL(c, o, y + .68, x + .33, x + .69, 6, 9, '#fff'); box(c, o, x + .72, y + .72, .12, .12, 0, 4, '#fffaf2'); box(c, o, x + .6, y + .78, .12, .12, 0, 4, '#fffaf2'); for (const [a, b2] of [[.78, .78], [.66, .84]]) { const [px, py] = IP(o, x + a, y + b2, 4); c.fillStyle = '#2f3440'; ell(c, px - 1.3, py - 1, .7, .7); c.fill(); ell(c, px + 1.3, py + .8, .7, .7); c.fill(); ell(c, px, py - .1, .7, .7); c.fill(); } break;
       case 'gramophone': box(c, o, x + .2, y + .2, .6, .6, 0, 14, '#8a5a34'); qL(c, o, y + .8, x + .3, x + .7, 3, 6, '#5b3b2a'); cyl(c, o, x + .5, y + .5, .13, 14, 2, '#2f3440'); { const [px, py] = IP(o, x + .62, y + .38, 16); c.strokeStyle = '#c9a23a'; c.lineWidth = 2; c.beginPath(); c.moveTo(px - 4, py); c.quadraticCurveTo(px - 6, py - 12, px + 2, py - 18); c.stroke(); c.fillStyle = '#f7d36b'; c.beginPath(); c.moveTo(px + 2, py - 18); c.lineTo(px - 10, py - 30); c.quadraticCurveTo(px + 4, py - 38, px + 14, py - 28); c.closePath(); c.fill(); c.strokeStyle = EDGE; c.lineWidth = 1.2; c.stroke(); c.fillStyle = '#c9a23a'; ell(c, px + 2, py - 30, 11, 5, -.6); c.fill(); c.stroke(); } break;
       case 'arcade': box(c, o, x + .2, y + .25, .6, .5, 0, 40, '#5a3fb0'); box(c, o, x + .2, y + .72, .6, .18, 20, 6, '#5a3fb0'); qL(c, o, y + .9, x + .25, x + .75, 28, 37, night || Math.floor(t * 2) % 2 ? '#9fe0ff' : '#c4f0a0'); for (let i = 0; i < 3; i++) { const [px, py] = IP(o, x + .35 + i * .15, y + .9, 30 + (i % 2) * 3 + Math.abs(Math.sin(t * 3 + i)) * 2); c.fillStyle = ['#f48fb1', '#f7d36b', '#e0483f'][i]; ell(c, px, py, 1.8, 1.8); c.fill(); } qL(c, o, y + .9, x + .22, x + .78, 40, 44, '#f7d36b'); qL(c, o, y + .9, x + .25, x + .75, 22, 26, '#e0483f'); { const [px, py] = IP(o, x + .4, y + .82, 26); c.strokeStyle = '#2f3440'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(px, py); c.lineTo(px, py - 5); c.stroke(); c.fillStyle = '#e0483f'; ell(c, px, py - 6, 2, 2); c.fill(); const [bx, by] = IP(o, x + .6, y + .82, 26); c.fillStyle = '#f7d36b'; ell(c, bx, by - 1, 1.8, 1.2); c.fill(); ell(c, bx + 4, by - 1, 1.8, 1.2); c.fill(); } break;
@@ -7886,6 +7962,7 @@ button.famchip:hover { background: #fff3e2; }
   function roomLabels() {
     $('interiorNav').hidden = view !== 'inside';
     $('interiorArts').hidden = !isArts(insideB);
+    $('insidePlaytime').hidden = !PigPlaytime.gamesAt(insideB).length;
     if (view !== 'inside' || !insideB) return;
     const base = `${B[insideB.type].ic} ${insideName(insideB)}`;
     const choices = $('roomChoices');
@@ -8100,7 +8177,15 @@ button.famchip:hover { background: #fff3e2; }
       let it = null, bd = 18;
       for (const q of H.items) if (q.wall) { const w = F[q.k].w || 1, [px, py] = q.wall === 'u' ? IP(o, q.x + w / 2, q.y, 33) : IP(o, q.x, q.y + w / 2, 33), dd = Math.hypot(px - s.x, py - s.y); if (dd < bd) { bd = dd; it = q; } }
       it = it || houseItemAt(b, tx, ty, false) || houseItemAt(b, tx, ty, true); if (!it) return;
-      H.items.splice(H.items.indexOf(it), 1); const back = it.starter ? 0 : Math.floor(F[it.k].cost / 2); G.coins += back;
+      H.items.splice(H.items.indexOf(it), 1);
+      const prize = F[it.k].prize;
+      if (prize) {
+        const bag = PigPlaytime.state(G).items;
+        bag[prize] = (bag[prize] || 0) + 1;
+        toast('Prize returned to Playtime Inventory.');
+        hudRes(); syncTools(); renderCozy(); save(); return;
+      }
+      const back = it.starter ? 0 : Math.floor(F[it.k].cost / 2); G.coins += back;
       pop(tx + .5, ty + .5, `+${back} 🪙`, INK); sfx('tap'); hudRes(); syncTools(); renderCozy(); save(); return;
     }
     if (tool === 'turn') {
@@ -10879,7 +10964,9 @@ button.famchip:hover { background: #fff3e2; }
   function loop(t) {
     const elapsed = last === null ? 0 : Math.max(0, (t - last) / 1000); last = t;
     const dt = Math.min(.1, elapsed);
-    simulation.advance(elapsed, G.speed, paused || readOnly || document.hidden, tick);
+    const playing = $('playtimeDialog').open;
+    simulation.advance(elapsed, G.speed, paused || readOnly || document.hidden || playing, tick);
+    if (playing) { requestAnimationFrame(loop); return; }
     // a drawing error must never stop the simulation or autosave: log it (once a second at most) and keep going
     applyWheelZoom(); panKeys(dt); streetTick(dt); updateMapHover(); try { draw(); } catch (e) { pigFrameView = null; try { if (ctx.reset) ctx.reset(); } catch (e2) {} if (t - drawErrT > 1000) { drawErrT = t; console.error('Pig City: draw failed', e); } } sweepSprites(dt);
     uiT -= dt; if (uiT <= 0) { uiT = .25; updatePigCursor(); hudRes(); hudList(); renderPig(); syncTools(); hudGoals(); renderBld(); renderStocks(); renderBanner(); renderDash(); renderBank(); renderHoods(); renderIsleTabs(); renderParkPanel(); }
@@ -10896,6 +10983,159 @@ button.famchip:hover { background: #fff3e2; }
     const items = []; for (const b of G.buildings) { if (b.room && Array.isArray(b.room.items)) items.push(...b.room.items); if (b.house && Array.isArray(b.house.items)) items.push(...b.house.items); }
     for (const it of items) if (it && typeof it.k === 'string' && !F[it.k]) F[it.k] = { name: 'Mystery Item', ic: '❓', cat: 'floor', cost: 0, cozy: 0, unknown: true, desc };
   }
+  function playtimeWritable() { return !readOnly && !saveLocked; }
+  function playtimeSaved(message) {
+    hudRes(); save();
+    return saveProblem ? message + ' · ' + saveProblem : message;
+  }
+  const playtimeHomes = () => allB().filter(isHome);
+  const repairId = b => [b.map || 'home', b.x, b.y, b.type].join(':');
+  const repairNeeded = b => b.map !== 'park' && !!JOBS[b.type] && dayNum() - (b.playtimeRepaired || 0) >= 3 + Math.abs(b.x + b.y) % 4;
+  const openPlaytime = PigPlaytime.mount($('playtimeDialog'), {
+    name: lvName, day: dayNum, weather: () => G.weather.k, beat: () => sfx('tap'),
+    enter: () => { keysDown.clear(); },
+    pig: () => (G.pigs.find(p => p.id === selected) || G.pigs[0])?.id,
+    pigName: id => G.pigs.find(p => p.id === id)?.name,
+    actor(c, x, y, size, name, face = 1) {
+      const pig = G.pigs.find(p => name ? p.name === name : p.id === selected) || G.pigs[0];
+      if (!pig) return;
+      c.save(); c.translate(x, y); c.scale(face * size / 80, size / 80); drawPig(c, pig.skin); c.restore();
+    },
+    venues: () => allB().filter(b => PigPlaytime.gamesAt(b).length),
+    venueType: type => B[type]?.name || 'an activity venue',
+    repairs: () => allB().filter(repairNeeded).map(b => ({ id: repairId(b), name: lvName(b) + ' · ' + b.x + ', ' + b.y })),
+    destinations: office => allB()
+      .filter(b => b !== office && (b.map || 'home') === (office.map || 'home') && (isHome(b) || JOBS[b.type]))
+      .sort((a, b) => Math.hypot(a.x - office.x, a.y - office.y) - Math.hypot(b.x - office.x, b.y - office.y))
+      .slice(0, 5)
+      .map(b => ({
+        x: b.x, y: b.y, name: lvName(b) + ' · ' + b.x + ', ' + b.y,
+        traffic: Math.min(5, (traffic.get(b.map || 'home') || []).filter(car => {
+          const pos = carPos(car);
+          return Math.hypot(pos.x / T - b.x, pos.y / T - b.y) < 3;
+        }).length)
+      })),
+    best: game => G.playtime?.scores?.[game] || 0,
+    inventory: () => G.playtime || { items: {}, scores: {} },
+    gallery: b => openArts(b, 'Collection'),
+    homes: () => playtimeHomes().map(b => lvName(b) + ' (' + b.x + ', ' + b.y + ')'),
+    equip(id) {
+      const pig = G.pigs.find(p => p.id === selected);
+      if (!playtimeWritable() || id !== 'bow' || !pig || pig.skin.festivalBow || !(G.playtime?.items?.bow > 0)) {
+        return 'Select a resident who is not already wearing a bow.';
+      }
+      G.playtime.items.bow--;
+      pig.skin = { ...pig.skin, festivalBow: true };
+      renderPig(true);
+      return playtimeSaved(pig.name + ' is wearing the festival bow.');
+    },
+    redeem(id, price) {
+      if (!playtimeWritable() || !Object.hasOwn(PigPlaytime.items, id) || !(G.playtime?.tickets >= price)) return 'More tickets are needed.';
+      const data = PigPlaytime.state(G);
+      data.tickets -= price; data.items[id] = (data.items[id] || 0) + 1;
+      return playtimeSaved('Prize added to inventory.');
+    },
+    finish(round, score, reward) {
+      if (round.town !== G || !playtimeWritable() || !allB().includes(round.venue)) return 'This round could not be saved.';
+      const artist = reward.painting && (G.pigs.find(p => p.id === round.pigId) || emma() || G.pigs[0]);
+      if (reward.painting && !artist) return 'A citizen is needed to sign the painting.';
+      const data = PigPlaytime.state(G);
+      if (reward.design) {
+        const design = reward.design, home = playtimeHomes()[design.home];
+        if (!home) return 'The selected home is unavailable.';
+        const live = ensureHouse(home);
+        const plan = planOf(home), room = plan.rooms[0];
+        const draft = { ...home, house: { ...live, items: live.items.filter(it => !it.starter || roomAt(plan, it.x, it.y) !== room) } };
+        for (const [position, k] of design.items) {
+          const x = room.x + position % 4, y = room.y + Math.floor(position / 4);
+          if (!houseFits(draft, k, x, y, 0)) return 'There is existing furniture in the way. Clear those tiles or choose another home.';
+          draft.house.items.push({ k, x, y });
+        }
+        live.items = draft.house.items;
+        live.style[room.name] = { wall: [1, 4, 3][design.wall], floor: [0, 1, 7][design.floor] };
+      }
+      if (reward.repair) {
+        const building = allB().find(b => repairId(b) === reward.repair && repairNeeded(b));
+        if (!building) return 'That repair is no longer available.';
+        building.playtimeRepaired = dayNum();
+      }
+      reward = PigPlaytime.track(data, round, score, reward);
+      const record = score > (data.scores[round.game] || 0);
+      if (record) data.scores[round.game] = score;
+      const message = [score + ' points'];
+      if (record) message.push('New town record');
+      if (reward.repair) message.push('Repairs saved to the town');
+      if (reward.coins) {
+        G.coins += reward.coins;
+        data.venueEarnings[round.venue.type] = (data.venueEarnings[round.venue.type] || 0) + reward.coins;
+        if (['bakery', 'market', 'cafe'].includes(round.game)) round.venue.rev = (round.venue.rev || 0) + reward.coins;
+        message.push('+' + reward.coins + ' coins');
+      }
+      if (reward.challengeCoins) { G.coins += reward.challengeCoins; message.push('Challenge completed · +' + reward.challengeCoins + ' coins'); }
+      if (reward.tickets) message.push('+' + reward.tickets + ' tickets');
+      if (reward.materials) { data.materials = Math.min(10, (data.materials || 0) + reward.materials); message.push('Building voucher earned'); }
+      for (const [crop, quantity] of Object.entries(reward.crops || {})) data.crops[crop] = (data.crops[crop] || 0) + quantity;
+      if (reward.veg) { G.veg += reward.veg; message.push('+' + reward.veg + ' veggies'); }
+      if (reward.item === 'ribbon' && data.festivalDay !== round.day) {
+        data.festivalDay = round.day;
+        for (const pig of G.pigs) pig.joy = Math.min(100, pig.joy + 4);
+        message.push('Festival cheer boosted resident joy');
+      }
+      for (const [id, quantity] of Object.entries(reward.items || { [reward.item]: reward.quantity ?? 1 })) {
+        if (!PigPlaytime.items[id] || !quantity) continue;
+        data.items[id] = (data.items[id] || 0) + quantity;
+        message.push('+' + quantity + ' ' + PigPlaytime.items[id][0]);
+      }
+      if (artist) {
+        const work = PigArts.create(arts(), artist, 0, dayNum(), 'player', reward.painting.title);
+        work.playerCanvas = reward.painting.cells;
+        work.quality = score;
+        work.rarity = score >= 84 ? 'Rare' : score >= 60 ? 'Uncommon' : 'Common';
+        work.originalPrice = work.value = Math.round(8 + score * .42 + PigArts.level(artist) * 3);
+        message.push('Painting added to your art collection');
+      }
+      return playtimeSaved(message.join(' · '));
+    },
+    sell(id) {
+      if (!playtimeWritable() || !(G.playtime?.items?.[id] > 0)) return 'This sale is unavailable.';
+      const [name, price] = PigPlaytime.items[id];
+      G.playtime.items[id]--;
+      G.coins += price;
+      return playtimeSaved(name + ' sold for ' + price + ' coins');
+    },
+    display(id, homeIndex) {
+      const home = playtimeHomes()[homeIndex];
+      const kind = { plush: 'playtimePlush', starPlush: 'playtimeStar' }[id];
+      if (!playtimeWritable() || !kind || !home || !(G.playtime?.items?.[id] > 0)) return 'This prize is unavailable.';
+      furnishEmptyHome(home);
+      const house = ensureHouse(home), plan = planOf(home);
+      for (let y = 0; y < plan.H; y++) for (let x = 0; x < plan.W; x++) {
+        if (!houseFits(home, kind, x, y, 0)) continue;
+        house.items.push({ k: kind, x, y });
+        G.playtime.items[id]--;
+        renderCozy();
+        return playtimeSaved('Prize displayed at ' + lvName(home));
+      }
+      return 'Make room in this home or choose another.';
+    }
+  });
+  $('playtimeCenter').onclick = () => openPlaytime(null, G);
+  $('pigPlaytime').onclick = () => {
+    const pig = G.pigs.find(p => p.id === selected);
+    if (!pig) return;
+    const game = ({ Emma: 'paint', Mochi: 'farm', Poke: 'bakery', Toki: 'berries', 'Miso Soup': 'adventure' })[pig.name];
+    const venues = allB().filter(b => PigPlaytime.gamesAt(b).length);
+    const venue = venues.find(b => PigPlaytime.gamesAt(b).includes(game)) || venues.find(b => b === jobOf(pig));
+    openPlaytime(venue || null, G, game);
+  };
+  $('playtimeInventory').onclick = () => openPlaytime(false, G);
+  $('bPlaytime').onclick = () => { if (selBld && bl().includes(selBld)) openPlaytime(selBld, G); };
+  $('insidePlaytime').onclick = () => {
+    if (!insideB || view !== 'inside') return;
+    const games = PigPlaytime.gamesAt(insideB);
+    openPlaytime(insideB, G, games.length === 1 ? games[0] : null);
+  };
+
   registerUnknownTypes();
   if (readOnly) { paused = true; setTimeout(() => tellBox('This town was saved by a newer version of Pig City. You can look around, but this version won\'t save anything, so your progress stays safe. Update Pig City to keep playing.'), 500); }
   setView('home'); syncBaby(); hudRes(); renderPig(); hudGoals(); syncSound(); syncSpeed(); initMiniGame(); initRollerGame();
