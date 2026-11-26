@@ -10,7 +10,7 @@ All relations below are in `public` unless shown otherwise. SQL Auth tables are 
 
 Current cloud identity linked to Supabase Auth. Player owns the profile through `id = auth.uid()`. A signup trigger inserts the profile. `deleted_at` marks a deletion request. An automatic 30-day purge was not identified in audited SQL.
 
-**Retention.** Retain through account life, then cascade from Auth deletion. The hosted `update_players_updated_at` trigger references `updated_at`, a field absent from the hosted profile columns. Validate in a disposable environment before changing that trigger.
+**Retention.** Retain through account life, then cascade from Auth deletion. The profile migration adds the nullable `updated_at` field the existing trigger expects. Existing rows keep a null timestamp until their next update. The repair passed in disposable PostgreSQL and is pending hosted deployment. [Migration history](DATABASE_MIGRATION_HISTORY.md).
 
 | Columns | SQL type | Nullable | Default |
 | --- | --- | --- | --- |
@@ -18,6 +18,7 @@ Current cloud identity linked to Supabase Auth. Player owns the profile through 
 | `display_name` | `varchar(40)` | Yes | — |
 | `created_at` | `timestamptz` | No | `now()` |
 | `deleted_at` | `timestamptz` | Yes | — |
+| `updated_at` | `timestamptz` | Yes | Set by the profile update trigger after the pending repair. |
 
 **Keys and constraints.** `FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE`, `PRIMARY KEY (id)`.
 

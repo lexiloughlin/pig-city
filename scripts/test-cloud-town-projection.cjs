@@ -7,6 +7,7 @@ const { PGlite } = require(process.env.PIGCITY_PGLITE || '@electric-sql/pglite')
 
 const migrationDir = join(__dirname, '../supabase/migrations');
 const projectionMigration = '20261126020013_normalize_town_citizens_and_resources.sql';
+const migrations = readdirSync(migrationDir).filter(file => file.endsWith('.sql')).sort();
 const alice = '10000000-0000-0000-0000-000000000001';
 const bob = '10000000-0000-0000-0000-000000000002';
 const town = '20000000-0000-0000-0000-000000000001';
@@ -16,6 +17,11 @@ const trackingId = '30000000-0000-0000-0000-000000000001';
 async function main() {
   const db = await PGlite.create();
   const rows = async (sql, parameters) => (await db.query(sql, parameters)).rows;
+  const applyMigrations = async files => {
+    for (const file of files) {
+      await db.exec('begin;\n' + readFileSync(join(migrationDir, file), 'utf8') + '\ncommit;');
+    }
+  };
 
   try {
     // Emulate Supabase identity and public default grants without an external
@@ -32,10 +38,7 @@ async function main() {
       alter default privileges in schema public grant usage, select on sequences to anon, authenticated;
     `);
 
-    for (const file of readdirSync(migrationDir).sort()) {
-      if (file >= projectionMigration || !file.endsWith('.sql')) continue;
-      await db.exec(readFileSync(join(migrationDir, file), 'utf8'));
-    }
+    await applyMigrations(migrations.filter(file => file < projectionMigration));
     await rows('insert into auth.users (id) values ($1), ($2)', [alice, bob]);
 
     const legacy = {
@@ -58,9 +61,14 @@ async function main() {
     };
     await rows('insert into public.towns (id, player_id, state) values ($1, $2, $3::jsonb)', [town, alice, JSON.stringify(legacy)]);
 
-    await db.exec('begin;\n' + readFileSync(join(migrationDir, projectionMigration), 'utf8') + '\ncommit;');
+    await applyMigrations(migrations.filter(file => file >= projectionMigration));
 
     await setRole('authenticated', alice);
+    assert.deepEqual(await rows('select id, updated_at from public.players'), [{ id: alice, updated_at: null }]);
+    assert.deepEqual(await rows(
+      'update public.players set display_name = $2 where id = $1 returning id, display_name, updated_at is not null as timestamped',
+      [alice, 'Alice P.'],
+    ), [{ id: alice, display_name: 'Alice P.', timestamped: true }]);
     const pigs = await rows('select citizen_id::int, tracking_id, name, happiness::text, health::text, food::text, map from public.town_citizens order by citizen_id');
     assert.deepEqual(pigs, [
       { citizen_id: 1, tracking_id: trackingId, name: 'Mochi', happiness: '73.25', health: '100', food: null, map: 'home' },
@@ -105,6 +113,8 @@ async function main() {
     assert.deepEqual((await rows('select state from public.town_versions where town_id = $1 and version = 1', [town]))[0].state, legacy);
 
     await setRole('authenticated', bob);
+    assert.deepEqual(await rows("update public.players set display_name = 'Wrong owner' where id = $1 returning id", [alice]), []);
+    assert.deepEqual(await rows('select id, updated_at from public.players'), [{ id: bob, updated_at: null }]);
     assert.deepEqual(await rows('select id from public.city_shares'), []);
     await assert.rejects(rows("insert into public.city_shares (owner_id, name, state) values ($1, 'Wrong owner', '{}')", [alice]), /row-level security/);
     assert.deepEqual(await rows('delete from public.city_shares where id = $1 returning id', [share.id]), []);
@@ -139,7 +149,7 @@ async function main() {
     assert.equal((await getShare(share.id))[0].snapshot, null);
     await db.exec('reset role');
     const engine = (await rows('show server_version'))[0].server_version;
-    console.log(`PASS PostgreSQL ${engine}: legacy backfill, exact balances, first save, conflicts, no-op writes, rollback, restore, cascade, owner RLS, denied client writes, and public-link sharing`);
+    console.log(`PASS PostgreSQL ${engine}: profile timestamps, legacy backfill, exact balances, first save, conflicts, no-op writes, rollback, restore, cascade, owner RLS, denied client writes, and public-link sharing`);
   } finally {
     await db.close();
   }
