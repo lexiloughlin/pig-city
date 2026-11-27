@@ -2,8 +2,23 @@
 (function(){
   const T=window.pigTown,tracker=T&&T.tracking;if(!tracker)return;
   const button=document.getElementById('gameplayBtn'),status=document.getElementById('gameplayStatus'),input=document.getElementById('gameplayImport');
+  function ago(value){
+    if(!value||!Number.isFinite(Date.parse(value)))return 'not yet';
+    const seconds=Math.max(0,Math.floor((Date.now()-Date.parse(value))/1000));
+    if(seconds<60)return 'just now';
+    if(seconds<3600)return `${Math.floor(seconds/60)} min ago`;
+    if(seconds<86400)return `${Math.floor(seconds/3600)} h ago`;
+    return new Date(value).toLocaleDateString();
+  }
   async function render(){
-    try{const s=await tracker.status();status.textContent=s.mode==='read-only'?'Tracking paused for this newer save.':s.error?'Tracking needs attention: '+s.error:s.mode==='cloud'?`${s.events} records saved on this device · ${s.pending} waiting to sync`:`${s.events} records saved on this device · works offline`;}
+    try{
+      const s=await tracker.status();
+      if(s.mode==='read-only')status.textContent='Tracking paused for this newer save.';
+      else if(s.error)status.textContent='Tracking needs attention: '+s.error;
+      else if(s.mode==='cloud')status.textContent=s.syncing?'Syncing gameplay history…':`${s.events} records saved on this device · ${s.pending} waiting to sync${navigator.onLine===false?' (offline)':''} · Last successful sync: ${ago(s.lastSyncedAt)}`;
+      else if(s.mode==='signed-in')status.textContent=`${s.events} records saved on this device · waiting for a cloud town to sync`;
+      else status.textContent=`${s.events} records saved on this device · ${navigator.onLine===false?'offline':'sign in to sync to the cloud'}`;
+    }
     catch(e){status.textContent='Tracking needs attention: '+e.message;}
   }
   button.addEventListener('click',async()=>{

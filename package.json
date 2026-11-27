@@ -19,7 +19,7 @@
     "verify:mas": "node scripts/verify-mas.js",
     "test:wellbeing": "node scripts/test-resident-wellbeing.cjs",
     "test:wellbeing:browser": "electron scripts/test-resident-wellbeing-browser.cjs",
-    "test:tracking": "node scripts/test-gameplay-db.cjs && node scripts/test-network-policy.cjs && node scripts/test-game-bugs.cjs",
+    "test:tracking": "node scripts/test-gameplay-db.cjs && node scripts/test-gameplay-tracking.cjs && node scripts/test-cloud-save.cjs && node scripts/test-network-policy.cjs && node scripts/test-game-bugs.cjs",
     "test:tracking:browser": "electron scripts/test-gameplay-browser.cjs",
     "test:tracking:desktop": "electron scripts/test-gameplay-desktop.cjs",
     "test:simulation": "node scripts/test-simulation.cjs && node scripts/test-city-chunks.cjs && node scripts/test-game-bugs.cjs",

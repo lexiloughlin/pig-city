@@ -28,6 +28,8 @@ Daily snapshots and initial entity registrations have deterministic keys and are
 
 A tracking town is bound to the first account that syncs it on a device. Another account cannot silently receive its backlog. The server also checks the expected account on every batch, covering account changes during an in-flight request. Row-level security applies to the event tables and reporting views; anonymous users cannot ingest or query records. Cloud sync handles up to 200 records per request and retries on later sync cycles. The current town's queue is synced; other towns' retained local histories can be accessed by loading their corresponding saves.
 
+The gameplay status shows records waiting to sync and the last time this device received and stored an acknowledgment for a gameplay batch. This time is stored separately for each town and account; it is not the town-save time or a guarantee that the current queue is empty. The cloud-save status reports pending town changes and save errors separately. A failed cloud-town restore leaves the previous cloud link in place.
+
 Replaying gameplay after restoring an older save produces new action IDs, because those are newly performed actions. Restoring does not delete the already recorded history. The daily snapshot for a previously recorded day is kept. Current pig observations are refreshed after loading/restoring. The reporting data is client-reported gameplay telemetry, not a cheat-proof accounting ledger.
 
 If storage is full or unavailable, the game shows a tracking error instead of claiming the data was saved. Keep the app open and export the history. No finite local store can retain unlimited history; ordinary offline play uses the database rather than keeping a growing localStorage queue.
@@ -63,7 +65,7 @@ Normal signed-in clients see only their own records. The Supabase SQL editor run
 
 ## Validation
 
-- `npm run test:tracking`: real SQLite reopen/integrity, transaction rollback, duplicate retries, stable snapshots, zero values, account ownership, network allowlist, desktop link/code parsing and pig-need timing.
+- `npm run test:tracking`: real SQLite reopen/integrity, transaction rollback, duplicate retries, stable snapshots, zero values, account ownership, sync status, failed cloud restore, network allowlist, desktop link/code parsing and pig-need timing.
 - `npm run test:tracking:browser`: actual IndexedDB, gameplay buttons, legacy cloud identity migration, offline persistence, crash-journal recovery, duplicate imports/snapshots and a simulated lost cloud acknowledgment/account switch.
 - `npm run test:tracking:desktop`: real app protocol and preload bridge, a pre-update save fixture and exact migration backup, actual SQLite persistence, reload identities, integrity checks and a read-only HTTPS connection to Supabase.
 - Live Supabase transactional tests cover ingestion, retries, stable snapshots, zero values, collision rollback, account isolation and anonymous denial. Test records are rolled back.

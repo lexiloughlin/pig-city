@@ -2541,8 +2541,8 @@ button.famchip:hover { background: #fff3e2; }
       // Desktop is authoritative there; acknowledge the atomic write before reload.
       if (desk && desk.writeSave(migrated) !== true) throw Error('Desktop save failed');
       try { localStorage.setItem('pigcity-v1', migrated); } catch (e) { if (!desk) throw e; }
-      saveLocked = true; location.reload();
-    } catch (e) { toast('Town could not be loaded: ' + e.message); }
+      saveLocked = true; location.reload(); return true;
+    } catch (e) { toast('Town could not be loaded: ' + e.message); return false; }
   }
   const backupButton = document.createElement('button');
   backupButton.className = 'btn ghost'; backupButton.textContent = '💾 Backup';

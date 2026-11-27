@@ -10,10 +10,10 @@
   const LINK_KEY = 'pigcity-cloud'; // which cloud town this browser plays, and the version it last saved
   const $ = id => document.getElementById(id);
 
-  let sb = null, user = null, link = null, lastSent = null, savedAt = 0, busy = false, status = '';
+  let sb = null, user = null, link = null, lastSent = null, savedAt = 0, busy = false, status = '', lastError = '';
   let leaving = false; // a cloud town is loading: the old town on screen must not be saved over it
   try { link = JSON.parse(localStorage.getItem(LINK_KEY) || 'null'); } catch (e) {}
-  const setLink = l => { link = l; try { if (l) localStorage.setItem(LINK_KEY, JSON.stringify(l)); else localStorage.removeItem(LINK_KEY); } catch (e) {} };
+  const setLink = l => { if (l) localStorage.setItem(LINK_KEY, JSON.stringify(l)); else localStorage.removeItem(LINK_KEY); link = l; };
   const linked = () => user && link && link.user === user.id;
   // a town saved by a newer Pig City is open read-only: never upload it from here (older games lack these hooks)
   const locked = () => !!(T.readOnly && T.readOnly());
@@ -31,12 +31,22 @@
       !user ? 'Sign in to keep your town safe in the cloud and play it in any browser.' :
       status === 'saving' ? 'Saving to the cloud…' :
       status === 'offline' ? 'Offline. Your town is saved here and goes to the cloud when you reconnect.' :
-      status === 'error' ? 'Cloud save failed. Trying again soon.' :
+      status === 'error' ? `Cloud save failed${lastError ? ' (' + lastError + ')' : ''}. Trying again soon.` :
+      linked() && lastSent && T.text() !== lastSent ? `Changes waiting to save${savedAt ? ' · Last cloud save ' + ago(savedAt) : ''}` :
       savedAt ? `Saved to the cloud ${ago(savedAt)} · ${user.email}` : `Signed in as ${user.email}`;
   }
-  function fail(e) {
+  let retryDelay = 0, retryTimer = null;
+  function clearRetry() {
+    if (retryTimer) clearTimeout(retryTimer);
+    retryTimer = null; retryDelay = 0; lastError = '';
+  }
+  function fail(e, retry = () => push(true)) {
     status = navigator.onLine === false || /fetch|network/i.test(e && e.message || '') ? 'offline' : 'error';
-    console.warn('cloud save', e); render();
+    console.warn('cloud save', e); lastError = e && e.message || String(e); render();
+    // Retry sooner than the 30 s tick, backing off up to 5 minutes.
+    retryDelay = Math.min(retryDelay ? retryDelay * 2 : 5000, 300000);
+    if (retryTimer) clearTimeout(retryTimer);
+    retryTimer = setTimeout(() => { retryTimer = null; retry(); }, retryDelay);
   }
 
   // ---------- sign in / out ----------
@@ -66,17 +76,18 @@
   // ---------- syncing ----------
   // Runs after sign-in and on every page load while signed in: decide which town this browser plays.
   async function connect() {
+    if (!user) return;
     try {
       const { data: towns, error } = await sb.from('towns').select('id, name, version, updated_at, pig_count, building_count').order('updated_at', { ascending: false });
       if (error) throw error;
       const mine = link && link.user === user.id && towns.find(t => t.id === link.town);
-      if (mine) { if (mine.version !== link.version) await conflict(mine); else { render(); if (T.tracking) T.tracking.sync(); } return; }
+      if (mine) { if (mine.version !== link.version) await conflict(mine); else { clearRetry(); status = ''; render(); if (T.tracking) T.tracking.sync(); } return; }
       if (towns.length) {
         const t = towns[0];
-        if (await T.askYes(`You have a town in the cloud: ${t.name}, with ${t.pig_count} pigs and ${t.building_count} buildings, saved ${ago(t.updated_at)}. Play it here? Cancel keeps this browser's town and saves it to the cloud as a new town.`, 'Play cloud town')) return pull(t.id);
+        if (await T.askYes(`You have a town in the cloud: ${t.name}, with ${t.pig_count} pigs and ${t.building_count} buildings, saved ${ago(t.updated_at)}. Play it here? Cancel keeps this browser's town and saves it to the cloud as a new town.`, 'Play cloud town')) return await pull(t.id);
       }
       await create();
-    } catch (e) { fail(e); }
+    } catch (e) { fail(e, connect); }
   }
   async function create() {
     if (locked()) return;
@@ -87,7 +98,7 @@
       throw error;
     }
     setLink({ user: user.id, town: data.id, version: data.version });
-    lastSent = text; savedAt = Date.now(); status = ''; render();
+    lastSent = text; savedAt = Date.now(); status = ''; clearRetry(); render();
     if (T.tracking) T.tracking.sync();
     T.toast('☁️ Your town is saved in the cloud!');
   }
@@ -98,9 +109,16 @@
     if (T.tooNew && T.tooNew(data.state)) return T.tellBox('That cloud town was saved by a newer version of Pig City. Update the game to play it. The town on this device was not changed.');
     try { localStorage.setItem('pigcity-before-cloud', T.text()); } catch (e) {} // this browser's old town, just in case
     if (T.tracking) await T.tracking.prepareCloudState(data.state, id);
+    const previousLink = link;
     leaving = true;
-    setLink({ user: user.id, town: id, version: data.version });
-    T.use(JSON.stringify(data.state));
+    try {
+      setLink({ user: user.id, town: id, version: data.version });
+      if (!T.use(JSON.stringify(data.state))) throw Error('The cloud town could not be saved on this device. Your current town was kept.');
+    } catch (e) {
+      leaving = false;
+      setLink(previousLink);
+      throw e;
+    }
   }
   // Another device saved this town since this browser last did: let the player pick which to keep.
   // The copy that isn't kept stays in the town's save history.
@@ -129,12 +147,12 @@
       });
       if (error) {
         busy = false;
-        if (/^conflict/.test(error.message)) return conflict();
-        if (/^not_found/.test(error.message)) { setLink(null); return connect(); } // deleted elsewhere: start over
+        if (/^conflict/.test(error.message)) return await conflict();
+        if (/^not_found/.test(error.message)) { setLink(null); return await connect(); } // deleted elsewhere: start over
         throw error;
       }
       setLink(Object.assign({}, link, { version: data }));
-      lastSent = text; savedAt = Date.now(); status = '';
+      lastSent = text; savedAt = Date.now(); status = ''; clearRetry();
       render(); if (T.tracking) T.tracking.sync();
     } catch (e) { fail(e); } finally { busy = false; }
   }
@@ -154,11 +172,11 @@
       render();
       // supabase-js asks that its own calls wait until this callback returns
       if (user && user.id !== was) setTimeout(connect, 0);
-      if (!user) { status = ''; savedAt = 0; lastSent = null; }
+      if (!user) { clearRetry(); status = ''; savedAt = 0; lastSent = null; }
     });
     setInterval(() => { push(); render(); }, 30000);
     document.addEventListener('visibilitychange', () => { if (document.hidden) push(); });
-    addEventListener('online', () => push(true));
+    addEventListener('online', () => { if (linked()) push(true); else if (user) connect(); });
   };
   document.head.appendChild(lib);
 })();

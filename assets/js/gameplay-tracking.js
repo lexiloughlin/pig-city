@@ -6,11 +6,11 @@
   class Recorder {
     constructor({store, storage=root.localStorage, getState, isReadOnly=()=>false, onStatus=()=>{}}) {
       this.store=store;this.storage=storage;this.getState=getState;this.isReadOnly=isReadOnly;this.onStatus=onStatus;
-      this.pending=new Map();this.tail=Promise.resolve();this.knownPigs=new Map();this.knownBuildings=new Map();this.lastDay=null;this.town=null;this.cloud=null;this.syncing=false;this.error='';
+      this.pending=new Map();this.tail=Promise.resolve();this.knownPigs=new Map();this.knownBuildings=new Map();this.lastDay=null;this.town=null;this.cloud=null;this.syncing=false;this.error='';this.journalError='';this.metadataError='';this.lastSyncKey='';this.lastSyncedAt=null;
       // Each event has its own journal key: two tabs never overwrite a shared queue.
       for(let i=0;i<storage.length;i++) {
         const key=storage.key(i);if(!key || !key.startsWith(JOURNAL))continue;
-        try{const e=JSON.parse(storage.getItem(key));validate(e);this.pending.set(e.id,e);}catch(e){this.error='A gameplay journal entry could not be read. Export your data before clearing storage.';}
+        try{const e=JSON.parse(storage.getItem(key));validate(e);this.pending.set(e.id,e);}catch(e){this.journalError='A gameplay journal entry could not be read. Export your data before clearing storage.';}
       }
       this.flush().catch(e=>this.fail(e));
     }
@@ -95,6 +95,10 @@
           const accepted=new Set(data && data.accepted);
           if(accepted.size!==batch.length || batch.some(e=>!accepted.has(e.id)))throw Error('Cloud did not acknowledge the complete gameplay batch. It will be retried.');
           await this.store.ack(batch.map(e=>e.id),context.userId);
+          const key=`pigcity-gameplay-last-sync/${town}/${context.userId}`;
+          this.lastSyncKey=key;this.lastSyncedAt=new Date().toISOString();this.metadataError='';
+          try{this.storage.setItem(key,this.lastSyncedAt);}
+          catch(e){this.metadataError='Gameplay history synced, but this device could not save the last-sync time.';}
         }
         this.error='';this.onStatus('');
       }catch(e){this.fail(e);}finally{this.syncing=false;}
@@ -123,8 +127,12 @@
       return file.events.length;
     }
     async status(){await this.flush();const G=this.getState();if(this.isReadOnly())return {events:0,pending:0,mode:'read-only'};
-      const town=this.ensure(G),rows=await this.store.rows(town),c=this.cloud&&this.cloud();
-      return {events:rows.length,pending:c&&c.userId?rows.filter(e=>e.synced_to!==c.userId).length:rows.length,mode:c&&c.userId?'cloud':'local',error:this.error};
+      const town=this.ensure(G),rows=await this.store.rows(town),c=this.cloud&&this.cloud(),canSync=!!(c&&c.userId&&c.canSync);
+      const key=canSync?`pigcity-gameplay-last-sync/${town}/${c.userId}`:'';
+      if(key!==this.lastSyncKey){this.lastSyncKey=key;this.lastSyncedAt=null;this.metadataError='';}
+      if(key&&!this.lastSyncedAt)try{this.lastSyncedAt=this.storage.getItem(key);this.metadataError='';}
+      catch(e){this.metadataError='Could not read the last gameplay sync time from this device.';}
+      return {events:rows.length,pending:canSync?rows.filter(e=>e.synced_to!==c.userId).length:rows.length,mode:canSync?'cloud':c&&c.userId?'signed-in':'local',syncing:this.syncing,lastSyncedAt:this.lastSyncedAt,error:this.journalError||this.error||this.metadataError};
     }
   }
   function buildingLists(G){return [['home',G.buildings||[]],['city',G.city||[]],['park',G.park&&G.park.rides||[]]];}

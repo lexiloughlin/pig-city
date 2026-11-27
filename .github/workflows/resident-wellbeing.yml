@@ -4,6 +4,7 @@ on:
     paths:
       - 'index.html'
       - 'assets/js/**'
+      - 'assets/cloud.js'
       - 'scripts/**'
       - 'package*.json'
       - '.github/workflows/resident-wellbeing.yml'
