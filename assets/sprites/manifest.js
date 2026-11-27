@@ -16,4 +16,8 @@
 window.PIG_SPRITES = Object.assign(window.PIG_SPRITES || {}, {
   // tokiramen:   { src: 'assets/sprites/buildings/toki-ramen.png', night: 'assets/sprites/buildings/toki-ramen-night.png', ax: 256, ay: 600, scale: 4, height: 74 },
   // bronsonbank: { src: 'assets/sprites/buildings/bronson-bank.png', ax: 512, ay: 1400, scale: 4, height: 214 },
+  'sizzle-hotpot': { src: 'assets/sprites/cozy-food/hotpot-station.png', ax: 158, ay: 257, scale: 5.448, height: 23 },
+  'lantern-night-market': { src: 'assets/sprites/cozy-food/lantern-night-market.png', ax: 179, ay: 264, scale: 3.034, height: 31 },
+  'popcorn-kiosk': { src: 'assets/sprites/cozy-food/popcorn-kiosk.png', ax: 136, ay: 246, scale: 4.593, height: 30 },
+  'clover-produce-stand': { src: 'assets/sprites/cozy-food/clover-produce-stand.png', ax: 160, ay: 246, scale: 5.350, height: 22 },
 });

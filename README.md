@@ -24,9 +24,14 @@ Founders: Toki, Mochi, Poke, Miso Soup and Masaki (who runs Masaki Capital). Bui
 - 🏰 Castle interiors: go inside any castle, pick wallpaper and floors, and place beds, hidey huts, couches and fairy lights. Cozy rooms keep pigs happy, and they sleep in their beds at night
 - 🎺 Town events like the Hay Festival, Pig Parade and Market Boom
 - 🎢 Squealtopia, a full pig theme park, with a special fan-made hello for the Six Flags team
+- 🎨 Emma's Creative Studio and The Emma Gallery: scheduled lessons, working artists, collectible procedural artwork, commissions, exhibitions and charity auctions
 - ⏩ Pause / 1× / 2× / 3× speed, sound effects with mute, and a quick how-to-play guide
 
 Play: https://lexiloughlin.github.io/pig-city/
+
+## Database development
+
+Follow the [database-first repository instructions](AGENTS.md) and [feature checklist](FEATURE_IMPLEMENTATION_CHECKLIST.md). The [coverage audit](DATABASE_COVERAGE_AUDIT.md) describes what is stored today. See the [master architecture](MASTER_DATABASE_ARCHITECTURE.md), [migration history](DATABASE_MIGRATION_HISTORY.md), and [roadmap](DATABASE_EXPANSION_ROADMAP.md) before changing or deploying the schema.
 
 ## Mac app
 

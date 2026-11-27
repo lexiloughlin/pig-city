@@ -35,7 +35,7 @@ app.whenReady().then(async()=>{let code=0;try{
   p.save();p.draw();return {id:island.id,cost,buildings:p.G.city.filter(b=>b.did===h.id).length,rendered,schema:p.G.schema,visitors:(p.crowds.get(h.id)||[]).length,revenue:p.G.city.filter(b=>b.did===h.id).reduce((s,b)=>s+(b.rev||0),0)};
  })()`);
  const done=new Promise(r=>w.webContents.once('did-finish-load',r));w.reload();await done;
- assert.equal(await run(`__pc.G.islands.city.find(i=>i.id===${result.id}).name`),'Wheek Vegas');assert.equal(await run(`__pc.G.schema`),6);
+ assert.equal(await run(`__pc.G.islands.city.find(i=>i.id===${result.id}).name`),'Wheek Vegas');assert.equal(await run(`__pc.G.schema`),require('../assets/js/simulation').SCHEMA);
  assert.equal(await run(`__pc.G.city.filter(b=>b.did===__pc.hoods('city').find(h=>h.island===${result.id}).id).length`),result.buildings);
  // The build button visits the existing destination instead of buying a second island.
  await run(`document.getElementById('tutorial').hidden=true;document.getElementById('vacationBtn').click();__pc.renderHoods();__pc.draw()`);
