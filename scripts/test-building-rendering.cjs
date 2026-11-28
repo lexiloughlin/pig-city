@@ -22,6 +22,15 @@ app.whenReady().then(async()=>{
     }
    }
    p.G.city=oldCity;p.setView('home');
+   // Exercise the actual upgrade action, not just manually assigned levels.
+   const target=p.G.buildings.find(b=>b.type==='hutch');
+   if(!target)throw Error('Missing starter home');
+   target.lvl=1;p.G.coins=100000;
+   if(!p.upgrade(target)||target.lvl!==2)throw Error('Level 2 upgrade failed');
+   if(!p.upgrade(target)||target.lvl!==3)throw Error('Level 3 upgrade failed');
+   const balance=p.G.coins;
+   if(p.upgrade(target)||p.G.coins!==balance)throw Error('Max level should not charge');
+   checked+=3;
    const home=p.G.buildings.find(b=>b.type==='hutch');
    for(const lvl of [1,2,3]){home.lvl=lvl;try{p.goInside(home);p.tick(.016,20);p.draw();p.setView('home');checked++;}catch(e){failures.push({type:'home-interior',lvl,error:e.message});}}
    if(failures.length)throw Error(JSON.stringify(failures));return {checked};
