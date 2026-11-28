@@ -53,11 +53,11 @@ body {
 #parkPanel .sixflags-note strong { font-family: var(--font-display); font-size: 18px; font-weight: 400; }
 #parkPanel .sixflags-note span { font-size: 13px; line-height: 1.35; margin-top: 2px; }
 #parkPanel .sixflags-note small { margin-top: 6px; color: var(--muted); font-size: 11px; line-height: 1.3; }
-.wrap { max-width: 1500px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.wrap { width: 100%; min-width: 0; max-width: 1500px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
 header { display: flex; align-items: end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(38px, 8vw, 56px); line-height: .95; margin: 0; color: var(--wood-dark); text-shadow: 3px 3px 0 var(--ink); }
 .title { font-family: var(--font-display); font-size: 20px; color: var(--hay-deep); }
-.panel { background: var(--card); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 5px 0 var(--ink); padding: 12px 14px; }
+.panel { min-width: 0; background: var(--card); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 5px 0 var(--ink); padding: 12px 14px; }
 .panel h2 { font-family: var(--font-display); font-weight: 400; font-size: 22px; margin: 0 0 8px; }
 .res { display: flex; gap: 8px; flex-wrap: wrap; }
 .chip { display: flex; align-items: center; gap: 6px; background: #fff; border: 2px solid var(--fleece-deep); border-radius: 999px; padding: 4px 12px; font-weight: 800; font-variant-numeric: tabular-nums; font-size: 15px; }
@@ -90,7 +90,7 @@ body.bigmap #zBig { background: var(--wood-dark); color: #fff; }
 .buildbar .btn[aria-pressed="true"] { background: #e9b93b; }
 .buildtip { background: rgba(255,250,242,.94); border: 2px solid var(--ink); border-radius: 12px; padding: 5px 10px; font-size: 13px; }
 body.builder .stage { outline: 4px dashed #e9b93b; outline-offset: 3px; } /* outside the map: an outline on top of the canvas makes every frame slower */
-.tool canvas.thumb { width: 84px; height: 60px; display: block; margin: 0 auto; }
+.tool canvas.thumb { width: 84px; max-width: 100%; height: auto; aspect-ratio: 7 / 5; display: block; margin: 0 auto; }
 .zoombar { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; }
 .streettip { position: absolute; left: 50%; top: 62px; transform: translateX(-50%); z-index: 3; background: #fffaf2; color: var(--ink); border: 2px solid var(--ink); border-radius: 14px; padding: 6px 14px; font-weight: 800; font-size: 14px; box-shadow: 0 3px 0 rgba(59,42,26,.25); white-space: nowrap; max-width: calc(100% - 40px); overflow: hidden; text-overflow: ellipsis; }
 .streettip kbd { font: inherit; background: #f2e6d6; border: 1.5px solid var(--ink); border-radius: 6px; padding: 0 5px; }
@@ -144,18 +144,18 @@ body.builder .stage { outline: 4px dashed #e9b93b; outline-offset: 3px; } /* out
 .jobrow select { flex: 1; min-width: 0; font: inherit; font-weight: 700; font-size: 13px; padding: 4px 6px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink); }
 #pigcanvas { width: 120px; height: 80px; display: block; margin: 0 auto; }
 /* ---- v2: header controls ---- */
-.hdr-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.hdr-right { min-width: 0; max-width: 100%; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .ctrls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 .clock { font-family: var(--font-display); font-size: 17px; background: #fff; border: 2px solid var(--ink); border-radius: 999px; padding: 3px 12px; box-shadow: 0 2px 0 var(--ink); white-space: nowrap; }
 .ibtn { font: inherit; font-size: 15px; font-weight: 800; min-width: 34px; height: 32px; padding: 0 8px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); cursor: pointer; box-shadow: 0 2px 0 var(--ink); }
 .ibtn[aria-pressed="true"] { background: var(--wood-dark); color: #fff; }
 .ibtn:active { transform: translateY(2px); box-shadow: none; }
 /* ---- v2: build bar ---- */
-.tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 4px; scrollbar-width: thin; }
+.tabs { display: flex; flex-wrap: wrap; min-width: 0; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 4px; scrollbar-width: thin; }
 .tab { font-family: var(--font-display); font-size: 16px; white-space: nowrap; border: 2px solid var(--fleece-deep); background: #fff; color: var(--ink); border-radius: 999px; padding: 3px 12px; cursor: pointer; }
 .tab[aria-selected="true"] { border-color: var(--ink); background: #fff3e2; box-shadow: 0 2px 0 var(--ink); }
-.tools { grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 6px; }
-.tool { align-items: center; text-align: center; padding: 6px 4px 5px; gap: 1px; }
+.tools { grid-template-columns: repeat(auto-fill, minmax(min(100%, 96px), 1fr)); gap: 6px; }
+.tool { min-width: 0; overflow-wrap: anywhere; align-items: center; text-align: center; padding: 6px 4px 5px; gap: 1px; }
 .tool .ic { font-size: 24px; line-height: 1.1; }
 .tool b { font-size: 14px; line-height: 1.05; }
 .tool .cost { font-size: 12px; }
@@ -6182,7 +6182,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if (sprEntry(b)?.height) return sprEntry(b).height;
     if (VacationIsland.types.includes(b.type)) return b.type==='resorthotel' ? 140+L(b)*20 : ({casino:80,resortpool:30,showstage:60,palm:55,resortsign:85})[b.type];
     const l = L(b) - 1;
-    const H = ({ hutch: [80, 84, 60], hospital: [44, 56, 68], vet: [50, 50, 50], bank: [60, 70, 120], cafe: [52, 64, 72], salon: [50, 62, 70], toys: [52, 64, 72], sitter: [36, 40, 44], roomba: [12, 12, 12], water: [48, 52, 50], hay: [10, 18, 30], garden: [10, 10, 30], park: [40, 40, 40], tree: [46, 46, 46], citytree: [46, 46, 46], flowers: [10, 10, 10], bench: [22, 22, 22], lantern: [42, 42, 42], streetlamp: [46, 46, 46], pond: [8, 8, 8], fountain: [32, 32, 32], office: [124, 148, 172], factory: [48, 50, 52], market: [30, 34, 36], sushi: [36, 40, 44], dealer: [32, 36, 40], pcse: [80, 92, 104], bbb: [180, 206, 232],
+    const H = ({ hutch: [80, 84, 116], hospital: [44, 56, 68], vet: [50, 50, 50], bank: [60, 70, 120], 'popcorn-kiosk': [52, 64, 72], 'clover-produce-stand': [52, 64, 72], 'sizzle-hotpot': [52, 64, 72], 'lantern-night-market': [48, 48, 48], cafe: [52, 64, 72], salon: [50, 62, 70], toys: [52, 64, 72], sitter: [36, 40, 44], roomba: [12, 12, 12], water: [48, 52, 50], hay: [10, 18, 30], garden: [10, 10, 30], park: [40, 40, 40], tree: [46, 46, 46], citytree: [46, 46, 46], flowers: [10, 10, 10], bench: [22, 22, 22], lantern: [42, 42, 42], streetlamp: [46, 46, 46], pond: [8, 8, 8], fountain: [32, 32, 32], office: [124, 148, 172], factory: [48, 50, 52], market: [30, 34, 36], sushi: [36, 40, 44], dealer: [32, 36, 40], pcse: [80, 92, 104], bbb: [180, 206, 232],
       finoffice: [72, 94, 116], hedge: [16, 16, 16], planter: [18, 18, 18], table: [30, 30, 30], busstop: [36, 36, 36], parkedcar: [18, 18, 18], mailbox: [22, 22, 22], trash: [18, 18, 18], coffeecart: [34, 34, 34], tunnel: [16, 16, 16], statue: [46, 46, 46], ticker: [44, 44, 44],
       police: [56, 64, 72], fire: [74, 82, 90], post: [50, 54, 58], furniture: [44, 48, 52], clothes: [44, 48, 52],
       diner: [46, 50, 54], store: [50, 56, 62], library: [48, 52, 56], school: [66, 74, 82], church: [100, 100, 100], townhall: [102, 102, 102],
