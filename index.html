@@ -1327,7 +1327,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   const upCost = b => Math.max(1, B[b.type].cost * L(b) - (G.playtime?.materials > 0 ? 8 : 0));
   const lvlSum = t => G.buildings.filter(b => b.type === t).reduce((n, b) => n + L(b), 0);
   const LV_NAMES = {
-    hutch: ['Cavy Cottage', 'Cavy Townhouse'], hay: ['Hay Field', 'Big Hay Field', 'Hydro Hay Dome'],
+    hutch: ['Cavy Cottage', 'Cavy Townhouse', 'Cavy Grand Residence'], hay: ['Hay Field', 'Big Hay Field', 'Hydro Hay Dome'],
     water: ['Water Tower', 'Big Water Tower', 'Smart Water Tank'], garden: ['Veggie Garden', 'Big Veggie Garden', 'Veggie Greenhouse'],
     park: ['Play Park', 'Deluxe Park', 'Splash Park'], hospital: ['Pig Hospital', 'Big Pig Hospital', 'Pig Medical Center'],
     vet: ['Vet', 'Deluxe Vet', 'Modern Vet Clinic'], bank: ['Masaki Capital', 'Masaki Capital HQ', 'Masaki Capital Tower'],
@@ -2711,7 +2711,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       return;
     }
     $('toolHint').innerHTML = tool === 'bulldoze' && !hoverTool ? 'Click a building to remove it (you get back half of what you spent).'
-      : tool === 'upgrade' && !hoverTool ? 'Click a building to upgrade it: ⭐⭐ Deluxe, then homes max out at Deluxe. Upgrades look fancier and work better.'
+      : tool === 'upgrade' && !hoverTool ? 'Click a building to upgrade it through level 3. Homes fit 4, 6 or 8 pigs; upgraded buildings work better.'
       : show && B[show].district ? districtHint(show)
       : show ? `<b>${B[show].ic} ${B[show].name}</b>${B[show].cost ? ` · ${B[show].cost} 🪙` : ''} · ${B[show].desc}${tool === show && B[show].cost ? (show === 'bridge' ? '. Press Esc to stop.' : ['road', 'path'].includes(show) ? '. Click and drag to paint it, or press Esc to stop.' : '. Click empty grass to place it, or press Esc to stop.') : ''}`
       : tool === 'broom' && !hoverTool ? 'Drag across poop to sweep it up (1 🪙 each). Press Esc when you are done.'
@@ -3479,16 +3479,54 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const l = L(b);
     if (B[b.type] && B[b.type].unknown) { toast('This building comes from a newer version of Pig City. Update the game to upgrade it.'); return false; }
     if (DECOR[b.type]) { toast('Decorations are already perfect just the way they are. 🌷'); return false; }
-    if (l >= 2) { toast(`${lvName(b)} is already fully upgraded! ⭐⭐`); return false; }
+    if (readOnly || saveLocked) { toast('Town is read-only or saving is locked.'); return false; }
+    if (l >= 3) { toast(`${lvName(b)} is already fully upgraded! ⭐⭐⭐`); return false; }
     const cost = upCost(b);
     if (G.coins < cost) { toast(`You need ${cost} 🪙 to upgrade to ${lvName(b, l + 1)}.`); return false; }
     const old = lvName(b);
+    // Reuse existing saved building level and house items; validate a draft before charging.
+    const layout = isHome(b) && b.house ? upgradedHouseLayout(b, l + 1) : null;
+    if (isHome(b) && b.house && !layout) { toast('Some furniture cannot fit in the upgraded home. Move it before upgrading.'); return false; }
+    if (layout) b.house.items = layout;
     G.coins -= cost; if (G.playtime?.materials > 0) G.playtime.materials--; b.lvl = l + 1; G.stats.ups++;
     const cx = (b.x + sz(b.type) / 2) * T;
     const SP0 = view === 'inside' ? { x: vw / 2, y: vh / 2 } : isoToScr(iso(cx, (b.y + sz(b.type) / 2) * T)); for (let i = 0; i < 34; i++) confetti.push({ x: SP0.x + (Math.random() - .5) * 20, y: SP0.y - 30, vx: (Math.random() - .5) * 150, vy: -80 - Math.random() * 110, r: Math.random() * 6, vr: (Math.random() - .5) * 12, c: ['#e9b93b', '#fff', '#f4a3b8', '#9fe0ff'][i % 4], life: 1.2 + Math.random() * .6 });
     popup(cx, b.y * T + 4, 'Upgraded! ' + '⭐'.repeat(b.lvl), '#c9a23a', view);
     toast(`${old} → ${lvName(b)}! ${perkText(b.type, b.lvl)} ✨`); sfx('goal');
     hudRes(); syncTools(); save(); return true;
+  }
+  // Keep every furniture record and prefer its original room and coordinates.
+  function upgradedHouseLayout(b, level) {
+    const oldPlan = planOf(b), draft = { ...b, lvl: level, house: { ...b.house, items: [] } };
+    const nextPlan = planOf(draft);
+    for (const it of b.house.items) {
+      if (!F[it.k]) return null;
+      const oldRoom = roomAt(oldPlan, it.x, it.y);
+      const rooms = [...nextPlan.rooms].sort((a, r) => Number(r.name === oldRoom?.name) - Number(a.name === oldRoom?.name));
+      let placed = false;
+      const attempt = (x, y) => {
+        if (placed) return;
+        if (it.wall) {
+          const spot = wallSpot(draft, it.k, x, y);
+          if (!spot) return;
+          draft.house.items.push({ ...it, ...spot });
+        } else {
+          if (!houseFits(draft, it.k, x, y, it.r)) return;
+          draft.house.items.push({ ...it, x, y });
+        }
+        placed = true;
+      };
+      const matching = rooms.find(r => r.name === oldRoom?.name);
+      if (matching && oldRoom) attempt(matching.x + it.x - oldRoom.x, matching.y + it.y - oldRoom.y);
+      for (const room of rooms) {
+        for (let y = room.y; y < room.y + room.h && !placed; y++) {
+          for (let x = room.x; x < room.x + room.w && !placed; x++) attempt(x, y);
+        }
+        if (placed) break;
+      }
+      if (!placed) return null;
+    }
+    return draft.house.items;
   }
   function renderBldCanvas(b) {
     const c = $('bcanvas').getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 220, 110);
@@ -11876,7 +11914,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   if (readOnly) $('gameplayStatus').textContent = 'Tracking is paused for this newer save.';
   // test hook: only with ?debug in the URL (used by automated screenshot tests, never in normal play)
   if (/[?&]debug\b/.test(location.search)) window.__pc = {
-    get G() { return G; }, get selectedPig() { return selected; },
+    get G() { return G; }, upgrade, get selectedPig() { return selected; },
     pigTargetPoints: () => pigTargets.map(({ id, m, sx, sy }) => ({ id, x: m.e * vw / canvas.width, y: m.f * vh / canvas.height, sx, sy })),
     lifeState: () => life ? { x: street.x, y: street.y, map: street.m, inside: view === 'inside' && insideB?.type,
       room: life.room && { ...life.room }, pig: life.pig.id } : null,
