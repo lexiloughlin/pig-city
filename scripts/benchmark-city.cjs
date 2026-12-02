@@ -1,6 +1,16 @@
 // Run with: npx electron scripts/benchmark-city.cjs [path/to/debug-enabled/index.html]
 // A disposable profile and blocked network keep real saves and accounts untouched.
-const {app,BrowserWindow,session}=require('electron');
+const electron=require('electron');
+// The CI workflow historically launches this file with Node. Re-exec under
+// the installed Electron runtime so app and BrowserWindow actually exist.
+if(typeof electron==='string'){
+ const {spawnSync}=require('node:child_process');
+ const flags=process.platform==='linux'&&process.env.CI?['--no-sandbox']:[];
+ const result=spawnSync(electron,[...flags,__filename,...process.argv.slice(2)],{stdio:'inherit'});
+ if(result.error)throw result.error;
+ process.exit(result.status===null?1:result.status);
+}
+const {app,BrowserWindow,session}=electron;
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'pig-city-test-'));
 app.setPath('userData',profile);app.on('window-all-closed',()=>{});

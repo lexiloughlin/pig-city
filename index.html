@@ -1727,7 +1727,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   function recoveryTexts() {
     const result = [];
     if (desk && desk.recoverySaves) { try { result.push(...desk.recoverySaves()); } catch (e) {} }
-    for (const key of ['pigcity-v1', 'pigcity-backup', 'pigcity-manual-backup', 'pigcity-before-simulation', 'pigcity-before-tracking']) {
+    for (const key of ['pigcity-v1', 'pigcity-backup', 'pigcity-manual-backup', 'pigcity-before-simulation', 'pigcity-before-tracking', 'pigcity-before-economy-beta']) {
       try { const text = localStorage.getItem(key); if (text) result.push(text); } catch (e) {}
     }
     return result;
@@ -3533,9 +3533,10 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   }
   $('economyBetaBtn').addEventListener('click',async()=>{
     if(economyEnabled()||readOnly||saveLocked||life)return;
+    const activatingTown=G;
     if(!await askYes('Enable experimental economy for this town? Export a town backup first. This changes farm allocation and bakery supply rules. Restore that export to undo.','Enable beta'))return;
-    if(readOnly||saveLocked||life||economyEnabled())return;
-    try {localStorage.setItem('pigcity-before-economy-beta',townText());}catch(e){toast('Backup could not be saved. Export your town and free storage before enabling.');return;}
+    if(G!==activatingTown||readOnly||saveLocked||life||economyEnabled())return;
+    try {keepBackup('pigcity-before-economy-beta',townText());}catch(e){toast('Backup could not be saved. Export your town and free storage before enabling.');return;}
     G.economyBeta=true;save();drawTools();renderBld();hudRes();toast('Economy beta enabled for this town. Build connected farms, a bakery and optional warehouse.');
   });
   $('shareCityBtn').addEventListener('click', () => {
