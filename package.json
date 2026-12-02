@@ -36,7 +36,7 @@
     "test:music": "node scripts/test-theme-music.cjs",
     "test:music:browser": "electron scripts/test-theme-music-browser.cjs",
     "test:music:desktop": "electron scripts/test-theme-music-desktop.cjs",
-    "test:economy": "node scripts/test-business-economy.cjs && node scripts/test-bakery-integration.cjs && node scripts/test-supply-logistics.cjs"
+    "test:economy": "node scripts/test-business-economy.cjs && node scripts/test-bakery-integration.cjs && node scripts/test-supply-logistics.cjs && node scripts/test-farm-economy.cjs"
   },
   "devDependencies": {
     "electron": "44.9.3",
