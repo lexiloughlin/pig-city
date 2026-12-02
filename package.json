@@ -18,6 +18,8 @@
     "dist:mas": "npm run audit:sandbox && node scripts/prepare-mas.js && electron-builder --config build/generated/electron-builder.mas.yml --mac mas",
     "verify:mas": "node scripts/verify-mas.js",
     "test:wellbeing": "node scripts/test-resident-wellbeing.cjs",
+    "test:mainpig": "node scripts/test-main-pig.cjs",
+    "test:mainpig:db": "bash scripts/test-main-pig-migration.sh",
     "test:wellbeing:browser": "electron scripts/test-resident-wellbeing-browser.cjs",
     "test:tracking": "node scripts/test-gameplay-db.cjs && node scripts/test-gameplay-tracking.cjs && node scripts/test-cloud-save.cjs && node scripts/test-network-policy.cjs && node scripts/test-game-bugs.cjs",
     "test:tracking:browser": "electron scripts/test-gameplay-browser.cjs",

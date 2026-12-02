@@ -1,0 +1,60 @@
+# Main Pig
+
+Every signed-in player can design one guinea pig that represents them. It is saved to their account, moves into their town as a normal resident, and can be played with the existing Pig Life mode.
+
+## What works today (tested 2026-12-01)
+
+| Area | Status |
+|---|---|
+| Character editor: name, nickname, birthday, pronouns, biography, 10 breeds, 3 fur colors, 8 patterns, 6 markings, eyes, ears, nose, body shape, hair tuft, 17 clothes and accessories in 5 slots, personality, traits, interests, favorites | Working |
+| Live preview, Surprise me, Start over, Back/Next, Finish later (draft resumes) | Working |
+| One drawing path: the editor preview, header avatar and town all call `drawPig` with the same skin | Working |
+| First sign-in with no Main Pig opens the editor automatically | Working |
+| Pig moves into the current town as one new resident. Nothing else in the town changes. Saving again edits the same pig (same id) | Working |
+| Header shows "Hi, name!" with the pig as avatar; menu: My Main Pig, Play as my pig, Find my pig, Move into this town, Sign out | Working |
+| Play as my pig (uses Pig Life: walking, buildings, shifts, needs, XP) | Working |
+| Persistence across refresh and browser restart on the same device (device record + town save) | Working |
+| Account tables, ownership rules and save functions (`supabase/migrations/20261202012227_main_pig_characters.sql`) | Applied to the hosted Supabase project on 2026-12-01 and verified there (see `DATABASE_MIGRATION_HISTORY.md`) |
+| Persistence across devices through the account tables | Database side verified. A real browser sign-in has not been tested yet. If the tables cannot be reached, the game keeps the pig on the device and in the town save |
+
+## Not built yet
+
+Wardrobe shop, buying or unlocking clothes, named outfit presets, choosing or decorating a personal home, character skills, relationship types beyond the town's existing friends, profile and statistics pages, account settings page, front/back/three-quarter views (the game draws pigs from the side), SQL Chat and RAG integration. Every clothing item is a starter item for now.
+
+## Data design
+
+Account level (same in every town): `player_characters`, `character_appearance`, `character_interests`, `character_items`, `character_equipment`, with catalogs `pig_breeds`, `character_interest_catalog`, `wardrobe_items`.
+
+City level: `character_city_memberships` links the character to a town and to the citizen id that represents it there. Home, job, position, friends and Pig Life progress stay with that citizen in the town save, as for every other pig. The citizen's `skin` (including the breed and outfit in `skin.look`) flows into `town_citizens.appearance` through the existing projection.
+
+Rules enforced by the database:
+
+- One Main Pig per player: partial unique index on `player_id`. Drafts count, so two tabs cannot create two.
+- Players read only their own rows (Row Level Security). Clients cannot write the tables directly.
+- All writes go through `save_main_pig(jsonb)` and `link_main_pig_to_town(uuid, bigint)`, which check `auth.uid()` and town ownership.
+- A pig can only wear an item it owns, in that item's slot (composite foreign keys).
+- The pig's birthday is a month and day only.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `assets/js/main-pig.js` | Catalog, validation, character → skin, safe placement in a town |
+| `assets/js/pig-looks.js` | Breed coats, patterns, ears, clothes and accessories, called from `drawPig` |
+| `assets/js/main-pig-ui.js` | Editor, header menu, account sync |
+| `index.html` | Six hook calls in `drawPig`, eye color, and the `pigTown.character` bridge |
+| `assets/cloud.js` | Hands the signed-in player to the Main Pig module |
+
+## Tests
+
+- `node scripts/test-main-pig.cjs`: validation, every breed x pattern x item draws, pigs without a look draw exactly as before, single stable citizen, database payload round trip.
+- `scripts/test-main-pig-migration.sh`: on a throwaway PostgreSQL database, checks signed-out access, one pig per player after repeated saves, stable id, wardrobe and slot rules, direct writes refused, town ownership, a second player sees nothing, towns untouched.
+- Browser run in Chrome against the real game with a stand-in for the account service that reports the tables as missing: onboarding opens, pig is created and placed, other pigs unchanged, edit keeps the same pig, reload keeps it without reopening onboarding, Play as my pig starts Pig Life, sign-out resets the header.
+- Hosted database: checked in a rolled-back transaction as a signed-in player (see `DATABASE_MIGRATION_HISTORY.md`).
+- Not tested: a real browser sign-in saving to the account; two real devices; the Mac app.
+
+## Known limits
+
+- The new pig is a resident without a reserved home, so a town at full housing shows one pig over capacity until another home is built.
+- Renaming the pig from the town's pig panel is overwritten by the account name the next time the player signs in.
+- A personality only changes town behavior where it matches an existing town trait (for example Cozy → Sleepy). Other personalities are stored but have no gameplay effect yet.

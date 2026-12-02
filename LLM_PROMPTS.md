@@ -1,0 +1,12 @@
+# LLM prompts used to build Pig City
+
+The actual prompts given to the AI assistant, kept word for word in `docs/prompts/`. Newest phase first is not used here: entries are in the order they were given.
+
+| # | Date | Used for | Prompt | What came of it |
+|---|---|---|---|---|
+| 1 | 2026-12-01 | Master development instructions for this phase: preservation, database-first rule, audit, SQL Chat, RAG, Streamlit, analytics, academic deliverables | [Master development instructions](docs/prompts/2026-12-01-master-development-instructions.md) | Checkpoint branch, academic MySQL schema, sample data and views. See `DEVELOPMENT_LOG.md` |
+| 2 | 2026-12-01 | Schema design and code generation: personalized Main Pig character system | [Main Pig character system](docs/prompts/2026-12-01-main-pig-character-system.md) | Character tables and functions, character editor, breed and outfit drawing, header menu. See `docs/MAIN_PIG.md` |
+
+Shorter prompts from the same session, in the player's words: "what happened to the log in button in my pig city repo" (debugging: led to the header Sign in button), "can u update everything" (merged the sharing and performance branches).
+
+Prompts from before this file existed were not recorded and are not reconstructed here.

@@ -1,0 +1,22 @@
+# Pig City academic database (MySQL)
+
+A separate MySQL 8.0 version of the Pig City data model for ITOM 6265. The live game keeps using PostgreSQL on Supabase; nothing here touches it.
+
+Status (2026-12-01): schema, sample data and views load cleanly on MySQL 8.0.46. The Streamlit app, SQL Chat and RAG are not built yet.
+
+| File | What it is |
+|---|---|
+| `mysql/01_schema.sql` | DDL: 24 tables with primary keys, foreign keys, CHECK constraints and indexes |
+| `mysql/02_seed.sql` | DML: sample data (10–20 rows per main entity). Sample data, not a real saved town |
+| `mysql/03_views_and_roles.sql` | Analytics views and the locked read-only `pig_chat_ro` role for SQL Chat |
+| `mysql/generate_seed.py` | Rebuilds `02_seed.sql` deterministically |
+
+Load in order: `mysql -u root -p < academic/mysql/01_schema.sql`, then `02_seed.sql`, then `03_views_and_roles.sql`.
+
+## Differences from the production PostgreSQL schema
+
+- Production stores the playable town as a JSON checkpoint (`towns.state`) with relational projections for citizens and resources. This schema models the same domains as fully normalized tables.
+- Integer `AUTO_INCREMENT` keys here; UUIDs and Supabase Auth IDs in production.
+- No Row Level Security in MySQL. Isolation is done with views that expose `city_id`, a SELECT-only role, and application checks.
+- `ENUM` and `TINYINT` are MySQL types; production uses `text` with CHECK constraints.
+- Housing capacity (`base_housing_capacity x level`) is this schema's rule, not a statement of the game's exact formula.

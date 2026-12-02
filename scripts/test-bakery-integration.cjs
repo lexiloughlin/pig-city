@@ -4,7 +4,7 @@ const E=require('../assets/js/business-economy.js'), S=require('../assets/js/sup
 const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 const start=html.indexOf('  // Local-first bakery operations'),end=html.indexOf('  function serveCustomer',start);
 assert.ok(start>=0&&end>start);
-const b={type:'mochibakery',lvl:1,map:'city',x:5,y:1,trackingId:'bakery'}, G={time:0,hay:20,veg:20,water:20,coins:100,buildings:[],city:[b,...['hay','garden','water'].map((type,x)=>({type,x,y:1,map:'city',trackingId:type}))],stats:{}};
+const b={type:'mochibakery',lvl:1,map:'city',x:5,y:1,trackingId:'bakery'}, G={economyBeta:true,time:0,hay:20,veg:20,water:20,coins:100,buildings:[],city:[b,...['hay','garden','water'].map((type,x)=>({type,x,y:1,map:'city',trackingId:type}))],stats:{}};
 for(const farm of G.city.slice(1))for(let i=0;i<16;i++)F.harvest(G,farm);
 let hr=9,staff=true;const events=[];
 const life={profile:{coins:10,meals:50},pig:{id:1},room:{x:300,y:209}};

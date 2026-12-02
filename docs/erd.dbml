@@ -55,3 +55,43 @@ Enum save_reason {
   import
   upload [note: 'First sign-in, uploading the town already on this device']
 }
+
+// ---- Main Pig characters (migration 20261202012227, deployed 2026-12-01) ----
+Table pig_breeds { code text [pk]
+  name text [not null]
+  fur_length text [not null] }
+Table character_interest_catalog { code text [pk]
+  name text [not null] }
+Table wardrobe_items { code text [pk]
+  name text [not null]
+  slot text [not null]
+  rarity text [not null]
+  is_starter boolean [not null] }
+Table player_characters { id uuid [pk]
+  player_id uuid [not null, ref: > players.id]
+  name varchar(24) [not null]
+  breed_code text [not null, ref: > pig_breeds.code]
+  personality text [not null]
+  status text [not null]
+  is_main boolean [not null]
+  Note: 'One non-retired main character per player (partial unique index).' }
+Table character_appearance { character_id uuid [pk, ref: - player_characters.id]
+  primary_color varchar(7) [not null]
+  coat_pattern text [not null]
+  appearance_version int [not null] }
+Table character_interests { character_id uuid [ref: > player_characters.id]
+  interest_code text [ref: > character_interest_catalog.code]
+  indexes { (character_id, interest_code) [pk] } }
+Table character_items { character_id uuid [ref: > player_characters.id]
+  item_code text [ref: > wardrobe_items.code]
+  indexes { (character_id, item_code) [pk] } }
+Table character_equipment { character_id uuid [ref: > player_characters.id]
+  slot text
+  item_code text [not null, ref: > wardrobe_items.code]
+  indexes { (character_id, slot) [pk] } }
+Table character_city_memberships { character_id uuid [ref: > player_characters.id]
+  town_id uuid [ref: > towns.id]
+  citizen_id bigint [not null]
+  status text [not null]
+  indexes { (character_id, town_id) [pk]
+    (town_id, citizen_id) [unique] } }
