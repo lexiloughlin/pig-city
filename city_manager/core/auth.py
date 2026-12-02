@@ -1,0 +1,81 @@
+"""Sign-in and permissions.
+
+Passwords are stored as PBKDF2-SHA256 hashes (never plain text). Every data-changing function in crud.py
+calls require() itself, so hiding a button is never the only thing stopping an action.
+"""
+import hashlib
+import hmac
+import os
+from dataclasses import dataclass
+
+from . import db
+
+ITERATIONS = 310_000
+
+
+@dataclass(frozen=True)
+class User:
+    player_id: int
+    email: str
+    display_name: str
+    role: str  # 'admin' or 'player'
+
+
+class NotAllowed(Exception):
+    """Raised when the signed-in user may not do something. The message is safe to show."""
+
+
+def hash_password(password: str) -> str:
+    if len(password) < 8:
+        raise ValueError("Use a password of at least 8 characters.")
+    salt = os.urandom(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, ITERATIONS)
+    return f"pbkdf2_sha256${ITERATIONS}${salt.hex()}${digest.hex()}"
+
+
+def verify_password(password: str, stored: str | None) -> bool:
+    try:
+        scheme, iterations, salt, digest = (stored or "").split("$")
+        if scheme != "pbkdf2_sha256":
+            return False
+        check = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt), int(iterations))
+        return hmac.compare_digest(check.hex(), digest)
+    except (ValueError, TypeError):
+        return False
+
+
+def sign_in(email: str, password: str) -> User | None:
+    row = db.one("SELECT player_id, email, display_name, role, password_hash FROM players WHERE email = :e", {"e": email.strip().lower()})
+    # verify even when the account is unknown, so timing does not reveal which emails exist
+    if not verify_password(password, row["password_hash"] if row else "pbkdf2_sha256$1$00$00") or not row:
+        return None
+    return User(row["player_id"], row["email"], row["display_name"], row["role"])
+
+
+# What each role may do. Admins manage records; players can look things up and update, but not create or delete.
+PERMISSIONS = {
+    "admin": {"read", "create", "update", "delete", "refresh_knowledge"},
+    "player": {"read", "update"},
+}
+
+
+def can(user: User, action: str) -> bool:
+    return action in PERMISSIONS.get(user.role, set())
+
+
+def cities_for(user: User) -> list[dict]:
+    """Cities this user may see: admins see every city, players only their own."""
+    if user.role == "admin":
+        return db.rows("SELECT city_id, name, is_demo, player_id FROM cities ORDER BY city_id")
+    return db.rows("SELECT city_id, name, is_demo, player_id FROM cities WHERE player_id = :p ORDER BY city_id", {"p": user.player_id})
+
+
+def require(user: User, action: str, city_id: int, writing: bool = False) -> None:
+    """Checks role, city access and (for changes) that the city is a demo city."""
+    if not can(user, action):
+        raise NotAllowed(f"Your role ({user.role}) cannot {action} records.")
+    city = next((c for c in cities_for(user) if c["city_id"] == int(city_id)), None)
+    if not city:
+        raise NotAllowed("You do not have access to that city.")
+    if writing and not city["is_demo"]:
+        raise NotAllowed(f"{city['name']} is protected. Changes are only allowed in demo cities.")
