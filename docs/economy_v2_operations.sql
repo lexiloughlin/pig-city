@@ -104,7 +104,7 @@ begin
  return o;
 end $$;
 create function pigcity_economy.start_production(p_town uuid,p_epoch uuid,p_actor uuid,p_order uuid,p_building uuid,p_recipe text,p_version integer,p_now numeric)
-returns pigcity_economy.production_orders language plpgsql security invoker set search_path='' as $
+returns pigcity_economy.production_orders language plpgsql security invoker set search_path='' as $$
 declare o pigcity_economy.production_orders; r pigcity_economy.recipes; i record;
 begin
  perform pigcity_economy.lock_epoch(p_town,p_epoch,p_actor);
@@ -135,9 +135,9 @@ begin
  where town_id=p_town and epoch_id=p_epoch and building_id=p_building and product_id=r.output_id and capacity-quantity-incoming>=r.output_quantity;
  if not found then raise exception 'Insufficient output storage'; end if;
  return o;
-end $;
+end $$;
 create function pigcity_economy.complete_production(p_town uuid,p_epoch uuid,p_actor uuid,p_order uuid,p_now numeric)
-returns pigcity_economy.production_orders language plpgsql security invoker set search_path='' as $
+returns pigcity_economy.production_orders language plpgsql security invoker set search_path='' as $$
 declare o pigcity_economy.production_orders; r pigcity_economy.recipes;
 begin
  perform pigcity_economy.lock_epoch(p_town,p_epoch,p_actor);
@@ -156,5 +156,5 @@ begin
  update pigcity_economy.production_orders set completed_at=p_now
  where town_id=p_town and epoch_id=p_epoch and order_id=p_order returning * into o;
  return o;
-end $;
+end $$;
 revoke all on all functions in schema pigcity_economy from public,anon,authenticated;
