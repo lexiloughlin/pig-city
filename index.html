@@ -8225,7 +8225,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   function houseTick(dt) {
     if (!isHouse()) return;
     const pl = planOf(insideB), H = ensureHouse(insideB), dk = darkness();
-    const beds = H.items.filter(i => ['bed', 'hidey', 'couch', 'gingham-bed', 'canopybed', 'fourposter', 'rose-sofa'].includes(i.k));
+    const beds = H.items.filter(i => ['bed', 'hidey', 'couch', 'gingham-bed', 'canopy', 'bed2', 'rose-sofa'].includes(i.k));
     const spots = []; for (const b of beds) { const n = b.k === 'hidey' ? 1 : (F[b.k].w || 1); for (let i = 0; i < n; i++) spots.push(b.r ? [b.x + .55, b.y + i + .5] : [b.x + i + .5, b.y + .55]); }
     houseResidents().filter(p => !lifeControls(p)).forEach((p, idx) => {
       let s = housePigs.get(p.id);
