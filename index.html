@@ -449,7 +449,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
           <p class="small" id="bNext"></p>
           <div class="btns"><button class="btn alt" id="goInBtn" hidden>Go inside 🚪</button><button class="btn ghost" id="styleBtn" hidden title="Switch this home to the next house look">🎨 New look</button><button class="btn" id="upBtn">Upgrade</button><button class="btn alt" id="bPlaytime" hidden>🎮 Play</button><button class="btn ghost" id="bArts" hidden>Manage arts</button><button class="btn ghost" id="bClose">Close</button></div>
         </aside>
-        <div class="buildbar" id="buildBar"><button class="btn" id="builderBtn" aria-pressed="false" title="Builder mode: move buildings around (B)">🏗️ Builder mode</button><button class="btn" id="growBtn" title="Fill the empty land of Job City with streets and city blocks" hidden>🏙️ Grow city</button><button class="btn" id="squeakvilleBtn">🏝️ Squeakville Island</button><button class="btn" id="vacationBtn" title="Build or visit a complete Vegas-inspired resort island">🌴 Vacation island</button><button class="btn" id="bashBtn" title="Gather Bronson and every pig in Home Town for Adam's Congrats on TCB party">🎉 Party for Adam</button><button class="btn" id="detailBtn" aria-pressed="true" title="When on, new shops, offices and homes come with a few matching props nearby (paid, removable)">✨ Auto-details: on</button><span class="buildtip" id="buildTip" hidden>Click a building to pick it up, then click where it should go. <b>Esc</b> puts it back. Whole districts move from the Neighborhoods panel.</span></div>
+        <div class="buildbar" id="buildBar"><button class="btn" id="builderBtn" aria-pressed="false" title="Builder mode: move buildings around (B)">🏗️ Builder mode</button><button class="btn" id="growBtn" title="Fill the empty land of Job City with streets and city blocks" hidden>🏙️ Grow city</button><button class="btn" id="squeakvilleBtn">🏝️ Squeakville Island</button><button class="btn" id="vacationBtn" title="Build or visit a complete Vegas-inspired resort island">🌴 Vacation island</button><button class="btn" id="detailBtn" aria-pressed="true" title="When on, new shops, offices and homes come with a few matching props nearby (paid, removable)">✨ Auto-details: on</button><span class="buildtip" id="buildTip" hidden>Click a building to pick it up, then click where it should go. <b>Esc</b> puts it back. Whole districts move from the Neighborhoods panel.</span></div>
         <div class="zoombar" id="zoombar"><button class="ibtn" id="zStreet" title="Street view: walk around on foot (V)" aria-label="Street view" aria-pressed="false">🚶</button><button class="ibtn" id="zIn" title="Zoom in" aria-label="Zoom in">+</button><button class="ibtn" id="zOut" title="Zoom out" aria-label="Zoom out">−</button><button class="ibtn" id="zHome" title="Back to the middle" aria-label="Recenter">⌖</button><button class="ibtn" id="zBig" title="Big map: hide the side panels" aria-label="Big map">⛶</button><button class="ibtn" id="zMap" title="Planning overlays: neighborhoods, services, happiness" aria-label="Planning overlays">🗺️</button><button class="ibtn" id="zWalls" title="Walls up / cutaway / down" aria-label="Change wall view" hidden>🧱</button></div>
       </div>
       <div class="panel" id="buildPanel">
@@ -10650,6 +10650,12 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     else if (p.working) { const jb = jobOf(p); if (jb) { c.font = '11px sans-serif'; c.fillText(JOBS[jb.type].emoji, P.x, P.y - 17 + Math.sin(G.time * 3 + p.id) * 1.2); } }
     else if (p.health < 50) { c.font = '12px sans-serif'; c.fillText('🤒', P.x, P.y - 17); }
     else if (Math.min(p.food, p.water) < 25) { c.font = '12px sans-serif'; c.fillText(p.food < p.water ? '🌾?' : '💧?', P.x, P.y - 17); }
+    // a bouncing arrow over the player's own pig (their Main Pig, or the pig being played in Pig Life) so it is easy to find
+    if (p.mainPig || (life && life.pig === p)) {
+      const top = P.y - hop - (partyHat(p) ? 44 : 26) - Math.abs(Math.sin((G.time || 0) * 3)) * 5;
+      c.beginPath(); c.moveTo(P.x - 10, top - 15); c.lineTo(P.x + 10, top - 15); c.lineTo(P.x, top); c.closePath();
+      c.fillStyle = '#e2709a'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#fff'; c.stroke(); c.lineWidth = 1; c.strokeStyle = INK; c.stroke();
+    }
   }
   function footprint(c, x, y, n, fill, stroke, dash) {
     const o = iso(x * T, y * T); c.save(); if (dash) { c.setLineDash([5, 4]); c.lineDashOffset = -G.time * 12; }
@@ -12289,10 +12295,9 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     setHover(x, y) { hover = { x, y }; }, setTool(t) { tool = t; }, place(key) { placeDistrict(key); }, select(b) { selBld = b; renderBld(); },
     hoods: m => hoodsOf(m), at: (m, x, y) => listOf(m).find(b => covers(b, x, y)), walk: (m, h) => walkGrid(m, h), DECOR, sz, toScr: (tx, ty) => { const r = canvas.getBoundingClientRect(), p = isoToScr(iso(tx * T, ty * T)); return { x: p.x + r.left, y: p.y + r.top }; }, tick: (dt, n = 1) => { for (let i = 0; i < n; i++) simulation.advance(dt, 1, false, tick); }
   };
-  $('bashBtn').addEventListener('click', () => { if (!readOnly) startBash(); });
+  // Adam's TCB party is retired: it no longer starts by itself and has no button. A party saved mid-way ends quietly on load.
+  if (G.bash && !readOnly) G.bash = null;
   if (window.__pc) window.__pc.startBash = startBash;
-  // the party starts by itself once, the first time a town is opened after this update
-  else if (!readOnly && !G.tcbParty) setTimeout(() => { if (!life && !G.tcbParty && !G.bash && !readOnly) startBash(); }, 3500);
   let seen = false, seen2 = false, seen3 = false;
   try { seen = !!localStorage.getItem('pigcity-seen'); seen2 = !!localStorage.getItem('pigcity-seen2'); seen3 = !!localStorage.getItem('pigcity-seen3'); localStorage.setItem('pigcity-seen', '1'); localStorage.setItem('pigcity-seen2', '1'); localStorage.setItem('pigcity-seen3', '1'); } catch (e) {}
   if (!seen && !new URLSearchParams(location.search).has('share')) openTut();
