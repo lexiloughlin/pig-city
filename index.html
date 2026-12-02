@@ -603,6 +603,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 <script src="assets/js/playtime.js"></script>
 <script src="assets/js/pig-life.js"></script>
 <script src="assets/js/interior-actions.js"></script>
+<script src="assets/js/business-economy.js"></script>
 <script src="assets/js/art-studio.js"></script>
 <script src="assets/js/simulation.js?v=7"></script>
 <script src="assets/js/district-identity.js"></script>
@@ -3660,7 +3661,12 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       const prof = PROFILE[b.type], m = b.map === 'city' ? 'city' : 'home', lines = [];
       const catLbl = ((CATS.concat(CITY_CATS)).find(q => q[0] === B[b.type].cat) || ['', ''])[1].replace(/^\S+\s/, '');
       lines.push(`<b>${prof ? prof.cls : catLbl || 'Building'}</b> · ${B[b.type].desc}`);
-      if (prof && prof.acts && prof.spend) {
+      if (PigEconomy.supports(b)) {
+        const e = PigEconomy.state(b), stock = e?.stock;
+        lines.push(`${PigEconomy.open(hourNow()) && bakeryStaffed(b) ? '🟢 Open' : '🔴 Closed'} · 07:00–18:00 · Berry buns: ${stock?.berry_bun ?? 0}/${PigEconomy.capacity(b)} · ${e?.price ?? 4} 🪙 each`);
+        lines.push(`Ingredients: ${stock?.hay ?? 0} hay · ${stock?.veg ?? 0} veg · ${stock?.water ?? 0} water`);
+        lines.push(`Produced: ${e?.produced ?? 0} · Sold: ${e?.sold ?? 0} · Pilot sales revenue: ${e?.revenue ?? 0} 🪙${e?.batch ? ' · Baking batch '+e.batch.id : ''}`);
+      } else if (prof && prof.acts && prof.spend) {
         const staff = workersAt(b).length, today = b.cd && b.cd[0] === dayNum() ? b.cd[1] : 0;
         lines.push(staff ? `🟢 <b>Open</b> · ${today} customer${today === 1 ? '' : 's'} today · ${b.rev || 0} 🪙 from ${b.cust || 0} customers so far · about ${Math.max(1, Math.round(prof.spend * MULT[l - 1]))} 🪙 each`
           : `🔴 <b>Closed</b> until a pig takes a job here. Passers-by won't pay a shop with no staff.`);
@@ -3670,6 +3676,16 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       }
       const hd = b.did && hoodsOf(m).find(q => q.id === b.did); if (hd) lines.push(`Part of <b>${hd.name}</b>`);
       $('bDesc').innerHTML = lines.join('<br>');
+      if (PigEconomy.supports(b) && !readOnly && !saveLocked && !life) {
+        const button = document.createElement('button'); button.className='mini'; button.textContent='Set bun price';
+        button.onclick=async()=>{
+          const typed=await askText('Price per berry bun (1–99 coins)',String(PigEconomy.state(b)?.price ?? 4),2);
+          if(typed===null || !/^\\d{1,2}$/.test(typed.trim()) || readOnly || saveLocked || !allB().includes(b)) return;
+          const value=Number(typed); if(value<1 || value>99) {toast('Choose a price from 1 to 99 coins.');return;}
+          if(!PigEconomy.state(b,true)) {toast('This bakery economy needs recovery.');return;}
+          const changed=PigEconomy.price(b,value); if(changed){trackEvent('economy_price_changed',null,changed,b);save();renderBld();}
+        }; $('bDesc').append(document.createElement('br'),button);
+      }
     }
     renderBldCanvas(b);
     $('goInBtn').hidden = !canEnter(b);
@@ -5292,6 +5308,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     refreshZones(dt);
     worldTick(dt); insideTick(dt); houseTick(dt); parkTick(dt); districtTick(dt); trafficTick(dt); standaloneTick(dt);
     G.time += dt;
+    bakeryEconomyTick();
     const parks = lvlSum('park') * (evOn('spa') ? 1.5 : 1), vets = lvlSum('vet');
     const decor = G.buildings.reduce((s, b) => s + (DECOR[b.type] || 0) * (zoneBonus.get(b) === 'park' ? 2 : 1), 0), lanterns = count('lantern');
     const dark = darkness(), wk = G.weather.k, sn = season().name;
@@ -9787,17 +9804,74 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     return best;
   }
   // one customer pays one shop (only while it has staff); x, y = where to show the coins
+  // Local-first bakery operations; existing save + tracker remain the authority/history paths.
+  const bakeryStaffed = b => workersHere(b).some(p => p.working && !lifeControls(p));
+  const bakeryPlayerOpen = b => !readOnly && !saveLocked && !!life && view === 'inside' && insideB === b && PigEconomy.open(hourNow());
+  function bakeryRestock(b, actor = null) {
+    const e = PigEconomy.state(b,true); if (!e) return null;
+    const targets = Object.fromEntries(Object.entries(PigEconomy.recipe.inputs).map(([k,v])=>[k,v*2]));
+    const moved = PigEconomy.restock(G,b,targets);
+    if (moved) trackEvent('economy_restock', actor, {quantities:moved}, b);
+    return moved;
+  }
+  function bakeryStart(b, actor = null) {
+    const order = PigEconomy.start(b,G.time);
+    if (order) trackEvent('economy_batch_started',actor,order,b);
+    return order;
+  }
+  function bakeryComplete(b) {
+    const order = PigEconomy.complete(b,G.time);
+    if (order) trackEvent('economy_batch_completed',null,order,b);
+    return order;
+  }
+  let bakeryTown = null, bakerySecond = -1;
+  function bakeryEconomyTick() {
+    if (readOnly || saveLocked) return;
+    const second = Math.floor(G.time);
+    if (bakeryTown === G && bakerySecond === second) return;
+    bakeryTown = G; bakerySecond = second;
+    for (const b of G.buildings.concat(G.city || [])) {
+      if (!PigEconomy.supports(b)) continue;
+      bakeryComplete(b);
+      if (!PigEconomy.open(hourNow()) || !bakeryStaffed(b) || life?.shift?.venue === b) continue;
+      const e = PigEconomy.state(b,true); if (!e || e.batch || e.stock.berry_bun + PigEconomy.recipe.quantity > PigEconomy.capacity(b)) continue;
+      if (!PigEconomy.canStart(b)) bakeryRestock(b);
+      bakeryStart(b);
+    }
+  }
+  function bakeryRecordSale(b, sale, actor = null) {
+    const d = dayNum();
+    b.rev = (b.rev || 0) + sale.amount; b.cust = (b.cust || 0) + 1;
+    if (!b.cd || b.cd[0] !== d) b.cd = [d,0]; b.cd[1]++;
+    G.stats.custPay = (G.stats.custPay || 0) + sale.amount;
+    trackEvent('customer_payment',actor,{amount:sale.amount},b);
+    trackEvent('economy_sale',actor,sale,b);
+  }
+  function bakeryBuy(b) {
+    if (!bakeryPlayerOpen(b) || !PigInteriorActions.near(PigInteriorActions.station(b.type,2),life.room)) return;
+    const sale = PigEconomy.sell(G,b,life.profile);
+    if (!sale) { lifeMessage('Sold out or not enough personal coins.'); return; }
+    bakeryRecordSale(b,sale,life.pig); hudRes(); lifeMessage('Bought a berry bun for '+sale.amount+' coins.');
+  }
   function payShop(m, b, x, y) {
+    if (PigEconomy.supports(b)) {
+      if (readOnly || saveLocked || !PigEconomy.open(hourNow()) || !bakeryStaffed(b)) return false;
+      const sale = PigEconomy.sell(G,b); if (!sale) return false;
+      bakeryRecordSale(b,sale);
+      if (view === m) popup(x,y-16,`+${sale.amount} 🪙`,'#a77c4c',m);
+      return true;
+    }
     const pay = Math.max(1, Math.round(PROFILE[b.type].spend * MULT[L(b) - 1])), d = dayNum();
     trackEvent('customer_payment', null, { amount: pay }, b);
     G.coins += pay; b.rev = (b.rev || 0) + pay; b.cust = (b.cust || 0) + 1; if (!b.cd || b.cd[0] !== d) b.cd = [d, 0]; b.cd[1]++;
     G.stats.custPay = (G.stats.custPay || 0) + pay;
     if (view === m) { popup(x, y - 16, `+${pay} 🪙`, '#a77c4c', m); if (Math.random() < .3) sfx('coin'); }
+    return true;
   }
   function serveCustomer(m, h, a) {
     const b = shopFor(m, a.act, a.x / T, a.y / T); if (!b) return;
     if (!workersAt(b).length) { a.closed = true; return; } // no staff yet: closed
-    payShop(m, b, a.x, a.y);
+    if (!payShop(m, b, a.x, a.y)) a.closed = true;
   }
   // ---------- standalone shops: customers outside designed districts ----------
   // A staffed shop that no district crowd serves still gets customers, as long as a road or sidewalk runs past
@@ -9831,7 +9905,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         for (const b of standList[m]) {
           if (!workersAt(b).length || Math.random() >= (1 + STAND_DECOR * Math.min(4, decorNear(m, b))) / STAND_EVERY) continue;
           const f = shopFrontage(m, b), n = sz(b.type), door = { x: (f[2] ? (f[2] > 0 ? b.x + n : b.x) : f[0] + .5) * T, y: (f[3] ? (f[3] > 0 ? b.y + n : b.y) : f[1] + .5) * T };
-          payShop(m, b, door.x, door.y);
+          if (!payShop(m, b, door.x, door.y)) continue;
           if (view === m && visitors[m].length < 30) { const st = { x: (f[0] + .5) * T, y: (f[1] + .5) * T }, look = walkerLook(m === 'city' ? 'downtown' : 'cozy');
             visitors[m].push(Object.assign({ x: st.x, y: st.y, home: st, door, phase: 0, wait: 0, face: 1, al: 0, vis: 1, step: 0, sp: 22, id: Math.random() * 1e6 | 0, route: [1] }, look)); }
         }
@@ -11819,6 +11893,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   }
   function lifeShift(kind, venue) {
     const job = PigLife.jobs[kind];
+    if (kind === 'bakery' && PigEconomy.supports(venue) && !bakeryPlayerOpen(venue)) { lifeMessage('Mochi Bakery is closed. Return between 7 am and 6 pm.'); return; }
     lifeDiscover(venue);
     life.shift = { kind, venue, step: 0, ready: 0 };
     lifeMessage(job.name + ' started. Complete all three tasks.');
@@ -11835,6 +11910,22 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const job = PigLife.jobs[shift.kind];
     if (shift.ready > 0) return;
     if (!atBakeryStation(shift)) { toast('Walk to the highlighted workstation first.'); return; }
+    if (shift.kind === 'bakery' && PigEconomy.supports(shift.venue)) {
+      const b=shift.venue;
+      if (shift.step===0) { if (!bakeryPlayerOpen(b)) {lifeMessage('The bakery is closed.');return;} bakeryRestock(b,life.pig); }
+      if (shift.step===1) {
+        if (!bakeryPlayerOpen(b)) {lifeMessage('The bakery is closed.');return;}
+        bakeryRestock(b,life.pig); const order=bakeryStart(b,life.pig);
+        if (!order) {lifeMessage('Need ingredients, a free oven and space for three buns.');return;}
+        shift.batchId=order.id; shift.batchReady=order.readyAt;
+      }
+      if (shift.step===2) {
+        const e=PigEconomy.state(b);
+        if(!e || !shift.batchId || G.time<shift.batchReady) {lifeMessage('The buns are still baking. Unpause the simulation if needed.');return;}
+        bakeryComplete(b);
+        if(e.batch?.id===shift.batchId || e.nextBatch<=shift.batchId) {lifeMessage('Wait for your batch to finish.');return;}
+      }
+    }
     shift.step++;
     if (shift.step < job.steps.length) {
       shift.ready = .5;
@@ -11884,7 +11975,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   function lifeActions() {
     if (!life) return [];
     const { profile: p, shift } = life, home = lifeHome(), level = PigLife.level(p), actions = [];
-    if (shift) return [[PigLife.jobs[shift.kind].steps[shift.step], lifeShiftStep, shift.ready > 0 || !atBakeryStation(shift)], ['End shift early', () => { life.shift = null; lifeMessage('Shift ended early.'); }]];
+    if (shift) return [[PigLife.jobs[shift.kind].steps[shift.step], lifeShiftStep, shift.ready > 0 || !atBakeryStation(shift) || (shift.batchReady && shift.step===2 && G.time<shift.batchReady)], ['End shift early', () => { life.shift = null; lifeMessage('Shift ended early.'); }]];
     const near = view === 'inside' ? [insideB] : listOf(street.m)
       .filter(b => !DECOR[b.type] && lifeDistance(b) < STREET.reach)
       .sort((a, b) => lifeDistance(a) - lifeDistance(b)).slice(0, 3);
@@ -11896,7 +11987,11 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       if (view === 'inside' || !canEnter(b)) {
         if (lifeWorkplaces().includes(b)) actions.push(['Start ' + (['garden', 'hay', 'water', 'clover-produce-stand'].includes(b.type) ? 'produce shift' : 'café shift'),
           () => lifeShift(['garden', 'hay', 'water', 'clover-produce-stand'].includes(b.type) ? 'garden' : 'cafe', b)]);
-        if (level >= 2 && lifeBakery().includes(b)) actions.push(['Start bakery shift', () => lifeShift('bakery', b)]);
+        if (level >= 2 && lifeBakery().includes(b)) actions.push(['Start bakery shift', () => lifeShift('bakery', b), PigEconomy.supports(b) && !bakeryPlayerOpen(b)]);
+        if (view === 'inside' && PigEconomy.supports(b)) {
+          const e=PigEconomy.state(b), count=e?.stock.berry_bun ?? 0, price=e?.price ?? 4;
+          actions.push([`Buy berry bun · ${price} coins · ${count} in stock`,()=>bakeryBuy(b),!bakeryPlayerOpen(b)||!PigInteriorActions.near(PigInteriorActions.station(b.type,2),life.room)||count<1||p.coins<price]);
+        }
         if (level >= 3 && !p.parcel && (b.type === 'post' || !lifePlaces(['post']).length && lifeWorkplaces().includes(b))) actions.push(['Pick up parcel', () => lifeDelivery(b)]);
         if (level >= 5 && lifeFestival().includes(b)) actions.push(['Help at the festival', () => lifeShift('festival', b)]);
       }
@@ -11922,6 +12017,8 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         } else lifeMessage(neighbor.name + ' is happy to see you again.');
       }]);
     }
+    const buns=PigEconomy.inventory(p)?.berry_bun ?? 0;
+    if(buns) actions.push([`Eat purchased berry bun (${buns})`,()=>{const consumed=PigEconomy.consume(p); if(consumed){trackEvent('economy_consumed',life.pig,consumed);lifeMessage('Berry bun enjoyed.');}},p.meals>=100]);
     actions.push(['Eat a snack', () => { p.meals = PigLife.clamp(p.meals + 35); lifeMessage('Snack enjoyed.'); }, p.meals >= 99]);
     actions.push(['Drink water', () => { p.water = PigLife.clamp(p.water + 45); lifeMessage('Thirst quenched.'); }, p.water >= 99]);
     if (view !== 'inside' && !home) actions.push(['Rest on the grass', lifeRest]);
@@ -11929,7 +12026,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   }
   function lifeObjective() {
     const p = life.profile;
-    if (life.shift) { const target = bakeryStation(life.shift); return 'On shift · ' + life.shift.step + '/3 tasks done' + (target ? ' · ' + (atBakeryStation(life.shift) ? 'Use ' : 'Walk to ') + target.label : ''); }
+    if (life.shift) { const target = bakeryStation(life.shift); const baking=life.shift.batchReady && G.time<life.shift.batchReady; return 'On shift · ' + life.shift.step + '/3 tasks done' + (baking ? ' · Baking '+Math.ceil(life.shift.batchReady-G.time)+'s' : '') + (target ? ' · ' + (atBakeryStation(life.shift) ? 'Use ' : 'Walk to ') + target.label : ''); }
     if (p.parcel) {
       const target = allB().find(b => lifeKey(b) === p.parcel);
       if (target) return lifeDirections('Deliver to', target);
