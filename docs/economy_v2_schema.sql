@@ -43,6 +43,7 @@ insert into pigcity_economy.recipe_ingredients values('berry_bun',1,'hay',2),('b
 create table pigcity_economy.business_inventory (
  town_id uuid not null,epoch_id uuid not null,building_id uuid not null,
  product_id text not null references pigcity_economy.products,
+ opening_quantity bigint not null check(opening_quantity>=0),
  quantity bigint not null default 0 check(quantity>=0),
  incoming bigint not null default 0 check(incoming>=0),
  capacity bigint not null check(capacity>=0),
@@ -137,6 +138,43 @@ create table pigcity_economy.production_movements (
 create view pigcity_economy.deliveries with(security_invoker=true) as
  select town_id,epoch_id,order_id,supplier_id,buyer_id,product_id,quantity,status,dispatched_at,ready_at,delivered_at
  from pigcity_economy.purchase_orders where status in ('in_transit','delivered');
+-- Reconcile current stock, reservations and cash against explicit opening balances
+-- and immutable movements. These are private staging/analytics read models.
+create view pigcity_economy.inventory_reconciliation with(security_invoker=true) as
+with movements as (
+ select town_id,epoch_id,building_id,product_id,quantity_delta from pigcity_economy.inventory_movements
+ union all
+ select town_id,epoch_id,building_id,product_id,quantity_delta from pigcity_economy.production_movements
+), totals as (
+ select town_id,epoch_id,building_id,product_id,sum(quantity_delta) as delta
+ from movements group by town_id,epoch_id,building_id,product_id
+), reservations as (
+ select town_id,epoch_id,buyer_id as building_id,product_id,quantity as qty
+ from pigcity_economy.purchase_orders where status='in_transit'
+ union all
+ select p.town_id,p.epoch_id,p.building_id,r.output_id,r.output_quantity
+ from pigcity_economy.production_orders p join pigcity_economy.recipes r
+ on (r.recipe_id,r.version)=(p.recipe_id,p.recipe_version) where p.completed_at is null
+), incoming as (
+ select town_id,epoch_id,building_id,product_id,sum(qty) as qty
+ from reservations group by town_id,epoch_id,building_id,product_id
+)
+select s.town_id,s.epoch_id,s.building_id,s.product_id,s.quantity,s.incoming,s.capacity,
+ s.opening_quantity+coalesce(t.delta,0) as expected_quantity,
+ coalesce(i.qty,0) as expected_incoming,
+ s.quantity-(s.opening_quantity+coalesce(t.delta,0)) as quantity_difference,
+ s.incoming-coalesce(i.qty,0) as incoming_difference
+from pigcity_economy.business_inventory s
+left join totals t using(town_id,epoch_id,building_id,product_id)
+left join incoming i using(town_id,epoch_id,building_id,product_id);
+create view pigcity_economy.account_reconciliation with(security_invoker=true) as
+with totals as (
+ select town_id,epoch_id,building_id,sum(amount) as delta
+ from pigcity_economy.ledger_entries group by town_id,epoch_id,building_id
+)
+select a.town_id,a.epoch_id,a.building_id,a.balance,a.opening_balance+coalesce(t.delta,0) as expected_balance,
+ a.balance-(a.opening_balance+coalesce(t.delta,0)) as balance_difference
+from pigcity_economy.business_accounts a left join totals t using(town_id,epoch_id,building_id);
 -- All tables are private and RLS-enabled with no client policies. Future owner reads
 -- require explicitly reviewed grants/policies. No direct Data API writes are allowed.
 do $$
