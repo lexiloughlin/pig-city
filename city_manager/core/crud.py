@@ -238,3 +238,93 @@ def delete_building(user: User, city_id: int, building_id: int) -> Log:
 
 
 __all__ = ["Invalid", "NotAllowed"]
+
+
+# ---------------------------------------------------------------- businesses and products
+def list_businesses(user: User, city_id: int) -> list[dict]:
+    require(user, "read", city_id)
+    return db.rows("""SELECT business_id, business_name, industry, owner_name, building_name, district_name, opened_day, employees, job_slots,
+                             open_positions, revenue_coins, expense_coins, profit_coins, customer_visits, unique_customers, repeat_customers
+                      FROM v_businesses WHERE city_id = :city ORDER BY business_name""", {"city": city_id})
+
+
+def _business_in_city(conn, city_id: int, business_id: int) -> bool:
+    return bool(conn.execute(text("""SELECT 1 FROM businesses biz JOIN buildings b ON b.building_id = biz.building_id
+                                     JOIN districts d ON d.district_id = b.district_id JOIN islands i ON i.island_id = d.island_id
+                                     WHERE biz.business_id = :biz AND i.city_id = :city"""), {"biz": business_id, "city": city_id}).scalar())
+
+
+def business_detail(user: User, city_id: int, business_id: int) -> dict:
+    """Team, products, customers and daily money for one business in the user's city."""
+    require(user, "read", city_id)
+    p = {"biz": business_id, "city": city_id}
+    with db.app_engine().connect() as conn:
+        if not _business_in_city(conn, city_id, business_id):
+            raise Invalid("That business is not in this city.")
+    return {
+        "team": db.rows("""SELECT jr.title, jr.wage_coins, jr.slots, z.name AS guinea_pig, e.start_day
+                           FROM job_roles jr LEFT JOIN employments e ON e.job_role_id = jr.job_role_id AND e.end_day IS NULL
+                           LEFT JOIN citizens z ON z.citizen_id = e.citizen_id WHERE jr.business_id = :biz ORDER BY jr.title, z.name""", p),
+        "past_team": db.rows("""SELECT z.name AS guinea_pig, jr.title, e.start_day, e.end_day FROM employments e JOIN job_roles jr ON jr.job_role_id = e.job_role_id
+                                JOIN citizens z ON z.citizen_id = e.citizen_id WHERE jr.business_id = :biz AND e.end_day IS NOT NULL ORDER BY e.end_day DESC""", p),
+        "products": db.rows("""SELECT pr.product_id, pr.name, pr.price_coins, pr.stock_qty,
+                                      (SELECT COUNT(*) FROM customer_visits v WHERE v.product_id = pr.product_id AND v.transaction_id IS NOT NULL) AS times_sold,
+                                      (SELECT COALESCE(SUM(t.amount_coins), 0) FROM customer_visits v JOIN transactions t ON t.transaction_id = v.transaction_id
+                                        WHERE v.product_id = pr.product_id) AS sales_coins
+                               FROM products pr WHERE pr.business_id = :biz ORDER BY pr.name""", p),
+        "customers": db.rows("""SELECT z.name AS guinea_pig, COUNT(*) AS visits, COALESCE(SUM(t.amount_coins), 0) AS spent_coins, MAX(v.game_day) AS last_visit_day
+                                FROM customer_visits v JOIN citizens z ON z.citizen_id = v.citizen_id LEFT JOIN transactions t ON t.transaction_id = v.transaction_id
+                                WHERE v.business_id = :biz GROUP BY z.citizen_id, z.name ORDER BY spent_coins DESC, visits DESC""", p),
+        "money": db.rows("""SELECT t.game_day, t.txn_type, CASE WHEN a_to.business_id = :biz THEN 'in' ELSE 'out' END AS direction, SUM(t.amount_coins) AS coins
+                            FROM transactions t LEFT JOIN bank_accounts a_to ON a_to.account_id = t.to_account_id LEFT JOIN bank_accounts a_from ON a_from.account_id = t.from_account_id
+                            WHERE a_to.business_id = :biz OR a_from.business_id = :biz GROUP BY t.game_day, t.txn_type, direction ORDER BY t.game_day""", p),
+        "balance": db.one("SELECT COALESCE(MAX(balance_coins), 0) AS coins FROM bank_accounts WHERE business_id = :biz", p)["coins"],
+    }
+
+
+def _price_stock(price, stock) -> tuple[int, int]:
+    price, stock = int(price), int(stock)
+    if not 0 <= price <= 10000:
+        raise Invalid("Price must be between 0 and 10,000 coins.")
+    if not 0 <= stock <= 100000:
+        raise Invalid("Stock must be between 0 and 100,000.")
+    return price, stock
+
+
+def create_product(user: User, city_id: int, business_id: int, name: str, price_coins: int, stock_qty: int) -> tuple[int, Log]:
+    require(user, "create", city_id, writing=True)
+    name, (price, stock), log = _name(name, "Product name", 80), _price_stock(price_coins, stock_qty), []
+    try:
+        with db.app_engine().begin() as conn:
+            if not _business_in_city(conn, city_id, business_id):
+                raise Invalid("That business is not in this city.")
+            new_id = _run(conn, log, "INSERT INTO products (business_id, name, price_coins, stock_qty) VALUES (:biz, :name, :price, :stock)",
+                          {"biz": business_id, "name": name, "price": price, "stock": stock}).lastrowid
+    except IntegrityError:
+        raise Invalid(f"This business already sells something called {name}.")
+    return new_id, log
+
+
+def update_product(user: User, city_id: int, business_id: int, product_id: int, price_coins: int, stock_qty: int) -> Log:
+    require(user, "update", city_id, writing=True)
+    (price, stock), log = _price_stock(price_coins, stock_qty), []
+    with db.app_engine().begin() as conn:
+        if not _business_in_city(conn, city_id, business_id):
+            raise Invalid("That business is not in this city.")
+        done = _run(conn, log, "UPDATE products SET price_coins = :price, stock_qty = :stock WHERE product_id = :p AND business_id = :biz",
+                    {"price": price, "stock": stock, "p": product_id, "biz": business_id})
+        if done.rowcount == 0 and not conn.execute(text("SELECT 1 FROM products WHERE product_id = :p AND business_id = :biz"), {"p": product_id, "biz": business_id}).scalar():
+            raise Invalid("That product does not belong to this business.")
+    return log
+
+
+def delete_product(user: User, city_id: int, business_id: int, product_id: int) -> Log:
+    """Removes a product. Past visits that bought it are kept; their product link is cleared by the database (ON DELETE SET NULL)."""
+    require(user, "delete", city_id, writing=True)
+    log: Log = []
+    with db.app_engine().begin() as conn:
+        if not _business_in_city(conn, city_id, business_id):
+            raise Invalid("That business is not in this city.")
+        if _run(conn, log, "DELETE FROM products WHERE product_id = :p AND business_id = :biz", {"p": product_id, "biz": business_id}).rowcount == 0:
+            raise Invalid("That product does not belong to this business.")
+    return log

@@ -248,3 +248,56 @@ def test_llm_client_sends_the_right_request_and_never_leaks_the_key(monkeypatch)
     with pytest.raises(llm.LLMError) as err:
         llm.complete("sys", "user")
     assert "401" in str(err.value) and "test-key-not-real" not in str(err.value)
+
+
+# ---------- businesses and products ----------
+def test_business_numbers_agree_with_the_ledger(fresh, users):
+    admin = users["admin"]
+    all_biz = crud.list_businesses(admin, SAMPLE)
+    assert len(all_biz) == 12 and any(b["profit_coins"] < 0 for b in all_biz) and any(b["profit_coins"] > 0 for b in all_biz)
+    for b in all_biz:
+        d = crud.business_detail(admin, SAMPLE, b["business_id"])
+        sales = sum(int(m["coins"]) for m in d["money"] if m["direction"] == "in" and m["txn_type"] == "purchase")
+        paid_out = sum(int(m["coins"]) for m in d["money"] if m["direction"] == "out")
+        grants = sum(int(m["coins"]) for m in d["money"] if m["direction"] == "in" and m["txn_type"] == "grant")
+        assert (sales, paid_out) == (b["revenue_coins"], b["expense_coins"]) and b["profit_coins"] == sales - paid_out
+        assert d["balance"] == grants + sales - paid_out                                    # balance = everything in minus everything out
+        assert sum(int(p["sales_coins"]) for p in d["products"]) == sales                  # product sales add up to revenue
+        assert sum(int(c["visits"]) for c in d["customers"]) == b["customer_visits"] and len(d["customers"]) == b["unique_customers"]
+        assert len([t for t in d["team"] if t["guinea_pig"]]) == b["employees"]
+    with pytest.raises(crud.Invalid):
+        crud.business_detail(admin, SANDBOX, all_biz[0]["business_id"])                     # a business from another city
+    with pytest.raises(auth.NotAllowed):
+        crud.list_businesses(users["player"], SAMPLE)
+
+
+def test_product_crud_keeps_sales_history(fresh, users):
+    admin = users["admin"]
+    stand = crud.list_businesses(admin, SANDBOX)[0]["business_id"]
+    new_id, log = crud.create_product(admin, SANDBOX, stand, " Pea  Flakes ", 4, 15)
+    assert log[0][0].startswith("INSERT INTO products") and log[0][1]["name"] == "Pea Flakes"
+    with pytest.raises(crud.Invalid, match="already sells"):
+        crud.create_product(admin, SANDBOX, stand, "Pea Flakes", 1, 1)
+    for bad in [(-1, 5), (5, -1), (10001, 1)]:
+        with pytest.raises(crud.Invalid):
+            crud.update_product(admin, SANDBOX, stand, new_id, *bad)
+    crud.update_product(admin, SANDBOX, stand, new_id, 6, 0)
+    row = next(p for p in crud.business_detail(admin, SANDBOX, stand)["products"] if p["product_id"] == new_id)
+    assert (row["price_coins"], row["stock_qty"]) == (6, 0)
+    with pytest.raises(crud.Invalid):
+        crud.update_product(admin, SANDBOX, stand, 1, 9, 9)                                  # product 1 belongs to a business in another city
+    with pytest.raises(auth.NotAllowed):
+        crud.create_product(admin, SAMPLE, 1, "Nope", 1, 1)                                  # protected city
+    with pytest.raises(auth.NotAllowed):
+        crud.create_product(users["player"], VISITOR, stand, "Nope", 1, 1)                   # players cannot create
+    crud.delete_product(admin, SANDBOX, stand, new_id)
+    assert all(p["product_id"] != new_id for p in crud.business_detail(admin, SANDBOX, stand)["products"])
+    # deleting a product that was sold keeps the visits and the money; only the link is cleared
+    with db.app_engine().begin() as conn:
+        conn.execute(text("UPDATE cities SET is_demo = TRUE WHERE city_id = 1"))
+    before = max(crud.list_businesses(admin, SAMPLE), key=lambda b: b["revenue_coins"])
+    sold = max(crud.business_detail(admin, SAMPLE, before["business_id"])["products"], key=lambda p: p["times_sold"])
+    assert sold["times_sold"] > 0
+    crud.delete_product(admin, SAMPLE, before["business_id"], sold["product_id"])
+    after = next(b for b in crud.list_businesses(admin, SAMPLE) if b["business_id"] == before["business_id"])
+    assert (after["revenue_coins"], after["customer_visits"]) == (before["revenue_coins"], before["customer_visits"])

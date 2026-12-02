@@ -51,6 +51,7 @@ FROM citizens z
 LEFT JOIN employments e ON e.citizen_id = z.citizen_id AND e.end_day IS NULL
 GROUP BY z.city_id;
 
+-- Revenue counts sales only (purchases paid in). Start-up grants are money in the account but not revenue.
 CREATE OR REPLACE VIEW v_businesses AS
 SELECT i.city_id, biz.business_id, biz.name AS business_name, biz.industry, o.name AS owner_name,
        b.name AS building_name, d.name AS district_name, biz.opened_day,
@@ -61,11 +62,11 @@ SELECT i.city_id, biz.business_id, biz.name AS business_name, biz.industry, o.na
          - (SELECT COUNT(*) FROM employments e JOIN job_roles jr ON jr.job_role_id = e.job_role_id
               WHERE jr.business_id = biz.business_id AND e.end_day IS NULL) AS open_positions,
        (SELECT COALESCE(SUM(t.amount_coins), 0) FROM transactions t JOIN bank_accounts a ON a.account_id = t.to_account_id
-          WHERE a.business_id = biz.business_id) AS revenue_coins,
+          WHERE a.business_id = biz.business_id AND t.txn_type = 'purchase') AS revenue_coins,
        (SELECT COALESCE(SUM(t.amount_coins), 0) FROM transactions t JOIN bank_accounts a ON a.account_id = t.from_account_id
           WHERE a.business_id = biz.business_id) AS expense_coins,
        (SELECT COALESCE(SUM(t.amount_coins), 0) FROM transactions t JOIN bank_accounts a ON a.account_id = t.to_account_id
-          WHERE a.business_id = biz.business_id)
+          WHERE a.business_id = biz.business_id AND t.txn_type = 'purchase')
          - (SELECT COALESCE(SUM(t.amount_coins), 0) FROM transactions t JOIN bank_accounts a ON a.account_id = t.from_account_id
               WHERE a.business_id = biz.business_id) AS profit_coins,
        (SELECT COUNT(*) FROM customer_visits v WHERE v.business_id = biz.business_id) AS customer_visits,

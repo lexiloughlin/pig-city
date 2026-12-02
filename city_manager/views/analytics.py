@@ -7,7 +7,7 @@ from views import ui
 
 DEFINITIONS = """
 - **Employment rate**: pigs with a current job ÷ all pigs in the city.
-- **Revenue**: coins paid into a business's account. **Expenses**: coins paid out of it (wages and tax). **Profit**: revenue − expenses.
+- **Revenue**: coins customers paid a business for purchases. Start-up grants are not revenue. **Expenses**: coins the business paid out (wages and tax). **Profit**: revenue − expenses.
 - **Repeat customers**: pigs who visited the same business more than once.
 - **Housing occupancy**: residents ÷ housing capacity (base capacity × building level).
 - **Days** are simulation days, not calendar dates. Figures come from the rows in the database; nothing is estimated.

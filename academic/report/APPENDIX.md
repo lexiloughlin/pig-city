@@ -486,6 +486,14 @@ Taken from the running application on 2026-12-01 with the sample data. The entit
 
 ![Knowledge assistant](screenshots/13-knowledge-base-index.png)
 
+**Businesses, product create: an admin adds a product to a business in the demo city, with the INSERT statement shown.**
+
+![Businesses](screenshots/14-business-product-create-with-sql.png)
+
+**Businesses, money: revenue, expenses, profit and coins in and out by day for one business.**
+
+![Businesses](screenshots/15-business-money.png)
+
 ### Still to capture (needs an API key)
 
 These two screenshots must come from a real language model, so they are not included yet:

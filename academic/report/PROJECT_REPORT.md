@@ -47,11 +47,11 @@ Later additions came from building features: the two knowledge-assistant tables 
 
 ## c. Application architecture
 
-**Layout and navigation.** A sidebar shows the signed-in user, role, a city selector and seven pages: City overview, Guinea pigs, Buildings, Analytics, Ask your city (SQL Chat), Knowledge assistant (RAG) and Database explorer. Code is layered: `views/` (screens), `core/crud.py` (all data-changing SQL), `core/auth.py`, and the AI modules.
+**Layout and navigation.** A sidebar shows the signed-in user, role, a city selector and eight pages: City overview, Guinea pigs, Buildings, Businesses, Analytics, Ask your city (SQL Chat), Knowledge assistant (RAG) and Database explorer. Code is layered: `views/` (screens), `core/crud.py` (all data-changing SQL), `core/auth.py`, and the AI modules.
 
 **Roles.** *Admins* can create, read, update and delete. *Players* can read and update only, and see only their own cities. Each city is either *protected* (read-only) or a *demo* city that accepts changes, so a demonstration cannot damage the main sample city. These rules are enforced inside every data function, not only by hiding buttons; tests confirm a player is refused even when calling the function directly.
 
-**CRUD set 1: Guinea pigs.** Create registers a pig; Read searches by name and employment status; Update changes details, home and job in one transaction; Delete removes a demo pig. **CRUD set 2: Buildings.** Create constructs a building and pays its cost from the city treasury; Read lists by category; Update renames or upgrades one level; Delete removes an empty demo building. After every action the page displays the exact SQL statements and parameters that ran.
+**CRUD set 1: Guinea pigs.** Create registers a pig; Read searches by name and employment status; Update changes details, home and job in one transaction; Delete removes a demo pig. **CRUD set 2: Buildings.** Create constructs a building and pays its cost from the city treasury; Read lists by category; Update renames or upgrades one level; Delete removes an empty demo building. A third set manages each business's **products** (add, change price and stock, remove) on the Businesses page, which also shows owners, staff, customers and money in and out. After every action the page displays the exact SQL statements and parameters that ran.
 
 **Validation.** Three layers: form checks (lengths, ranges); business rules in Python (a full home or a job with no open slot is refused; the treasury must afford a cost); and database constraints as the final authority (foreign keys refuse deleting a building someone lives in).
 
@@ -59,7 +59,7 @@ Later additions came from building features: the two knowledge-assistant tables 
 
 ## d. Analytics implementation
 
-Analytics are interactive Plotly visualizations over the views, filtered by simulation-day range and industry: population by employment and employment rate over time; housing capacity versus residents by district; revenue and expenses by business; profit by industry; customer visits versus spend; production and consumption of hay, veggies and water by day; output per farm building; coins moved per day by type; treasury balance; and top spenders. Each metric is defined on the page. Insights from the sample data include which businesses run near break-even (Bronson Bank earns 60 coins against 59 in wages and tax) and that unemployment is 16.7%.
+Analytics are interactive Plotly visualizations over the views, filtered by simulation-day range and industry: population by employment and employment rate over time; housing capacity versus residents by district; revenue and expenses by business; profit by industry; customer visits versus spend; production and consumption of hay, veggies and water by day; output per farm building; coins moved per day by type; treasury balance; and top spenders. Each metric is defined on the page. Insights from the sample data include that five of the twelve businesses are losing money (Adam & Associates has no sales against 52 coins of wages and tax, while Fluff Salon clears 39 coins of profit) and that unemployment is 16.7%.
 
 ## e. LLM integration strategy
 
@@ -71,7 +71,7 @@ Analytics are interactive Plotly visualizations over the views, filtered by simu
 
 **API management.** Keys live only in `.env` (git-ignored) and are read on the server; `.env.example` documents every setting. Token limits, timeouts, retries and per-minute and per-day request limits are configurable.
 
-**Status.** All 70 automated tests pass, and every page was exercised in a browser. Calls to a real language model had not been run when this report was written, because no API key was available in the build environment; the conversations in the Appendix are to be captured from the running app.
+**Status.** All 72 automated tests pass, and every page was exercised in a browser. Calls to a real language model had not been run when this report was written, because no API key was available in the build environment; the conversations in the Appendix are to be captured from the running app.
 
 ## f. Challenges and learnings
 

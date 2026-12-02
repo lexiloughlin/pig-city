@@ -18,4 +18,4 @@ Use an account email and password. The sample data has an admin, mayor@pigcity.e
 The sidebar lists the cities you may see. A lock means the city is protected and read-only. Demo cities accept changes. Use Demo Sandbox for trying things out.
 
 ## Pages
-City overview shows the main numbers. Guinea pigs and Buildings are where records are managed. Analytics has the charts. Ask your city answers data questions. Knowledge assistant answers how-to questions. Database explorer shows tables, keys and data quality checks.
+City overview shows the main numbers. Guinea pigs, Buildings and Businesses are where records are managed. Analytics has the charts. Ask your city answers data questions. Knowledge assistant answers how-to questions. Database explorer shows tables, keys and data quality checks.

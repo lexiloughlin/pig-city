@@ -1,5 +1,12 @@
 # Development log
 
+## 2026-12-01 — Businesses page and corrected revenue definition
+
+- Implemented: Businesses page in the Streamlit app (owner, staff and open positions, products with sales, customers, coins in and out by day) and product create, update and delete with the SQL shown.
+- Database: `v_businesses.revenue_coins` now counts purchases only. Before, a business's start-up grant was counted as revenue, which made every business look profitable. Sample data: a business in the Demo Sandbox city, two more products, and about four times as many purchases, so the sample economy has both profitable and loss-making businesses (5 of 12 lose money).
+- Tested and passed: 72 automated tests, including that each business's revenue, expenses, balance, product sales and visit counts agree with the ledger; the page exercised in Chrome.
+- Not tested: real language model calls (unchanged).
+
 ## 2026-12-01 — Knowledge assistant (RAG), ERD, report and appendix
 
 - Implemented: `knowledge_base/` (21 documents written from verified project facts, each labeled implemented, partial or planned; the data dictionary and relationship list are generated from the live database); `city_manager/core/rag.py` (cleaning, heading-based chunking, three embedding backends, persistent ChromaDB, incremental indexing with content hashes, versions and duplicate detection, similarity threshold, cited answers, logging); the Knowledge assistant page with sources, scores, a technical panel and an admin-only refresh; `academic/tools/build_docs.py`; `academic/erd/pig_city.dbml` and `pig_city_erd.pdf`; `academic/report/PROJECT_REPORT.md`, `APPENDIX.md` and 13 screenshots.

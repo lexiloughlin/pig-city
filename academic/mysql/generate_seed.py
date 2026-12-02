@@ -65,7 +65,8 @@ buildings = [  # id, district, type, name, level, x, y, built_day, demo
     (21, 7, 15, "Town Hall", 1, 5, 5, 6, False), (22, 7, 16, "Pig Hospital", 1, 7, 7, 7, False),
     (23, 3, 18, "Hay Mill", 1, 8, 1, 5, False), (24, 4, 17, "Square Fountain", 1, 6, 6, 5, False),
     (25, 11, 1, "Sandbox Cottage", 1, 1, 1, 1, True), (26, 11, 3, "Sandbox Hay Field", 1, 3, 1, 1, True),
-    (27, 12, 1, "Visitor Cottage", 1, 1, 1, 1, True)]
+    (27, 12, 1, "Visitor Cottage", 1, 1, 1, 1, True),
+    (28, 11, 6, "Sandbox Snack Stand", 1, 7, 1, 1, True)]
 ins("buildings", ["building_id", "district_id", "building_type_id", "name", "level", "grid_x", "grid_y", "built_day", "is_demo_record"], buildings)
 
 upgrades = []
@@ -117,14 +118,15 @@ businesses = [  # id, building, owner, name, industry, opened
     (6, 17, 7, "Adam & Associates", "legal", 9), (7, 18, 8, "Emma's Art Studio", "arts", 7),
     (8, 19, 8, "Emma's Art Gallery", "arts", 8), (9, 20, 2, "Mochi Bakery", "food", 6),
     (10, 23, 11, "Hay Mill", "agriculture", 5), (11, 8, 1, "North Hay Field", "agriculture", 1),
-    (12, 10, 9, "Veggie Garden", "agriculture", 2)]
+    (12, 10, 9, "Veggie Garden", "agriculture", 2),
+    (13, 28, 19, "Sandbox Snack Stand", "food", 1)]   # in the Demo Sandbox city, for trying out business changes
 ins("businesses", ["business_id", "building_id", "owner_citizen_id", "name", "industry", "opened_day"], businesses)
 
 roles = [  # id, business, title, wage, slots
     (1, 1, "Barista", 2, 2), (2, 2, "Stylist", 3, 1), (3, 3, "Toy Seller", 2, 1), (4, 4, "Investment Banker", 6, 2),
     (5, 5, "Bank Teller", 4, 2), (6, 5, "Bank Manager", 7, 1), (7, 6, "Managing Partner", 8, 1), (8, 6, "Paralegal", 4, 1),
     (9, 7, "Studio Assistant", 2, 2), (10, 8, "Gallery Curator", 2, 1), (11, 9, "Baker", 3, 2), (12, 10, "Miller", 3, 2),
-    (13, 11, "Field Hand", 2, 2), (14, 12, "Gardener", 2, 1)]
+    (13, 11, "Field Hand", 2, 2), (14, 12, "Gardener", 2, 1), (15, 13, "Snack Seller", 2, 2)]
 ins("job_roles", ["job_role_id", "business_id", "title", "wage_coins", "slots"], roles)
 
 employments = [  # citizen, role, start, end
@@ -137,7 +139,9 @@ products = [  # id, business, name, price, stock
     (1, 1, "Hay Latte", 3, 40), (2, 1, "Pea Flake Muffin", 2, 25), (3, 2, "Fluff Trim", 5, 99), (4, 2, "Spa Day", 8, 99),
     (5, 3, "Chew Toy", 4, 18), (6, 3, "Tunnel", 7, 6), (7, 9, "Mochi Bun", 2, 30), (8, 9, "Carrot Cake", 4, 12),
     (9, 7, "Art Lesson", 5, 99), (10, 8, "Small Painting", 12, 5), (11, 8, "Pig Portrait", 20, 3),
-    (12, 10, "Hay Bale", 2, 60), (13, 12, "Veggie Basket", 3, 22), (14, 6, "Legal Consult", 10, 99), (15, 4, "Stock Advice", 9, 99)]
+    (12, 10, "Hay Bale", 2, 60), (13, 12, "Veggie Basket", 3, 22), (14, 6, "Legal Consult", 10, 99), (15, 4, "Stock Advice", 9, 99),
+    (16, 13, "Carrot Sticks", 2, 20), (17, 13, "Hay Cookie", 3, 12),
+    (18, 5, "Savings Plan Setup", 3, 99), (19, 11, "Fresh Hay Bale", 2, 80)]
 ins("products", ["product_id", "business_id", "name", "price_coins", "stock_qty"], products)
 
 # accounts: one checking per sample-city pig, one per business, one treasury per city
@@ -170,8 +174,8 @@ for day in range(1, DAY + 1):
     for cit, role, start, end in employments:           # wages
         if start <= day and (end is None or day <= end):
             r = role_by_id[role]; txn(acc_of_biz[r[1]], acc_of_cit[cit], "wage", r[3], day, r[2] + " wage")
-    for _ in range(4):                                   # purchases
-        open_now = [b for b in businesses if b[5] <= day and b[0] in prods_by_biz]
+    for _ in range(15):                                  # purchases (skipped when the pig cannot afford it)
+        open_now = [b for b in businesses if b[5] <= day and b[0] in prods_by_biz and b[0] <= 12]   # sample-city businesses only
         if not open_now: continue
         cit = R.choice(shoppers); biz = R.choice(open_now)
         if next(c for c in citizens if c[0] == cit)[10] > day: continue
@@ -180,7 +184,7 @@ for day in range(1, DAY + 1):
         visits.append((biz[0], cit, p[0] if t else None, t, day))
     if day % 3 == 0:                                     # business tax
         for b in businesses:
-            if b[5] <= day: txn(acc_of_biz[b[0]], treasury[1], "tax", 2, day, "Business tax")
+            if b[5] <= day and b[0] <= 12: txn(acc_of_biz[b[0]], treasury[1], "tax", 2, day, "Business tax")
 for bid, lv, _, c, day in upgrades:
     if bid < 25: txn(treasury[1], None, "upgrade", c, day, f"Upgrade building {bid} to level {lv + 1}")
 for a in accounts: a[5] = bal[a[0]]

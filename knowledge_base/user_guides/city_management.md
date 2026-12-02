@@ -23,5 +23,8 @@ Admins only. On the Buildings page open Build, enter a name, choose a type and a
 ## Removing a building
 Admins only. Only demo buildings with no household and no business can be removed.
 
+## Managing a business's products
+On the Businesses page pick a business and open Products. Admins and players can change a product's price and stock. Admins can add and remove products. Removing a product keeps its past sales: the visits and payments stay, and only their link to the product is cleared.
+
 ## Seeing the SQL
 After every action the page shows the SQL statements that ran and their parameters.

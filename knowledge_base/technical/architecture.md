@@ -16,7 +16,7 @@ updated: 2026-12-01
 `app.py` handles sign-in, the sidebar and navigation. `views/` holds one file per page and contains no SQL for changes. `core/crud.py` holds every create, read, update and delete statement and checks permissions itself. `core/auth.py` handles password hashing, roles and which cities a user may see. `core/sql_guard.py`, `core/sql_chat.py` and `core/rag.py` are the AI features. `core/llm.py` hides the provider (OpenAI, Anthropic or Ollama) behind one function.
 
 ## Pages
-City overview, Guinea pigs, Buildings, Analytics, Ask your city (SQL Chat), Knowledge assistant and Database explorer.
+City overview, Guinea pigs, Buildings, Businesses, Analytics, Ask your city (SQL Chat), Knowledge assistant and Database explorer.
 
 ## Roles
 Admins can create, read, update and delete. Players can read and update. Players see only their own cities. Changes are only allowed in cities marked as demo, so the protected sample city cannot be damaged in a demonstration.

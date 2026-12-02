@@ -10,6 +10,7 @@ A web app for the Pig City database (ITOM 6265 project). It runs in your browser
 | City overview | Population, buildings, businesses, treasury, employment, housing, recent money movements |
 | Guinea pigs | CRUD set 1: search, register, update (details, home, job), remove. Shows the SQL that ran. |
 | Buildings | CRUD set 2: inspect, build, upgrade or rename, remove. Costs are paid from the treasury in one transaction. Shows the SQL that ran. |
+| Businesses | Owners, staff, products, customers and money per business. Product CRUD (add, change price and stock, remove) with the SQL shown. |
 | Analytics | Interactive Plotly charts with day and industry filters: population and jobs, businesses, farms, money |
 | Ask your city | SQL Chat: question → SQL from the model → safety check → read-only run → explanation. Needs an API key (below). |
 | Knowledge assistant | RAG: answers how-it-works questions from `knowledge_base/` using ChromaDB, with cited sources, match scores and a technical panel. Admins can refresh the index. Needs an API key for written answers. |
@@ -52,14 +53,14 @@ A web app for the Pig City database (ITOM 6265 project). It runs in your browser
 | City | Owner | Changes allowed? |
 |---|---|---|
 | Pig Hamlet (sample) | admin | No. Protected, read-only, used for analytics and chat. |
-| Demo Sandbox | admin | Yes. Use this for the CRUD demo. |
+| Demo Sandbox | admin | Yes. Use this for the CRUD demo. It has one business, Sandbox Snack Stand, for product changes. |
 | Visitor Village | player | Yes (the player can update, not create or delete). |
 
 To reset everything to the starting data, load the three SQL files again and repeat step 5.
 
 ## Tests
 
-`pytest` from this folder (needs MySQL; set `TEST_DB_USER` / `TEST_DB_PASSWORD` if root needs a password). It builds a throwaway `pig_city_test` database and never touches `pig_city`. 70 tests cover the SQL checker (unsafe queries, other cities' data, system tables, unsafe functions), the read-only account, sign-in, roles, both CRUD sets, treasury consistency, database constraints, rate limits, failure handling, and the Knowledge assistant's indexing, versions, duplicates, retrieval, citations and unanswerable questions.
+`pytest` from this folder (needs MySQL; set `TEST_DB_USER` / `TEST_DB_PASSWORD` if root needs a password). It builds a throwaway `pig_city_test` database and never touches `pig_city`. 72 tests cover the SQL checker (unsafe queries, other cities' data, system tables, unsafe functions), the read-only account, sign-in, roles, both CRUD sets, treasury consistency, database constraints, rate limits, failure handling, and the Knowledge assistant's indexing, versions, duplicates, retrieval, citations and unanswerable questions.
 
 ## Files
 
