@@ -515,6 +515,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         <h2>How it works</h2>
         <p class="small" style="margin-top:0">Pigs eat 🌾 and drink 💧 on their own, so keep the fields and water towers going. Happy pigs earn 🪙, and every pig has a personality, a favorite snack, a best friend and a birthday. Seasons change every 3 days: rain helps gardens and water towers, winter slows the hay. Grown-up pigs can work at the Café, Salon, Toy Shop or Masaki Capital, and once Masaki Capital opens you can trade pig stocks. Click any building to upgrade it. Your town saves automatically.</p>
         <div class="btns"><button class="btn ghost" id="helpBtn2">How to play</button><button class="btn ghost" id="resetBtn">Start a new town</button></div>
+        <label class="small" for="graphicsQuality" style="display:flex;align-items:center;gap:8px;margin-top:10px">Graphics quality <select id="graphicsQuality" aria-label="Graphics quality" style="font:inherit;padding:3px 6px;border-radius:7px"><option value="performance">Performance</option><option value="balanced">Balanced</option><option value="high">High detail</option></select></label>
         <div class="small theme-song" style="margin:10px 0"><div>🎵 Theme: <b>Village Chores Quartet</b></div><label style="display:flex;align-items:center;gap:8px;margin-top:5px">Music volume <input id="musicVolume" type="range" min="0" max="100" step="1" value="25" aria-label="Music volume" style="width:105px;accent-color:var(--hay-deep)"><output id="musicVolumeValue" for="musicVolume">25%</output></label></div>
         <div class="btns" style="margin-top:8px"><button class="btn ghost" id="exportBtn" title="Save a copy of your town to a file">💾 Export town</button><button class="btn ghost" id="importBtn" title="Load a town from a file you exported">📂 Import town</button></div>
         <input type="file" id="importFile" accept=".pigcity,.json,application/json" hidden>
@@ -1432,11 +1433,28 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   const isPath = (mapName, x, y) => pathSets[mapName].has(x + ',' + y);
   const canvas = document.getElementById('c');
   let ctx = canvas.getContext('2d');
+  // Graphics quality belongs to this device, not to the player's town save.
+  const GRAPHICS_QUALITY_KEY = 'pigcity-graphics-quality';
+  let graphicsQuality = 'balanced';
+  try { const value = localStorage.getItem(GRAPHICS_QUALITY_KEY); if (['performance', 'balanced', 'high'].includes(value)) graphicsQuality = value; } catch (e) {}
+  function graphicsPixelRatio() {
+    const device = Math.max(1, window.devicePixelRatio || 1);
+    return graphicsQuality === 'performance' ? 1 : graphicsQuality === 'balanced' ? Math.min(device, 1.5) : device;
+  }
   function resize() {
     const r = canvas.getBoundingClientRect(); if (!r.width) return;
-    dprNow = window.devicePixelRatio || 1; vw = r.width; vh = r.height;
-    canvas.width = Math.round(r.width * dprNow); canvas.height = Math.round(r.height * dprNow);
+    dprNow = graphicsPixelRatio(); vw = r.width; vh = r.height;
+    const width = Math.round(r.width * dprNow), height = Math.round(r.height * dprNow);
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
   }
+  const qualitySelect = document.getElementById('graphicsQuality');
+  qualitySelect.value = graphicsQuality;
+  qualitySelect.addEventListener('change', e => {
+    graphicsQuality = ['performance', 'balanced', 'high'].includes(e.target.value) ? e.target.value : 'balanced';
+    try { localStorage.setItem(GRAPHICS_QUALITY_KEY, graphicsQuality); } catch (e) {}
+    resize(); if (typeof toast === 'function') toast('🖥️ Graphics quality: ' + qualitySelect.selectedOptions[0].textContent);
+  });
   window.addEventListener('resize', resize);
   const flowers = [];
   for (let i = 0; i < 700; i++) flowers.push({ x: Math.random() * W, y: Math.random() * H, c: ['#fff', '#ffd6e0', '#fff1a8', '#d8c9f5'][i % 4], k: Math.random() < .5 });
@@ -7651,20 +7669,34 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   // Spatial chunks are runtime indexes only; saved building objects remain authoritative.
   // Bounds include the entire artwork, so tall buildings do not disappear at chunk edges.
   const cityChunks = new WeakMap(), districtCadence = new WeakMap();
+  // Autosaving increments cityChunkRevision every five seconds even without a layout edit.
+  // Keep the index if its exact geometry has not changed; still detect moves and upgrades.
+  function sameChunkLayout(cache, list) {
+    if (!cache || cache.length !== list.length) return false;
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i], old = cache.positions[i];
+      if (old.b !== b || old.x !== b.x || old.y !== b.y || old.n !== sz(b.type) || old.h !== htOf(b)) return false;
+    }
+    return true;
+  }
   function chunkBuildings(list, R) {
     let cache = cityChunks.get(list);
+    if (cache && cache.revision !== cityChunkRevision && cache.road === roadVer && sameChunkLayout(cache, list)) {
+      cache.revision = cityChunkRevision;
+    }
     if (!cache || cache.revision !== cityChunkRevision || cache.road !== roadVer || cache.length !== list.length) {
-      const chunks = new Map();
+      const chunks = new Map(), positions = [];
       for (const b of list) {
         const key = Math.floor(b.x / 8) + ',' + Math.floor(b.y / 8);
         let ch = chunks.get(key);
         if (!ch) chunks.set(key, ch = { buildings: [], x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity });
-        const n = sz(b.type), o = iso(b.x * T, b.y * T);
+        const n = sz(b.type), h = htOf(b), o = iso(b.x * T, b.y * T);
+        positions.push({ b, x: b.x, y: b.y, n, h });
         ch.buildings.push(b);
         ch.x0 = Math.min(ch.x0, o.x - n * HW - 40); ch.x1 = Math.max(ch.x1, o.x + n * HW + 40);
-        ch.y0 = Math.min(ch.y0, o.y - htOf(b) - 120); ch.y1 = Math.max(ch.y1, o.y + 2 * n * HH + 30);
+        ch.y0 = Math.min(ch.y0, o.y - h - 120); ch.y1 = Math.max(ch.y1, o.y + 2 * n * HH + 30);
       }
-      cache = { chunks, revision: cityChunkRevision, road: roadVer, length: list.length }; cityChunks.set(list, cache);
+      cache = { chunks, positions, revision: cityChunkRevision, road: roadVer, length: list.length }; cityChunks.set(list, cache);
     }
     const result = [];
     for (const ch of cache.chunks.values()) if (ch.x1 > R.x0 && ch.x0 < R.x1 && ch.y1 > R.y0 && ch.y0 < R.y1) result.push(...ch.buildings);
@@ -8908,10 +8940,22 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++) { const x = tx + dx, y = ty + dy; if (!isRoad(m, x, y)) continue; const d = dx * dx + dy * dy; if (d < bd) { bd = d; best = [x, y]; } }
     return best;
   }
+  const routeOccupancyCache = { home: null, city: null };
+  // One map of impassable building tiles is shared by all pigs planning commutes.
+  // Check the geometry, rather than just the array length, so relocated buildings cannot leave stale routes.
+  function routeBlocked(m, list) {
+    const layout = list.map(b => b.x + ',' + b.y + ',' + sz(b.type)).join(';');
+    const old = routeOccupancyCache[m];
+    if (old && old.list === list && old.layout === layout) return old.blocked;
+    const blocked = new Set();
+    for (const b of list) { const n = sz(b.type); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) blocked.add((b.x + i) + ',' + (b.y + j)); }
+    routeOccupancyCache[m] = { list, layout, blocked };
+    return blocked;
+  }
   function roadRoute(m, from, to) {
     const sx = Math.floor(from.x / T), sy = Math.floor(from.y / T), gx = Math.floor(to.x / T), gy = Math.floor(to.y / T);
     const list = m === 'city' ? G.city : G.buildings;
-    const blocked = new Set(); for (const b of list) { const n = sz(b.type); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) blocked.add((b.x + i) + ',' + (b.y + j)); }
+    const blocked = routeBlocked(m, list);
     // cost to step onto a tile: roads & bridges 1, open land 6 (pigs drive across the grass to the nearest road), water / buildings impassable
     const stepCost = (x, y) => { if (!inWorld(x, y)) return 0; if (isRoad(m, x, y)) return 1; if (x === gx && y === gy) return 1; if (!isLand(m, x, y) && !nbLand(m, x, y)) return 0; if (blocked.has(x + ',' + y)) return 0; return 6; };
     const key = (x, y) => x + ',' + y, s = [sx, sy], g = [gx, gy];
@@ -9686,6 +9730,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   // its door. They come less often than district crowds (about one every STAND_EVERY game seconds), a little
   // more often with decorations nearby. Visitors are just for show and never saved.
   const STAND_EVERY = 30, STAND_DECOR = .15, visitors = { home: [], city: [] }; let standT = 0, standList = { home: [], city: [] };
+  const standListVersion = { home: '', city: '' };
   // the street tile in front of a shop: a sidewalk beats a road, and the two walls you can see come first
   function shopFrontage(m, b) {
     const n = sz(b.type), c = [];
@@ -9704,7 +9749,11 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if (standT <= 0) { // once a second: which shops are standalone, and roll for customers
       standT = 1;
       for (const m of ['home', 'city']) {
-        standList[m] = listOf(m).filter(b => PROFILE[b.type] && PROFILE[b.type].spend && !servedByDistrict(m, b) && shopFrontage(m, b));
+        const version = cityChunkRevision + ':' + roadVer + ':' + listOf(m).length + ':' + hoodsOf(m).length;
+        if (version !== standListVersion[m]) {
+          standList[m] = listOf(m).filter(b => PROFILE[b.type] && PROFILE[b.type].spend && !servedByDistrict(m, b) && shopFrontage(m, b));
+          standListVersion[m] = version;
+        }
         for (const b of standList[m]) {
           if (!workersAt(b).length || Math.random() >= (1 + STAND_DECOR * Math.min(4, decorNear(m, b))) / STAND_EVERY) continue;
           const f = shopFrontage(m, b), n = sz(b.type), door = { x: (f[2] ? (f[2] > 0 ? b.x + n : b.x) : f[0] + .5) * T, y: (f[3] ? (f[3] > 0 ? b.y + n : b.y) : f[1] + .5) * T };
@@ -11371,7 +11420,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const pending = G.simulation && G.simulation[name];
     if (Number.isFinite(pending) && pending >= 0 && pending < task.interval) task.pending = pending;
   }
-  let last = null, uiT = 0, drawErrT = -1e9;
+  let last = null, uiT = 0, detailUiT = 0, drawErrT = -1e9;
   // Autosave follows real time, including paused play and minimized windows.
   setInterval(() => save(), 5000);
   function renderBanner() {
@@ -11390,7 +11439,10 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     // a drawing error must never stop the simulation or autosave: log it (once a second at most) and keep going
     if (!life) { applyWheelZoom(); panKeys(dt); }
     streetTick(dt); if (life) lifeTick(paused || document.hidden ? 0 : dt, dt); updateMapHover(); try { draw(); } catch (e) { pigFrameView = null; try { if (ctx.reset) ctx.reset(); } catch (e2) {} if (t - drawErrT > 1000) { drawErrT = t; console.error('Pig City: draw failed', e); } } sweepSprites(dt);
-    uiT -= dt; if (uiT <= 0) { uiT = .25; if (life) renderLife(); updatePigCursor(); hudRes(); hudList(); renderPig(); syncTools(); hudGoals(); renderBld(); renderStocks(); renderBanner(); renderDash(); renderBank(); renderHoods(); renderIsleTabs(); renderParkPanel(); }
+    // Frequently changing counters stay responsive. Detailed cards and charts can update
+    // less often; direct user actions already trigger their own immediate renders.
+    uiT -= dt; if (uiT <= 0) { uiT = .25; if (life) renderLife(); updatePigCursor(); hudRes(); hudList(); syncTools(); hudGoals(); renderBanner(); }
+    detailUiT -= dt; if (detailUiT <= 0) { detailUiT = .8; renderPig(); renderBld(); renderStocks(); renderDash(); renderBank(); renderHoods(); renderIsleTabs(); renderParkPanel(); }
     requestAnimationFrame(loop);
   }
   document.addEventListener('visibilitychange', () => { last = null; simulation.reset(); if (document.hidden) save(); });
