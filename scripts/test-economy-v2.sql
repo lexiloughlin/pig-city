@@ -15,6 +15,7 @@ end $$;
 create table public.towns(id uuid primary key,player_id uuid not null,version integer not null);
 \ir ../docs/economy_v2_schema.sql
 \ir ../docs/economy_v2_operations.sql
+\ir ../docs/economy_v2_banking.sql
 do $$
 declare
  t constant uuid:='10000000-0000-0000-0000-000000000001';
@@ -30,6 +31,10 @@ declare
  o4 constant uuid:='60000000-0000-0000-0000-000000000004';
  o5 constant uuid:='60000000-0000-0000-0000-000000000005';
  prod constant uuid:='70000000-0000-0000-0000-000000000001';
+ c1 constant uuid:='80000000-0000-0000-0000-000000000001';
+ c2 constant uuid:='80000000-0000-0000-0000-000000000002';
+ c3 constant uuid:='80000000-0000-0000-0000-000000000003';
+ cap pigcity_economy.capital_transfers;
  po pigcity_economy.purchase_orders;
  batch pigcity_economy.production_orders;
 begin
@@ -130,6 +135,40 @@ begin
  assert (select count(*) from pigcity_economy.production_movements where town_id=t and epoch_id=ep and order_id=prod)=4;
  assert not exists(select 1 from pigcity_economy.inventory_reconciliation where town_id=t and epoch_id=ep and (quantity_difference<>0 or incoming_difference<>0));
  assert not exists(select 1 from pigcity_economy.account_reconciliation where town_id=t and epoch_id=ep and balance_difference<>0);
+ -- Funding and withdrawals are transfers, never new coins or sales.
+ insert into pigcity_economy.town_treasury values(t,ep,100,100);
+ cap:=pigcity_economy.transfer_capital(t,ep,actor,c1,bakery,'fund',15,31);
+ assert cap.amount=15;
+ cap:=pigcity_economy.transfer_capital(t,ep,actor,c1,bakery,'fund',15,32);
+ assert cap.game_time=31;
+ assert (select balance from pigcity_economy.town_treasury where town_id=t and epoch_id=ep)=85;
+ assert (select balance from pigcity_economy.business_accounts where town_id=t and epoch_id=ep and building_id=bakery)=37;
+ begin
+  perform pigcity_economy.transfer_capital(t,ep,actor,c1,bakery,'fund',16,32);
+  raise exception 'Expected identity collision';
+ exception when raise_exception then if sqlerrm<>'Capital identity collision' then raise; end if; end;
+ begin
+  perform pigcity_economy.transfer_capital(t,ep,stranger,c3,bakery,'fund',1,32);
+  raise exception 'Expected access rejection';
+ exception when raise_exception then if sqlerrm<>'Town access denied' then raise; end if; end;
+ begin
+  perform pigcity_economy.transfer_capital(t,ep,actor,c3,bakery,'fund',86,32);
+  raise exception 'Expected treasury overdraft rejection';
+ exception when raise_exception then if sqlerrm<>'Insufficient treasury funds' then raise; end if; end;
+ begin
+  perform pigcity_economy.transfer_capital(t,ep,actor,c3,bakery,'withdraw',38,32);
+  raise exception 'Expected business overdraft rejection';
+ exception when raise_exception then if sqlerrm<>'Insufficient business funds' then raise; end if; end;
+ cap:=pigcity_economy.transfer_capital(t,ep,actor,c2,bakery,'withdraw',5,33);
+ assert cap.direction='withdraw';
+ assert (select balance from pigcity_economy.town_treasury where town_id=t and epoch_id=ep)=90;
+ assert (select balance from pigcity_economy.business_accounts where town_id=t and epoch_id=ep and building_id=bakery)=32;
+ assert (select count(*) from pigcity_economy.capital_transfers where town_id=t and epoch_id=ep)=2;
+ assert (select sum(balance) from pigcity_economy.business_accounts where town_id=t and epoch_id=ep)+(select balance from pigcity_economy.town_treasury where town_id=t and epoch_id=ep)=130;
+ assert not exists(select 1 from pigcity_economy.cash_ledger group by town_id,epoch_id,transaction_kind,transaction_id having sum(amount)<>0 or count(*)<>2);
+ assert not exists(select 1 from pigcity_economy.account_reconciliation where balance_difference<>0);
+ assert not exists(select 1 from pigcity_economy.treasury_reconciliation where balance_difference<>0);
+ assert not has_function_privilege('authenticated','pigcity_economy.transfer_capital(uuid,uuid,uuid,uuid,uuid,text,bigint,numeric)','EXECUTE');
  -- A changed cloud checkpoint invalidates old economic writer calls.
  update public.towns set version=8 where id=t;
  begin
