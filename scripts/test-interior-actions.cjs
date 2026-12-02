@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');
+const a=require('../assets/js/interior-actions.js');
+const prep=a.station('mochibakery',0), oven=a.station('mochibakery',1), packing=a.station('mochibakery',2);
+assert.equal(a.hit('mochibakery',80,104),prep);
+assert.equal(a.hit('mochibakery',360,108),oven);
+assert.equal(a.hit('mochibakery',300,181),packing);
+assert.equal(a.hit('mochibakery',200,245),null);
+assert.equal(a.station('mochibakery',3),null);
+assert.equal(a.station('cafe',0),null);
+assert.equal(a.near(oven,{x:360,y:145}),true);
+assert.equal(a.near(oven,{x:80,y:132}),false);
+assert.equal(a.walkable('mochibakery',360,110),false);
+assert.equal(a.walkable('mochibakery',200,245),true);
+assert.equal(a.walkable('cafe',360,110),true);
+for(const s of [prep,oven,packing]) assert.equal(a.walkable('mochibakery',...s.approach),true);
+console.log('Interior station checks passed');
