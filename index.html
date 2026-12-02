@@ -605,6 +605,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 <script src="assets/js/interior-actions.js"></script>
 <script src="assets/js/business-economy.js"></script>
 <script src="assets/js/supply-logistics.js"></script>
+<script src="assets/js/farm-economy.js"></script>
 <script src="assets/js/art-studio.js"></script>
 <script src="assets/js/simulation.js?v=7"></script>
 <script src="assets/js/district-identity.js"></script>
@@ -3662,6 +3663,10 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       const prof = PROFILE[b.type], m = b.map === 'city' ? 'city' : 'home', lines = [];
       const catLbl = ((CATS.concat(CITY_CATS)).find(q => q[0] === B[b.type].cat) || ['', ''])[1].replace(/^\S+\s/, '');
       lines.push(`<b>${prof ? prof.cls : catLbl || 'Building'}</b> · ${B[b.type].desc}`);
+      if (PigFarms.product(b)) {
+        const f=PigFarms.site(G,b);lines.push('Commercial reserve: '+(f?.stock||0)+'/'+PigFarms.capacity(b)+' · Harvested since tracking: '+(f?.harvested||0)+' · Dispatched: '+(f?.shipped||0)+' · Returned: '+(f?.returned||0));
+        lines.push('Every fourth new unit is reserved for businesses; remaining harvest feeds the town.');
+      }
       if (PigEconomy.supports(b)) {
         const e = PigEconomy.state(b), stock = e?.stock;
         lines.push(`${PigEconomy.open(hourNow()) && bakeryStaffed(b) ? '🟢 Open' : '🔴 Closed'} · 07:00–18:00 · Berry buns: ${stock?.berry_bun ?? 0}/${PigEconomy.capacity(b)} · ${e?.price ?? 4} 🪙 each`);
@@ -3679,6 +3684,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       }
       const hd = b.did && hoodsOf(m).find(q => q.id === b.did); if (hd) lines.push(`Part of <b>${hd.name}</b>`);
       $('bDesc').innerHTML = lines.join('<br>');
+      if(PigFarms.product(b)&&!readOnly&&!saveLocked&&!life){const f=PigFarms.site(G,b);const release=document.createElement('button');release.className='mini';release.textContent='Release reserve to town';release.disabled=!f?.stock;release.onclick=()=>{if(readOnly||saveLocked||!allB().includes(b))return;const moved=PigFarms.release(G,b);if(moved){trackEvent('farm_reserve_released',null,moved,b);hudRes();save();renderBld();}};$('bDesc').append(document.createElement('br'),release);}
       if (PigEconomy.supports(b) && !readOnly && !saveLocked && !life) {
         const button = document.createElement('button'); button.className='mini'; button.textContent='Set bun price';
         button.onclick=async()=>{
@@ -5307,9 +5313,11 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       while (b.t >= rt) {
         b.t -= rt;
         const cx = b.x * T + T / 2, cy = b.y * T + 6;
-        if (b.type === 'hay') { G.hay++; popup(cx, cy, '+1 🌾', '#5f8f2e'); }
-        if (b.type === 'water') { G.water++; popup(cx, cy, '+1 💧', '#3c7ab8'); }
-        if (b.type === 'garden') { G.veg++; popup(cx, cy, '+1 🫑', '#5f8f2e'); }
+        if (PigFarms.product(b)) {
+          const h=PigFarms.harvest(G,b);
+          if(h){const icon={hay:'🌾',veg:'🫑',water:'💧'}[h.product];popup(cx,cy,'+1 '+icon+(h.reserved?' 📦':''),h.product==='water'?'#3c7ab8':'#5f8f2e');
+            if(h.tracked)trackEvent('farm_harvest',null,h,b);}
+        }
         if (b.type === 'bank') { G.coins += 2; popup(cx, cy, '+2 🪙', '#1f2f5c'); }
       }
     }
@@ -9830,7 +9838,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     return candidates.find(supplyRoadOK)||null;
   }
   function supplyEvent(kind,o,b,actor=null) {
-    trackEvent(kind,actor,{shipment_id:o.id,product:o.product,quantity:o.quantity,source_id:o.source,destination_id:o.destination,started_at:o.startedAt,ready_at:o.readyAt},b);
+    trackEvent(kind,actor,{shipment_id:o.id,product:o.product,quantity:o.quantity,source_id:o.source,source_kind:o.sourceKind||'pool',destination_id:o.destination,started_at:o.startedAt,ready_at:o.readyAt},b);
   }
   function bakeryRestock(b, actor = null) {
     const e = PigEconomy.state(b,true); if (!e) return null;
@@ -9838,13 +9846,13 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const buildings=G.buildings.concat(G.city||[]), shipped={};
     for(const [k,v] of Object.entries(PigEconomy.recipe.inputs)){
       const need=Math.max(0,v*2-e.stock[k]);
-      if(!need||PigSupply.pending(G,b,k)||G[k]<1)continue;
-      const sources=buildings.filter(src=>src.type===PigSupply.products[k]&&src.trackingId).map(src=>({src,point:supplyEndpoint(src)})).filter(x=>x.point);
+      if(!need||PigSupply.pending(G,b,k))continue;
+      const sources=buildings.filter(src=>src.type===PigSupply.products[k]&&src.trackingId&&(PigFarms.site(G,src)?.stock||0)>0).map(src=>({src,point:supplyEndpoint(src)})).filter(x=>x.point);
       // Try nearest collection points first, bounded to avoid expensive searches.
       sources.sort((a,z)=>(a.point[0]!==dest[0]?100:0)+Math.abs(a.point[1]-dest[1])+Math.abs(a.point[2]-dest[2])-((z.point[0]!==dest[0]?100:0)+Math.abs(z.point[1]-dest[1])+Math.abs(z.point[2]-dest[2])));
       for(const {src,point} of sources.slice(0,8)){
         const route=PigSupply.route(point,dest,supplyNeighbors); if(!route)continue;
-        const order=PigSupply.dispatch(G,src,b,k,need,route,G.time,e.stock[k],PigEconomy.capacity(b));
+        const order=PigSupply.dispatch(G,src,b,k,need,route,G.time,e.stock[k],PigEconomy.capacity(b),PigFarms);
         if(order){shipped[k]=order.quantity;supplyEvent('supply_dispatched',order,b,actor);break;}
       }
     }
@@ -9867,7 +9875,8 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if (bakeryTown === G && bakerySecond === second) return;
     bakeryTown = G; bakerySecond = second;
     const buildings=G.buildings.concat(G.city||[]);
-    for(const result of PigSupply.advance(G,buildings,G.time,supplyRoadOK,PigEconomy)) supplyEvent(result.kind,result.shipment,result.building);
+    for(const retired of PigFarms.reconcile(G,buildings)) trackEvent('farm_retired',null,retired);
+    for(const result of PigSupply.advance(G,buildings,G.time,supplyRoadOK,PigEconomy,PigFarms)) supplyEvent(result.kind,result.shipment,result.building);
     for (const b of buildings) {
       if (!PigEconomy.supports(b)) continue;
       bakeryComplete(b);
