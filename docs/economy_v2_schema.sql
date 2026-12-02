@@ -75,8 +75,8 @@ create table pigcity_economy.purchase_orders (
  ordered_at numeric not null check(ordered_at>=0 and ordered_at<'Infinity'::numeric),
  dispatched_at numeric,ready_at numeric,delivered_at numeric,
  check((status in ('ordered','cancelled') and dispatched_at is null and ready_at is null and delivered_at is null) or
-       (status='in_transit' and dispatched_at>=ordered_at and ready_at=dispatched_at+travel_seconds and delivered_at is null) or
-       (status='delivered' and dispatched_at>=ordered_at and ready_at=dispatched_at+travel_seconds and delivered_at>=ready_at)),
+       (status='in_transit' and dispatched_at is not null and ready_at is not null and dispatched_at>=ordered_at and ready_at=dispatched_at+travel_seconds and ready_at<'Infinity'::numeric and delivered_at is null) or
+       (status='delivered' and dispatched_at is not null and ready_at is not null and delivered_at is not null and dispatched_at>=ordered_at and ready_at=dispatched_at+travel_seconds and delivered_at>=ready_at and delivered_at<'Infinity'::numeric)),
  primary key(town_id,epoch_id,order_id),
  foreign key(town_id,epoch_id,route_id) references pigcity_economy.suppliers,
  foreign key(town_id,epoch_id,supplier_id,product_id) references pigcity_economy.business_inventory,
