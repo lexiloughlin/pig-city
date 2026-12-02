@@ -1,5 +1,12 @@
 # Development log
 
+## 2026-12-01 — Knowledge base updated for the game's economy beta
+
+- Source: the game session's summary (relayed by Lexi) plus `docs/ECONOMY_PHASE6.md`, `docs/ECONOMY_PHASE7.md`, `docs/INTERIOR_PILOT.md` and `docs/economy_v2_*.sql` on `main`.
+- Changed: new `knowledge_base/game_mechanics/economy_beta.md`, and edits to the agriculture, schema overview and FAQ documents. They now separate three stages: implemented gameplay (opt-in beta, saved in the town), validated staging SQL (tested on disposable PostgreSQL 17, not deployed), and the deployed production database (no economy migration applied).
+- Tested: the 72 automated tests still pass, including indexing the changed documents.
+- Note: the Knowledge assistant must be refreshed by an admin to pick these up.
+
 ## 2026-12-01 — Businesses page and corrected revenue definition
 
 - Implemented: Businesses page in the Streamlit app (owner, staff and open positions, products with sales, customers, coins in and out by day) and product create, update and delete with the SQL shown.

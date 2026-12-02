@@ -9,7 +9,7 @@ updated: 2026-12-01
 # Database schema overview
 
 ## Two databases
-The live game stores each town as one JSON save in PostgreSQL on Supabase, with relational tables for accounts, save versions, a citizens projection and the Main Pig. The class project database is a separate MySQL 8 database named `pig_city` with the same ideas modeled as fully normalized tables. The Pig City Manager app uses the MySQL database.
+The live game stores each town as one JSON save in PostgreSQL on Supabase, with relational tables for accounts, save versions, a citizens projection and the Main Pig. The class project database is a separate MySQL 8 database named `pig_city` with the same ideas modeled as fully normalized tables. The Pig City Manager app uses the MySQL database. A third set of tables, the normalized economy design for the game (inventories, recipes, supplier orders, deliveries, production, business accounts), exists only as tested SQL drafts in `docs/` and is not deployed.
 
 ## Groups of tables in the MySQL database
 - Players and places: `players`, `cities`, `islands`, `districts`.

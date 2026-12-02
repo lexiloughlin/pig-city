@@ -20,6 +20,9 @@ The generated query broke a safety rule, for example it tried to change data or 
 ## How do I unlock new buildings in the game?
 Some buildings depend on others: the PCSE stock tab opens once Masaki Capital is built, and Bronson arrives once Bron Corp opens in Job City. The manager database has no unlock rules; any building type can be built there if the treasury can pay.
 
+## Are farms, warehouses and deliveries in the database?
+In the game they work as an optional beta saved inside the town's save. Their database tables are designed and tested but not deployed, so the live database does not hold them yet. The manager's database has its own sample resource movements instead.
+
 ## Does the manager change my real game town?
 No. The manager uses its own MySQL database with sample data. The game's saves are in the browser, the Mac app and Supabase.
 
