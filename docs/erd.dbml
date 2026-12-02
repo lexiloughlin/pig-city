@@ -56,7 +56,7 @@ Enum save_reason {
   upload [note: 'First sign-in, uploading the town already on this device']
 }
 
-// ---- Main Pig characters (migration 20261202000000, not yet deployed) ----
+// ---- Main Pig characters (migration 20261202012227, deployed 2026-12-01) ----
 Table pig_breeds { code text [pk]
   name text [not null]
   fur_length text [not null] }

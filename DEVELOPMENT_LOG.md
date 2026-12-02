@@ -4,9 +4,9 @@
 
 - Implemented: account-level character tables and save functions; character editor with live preview; breed, pattern and clothing drawing layers; header greeting and menu; onboarding; placement in the town as one resident; Play as my pig through Pig Life. Details in `docs/MAIN_PIG.md`.
 - Files: `assets/js/main-pig.js`, `assets/js/pig-looks.js`, `assets/js/main-pig-ui.js`, `assets/cloud.js`, `index.html`, `scripts/test-main-pig.cjs`, `scripts/test-main-pig-migration.sh`, `scripts/render-pig-gallery.cjs`, `docs/MAIN_PIG.md`.
-- Migration: `20261202000000_main_pig_characters.sql` (checked in, tested locally, not applied to hosted Supabase).
+- Migration: `20261202012227_main_pig_characters.sql` (tested locally, then applied to hosted Supabase and verified there).
 - Tested and passed: Main Pig unit test, migration test on PostgreSQL 16, Chrome run of onboarding/edit/reload/play, and the 12 existing Node test scripts.
-- Not tested: live Supabase sign-in with the migration applied, a second device, the Mac app, the existing Electron browser tests.
+- Not tested: a real browser sign-in saving to the account, a second device, the Mac app, the existing Electron browser tests.
 - Remaining: wardrobe ownership and shop, homes, skills, profile pages, AI integration.
 
 ## 2026-12-01 — Academic MySQL database (started)

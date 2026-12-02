@@ -23,7 +23,7 @@ alter default privileges in schema public grant all on tables to anon, authentic
 SQL
 run -f supabase/migrations/20261103000000_cloud_saves.sql
 run -f supabase/migrations/20261126022048_add_player_profile_update_timestamp.sql
-run -f supabase/migrations/20261202000000_main_pig_characters.sql
+run -f supabase/migrations/20261202012227_main_pig_characters.sql
 run <<'SQL'
 \set alice '11111111-1111-1111-1111-111111111111'
 \set bob '22222222-2222-2222-2222-222222222222'

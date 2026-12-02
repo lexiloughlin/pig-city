@@ -14,8 +14,8 @@ Every signed-in player can design one guinea pig that represents them. It is sav
 | Header shows "Hi, name!" with the pig as avatar; menu: My Main Pig, Play as my pig, Find my pig, Move into this town, Sign out | Working |
 | Play as my pig (uses Pig Life: walking, buildings, shifts, needs, XP) | Working |
 | Persistence across refresh and browser restart on the same device (device record + town save) | Working |
-| Account tables, ownership rules and save functions (`supabase/migrations/20261202000000_main_pig_characters.sql`) | Written and tested on local PostgreSQL 16. **Not yet applied to the hosted Supabase project** |
-| Persistence across devices through the account tables | Needs the migration applied. Until then the game detects the missing tables and keeps the pig on the device and in the town save |
+| Account tables, ownership rules and save functions (`supabase/migrations/20261202012227_main_pig_characters.sql`) | Applied to the hosted Supabase project on 2026-12-01 and verified there (see `DATABASE_MIGRATION_HISTORY.md`) |
+| Persistence across devices through the account tables | Database side verified. A real browser sign-in has not been tested yet. If the tables cannot be reached, the game keeps the pig on the device and in the town save |
 
 ## Not built yet
 
@@ -50,11 +50,8 @@ Rules enforced by the database:
 - `node scripts/test-main-pig.cjs`: validation, every breed x pattern x item draws, pigs without a look draw exactly as before, single stable citizen, database payload round trip.
 - `scripts/test-main-pig-migration.sh`: on a throwaway PostgreSQL database, checks signed-out access, one pig per player after repeated saves, stable id, wardrobe and slot rules, direct writes refused, town ownership, a second player sees nothing, towns untouched.
 - Browser run in Chrome against the real game with a stand-in for the account service that reports the tables as missing: onboarding opens, pig is created and placed, other pigs unchanged, edit keeps the same pig, reload keeps it without reopening onboarding, Play as my pig starts Pig Life, sign-out resets the header.
-- Not tested: a real signed-in session against hosted Supabase with the migration applied; two real devices; the Mac app.
-
-## Applying the migration
-
-Run `supabase db push`, or paste the migration file into the Supabase SQL editor. It only adds new tables and two functions. It does not read or change `towns` or any save. Then record it in `DATABASE_MIGRATION_HISTORY.md`.
+- Hosted database: checked in a rolled-back transaction as a signed-in player (see `DATABASE_MIGRATION_HISTORY.md`).
+- Not tested: a real browser sign-in saving to the account; two real devices; the Mac app.
 
 ## Known limits
 

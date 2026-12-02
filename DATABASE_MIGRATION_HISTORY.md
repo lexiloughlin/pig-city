@@ -53,6 +53,11 @@ The legacy `update_players_updated_at` trigger expected an `updated_at` field mi
 
 The stored town format version and the optimistic save revision are distinct. Migration timestamps track SQL history. See the [data dictionary](DATA_DICTIONARY.md) and [coverage audit](DATABASE_COVERAGE_AUDIT.md) for persistence and ownership details.
 
-## Main Pig characters (checked in, not deployed)
+## Main Pig characters (deployed 2026-12-01)
 
-`20261202000000_main_pig_characters.sql` adds the account-level character tables, catalogs, town membership table and the `save_main_pig` and `link_main_pig_to_town` functions described in [docs/MAIN_PIG.md](docs/MAIN_PIG.md). Tested on a local PostgreSQL 16 database with `scripts/test-main-pig-migration.sh` on 2026-12-01. It has not been applied to the hosted Supabase project, so the hosted migration registry still lists nine versions. It creates new objects only and alters nothing that exists.
+`20261202012227_main_pig_characters.sql` adds the account-level character tables, catalogs, town membership table and the `save_main_pig` and `link_main_pig_to_town` functions described in [docs/MAIN_PIG.md](docs/MAIN_PIG.md). The file name carries the version the hosted registry assigned, which now lists ten versions.
+
+- Before applying: hosted tables and functions were inspected for name clashes (none). The registry matched the nine checked-in versions.
+- Local test: `scripts/test-main-pig-migration.sh` on PostgreSQL 16.
+- Hosted verification: nine new tables with Row Level Security on; 10 breeds, 15 interests and 17 wardrobe items; MD5 of both deployed function bodies equals the checked-in SQL. A transaction acting as an existing signed-in player saved a character twice (one row, same id, 17 starter items, appearance version 2), was refused a direct table update, and a different identity saw zero rows. The transaction was rolled back; `player_characters` holds zero rows afterwards. `players` (2) and `towns` (0) counts were unchanged.
+- Not verified: a real browser sign-in saving through the public API.

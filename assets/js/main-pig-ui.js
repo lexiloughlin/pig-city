@@ -16,7 +16,7 @@
   function saveLocal() { try { if (record) localStorage.setItem(key(), JSON.stringify(record)); } catch (e) {} }
 
   // ---------- account storage (Supabase) ----------
-  // The tables arrive with migration 20261202000000. Until it is applied the character still saves on this
+  // The tables arrive with migration 20261202012227. Until it is applied the character still saves on this
   // device and inside the town, and this reports 'unavailable' instead of failing.
   const missing = e => !!e && (['PGRST205', 'PGRST202', '42P01', '42883'].includes(e.code) || /schema cache|does not exist/i.test(e.message || ''));
   async function fetchCloud() {

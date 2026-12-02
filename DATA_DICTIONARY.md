@@ -553,7 +553,7 @@ The SQLite views `gameplay_earnings` and `gameplay_pig_snapshots` derive wages a
 
 Compare new objects and authorization with repository [migration history](DATABASE_MIGRATION_HISTORY.md). Query examples are in [DATABASE_QUERIES.sql](DATABASE_QUERIES.sql).
 
-## Main Pig characters (migration 20261202000000, not yet deployed)
+## Main Pig characters (migration 20261202012227, deployed 2026-12-01)
 
 Full design and rules: [docs/MAIN_PIG.md](docs/MAIN_PIG.md).
 
