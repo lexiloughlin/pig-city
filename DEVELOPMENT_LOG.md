@@ -1,5 +1,13 @@
 # Development log
 
+## 2026-12-01 · New town button (island home towns)
+
+- Added a **🏘️ New town** button to the build bar, shown in both Home Town and Job City.
+- It raises a new 14×14 island off the Home Town shore with a full starter home town (homes, farms, shops, civic services, bridge), asks for a name, charges the same price as Squeakville, backs the town up first, and jumps to the new island.
+- Reuses `buildSqueakville(site, source, townName)`; named towns get `kind: 'town'` so more than one can exist and Squeakville stays unique.
+- Home buildings only run in the Home Town map, so the island is created there even when the button is pressed from Job City.
+- Tested in Chrome on a fresh town: button visible in Job City, island and 33 buildings created, coins charged, no page errors. A second town needs another clear shoreline road site.
+
 ## 2026-12-01 — Islands off Job City drawn like Home Town (class-project session, at Lexi's request)
 
 - `index.html`, `drawIsland` only: islands added in the Job City view are now drawn with grass, flowers and an earth cliff like Home Town's islands. The resort island (kind `vacation`) keeps its sand and paving, and Job City's main land is unchanged. Drawing only; no save data or building rules changed.

@@ -449,7 +449,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
           <p class="small" id="bNext"></p>
           <div class="btns"><button class="btn alt" id="goInBtn" hidden>Go inside 🚪</button><button class="btn ghost" id="styleBtn" hidden title="Switch this home to the next house look">🎨 New look</button><button class="btn" id="upBtn">Upgrade</button><button class="btn alt" id="bPlaytime" hidden>🎮 Play</button><button class="btn ghost" id="bArts" hidden>Manage arts</button><button class="btn ghost" id="bClose">Close</button></div>
         </aside>
-        <div class="buildbar" id="buildBar"><button class="btn" id="builderBtn" aria-pressed="false" title="Builder mode: move buildings around (B)">🏗️ Builder mode</button><button class="btn" id="growBtn" title="Fill the empty land of Job City with streets and city blocks" hidden>🏙️ Grow city</button><button class="btn" id="squeakvilleBtn">🏝️ Squeakville Island</button><button class="btn" id="vacationBtn" title="Build or visit a complete Vegas-inspired resort island">🌴 Vacation island</button><button class="btn" id="detailBtn" aria-pressed="true" title="When on, new shops, offices and homes come with a few matching props nearby (paid, removable)">✨ Auto-details: on</button><span class="buildtip" id="buildTip" hidden>Click a building to pick it up, then click where it should go. <b>Esc</b> puts it back. Whole districts move from the Neighborhoods panel.</span></div>
+        <div class="buildbar" id="buildBar"><button class="btn" id="builderBtn" aria-pressed="false" title="Builder mode: move buildings around (B)">🏗️ Builder mode</button><button class="btn" id="growBtn" title="Fill the empty land of Job City with streets and city blocks" hidden>🏙️ Grow city</button><button class="btn" id="newTownBtn" title="Raise a new island with its own starter home town: homes, farms, shops, services and a bridge">🏘️ New town</button><button class="btn" id="squeakvilleBtn">🏝️ Squeakville Island</button><button class="btn" id="vacationBtn" title="Build or visit a complete Vegas-inspired resort island">🌴 Vacation island</button><button class="btn" id="detailBtn" aria-pressed="true" title="When on, new shops, offices and homes come with a few matching props nearby (paid, removable)">✨ Auto-details: on</button><span class="buildtip" id="buildTip" hidden>Click a building to pick it up, then click where it should go. <b>Esc</b> puts it back. Whole districts move from the Neighborhoods panel.</span></div>
         <div class="zoombar" id="zoombar"><button class="ibtn" id="zStreet" title="Street view: walk around on foot (V)" aria-label="Street view" aria-pressed="false">🚶</button><button class="ibtn" id="zIn" title="Zoom in" aria-label="Zoom in">+</button><button class="ibtn" id="zOut" title="Zoom out" aria-label="Zoom out">−</button><button class="ibtn" id="zHome" title="Back to the middle" aria-label="Recenter">⌖</button><button class="ibtn" id="zBig" title="Big map: hide the side panels" aria-label="Big map">⛶</button><button class="ibtn" id="zMap" title="Planning overlays: neighborhoods, services, happiness" aria-label="Planning overlays">🗺️</button><button class="ibtn" id="zWalls" title="Walls up / cutaway / down" aria-label="Change wall view" hidden>🧱</button></div>
       </div>
       <div class="panel" id="buildPanel">
@@ -10476,9 +10476,9 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       layout.roads.length * B.road.cost + layout.paths.length * B.path.cost;
     return (source ? 0 : B.island.cost) + Math.round(parts * .8 / 5) * 5 + site.bridge.length * B.bridge.cost;
   }
-  function buildSqueakville(site, source) {
+  function buildSqueakville(site, source, townName) {
     if (readOnly || saveLocked) throw Error('Save recovery or an update is needed before building this island.');
-    if (islandsOf('home').some(island => isSqueakville('home', island))) throw Error('Squeakville already has a Home Town island.');
+    if (!townName && islandsOf('home').some(island => isSqueakville('home', island))) throw Error('Squeakville already has a Home Town island.');
     if (!islandBlueprintSites('home').some(candidate => sameIslandSite(candidate, site))) throw Error('That shoreline is no longer clear.');
     if (source && (source !== legacySqueakville() || !canRelocateSqueakville(source))) throw Error('The old island has been developed. Open Squeakville again to choose a separate Home Town site.');
     const cost = squeakvilleCost(site, source);
@@ -10488,8 +10488,8 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     let id = Date.now() % 1e9;
     while (used.has(id) || used.has(id + 1)) id += 2;
     const { x, y, w, h, rot } = site;
-    const island = { id: source ? source.id : id, name: SQUEAKVILLE, x, y, w, h, kind: 'squeakville' };
-    const hood = { id: id + 1, island: island.id, name: SQUEAKVILLE, x, y, w, h, zone: 'res', preset: 'squeakville', rot,
+    const island = { id: source ? source.id : id, name: townName || SQUEAKVILLE, x, y, w, h, kind: townName ? 'town' : 'squeakville' };
+    const hood = { id: id + 1, island: island.id, name: townName || SQUEAKVILLE, x, y, w, h, zone: 'res', preset: 'squeakville', rot,
       roads: [], paths: [], xw: [],
       spots: layout.spots.map(spot => ({ ...spot, x: x + spot.x, y: y + spot.y })),
       conns: layout.conns.map(conn => ({ ...conn, x: x + conn.x, y: y + conn.y })) };
@@ -10540,6 +10540,24 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     try {
       const island = buildSqueakville(site, source);
       goIsland('home', island); sfx('goal'); celebrate(); toast('🏝️ Squeakville is open! Use the Home Town build tools to make it your own.');
+    } catch (error) { toast(error.message); }
+  });
+
+  // A whole new home town on its own island. Works from Job City too: the island rises off the Home Town shore.
+  $('newTownBtn').addEventListener('click', async () => {
+    const site = planSqueakville();
+    if (!site) { toast('A new town needs a clear 14×14 patch of water next to a Home Town shoreline road. Run a road to the shore and try again.'); return; }
+    const cost = squeakvilleCost(site, null);
+    if (G.coins < cost) { toast(`A new island town costs ${cost} 🪙, including the island, starter town and bridge.`); return; }
+    const used = new Set(['home', 'city'].flatMap(map => [...islandsOf(map), ...hoodsOf(map)]).map(r => String(r.name).toLowerCase()));
+    const idea = ['Carrot Isle', 'Hay Harbor', 'Pellet Point', 'Clover Key', 'Wheek Island', 'Popcorn Bay', 'Mochi Atoll', 'Timothy Shores', 'Squeak Cay', 'Fluff Reef'].find(n => !used.has(n.toLowerCase())) || 'New Town';
+    let name = await ask({ title: `Name your new town · ${cost} 🪙 includes the island, homes, shops and bridge`, text: idea, max: 22, yes: 'Build new town', no: 'Cancel' });
+    if (name === null) return;
+    name = String(name).trim().slice(0, 22) || idea;
+    if (/^squeakville/i.test(name)) name = idea;
+    try {
+      const island = buildSqueakville(site, null, name);
+      goIsland('home', island); sfx('goal'); celebrate(); toast(`🏘️ ${island.name} is open! It is a home town on its own island. Find it any time from the island tabs.`);
     } catch (error) { toast(error.message); }
   });
 
