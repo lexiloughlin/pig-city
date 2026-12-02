@@ -602,6 +602,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 <script src="assets/js/playtime-town.js"></script>
 <script src="assets/js/playtime.js"></script>
 <script src="assets/js/pig-life.js"></script>
+<script src="assets/js/interior-actions.js"></script>
 <script src="assets/js/art-studio.js"></script>
 <script src="assets/js/simulation.js?v=7"></script>
 <script src="assets/js/district-identity.js"></script>
@@ -4079,7 +4080,14 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   }
   $('zStreet').addEventListener('click', () => { if (street) stopStreet(); else startStreet(); });
   canvas.addEventListener('click', e => {
-    if (dragMoved || life) return;
+    if (dragMoved) return;
+    if (life) {
+      if (view === 'inside' && workRoom && insideB?.type === 'mochibakery' && life.shift?.venue === insideB && life.shift.kind === 'bakery') {
+        const w = toWorld(e), hit = PigInteriorActions.hit(insideB.type, w.x / IS, w.y / IS);
+        if (hit && hit.step === life.shift.step) lifeShiftStep();
+      }
+      return;
+    }
     if (pickRenderedPig(e)) return;
     const w = toWorld(e), tx = Math.floor(w.x / T), ty = Math.floor(w.y / T);
     if (showingOverview()) {
@@ -4274,9 +4282,10 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     mochibakery: {
       sign: ['MOCHI BAKERY 🍡', '#f48fb1', '#fff'], closedAt: [158, 266],
       props: [['shelf', 80, 52, { w: 110, items: 'bread' }], ['shelf', 330, 52, { w: 90, items: 'jars' }], ['window', 200, 22, { w: 70 }],
-        ['oven', 360, 108], ['display', 160, 150, { w: 200 }], ['register', 300, 142], ['table', 90, 238], ['table', 220, 245], ['table', 336, 238], ['plant', 22, 250], ['plant', 378, 200]],
+        ['counter', 80, 104, { w: 70, front: '#df90ad', top: '#fff0d8' }], ['bowls', 80, 94, { n: 3, w: 60, d: 105 }],
+        ['oven', 360, 108], ['display', 160, 150, { w: 200 }], ['counter', 300, 181, { w: 68, front: '#c787aa', top: '#fff0d8' }], ['register', 315, 169, { d: 182 }], ['table', 90, 238], ['table', 330, 238], ['plant', 22, 250], ['plant', 378, 200]],
       stations: [[120, 128, 1], [220, 128, -1], [300, 122, 1]],
-      seats: [[66, 230, 1, '🍡'], [114, 230, -1, '🧁'], [196, 238, 1, '🍰'], [244, 238, -1, '☕'], [312, 230, 1, '🍡'], [360, 230, -1, '🍮']]
+      seats: [[66, 230, 1, '🍡'], [114, 230, -1, '🧁'], [306, 230, 1, '🍡'], [354, 230, -1, '🍮']]
     },
     misomarket: {
       sign: ['MISO MARKET 🥬', '#3f9a6a', '#fff'], closedAt: [200, 268],
@@ -4669,6 +4678,10 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       } });
     }
     drawPigLayers(c, items, 'y', preview);
+    if (!preview && life?.shift?.venue === insideB && life.shift.kind === 'bakery') {
+      const target = PigInteriorActions.station(insideB.type, life.shift.step);
+      if (target) { const [x,y] = target.approach; c.save(); c.strokeStyle = '#e9b93b'; c.lineWidth = 2; c.setLineDash([4,3]); ell(c,x,y,18,8); c.stroke(); c.setLineDash([]); sign(c,x,y-15,target.label,'#9b5577','#fff',9); c.restore(); }
+    }
     const dk = darkness();
     if (dk > 0) {
       c.fillStyle = `rgba(22,26,64,${(work ? .22 : .38) * dk})`; c.fillRect(0, 0, W, H);
@@ -11706,8 +11719,9 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     renderLife();
     save();
   }
-  function lifeAward(xp, coins, label) {
+  function lifeAward(xp, coins, label, observe) {
     const award = PigLife.reward(life.profile, xp, coins, dayNum());
+    if (observe) observe(award);
     const unlocked = award.advanced ? ' · Level ' + award.level + ' unlocked ' + PigLife.levels[award.level - 1].unlock : '';
     sfx(award.advanced ? 'goal' : 'coin');
     lifeMessage(label + ' · +' + award.xp + ' XP' + (award.coins ? ' · +' + award.coins + ' coins' : '') + unlocked);
@@ -11809,9 +11823,18 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     life.shift = { kind, venue, step: 0, ready: 0 };
     lifeMessage(job.name + ' started. Complete all three tasks.');
   }
+  function bakeryStation(shift) {
+    return shift?.kind === 'bakery' ? PigInteriorActions.station(shift.venue.type, shift.step) : null;
+  }
+  function atBakeryStation(shift) {
+    const target = bakeryStation(shift);
+    return !target || (view === 'inside' && insideB === shift.venue && PigInteriorActions.near(target, life.room));
+  }
   function lifeShiftStep() {
-    const shift = life.shift, job = PigLife.jobs[shift.kind];
+    const shift = life?.shift; if (!shift || readOnly || saveLocked) return;
+    const job = PigLife.jobs[shift.kind];
     if (shift.ready > 0) return;
+    if (!atBakeryStation(shift)) { toast('Walk to the highlighted workstation first.'); return; }
     shift.step++;
     if (shift.step < job.steps.length) {
       shift.ready = .5;
@@ -11825,7 +11848,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     profile.joy = PigLife.clamp(profile.joy + 6);
     if (profile.tutorial === 'work') profile.tutorial = 'unlock';
     else if (profile.tutorial === 'unlock' && shift.kind === 'bakery') profile.tutorial = 'rest';
-    lifeAward(job.xp, job.coins, job.name + ' complete');
+    lifeAward(job.xp, job.coins, job.name + ' complete', shift.kind === 'bakery' && shift.venue.type === 'mochibakery' ? award => trackEvent('interior_shift_completed', life.pig, { job_kind: shift.kind, completed_steps: shift.step, xp_awarded: award.xp, coins_awarded: award.coins }, shift.venue) : null);
   }
   function lifeRest() {
     const p = life.profile;
@@ -11861,7 +11884,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   function lifeActions() {
     if (!life) return [];
     const { profile: p, shift } = life, home = lifeHome(), level = PigLife.level(p), actions = [];
-    if (shift) return [[PigLife.jobs[shift.kind].steps[shift.step], lifeShiftStep, shift.ready > 0], ['End shift early', () => { life.shift = null; lifeMessage('Shift ended early.'); }]];
+    if (shift) return [[PigLife.jobs[shift.kind].steps[shift.step], lifeShiftStep, shift.ready > 0 || !atBakeryStation(shift)], ['End shift early', () => { life.shift = null; lifeMessage('Shift ended early.'); }]];
     const near = view === 'inside' ? [insideB] : listOf(street.m)
       .filter(b => !DECOR[b.type] && lifeDistance(b) < STREET.reach)
       .sort((a, b) => lifeDistance(a) - lifeDistance(b)).slice(0, 3);
@@ -11906,7 +11929,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   }
   function lifeObjective() {
     const p = life.profile;
-    if (life.shift) return 'On shift · ' + life.shift.step + '/3 tasks done';
+    if (life.shift) { const target = bakeryStation(life.shift); return 'On shift · ' + life.shift.step + '/3 tasks done' + (target ? ' · ' + (atBakeryStation(life.shift) ? 'Use ' : 'Walk to ') + target.label : ''); }
     if (p.parcel) {
       const target = allB().find(b => lifeKey(b) === p.parcel);
       if (target) return lifeDirections('Deliver to', target);
@@ -12002,8 +12025,9 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         if (walk(room.u, v, 'u')) room.v = v;
       } else {
         const sp = 66 * motionDt * PigLife.speed(life.profile);
-        room.x = Math.max(18, Math.min(382, room.x + x * sp));
-        room.y = Math.max(98, Math.min(251, room.y + y * sp));
+        const nx = Math.max(18, Math.min(382, room.x + x * sp)), ny = Math.max(98, Math.min(251, room.y + y * sp));
+        if (PigInteriorActions.walkable(insideB.type, nx, room.y)) room.x = nx;
+        if (PigInteriorActions.walkable(insideB.type, room.x, ny)) room.y = ny;
       }
     }
     PigLife.needs(life.profile, dt, room.moving);
