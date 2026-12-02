@@ -32,8 +32,30 @@ app.whenReady().then(async()=>{
   const loaded=new Promise(r=>w.webContents.once('did-finish-load',r));w.reload();await loaded;
   const reload=await w.webContents.executeJavaScript(`({buildings:__pc.G.city.length,schema:__pc.G.schema,pigs:__pc.G.pigs.length})`);
   if(reload.buildings!==result.samples[0].buildings||reload.schema!==result.schema||reload.pigs!==result.pigs)throw Error('Save reload mismatch');
+  const beta=await w.webContents.executeJavaScript(`(async()=>{
+   const p=__pc;p.pause();p.setView('home');
+   const button=document.getElementById('economyBetaBtn');
+   if(!button||button.disabled||p.G.economyBeta===true||p.G.farmV1||p.G.supplyV1||p.G.warehouseV1)throw Error('Economy must be off in a legacy town');
+   const before=p.G.buildings.length,city=p.G.city.length,pigs=p.G.pigs.length;
+   button.click();document.getElementById('askYes').click();
+   await new Promise(r=>setTimeout(r,100));p.pause();
+   const backup=JSON.parse(localStorage.getItem('pigcity-before-economy-beta'));
+   if(!p.G.economyBeta||backup.economyBeta===true||backup.buildings.length!==before||backup.city.length!==city||backup.pigs.length!==pigs)throw Error('Beta activation did not preserve prior town');
+   const farm=p.G.buildings.find(b=>b.type==='hay');
+   if(!farm||!farm.trackingId)throw Error('Farm tracking identity missing');
+   for(let i=0;i<4;i++)p.productionTick(10);
+   if(!(PigFarms.site(p.G,farm)?.harvested>0))throw Error('Farm harvest did not enter beta inventory');
+   const warehouse={type:'warehouse',map:'city',x:1,y:1,lvl:1,trackingId:crypto.randomUUID()};
+   p.G.city.push(warehouse);p.markGround();p.setView('city');p.draw();p.select(warehouse);
+   if(!document.getElementById('bDesc').textContent.includes('Storage per ingredient'))throw Error('Warehouse inventory panel missing');
+   p.goInside(warehouse);p.enterRoom('Main room');p.draw();p.setView('home');p.save();
+   return {enabled:p.G.economyBeta,harvested:PigFarms.site(p.G,farm).harvested,warehouseId:warehouse.trackingId};
+  })()`);
+  const betaLoaded=new Promise(r=>w.webContents.once('did-finish-load',r));w.reload();await betaLoaded;
+  const betaReload=await w.webContents.executeJavaScript(`({enabled:__pc.G.economyBeta,warehouse:__pc.G.city.some(b=>b.type==='warehouse'),farm:!!__pc.G.farmV1})`);
+  if(!betaReload.enabled||!betaReload.warehouse||!betaReload.farm)throw Error('Economy beta save did not survive reload');
   if(errors.length)throw Error(errors.join('\n'));
-  console.log(JSON.stringify({result,reload,errors},null,2));w.destroy();
+  console.log(JSON.stringify({result,reload,beta,betaReload,errors},null,2));w.destroy();
  }catch(e){console.error(e);process.exitCode=1;}
  finally{app.exit(process.exitCode || 0);}
 });
