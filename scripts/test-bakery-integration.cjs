@@ -1,0 +1,25 @@
+// Test the actual integration functions with isolated in-memory town fixtures.
+const assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path');
+const E=require('../assets/js/business-economy.js');
+const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+const start=html.indexOf('  // Local-first bakery operations'),end=html.indexOf('  function serveCustomer',start);
+assert.ok(start>=0&&end>start);
+const b={type:'mochibakery',lvl:1,map:'city'}, G={time:0,hay:20,veg:20,water:20,coins:100,buildings:[],city:[b],stats:{}};
+let hr=9,staff=true;const events=[];
+const life={profile:{coins:10,meals:50},pig:{id:1},room:{x:300,y:209}};
+const create=new Function('G','life','insideB','PigEconomy','PigInteriorActions','hourNow','workersHere','lifeControls','trackEvent','readOnly','saveLocked','dayNum','view','popup','hudRes','lifeMessage','sfx',html.slice(start,end)+'\nreturn {bakeryEconomyTick,payShop,bakeryBuy};');
+const a=create(G,life,b,E,{near:()=>true,station:()=>({})},()=>hr,()=>staff?[{working:true}]:[],()=>false,(...args)=>events.push(args),false,false,()=>1,'inside',()=>{},()=>{},()=>{},()=>{});
+a.bakeryEconomyTick();assert.equal(b.economy.batch.id,1);assert.deepEqual([G.hay,G.veg,G.water],[16,18,18]);
+assert.equal(a.payShop('city',b,0,0),false);assert.equal(G.coins,100);
+G.time=7;a.bakeryEconomyTick();assert.equal(b.economy.stock.berry_bun,0);
+G.time=8;staff=false;a.bakeryEconomyTick();assert.equal(b.economy.stock.berry_bun,3);assert.equal(b.economy.batch,null);
+assert.equal(a.payShop('city',b,0,0),false);
+staff=true;hr=19;assert.equal(a.payShop('city',b,0,0),false);hr=9;
+assert.equal(a.payShop('city',b,0,0),true);assert.equal(G.coins,104);
+a.bakeryBuy(b);assert.equal(life.profile.coins,6);assert.equal(G.coins,108);assert.equal(life.profile.economyInventory.berry_bun,1);
+assert.equal(b.economy.stock.berry_bun,1);assert.equal(b.rev,8);assert.equal(b.cust,2);
+assert.equal(events.filter(x=>x[0]==='economy_batch_completed').length,1);
+assert.equal(events.filter(x=>x[0]==='economy_sale').length,2);
+assert.equal(events.filter(x=>x[0]==='customer_payment').length,2);
+assert.equal(events.filter(x=>x[0]==='economy_sale')[1][2].source,'personal_wallet');
+console.log('Bakery integration checks passed');
