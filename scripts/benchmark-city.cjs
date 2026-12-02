@@ -18,8 +18,13 @@ app.whenReady().then(async()=>{
  try {
   session.defaultSession.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*']},(d,cb)=>cb({cancel:true}));
   const w=new BrowserWindow({show:false,width:1280,height:900,webPreferences:{backgroundThrottling:false}});
-  const errors=[];w.webContents.on('console-message',(e,...args)=>{const msg=e.message||args.join(' ');if(/Uncaught|draw failed|update failed/.test(msg))errors.push(msg);});
-  await w.loadFile(path.resolve(process.argv[2]||path.join(__dirname,'../index.html')),{query:{debug:'1'}});
+  const errors=[];w.webContents.on('console-message',(e,...args)=>{const msg=e.message||args.join(' ');if(/Uncaught|draw failed|update failed|ReferenceError|TypeError|SyntaxError/.test(msg)){errors.push(msg);console.error('Renderer:',msg);}});
+  const fileArg=process.argv.slice(2).find(a=>!a.startsWith('-')&&a.endsWith('.html'));
+  const gamePath=path.resolve(fileArg||path.join(__dirname,'../index.html'));
+  console.log('Benchmark game path:',gamePath);
+  const loadGame=()=>w.loadFile(gamePath,{query:{debug:'1'}});
+  const assertReady=async(stage)=>{const page=await w.webContents.executeJavaScript(`({url:location.href,title:document.title,debug:!!window.__pc})`);if(!page.debug)throw Error(stage+': debug hook missing '+JSON.stringify(page)+' '+errors.join('; '));};
+  await loadGame();await assertReady('Initial load');
   const result=await w.webContents.executeJavaScript(`(async()=>{
    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
    const p=__pc;p.G.coins=1000000;p.growCity('city');p.setView('city');const samples=[];
@@ -29,7 +34,7 @@ app.whenReady().then(async()=>{
    for(const [label,fn] of [['interior',()=>{p.goInside(p.G.buildings.find(b=>b.type==='hutch'));p.draw();}],['home',()=>{p.setView('home');p.draw();}],['park',()=>{p.setView('park');p.draw();}],['dash',()=>p.setView('dash')]]){try{fn();}catch(e){throw Error(label+': '+e.stack);}}p.setView('home');
    p.save();const saved=JSON.parse(localStorage.getItem('pigcity-v1'));if(saved.schema!==p.G.schema)throw Error('Save schema mismatch');return {samples,schema:saved.schema,pigs:saved.pigs.length};
   })()`);
-  const loaded=new Promise(r=>w.webContents.once('did-finish-load',r));w.reload();await loaded;
+  await loadGame();await assertReady('Legacy reload');
   const reload=await w.webContents.executeJavaScript(`({buildings:__pc.G.city.length,schema:__pc.G.schema,pigs:__pc.G.pigs.length})`);
   if(reload.buildings!==result.samples[0].buildings||reload.schema!==result.schema||reload.pigs!==result.pigs)throw Error('Save reload mismatch');
   const beta=await w.webContents.executeJavaScript(`(async()=>{
@@ -51,7 +56,7 @@ app.whenReady().then(async()=>{
    p.goInside(warehouse);p.enterRoom('Main room');p.draw();p.setView('home');p.save();
    return {enabled:p.G.economyBeta,harvested:PigFarms.site(p.G,farm).harvested,warehouseId:warehouse.trackingId};
   })()`);
-  const betaLoaded=new Promise(r=>w.webContents.once('did-finish-load',r));w.reload();await betaLoaded;
+  await loadGame();await assertReady('Beta reload');
   const betaReload=await w.webContents.executeJavaScript(`({enabled:__pc.G.economyBeta,warehouse:__pc.G.city.some(b=>b.type==='warehouse'),farm:!!__pc.G.farmV1})`);
   if(!betaReload.enabled||!betaReload.warehouse||!betaReload.farm)throw Error('Economy beta save did not survive reload');
   if(errors.length)throw Error(errors.join('\n'));
