@@ -606,6 +606,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 <script src="assets/js/business-economy.js"></script>
 <script src="assets/js/supply-logistics.js"></script>
 <script src="assets/js/farm-economy.js"></script>
+<script src="assets/js/warehouse-economy.js"></script>
 <script src="assets/js/art-studio.js"></script>
 <script src="assets/js/simulation.js?v=7"></script>
 <script src="assets/js/district-identity.js"></script>
@@ -782,6 +783,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     pond:   { name: 'Pond', ic: '🪷', cat: 'decor', cost: 40, desc: 'A lily pond. Big happiness boost.' },
     office:  { name: 'Wheek Tech HQ', ic: '🏢', cat: 'cbiz', cost: 140, desc: 'A 2×2 skyscraper with 4 coder jobs that pay well', city: true },
     factory: { name: 'Hay Factory', ic: '🏭', cat: 'cbiz', cost: 100, desc: '3 jobs. Every shift makes extra 🌾 for town', city: true },
+    warehouse: { name: 'Wheek Distribution Center', ic: '📦', cat: 'cbiz', cost: 180, desc: '2×2 · stores and distributes ingredients to businesses along connected roads.', city: true },
     market:  { name: 'Veggie Market', ic: '🥕', cat: 'cbiz', cost: 90, desc: '3 jobs. Every shift brings home 🫑', city: true },
     sushi:   { name: 'Sushi Spot', ic: '🍣', cat: 'cbiz', cost: 70, desc: '2 jobs. Workers in Job City get happier at lunch', city: true },
     pcse:    { name: 'PCSE Tower', ic: '🏛️', cat: 'cbiz', cost: 160, desc: 'The Pig City Stock Exchange! 2×2, 3 trader jobs, opens the PCSE', city: true },
@@ -1363,6 +1365,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     switch (t) {
       case 'hutch': return `Room for ${CAP[l - 1]} pigs`;
       case 'hay': return `+1 🌾 every ${every('hay')}`;
+      case 'warehouse': return `${24*l} units per ingredient · distribution storage`;
       case 'water': return `+1 💧 every ${every('water')}`;
       case 'garden': return `+1 🫑 every ${every('garden')}`;
       case 'bank': return `+2 🪙 every ${every('bank')} · ${SLOT_N[l - 1]} jobs`;
@@ -2501,7 +2504,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     for (const p of G.pigs) if (OLD_NAMES.has(p.name)) { const n = NAMES.find(n => !used.has(n)); if (n) { used.add(n); p.name = n; } }
   }
 
-  const SIZE = { 'lantern-night-market': 2, artstudio: 2, artgallery: 2, resorthotel:2, casino:2, resortpool:2, showstage:2, police: 2, fire: 2, church: 2, school: 2, townhall: 2, hutch: 2, hospital: 2, office: 2, pcse: 2, bbb: 2, bronsonbank: 2, misomarket: 2, wheekcoffee: 2 };
+  const SIZE = { warehouse:2, 'lantern-night-market': 2, artstudio: 2, artgallery: 2, resorthotel:2, casino:2, resortpool:2, showstage:2, police: 2, fire: 2, church: 2, school: 2, townhall: 2, hutch: 2, hospital: 2, office: 2, pcse: 2, bbb: 2, bronsonbank: 2, misomarket: 2, wheekcoffee: 2 };
   const sz = t => SIZE[t] || 1;
   const PER_CASTLE = 4;
   const capacity = () => G.buildings.filter(b => b.type === 'hutch').reduce((n, b) => n + CAP[L(b) - 1], 0);
@@ -3663,6 +3666,11 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       const prof = PROFILE[b.type], m = b.map === 'city' ? 'city' : 'home', lines = [];
       const catLbl = ((CATS.concat(CITY_CATS)).find(q => q[0] === B[b.type].cat) || ['', ''])[1].replace(/^\S+\s/, '');
       lines.push(`<b>${prof ? prof.cls : catLbl || 'Building'}</b> · ${B[b.type].desc}`);
+      if (PigWarehouse.supports(b)) {
+        const e=PigWarehouse.site(G,b),cap=PigWarehouse.capacity(b);lines.push('Storage per ingredient: '+cap+' · Hay '+(e?.stock.hay||0)+' · Vegetables '+(e?.stock.veg||0)+' · Water '+(e?.stock.water||0));
+        lines.push('Received: '+(e?.received||0)+' · Dispatched: '+(e?.dispatched||0)+' · Returned: '+(e?.returned||0));
+        const inbound=PigSupply.state(G)?.active.filter(o=>o.destination===b.trackingId)||[];lines.push(inbound.length?'Incoming: '+inbound.map(o=>o.quantity+' '+o.product+' ('+Math.max(0,Math.ceil(o.readyAt-G.time))+'s)').join(' · '):'Automatic farm collection when bakeries exist.');
+      }
       if (PigFarms.product(b)) {
         const f=PigFarms.site(G,b);lines.push('Commercial reserve: '+(f?.stock||0)+'/'+PigFarms.capacity(b)+' · Harvested since tracking: '+(f?.harvested||0)+' · Dispatched: '+(f?.shipped||0)+' · Returned: '+(f?.returned||0));
         lines.push('Every fourth new unit is reserved for businesses; remaining harvest feeds the town.');
@@ -3684,6 +3692,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       }
       const hd = b.did && hoodsOf(m).find(q => q.id === b.did); if (hd) lines.push(`Part of <b>${hd.name}</b>`);
       $('bDesc').innerHTML = lines.join('<br>');
+      if(PigWarehouse.supports(b)&&!readOnly&&!saveLocked&&!life){const w=PigWarehouse.site(G,b);const release=document.createElement('button');release.className='mini';release.textContent='Release warehouse stock to town';release.disabled=!w||!Object.values(w.stock).some(n=>n>0);release.onclick=()=>{if(readOnly||saveLocked||!allB().includes(b))return;const moved=PigWarehouse.release(G,b);if(moved&&Object.keys(moved).length){trackEvent('warehouse_stock_released',null,{quantities:moved},b);hudRes();save();renderBld();}};$('bDesc').append(document.createElement('br'),release);}
       if(PigFarms.product(b)&&!readOnly&&!saveLocked&&!life){const f=PigFarms.site(G,b);const release=document.createElement('button');release.className='mini';release.textContent='Release reserve to town';release.disabled=!f?.stock;release.onclick=()=>{if(readOnly||saveLocked||!allB().includes(b))return;const moved=PigFarms.release(G,b);if(moved){trackEvent('farm_reserve_released',null,moved,b);hudRes();save();renderBld();}};$('bDesc').append(document.createElement('br'),release);}
       if (PigEconomy.supports(b) && !readOnly && !saveLocked && !life) {
         const button = document.createElement('button'); button.className='mini'; button.textContent='Set bun price';
@@ -4226,6 +4235,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   }
   // ---------- inside Job City workplaces ----------
   const WORKPLACES = {
+    warehouse: {wall:8,floor:4},
     playarcade: { wall: 4, floor: 7 },
     'sizzle-hotpot': { wall: 3, floor: 0 },
     'lantern-night-market': { wall: 4, floor: 0 },
@@ -4262,6 +4272,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   // Customers fill seats by time of day and how busy the shop has been today, and only while a worker is in.
   // To give another building an interior: add a WORKPLACES entry (wall/floor style) and an INTERIORS entry.
   const INTERIORS = {
+    warehouse: {sign:['WHEEK DISTRIBUTION 📦','#667f79','#fff'], props:[['window',65,38,{w:72}],['window',335,38,{w:72}],['counter',200,147,{w:100,front:'#a1b9af'}],['register',200,132],['plant',26,246]], stations:[[200,120,1]], seats:[]},
     'sizzle-hotpot': {
       sign: ['SIZZLE HOTPOT STALL 🍲', '#bd626e', '#fff'],
       props: [['window', 72, 38, { w: 70 }], ['window', 328, 38, { w: 70 }],
@@ -4485,6 +4496,15 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   // draws the fixed fixtures of each workplace; returns depth-sorted props that pigs can stand behind
   function workScene(c, b) {
     if (isArts(b)) return drawArtInterior(c, b);
+    if (b.type==='warehouse') {
+      const e=PigWarehouse.site(G,b);const cap=PigWarehouse.capacity(b),items=[];
+      sign(c,200,40,'WHEEK DISTRIBUTION','#557d74','#fff8e8',12);
+      for(const [i,k] of ['hay','veg','water'].entries()){
+        const x=68+i*132,stock=e?.stock[k]||0,fill=Math.ceil(stock/cap*8);
+        items.push({y:135,cover:true,f:cc=>{cc.fillStyle='#8b9c95';rr(cc,x-53,72,106,80,5);cc.fill();cc.strokeStyle=INK;cc.stroke();for(let j=0;j<8;j++){const xx=x-45+(j%4)*23,yy=82+Math.floor(j/4)*31;cc.fillStyle=j<fill?({hay:'#e8c96e',veg:'#8fb76d',water:'#87b9d6'})[k]:'#dce3dc';rr(cc,xx,yy,20,25,3);cc.fill();cc.stroke();}sign(cc,x,161,k.toUpperCase()+' '+stock+'/'+cap,'#557d74','#fff',9);}});
+      }
+      items.push({y:218,cover:true,f:cc=>{iprop(cc,'counter',200,208,{w:128,front:'#a1b9af'});iprop(cc,'register',200,192);sign(cc,200,239,'DISPATCH DESK','#557d74','#fff',9);}});return items;
+    }
     if (b.type === 'playarcade') {
       const names = ['Maze', 'Snake', 'Bricks', 'Memory', 'Match', 'Rhythm', 'Platform', 'Blocks', 'Runner'];
       names.forEach((name, i) => {
@@ -6333,6 +6353,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   // building heights (iso px) for picking and signs
   function htOf(b) {
     if (isArts(b)) return 65;
+    if (b.type==='warehouse') return 38+L(b)*5;
     if (sprEntry(b)?.height) return sprEntry(b).height;
     if (VacationIsland.types.includes(b.type)) return b.type==='resorthotel' ? 140+L(b)*20 : ({casino:80,resortpool:30,showstage:60,palm:55,resortsign:85})[b.type];
     const l = L(b) - 1;
@@ -7255,7 +7276,15 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const lv = L(b), n = sz(b.type), t = G.time || 0;
     c.save(); c.lineJoin = 'round';
     const art = b.type === 'hutch' ? null : spriteArt(b);
-    if (b.type === 'playarcade') {
+    if (b.type === 'warehouse') {
+      const h=34+lv*5;
+      shadowQ(c,o,.1,.1,1.8,1.8,h);box(c,o,.1,.14,1.8,1.72,0,h,'#a7c6bb');
+      cornice(c,o,.06,.10,1.88,1.8,h,'#f2cf9a',4);
+      kdoor(c,o,'L',1.86,.2,.75,24,'#71877d');kdoor(c,o,'L',1.86,1.08,1.62,24,'#71877d');
+      windowsR(c,o,1.9,.24,1.65,14,28,3,1);
+      box(c,o,.16,1.86,.58,.12,0,5,'#bc9874');box(c,o,1.08,1.86,.58,.12,0,5,'#bc9874');
+      const [x,y]=IP(o,.95,1.88,h-6);sign(c,x,y,'WHEEK DISTRIBUTION','#557d74','#fff8e8',7);
+    } else if (b.type === 'playarcade') {
       box(c, o, .09, .09, .82, .82, 0, 34 + lv * 4, '#a884bb');
       cornice(c, o, .06, .06, .88, .88, 34 + lv * 4, '#f0c690', 4);
       windowsR(c, o, .91, .16, .81, 12, 24, 2, 1);
@@ -9838,25 +9867,27 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     return candidates.find(supplyRoadOK)||null;
   }
   function supplyEvent(kind,o,b,actor=null) {
-    trackEvent(kind,actor,{shipment_id:o.id,product:o.product,quantity:o.quantity,source_id:o.source,source_kind:o.sourceKind||'pool',destination_id:o.destination,started_at:o.startedAt,ready_at:o.readyAt},b);
+    trackEvent(kind,actor,{shipment_id:o.id,product:o.product,quantity:o.quantity,source_id:o.source,source_kind:o.sourceKind||'pool',destination_kind:o.destinationKind||'bakery',destination_id:o.destination,started_at:o.startedAt,ready_at:o.readyAt},b);
   }
-  function bakeryRestock(b, actor = null) {
-    const e = PigEconomy.state(b,true); if (!e) return null;
+  function requestSupplies(b,targets,e,capacity,actor=null,allowWarehouse=false) {
     const dest=supplyEndpoint(b); if(!dest||!b.trackingId)return null;
-    const buildings=G.buildings.concat(G.city||[]), shipped={};
-    for(const [k,v] of Object.entries(PigEconomy.recipe.inputs)){
-      const need=Math.max(0,v*2-e.stock[k]);
-      if(!need||PigSupply.pending(G,b,k))continue;
-      const sources=buildings.filter(src=>src.type===PigSupply.products[k]&&src.trackingId&&(PigFarms.site(G,src)?.stock||0)>0).map(src=>({src,point:supplyEndpoint(src)})).filter(x=>x.point);
-      // Try nearest collection points first, bounded to avoid expensive searches.
-      sources.sort((a,z)=>(a.point[0]!==dest[0]?100:0)+Math.abs(a.point[1]-dest[1])+Math.abs(a.point[2]-dest[2])-((z.point[0]!==dest[0]?100:0)+Math.abs(z.point[1]-dest[1])+Math.abs(z.point[2]-dest[2])));
+    const buildings=G.buildings.concat(G.city||[]),shipped={};
+    for(const [k,target] of Object.entries(targets)){
+      const need=Math.max(0,target-e.stock[k]);if(!need||PigSupply.pending(G,b,k))continue;
+      const sources=buildings.filter(src=>src!==b&&src.trackingId&&((src.type===PigSupply.products[k]&&(PigFarms.site(G,src)?.stock||0)>0)||(allowWarehouse&&PigWarehouse.supports(src)&&(PigWarehouse.site(G,src)?.stock[k]||0)>0))).map(src=>({src,point:supplyEndpoint(src)})).filter(x=>x.point);
+      const distance=x=>(x.point[0]!==dest[0]?100:0)+Math.abs(x.point[1]-dest[1])+Math.abs(x.point[2]-dest[2]);
+      sources.sort((a,z)=>Number(PigWarehouse.supports(z.src))-Number(PigWarehouse.supports(a.src))||distance(a)-distance(z));
       for(const {src,point} of sources.slice(0,8)){
-        const route=PigSupply.route(point,dest,supplyNeighbors); if(!route)continue;
-        const order=PigSupply.dispatch(G,src,b,k,need,route,G.time,e.stock[k],PigEconomy.capacity(b),PigFarms);
+        const route=PigSupply.route(point,dest,supplyNeighbors);if(!route)continue;
+        const order=PigSupply.dispatch(G,src,b,k,need,route,G.time,e.stock[k],capacity,PigFarms,PigWarehouse);
         if(order){shipped[k]=order.quantity;supplyEvent('supply_dispatched',order,b,actor);break;}
       }
     }
     return Object.keys(shipped).length?shipped:null;
+  }
+  function bakeryRestock(b,actor=null){
+    const e=PigEconomy.state(b,true);if(!e)return null;
+    return requestSupplies(b,Object.fromEntries(Object.entries(PigEconomy.recipe.inputs).map(([k,v])=>[k,v*2])),e,PigEconomy.capacity(b),actor,true);
   }
   function bakeryStart(b, actor = null) {
     const order = PigEconomy.start(b,G.time);
@@ -9876,7 +9907,8 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     bakeryTown = G; bakerySecond = second;
     const buildings=G.buildings.concat(G.city||[]);
     for(const retired of PigFarms.reconcile(G,buildings)) trackEvent('farm_retired',null,retired);
-    for(const result of PigSupply.advance(G,buildings,G.time,supplyRoadOK,PigEconomy,PigFarms)) supplyEvent(result.kind,result.shipment,result.building);
+    for(const retired of PigWarehouse.reconcile(G,buildings)) trackEvent('warehouse_retired',null,retired);
+    for(const result of PigSupply.advance(G,buildings,G.time,supplyRoadOK,PigEconomy,PigFarms,PigWarehouse)) supplyEvent(result.kind,result.shipment,result.building);
     for (const b of buildings) {
       if (!PigEconomy.supports(b)) continue;
       bakeryComplete(b);
@@ -9885,6 +9917,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       if (!PigEconomy.canStart(b)) bakeryRestock(b);
       bakeryStart(b);
     }
+    if(buildings.some(PigEconomy.supports))for(const b of buildings){if(!PigWarehouse.supports(b))continue;const e=PigWarehouse.site(G,b,true);if(!e)continue;const target=6*L(b);requestSupplies(b,{hay:target,veg:target,water:target},e,PigWarehouse.capacity(b));}
   }
   function bakeryRecordSale(b, sale, actor = null) {
     const d = dayNum();
