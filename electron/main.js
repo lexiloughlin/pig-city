@@ -100,7 +100,7 @@ ipcMain.on('save:write', (e, txt) => {
   e.returnValue = ok;
 });
 
-const backupNames = new Set(['pigcity-manual-backup', 'pigcity-before-simulation']);
+const backupNames = new Set(['pigcity-manual-backup', 'pigcity-before-simulation', 'pigcity-before-economy-beta']);
 ipcMain.on('save:backup', (e, key, text) => {
   if (!fromGame(e) || !backupNames.has(key) || typeof text !== 'string' || text.length > MAX_SAVE_BYTES) { e.returnValue = false; return; }
   let ok = false;
@@ -114,7 +114,7 @@ ipcMain.on('save:backup', (e, key, text) => {
 ipcMain.on('save:recovery', e => {
   if (!fromGame(e)) { e.returnValue = []; return; }
   const texts = [];
-  for (const name of ['pigcity-manual-backup.json', 'town.backup.json', 'pigcity-before-simulation.json', 'town.before-tracking.json']) {
+  for (const name of ['pigcity-manual-backup.json', 'town.backup.json', 'pigcity-before-simulation.json', 'town.before-tracking.json', 'pigcity-before-economy-beta.json']) {
     try { const text = fs.readFileSync(path.join(saveDir(), name), 'utf8'); SavePolicy.decode(text); texts.push(text); } catch (err) {}
   }
   e.returnValue = texts;
