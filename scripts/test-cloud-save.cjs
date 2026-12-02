@@ -39,7 +39,7 @@ function harness({link = null, towns = [], rpc, pull, use = () => true}) {
       setItem:(key,value)=>values.set(key,value),
       removeItem:key=>values.delete(key),
     },
-    navigator:{onLine:true}, location:{origin:'https://example.test',pathname:'/'},
+    navigator:{onLine:true}, location:{origin:'https://example.test',pathname:'/',search:''}, URLSearchParams,
     console:{warn(){}},
     setTimeout:fn=>{const id=++nextTimer;timers.set(id,fn);return id;},
     clearTimeout:id=>timers.delete(id),
