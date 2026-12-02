@@ -10372,10 +10372,11 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     c.restore();
   }
   function drawIsland(c, O, r, city, S, si) {
+    // Islands added off Job City are grassy like Home Town's islands. Only the resort island keeps its paved, sandy look.
+    const m = city ? 'city' : 'home'; city = city && r.kind === 'vacation';
     const D = 30, cl = city ? '#d9c9b4' : '#c98f6b', cl2 = city ? '#bfae98' : '#a8735a', x1 = r.x + r.w, y1 = r.y + r.h;
     poly(c, [IP(O, r.x, y1), IP(O, x1, y1), [IP(O, x1, y1)[0], IP(O, x1, y1)[1] + D], [IP(O, r.x, y1)[0], IP(O, r.x, y1)[1] + D]], cl, 'rgba(40,28,18,.35)');
     poly(c, [IP(O, x1, r.y), IP(O, x1, y1), [IP(O, x1, y1)[0], IP(O, x1, y1)[1] + D], [IP(O, x1, r.y)[0], IP(O, x1, r.y)[1] + D]], cl2, 'rgba(40,28,18,.35)');
-    const m = city ? 'city' : 'home';
     for (let y = r.y; y < y1; y++) for (let x = r.x; x < x1; x++) {
       const road = isRoad(m, x, y), n = ((x * 73856093) ^ (y * 19349663)) & 15;
       const col = road ? (city ? '#a39fbd' : '#bdb8d2') : r.kind==='vacation' ? ((x+y)%2?'#f4e3bf':'#ead6ae') : city ? (si === 3 ? ((x + y) % 2 ? '#eef3f5' : '#e7edf0') : ((x + y) % 2 ? '#f3e8d8' : '#eee1cf')) : shade(S.grass, (x + y) % 2 ? .05 : -.02 + (n & 7) * .006);

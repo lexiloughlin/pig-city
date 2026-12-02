@@ -1,5 +1,10 @@
 # Development log
 
+## 2026-12-01 — Islands off Job City drawn like Home Town (class-project session, at Lexi's request)
+
+- `index.html`, `drawIsland` only: islands added in the Job City view are now drawn with grass, flowers and an earth cliff like Home Town's islands. The resort island (kind `vacation`) keeps its sand and paving, and Job City's main land is unchanged. Drawing only; no save data or building rules changed.
+- Tested: inline scripts parse; checked in Chrome with a test island in Job City.
+
 ## 2026-12-01 — Two small game fixes (class-project session, at Lexi's request)
 
 - `index.html` only, two small edits: (1) Adam's TCB party no longer starts by itself and its button is gone; a party saved mid-way ends on load. The party code is still in the file but nothing triggers it. (2) A bouncing pink arrow is drawn over the player's Main Pig, and over the pig being played in Pig Life.
