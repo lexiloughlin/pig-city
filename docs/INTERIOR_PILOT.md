@@ -24,3 +24,11 @@ Before adding authoritative production, purchasing, equipment condition, or pers
 
 ## Test scope
 Run node scripts/test-interior-actions.cjs, npm run test:life:browser, npm run test:tracking and residential regression checks. Test a disposable city, not the player's save. Confirm staff/visitor movement, actual browser clicks, offline save and reload, signed-in telemetry sync, and existing interactions. Browser, end-to-end Supabase sync, full legacy save recovery and rendering checks remain release gates.
+
+## Citywide furniture catalog
+
+Mochi Bakery keeps its three activity targets and existing shift, purchase, and production paths. The broader audit found legacy furniture in the home floor and wall renderers, the workplace prop library, and hand-drawn workplace fixtures. It also found implicit generic rooms, home starter furniture placed in the first available tile, and workplace edits that only checked other player decorations.
+
+The shared [interior catalog migration](../supabase/migrations/20261202030606_interior_furniture_catalog.sql) adds furniture definitions, versioned artwork and room templates, compatibility, and template slots. These are shared read-only definitions. The browser and desktop use the same bundled version offline. `node scripts/interior-catalog-seed.cjs --check` verifies the bundled layouts and artwork match the SQL seed.
+
+The existing owner-scoped town checkpoint and version history remain the write path for player furniture, costs, styles, and building upgrades. An existing `house.items` or `room.items` keeps its furniture keys, coordinates, and customization. For pre-house saves the original one-room records remain in `room`, and the first modern layout uses the nearest legal placements it can fit. Fixture/starter positions, sprite anchors, collision footprints, and movement paths use separate data. The plans reserve entryways and station access, and an upgrade can omit a newly unlocked fixture to honor an existing player placement. The catalog migration is staged and has been tested on a disposable database.

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 65 75" width="65" height="75" stroke-linejoin="round" stroke-linecap="round">
+<defs><linearGradient id="c0" x2=".24" y2="1"><stop stop-color="#e9b27b"/><stop offset="1" stop-color="#ae6949"/></linearGradient>
+<linearGradient id="c1" x2=".24" y2="1"><stop stop-color="#f4b6b5"/><stop offset="1" stop-color="#b96c7f"/></linearGradient></defs>
+<ellipse cx="32.5" cy="69" rx="27.3" ry="4" fill="#815846" stroke="none" stroke-width="0" opacity=".14"/>
+<ellipse cx="30.5" cy="68" rx="21.294" ry="2.64" fill="#815846" stroke="none" stroke-width="0" opacity=".12"/>
+<path d="M14.549999999999997 31 h8 l-3 32 q-2 3 -5 1Z" fill="url(#c0)" stroke="#674637" stroke-width="1.45" />
+<path d="M17.549999999999997 46 v14" fill="none" stroke="#fff8e6" stroke-width="1.2" opacity=".61"/>
+<path d="M41.2 31 h8 l-3 32 q-2 3 -5 1Z" fill="url(#c0)" stroke="#674637" stroke-width="1.45" />
+<path d="M44.2 46 v14" fill="none" stroke="#fff8e6" stroke-width="1.2" opacity=".61"/>
+<path d="M29.5 37 h8 l-1 29 h-5Z" fill="url(#c0)" stroke="#674637" stroke-width="1.45" />
+<path d="M5.2 32 Q6.5 53 32.5 52 Q58.5 50 59.800000000000004 34Z" fill="url(#c0)" stroke="#674637" stroke-width="1.45" />
+<ellipse cx="32.5" cy="34" rx="27.3" ry="14" fill="url(#c1)" stroke="#674637" stroke-width="1.2" />
+<ellipse cx="32.5" cy="33" rx="23.4" ry="11" fill="none" stroke="#bc856d" stroke-width="0.75" />
+<path d="M15.599999999999998 36 Q32.5 26 49.400000000000006 36" fill="none" stroke="#fff3dc" stroke-width="1" />
+<ellipse cx="32.5" cy="35.1" rx="3.5999999999999996" ry="2.52" fill="#ffe0bc" stroke="none" stroke-width="1.2" />
+<ellipse cx="28.1" cy="31.15" rx="1.1880000000000002" ry="1.56" fill="#ffe0bc" stroke="none" stroke-width="1.2" />
+<ellipse cx="30.87" cy="29.25" rx="1.1880000000000002" ry="1.56" fill="#ffe0bc" stroke="none" stroke-width="1.2" />
+<ellipse cx="34.13" cy="29.25" rx="1.1880000000000002" ry="1.56" fill="#ffe0bc" stroke="none" stroke-width="1.2" />
+<ellipse cx="36.9" cy="31.15" rx="1.1880000000000002" ry="1.56" fill="#ffe0bc" stroke="none" stroke-width="1.2" />
+</svg>

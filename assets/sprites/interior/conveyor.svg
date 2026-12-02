@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 111 84" width="111" height="84" stroke-linejoin="round" stroke-linecap="round">
+<defs><linearGradient id="c0" x2=".24" y2="1"><stop stop-color="#e9b27b"/><stop offset="1" stop-color="#ae6949"/></linearGradient>
+<linearGradient id="c1" x2=".24" y2="1"><stop stop-color="#c7e2de"/><stop offset="1" stop-color="#719caa"/></linearGradient>
+<linearGradient id="c2" x2=".24" y2="1"><stop stop-color="#837d8b"/><stop offset="1" stop-color="#443d51"/></linearGradient>
+<linearGradient id="c3" x2=".24" y2="1"><stop stop-color="#f7d780"/><stop offset="1" stop-color="#bd8a45"/></linearGradient>
+<linearGradient id="c4" x2=".24" y2="1"><stop stop-color="#fff5d9"/><stop offset="1" stop-color="#e8c8a0"/></linearGradient>
+<linearGradient id="c5" x2=".24" y2="1"><stop stop-color="#c7deaf"/><stop offset="1" stop-color="#789c73"/></linearGradient></defs>
+<ellipse cx="56" cy="77" rx="43" ry="4" fill="#815846" stroke="none" stroke-width="0" opacity=".14"/>
+<ellipse cx="54" cy="76" rx="33.54" ry="2.64" fill="#815846" stroke="none" stroke-width="0" opacity=".12"/>
+<rect x="19" y="56" width="7" height="16" rx="2" fill="url(#c0)" stroke="#674637" stroke-width="1.45" />
+<rect x="82" y="56" width="7" height="16" rx="2" fill="url(#c0)" stroke="#674637" stroke-width="1.45" />
+<path d="M8 42 26 26 H102 V53 L88 65 H11Z" fill="url(#c1)" stroke="#674637" stroke-width="1.45" />
+<path d="M11 44 H89 L102 28 H26Z" fill="url(#c2)" stroke="#674637" stroke-width="1.45" />
+<path d="M12 44 l15 -15" fill="none" stroke="#c5b5b2" stroke-width="0.85" opacity=".68"/>
+<ellipse cx="18" cy="53" rx="1.4" ry="1.274" fill="url(#c3)" stroke="#674637" stroke-width="0.7" />
+<ellipse cx="17.64" cy="52.58" rx="0.476" ry="0.392" fill="#fff9ca" stroke="none" stroke-width="1.2" />
+<path d="M24 44 l15 -15" fill="none" stroke="#c5b5b2" stroke-width="0.85" opacity=".68"/>
+<ellipse cx="30" cy="53" rx="1.4" ry="1.274" fill="url(#c3)" stroke="#674637" stroke-width="0.7" />
+<ellipse cx="29.64" cy="52.58" rx="0.476" ry="0.392" fill="#fff9ca" stroke="none" stroke-width="1.2" />
+<path d="M36 44 l15 -15" fill="none" stroke="#c5b5b2" stroke-width="0.85" opacity=".68"/>
+<ellipse cx="42" cy="53" rx="1.4" ry="1.274" fill="url(#c3)" stroke="#674637" stroke-width="0.7" />
+<ellipse cx="41.64" cy="52.58" rx="0.476" ry="0.392" fill="#fff9ca" stroke="none" stroke-width="1.2" />
+<path d="M48 44 l15 -15" fill="none" stroke="#c5b5b2" stroke-width="0.85" opacity=".68"/>
+<ellipse cx="54" cy="53" rx="1.4" ry="1.274" fill="url(#c3)" stroke="#674637" stroke-width="0.7" />
+<ellipse cx="53.64" cy="52.58" rx="0.476" ry="0.392" fill="#fff9ca" stroke="none" stroke-width="1.2" />
+<path d="M60 44 l15 -15" fill="none" stroke="#c5b5b2" stroke-width="0.85" opacity=".68"/>
+<ellipse cx="66" cy="53" rx="1.4" ry="1.274" fill="url(#c3)" stroke="#674637" stroke-width="0.7" />
+<ellipse cx="65.64" cy="52.58" rx="0.476" ry="0.392" fill="#fff9ca" stroke="none" stroke-width="1.2" />
+<path d="M72 44 l15 -15" fill="none" stroke="#c5b5b2" stroke-width="0.85" opacity=".68"/>
+<ellipse cx="78" cy="53" rx="1.4" ry="1.274" fill="url(#c3)" stroke="#674637" stroke-width="0.7" />
+<ellipse cx="77.64" cy="52.58" rx="0.476" ry="0.392" fill="#fff9ca" stroke="none" stroke-width="1.2" />
+<path d="M84 44 l15 -15" fill="none" stroke="#c5b5b2" stroke-width="0.85" opacity=".68"/>
+<ellipse cx="90" cy="53" rx="1.4" ry="1.274" fill="url(#c3)" stroke="#674637" stroke-width="0.7" />
+<ellipse cx="89.64" cy="52.58" rx="0.476" ry="0.392" fill="#fff9ca" stroke="none" stroke-width="1.2" />
+<rect x="34" y="31" width="19" height="16" rx="2" fill="url(#c4)" stroke="#674637" stroke-width="1.45" />
+<rect x="42" y="31" width="4" height="12" rx="1" fill="url(#c3)" stroke="#674637" stroke-width="0.5" />
+<rect x="68" y="27" width="15" height="13" rx="2" fill="url(#c5)" stroke="#674637" stroke-width="1.45" />
+<rect x="74" y="27" width="3" height="9" rx="0.5" fill="url(#c4)" stroke="#674637" stroke-width="0.5" />
+<path d="M14 59 H85" fill="none" stroke="#fff8e6" stroke-width="1.2" opacity=".61"/>
+</svg>

@@ -82,9 +82,9 @@ app.whenReady().then(async () => {
       check(sofa.x === 1 && pc.G.coins === 964, 'Overlapping its own old tile is allowed');
       click(1, 0); key('r'); key('Escape'); click(4, 2);
       check(sofa.x === 1 && !sofa.r, 'Cancel leaves saved placement untouched');
-      button('move').click(); click(1, 0); key('r'); click(4, 1);
-      check(sofa.x === 4 && sofa.y === 1 && sofa.r === 1, 'Rotate while moving');
-      button('turn').click(); click(4, 2);
+      button('move').click(); click(1, 0); key('r'); click(4, 2);
+      check(sofa.x === 4 && sofa.y === 2 && sofa.r === 1, 'Rotate while moving');
+      button('turn').click(); click(4, 3);
       check(!sofa.r, 'Turn tool uses rotated footprint to select');
 
       tab('floor'); button('scalloped-rug').click(); click(4, 1);
@@ -108,7 +108,7 @@ app.whenReady().then(async () => {
       const sofaLayer = order.indexOf('rose-sofa.png');
       check(rugLayer >= 0 && bookcaseLayer > rugLayer && sofaLayer > bookcaseLayer, 'Rug and solid sprites drawn back to front');
       home.house.items.pop();
-      tab('tool'); button('remove').click(); click(5, 1);
+      tab('tool'); button('remove').click(); click(5, 2);
       check(!at('rose-sofa') && at('scalloped-rug') && pc.G.coins === 962, 'Remove refund and rug layering');
       check(home.house.items.includes(legacy), 'Existing item preserved');
       return saved();

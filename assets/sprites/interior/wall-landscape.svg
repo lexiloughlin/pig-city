@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 86" width="110" height="86" stroke-linejoin="round" stroke-linecap="round">
+<defs><linearGradient id="c0" x2=".24" y2="1"><stop stop-color="#e9b27b"/><stop offset="1" stop-color="#ae6949"/></linearGradient>
+<linearGradient id="c1" x2=".24" y2="1"><stop stop-color="#fff5d9"/><stop offset="1" stop-color="#e8c8a0"/></linearGradient>
+<linearGradient id="c2" x2=".24" y2="1"><stop stop-color="#c7e2de"/><stop offset="1" stop-color="#719caa"/></linearGradient>
+<linearGradient id="c3" x2=".24" y2="1"><stop stop-color="#c7deaf"/><stop offset="1" stop-color="#789c73"/></linearGradient>
+<linearGradient id="c4" x2=".24" y2="1"><stop stop-color="#a8c778"/><stop offset="1" stop-color="#537a52"/></linearGradient>
+<linearGradient id="c5" x2=".24" y2="1"><stop stop-color="#f7d780"/><stop offset="1" stop-color="#bd8a45"/></linearGradient>
+<linearGradient id="c6" x2=".24" y2="1"><stop stop-color="#f4b6b5"/><stop offset="1" stop-color="#b96c7f"/></linearGradient></defs>
+<path d="M31 18 52 3 78 16" fill="none" stroke="#a7774f" stroke-width="1.2" />
+<rect x="12" y="15" width="87" height="63" rx="6" fill="url(#c0)" stroke="#674637" stroke-width="1.45" />
+<rect x="17" y="20" width="77" height="53" rx="4" fill="url(#c1)" stroke="#674637" stroke-width="1.45" />
+<rect x="23" y="26" width="65" height="40" rx="3" fill="url(#c2)" stroke="#674637" stroke-width="0.65" />
+<path d="M23 59 Q40 39 57 52 Q66 39 88 42 V66 H23Z" fill="url(#c3)" stroke="none" stroke-width="1.45" />
+<path d="M23 62 Q47 45 65 64 Q76 54 88 56 V66 H23Z" fill="url(#c4)" stroke="none" stroke-width="1.45" />
+<ellipse cx="71" cy="35" rx="7" ry="6" fill="url(#c5)" stroke="none" stroke-width="1.2" />
+<ellipse cx="33.0" cy="61.56" rx="1.29" ry="1.29" fill="url(#c6)" stroke="none" stroke-width="1.2" />
+<ellipse cx="34.48" cy="60.48" rx="1.29" ry="1.29" fill="url(#c6)" stroke="none" stroke-width="1.2" />
+<ellipse cx="33.92" cy="58.74" rx="1.29" ry="1.29" fill="url(#c6)" stroke="none" stroke-width="1.2" />
+<ellipse cx="32.08" cy="58.74" rx="1.29" ry="1.29" fill="url(#c6)" stroke="none" stroke-width="1.2" />
+<ellipse cx="31.52" cy="60.48" rx="1.29" ry="1.29" fill="url(#c6)" stroke="none" stroke-width="1.2" />
+<ellipse cx="33" cy="60" rx="0.75" ry="0.75" fill="#fff1b6" stroke="none" stroke-width="1.2" />
+<ellipse cx="44.0" cy="63.56" rx="1.29" ry="1.29" fill="url(#c5)" stroke="none" stroke-width="1.2" />
+<ellipse cx="45.48" cy="62.48" rx="1.29" ry="1.29" fill="url(#c5)" stroke="none" stroke-width="1.2" />
+<ellipse cx="44.92" cy="60.74" rx="1.29" ry="1.29" fill="url(#c5)" stroke="none" stroke-width="1.2" />
+<ellipse cx="43.08" cy="60.74" rx="1.29" ry="1.29" fill="url(#c5)" stroke="none" stroke-width="1.2" />
+<ellipse cx="42.52" cy="62.48" rx="1.29" ry="1.29" fill="url(#c5)" stroke="none" stroke-width="1.2" />
+<ellipse cx="44" cy="62" rx="0.75" ry="0.75" fill="#fff1b6" stroke="none" stroke-width="1.2" />
+<ellipse cx="55.0" cy="62.56" rx="1.29" ry="1.29" fill="url(#c1)" stroke="none" stroke-width="1.2" />
+<ellipse cx="56.48" cy="61.48" rx="1.29" ry="1.29" fill="url(#c1)" stroke="none" stroke-width="1.2" />
+<ellipse cx="55.92" cy="59.74" rx="1.29" ry="1.29" fill="url(#c1)" stroke="none" stroke-width="1.2" />
+<ellipse cx="54.08" cy="59.74" rx="1.29" ry="1.29" fill="url(#c1)" stroke="none" stroke-width="1.2" />
+<ellipse cx="53.52" cy="61.48" rx="1.29" ry="1.29" fill="url(#c1)" stroke="none" stroke-width="1.2" />
+<ellipse cx="55" cy="61" rx="0.75" ry="0.75" fill="#fff1b6" stroke="none" stroke-width="1.2" />
+<ellipse cx="66.0" cy="61.56" rx="1.29" ry="1.29" fill="url(#c6)" stroke="none" stroke-width="1.2" />
+<ellipse cx="67.48" cy="60.48" rx="1.29" ry="1.29" fill="url(#c6)" stroke="none" stroke-width="1.2" />
+<ellipse cx="66.92" cy="58.74" rx="1.29" ry="1.29" fill="url(#c6)" stroke="none" stroke-width="1.2" />
+<ellipse cx="65.08" cy="58.74" rx="1.29" ry="1.29" fill="url(#c6)" stroke="none" stroke-width="1.2" />
+<ellipse cx="64.52" cy="60.48" rx="1.29" ry="1.29" fill="url(#c6)" stroke="none" stroke-width="1.2" />
+<ellipse cx="66" cy="60" rx="0.75" ry="0.75" fill="#fff1b6" stroke="none" stroke-width="1.2" />
+<ellipse cx="77.0" cy="63.56" rx="1.29" ry="1.29" fill="url(#c5)" stroke="none" stroke-width="1.2" />
+<ellipse cx="78.48" cy="62.48" rx="1.29" ry="1.29" fill="url(#c5)" stroke="none" stroke-width="1.2" />
+<ellipse cx="77.92" cy="60.74" rx="1.29" ry="1.29" fill="url(#c5)" stroke="none" stroke-width="1.2" />
+<ellipse cx="76.08" cy="60.74" rx="1.29" ry="1.29" fill="url(#c5)" stroke="none" stroke-width="1.2" />
+<ellipse cx="75.52" cy="62.48" rx="1.29" ry="1.29" fill="url(#c5)" stroke="none" stroke-width="1.2" />
+<ellipse cx="77" cy="62" rx="0.75" ry="0.75" fill="#fff1b6" stroke="none" stroke-width="1.2" />
+<path d="M17 19 H91 M15 24 V70" fill="none" stroke="#fff8e6" stroke-width="1.2" opacity=".61"/>
+</svg>

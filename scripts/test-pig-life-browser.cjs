@@ -37,7 +37,9 @@ app.whenReady().then(async () => {
       $('pigLifeToggle').click();
       $('pigLifeResident').value = id;
       $('pigLifeChooser').querySelector('[value=play]').click();
-      await new Promise(resolve => setTimeout(resolve, 60));
+      for (let i = 0; i < 60 && !pc.lifeState(); i++) {
+        await new Promise(resolve => setTimeout(resolve, 25));
+      }
     };
     const shift = (startLabel, tasks) => {
       action(startLabel);
