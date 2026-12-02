@@ -54,7 +54,7 @@ To reset everything to the starting data, load the three SQL files again and rep
 
 ## Tests
 
-`pytest` from this folder (needs MySQL; set `TEST_DB_USER` / `TEST_DB_PASSWORD` if root needs a password). It builds a throwaway `pig_city_test` database and never touches `pig_city`. 57 tests cover the SQL checker (unsafe queries, other cities' data, system tables, unsafe functions), the read-only account, sign-in, roles, both CRUD sets, treasury consistency, database constraints, rate limits and failure handling.
+`pytest` from this folder (needs MySQL; set `TEST_DB_USER` / `TEST_DB_PASSWORD` if root needs a password). It builds a throwaway `pig_city_test` database and never touches `pig_city`. 56 tests cover the SQL checker (unsafe queries, other cities' data, system tables, unsafe functions), the read-only account, sign-in, roles, both CRUD sets, treasury consistency, database constraints, rate limits and failure handling.
 
 ## Files
 

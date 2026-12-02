@@ -2,7 +2,7 @@
 
 A separate MySQL 8.0 version of the Pig City data model for ITOM 6265. The live game keeps using PostgreSQL on Supabase; nothing here touches it.
 
-Status (2026-12-01): schema, sample data and views load cleanly on MySQL 8.0.46. The Streamlit app, SQL Chat and RAG are not built yet.
+Status (2026-12-01): schema, sample data and views load cleanly on MySQL 8.0.46. The Streamlit app that uses them is in `city_manager/` (see its README). RAG is not built yet.
 
 | File | What it is |
 |---|---|

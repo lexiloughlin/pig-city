@@ -12,3 +12,8 @@ build/mas.local.json
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
+
+# Python
+__pycache__/
+.pytest_cache/
+*.pyc
