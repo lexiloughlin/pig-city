@@ -37,9 +37,9 @@ begin
  insert into pigcity_economy.epochs(town_id,epoch_id,source_version,enabled) values(t,ep,7,true);
  insert into pigcity_economy.building_instances values
  (t,ep,farm,'hay','home',1,1,1,true),(t,ep,bakery,'mochibakery','city',2,2,1,true);
- insert into pigcity_economy.business_inventory(town_id,epoch_id,building_id,product_id,quantity,capacity) values
- (t,ep,farm,'hay',20,30),(t,ep,bakery,'hay',0,12),
- (t,ep,bakery,'veg',2,12),(t,ep,bakery,'water',2,12),(t,ep,bakery,'berry_bun',0,12);
+ insert into pigcity_economy.business_inventory(town_id,epoch_id,building_id,product_id,opening_quantity,quantity,capacity) values
+ (t,ep,farm,'hay',20,20,30),(t,ep,bakery,'hay',0,0,12),
+ (t,ep,bakery,'veg',2,2,12),(t,ep,bakery,'water',2,2,12),(t,ep,bakery,'berry_bun',0,0,12);
  insert into pigcity_economy.business_accounts values(t,ep,farm,0,0),(t,ep,bakery,30,30);
  insert into pigcity_economy.suppliers values(t,ep,route,farm,bakery,'hay',2,5,true);
  assert not has_schema_privilege('authenticated','pigcity_economy','USAGE');
@@ -128,6 +128,8 @@ begin
  assert batch.completed_at=30;
  assert (select quantity from pigcity_economy.business_inventory where town_id=t and epoch_id=ep and building_id=bakery and product_id='berry_bun')=3;
  assert (select count(*) from pigcity_economy.production_movements where town_id=t and epoch_id=ep and order_id=prod)=4;
+ assert not exists(select 1 from pigcity_economy.inventory_reconciliation where town_id=t and epoch_id=ep and (quantity_difference<>0 or incoming_difference<>0));
+ assert not exists(select 1 from pigcity_economy.account_reconciliation where town_id=t and epoch_id=ep and balance_difference<>0);
  -- A changed cloud checkpoint invalidates old economic writer calls.
  update public.towns set version=8 where id=t;
  begin
