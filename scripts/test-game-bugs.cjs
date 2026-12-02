@@ -8,3 +8,5 @@ test('Pig-need boosts depend on game time, not frame rate',()=>{
  const p={food:90,water:90,room:{},lastRoomTime:1,needs:{hunger:10,energy:10,happiness:10,social:10}};g.updatePigNeeds(p,0);assert.equal(p.needs.hunger,10);
 });
 (async()=>{let failures=0;for(const [name,fn]of tests){try{await fn();console.log('PASS',name)}catch(e){failures++;console.error('FAIL',name,e.message)}}process.exitCode=failures?1:0;})();
+require('./test-interior-style.cjs');
+require('./test-main-pig.cjs');
