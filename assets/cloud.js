@@ -30,7 +30,7 @@
   }
   function render() {
     $('cloudBtn').textContent = user ? '☁️ Signed in' : '☁️ Cloud save';
-    if ($('accountBtn')) $('accountBtn').textContent = user ? '👤 Signed in' : '👤 Sign in';
+    if (window.PigAccount) window.PigAccount.render(user); else if ($('accountBtn')) $('accountBtn').textContent = user ? '👤 Signed in' : '👤 Sign in';
     $('cloudStatus').textContent =
       !user ? 'Sign in to keep your town safe in the cloud and play it in any browser.' :
       status === 'saving' ? 'Saving to the cloud…' :
@@ -210,12 +210,15 @@
     $('cloudBox').hidden = !!sharedId;
     if (sharedId) openSharedCity();
     $('cloudBtn').addEventListener('click', menu);
-    if ($('accountBtn')) { $('accountBtn').hidden = false; $('accountBtn').addEventListener('click', menu); }
+    // Signed in, the header button opens the player's menu (assets/js/main-pig-ui.js). Signed out, it starts sign-in.
+    if ($('accountBtn')) { $('accountBtn').hidden = false; $('accountBtn').addEventListener('click', () => user && window.PigAccount ? window.PigAccount.menu({ signOut: menu }) : menu()); }
     render();
     sb.auth.onAuthStateChange((event, session) => {
       const was = user && user.id;
       user = session ? session.user : null;
       render();
+      // Load (or offer to create) the player's Main Pig. Deferred: supabase-js asks that its own calls wait until this callback returns.
+      if (window.PigAccount && !sharedId && (user && user.id) !== was) setTimeout(() => window.PigAccount.session(user, sb, () => linked() ? link.town : null), 0);
       // supabase-js asks that its own calls wait until this callback returns
       if (user && user.id !== was && !sharedId) setTimeout(connect, 0);
       if (!user) { clearRetry(); status = ''; savedAt = 0; lastSent = null; }

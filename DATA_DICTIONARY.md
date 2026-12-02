@@ -552,3 +552,21 @@ The SQLite views `gameplay_earnings` and `gameplay_pig_snapshots` derive wages a
 ## Additional verification
 
 Compare new objects and authorization with repository [migration history](DATABASE_MIGRATION_HISTORY.md). Query examples are in [DATABASE_QUERIES.sql](DATABASE_QUERIES.sql).
+
+## Main Pig characters (migration 20261202000000, not yet deployed)
+
+Full design and rules: [docs/MAIN_PIG.md](docs/MAIN_PIG.md).
+
+| Table | Purpose | Key | Important columns and constraints |
+|---|---|---|---|
+| `pig_breeds` | Breed catalog | `code` | `name`, `description`, `fur_length`, `render` (drawing hints, JSON object) |
+| `character_interest_catalog` | Interests a character can pick | `code` | `name` |
+| `wardrobe_items` | Clothing and accessory catalog | `code`; unique (`code`, `slot`) | `slot` in head/face/neck/body/back, `rarity`, `price_coins` >= 0, `is_starter`, `unlock_rule` (planned) |
+| `player_characters` | A player's character | `id` (uuid) | `player_id` → `players`, `name` 1–24 chars, `breed_code` → `pig_breeds`, `personality`, `secondary_traits` (max 2), `birthday_month`/`birthday_day`, `status` draft/active/retired, `is_main`. Partial unique index: one non-retired main character per player |
+| `character_appearance` | Looks, one row per character | `character_id` → `player_characters` | three fur colors, `coat_pattern`, `eye_color`, `ear_shape`, `ear_color`, `nose_color`, `body_shape`, `hair_tuft`, `markings[]`, `appearance_version` |
+| `character_interests` | Character ↔ interest (many to many) | (`character_id`, `interest_code`) | both foreign keys |
+| `character_items` | Items a character owns | (`character_id`, `item_code`) | `source` starter/purchase/achievement/seasonal |
+| `character_equipment` | Item worn in each slot | (`character_id`, `slot`) | (`character_id`, `item_code`) → `character_items`; (`item_code`, `slot`) → `wardrobe_items` |
+| `character_city_memberships` | Which citizen in a town is the character | (`character_id`, `town_id`); unique (`town_id`, `citizen_id`) | `town_id` → `towns`, `citizen_id` is the save's pig id, `status` active/left |
+
+Relationships in words: a player has at most one active Main Pig. A character has exactly one appearance, many interests, many owned items and at most one equipped item per slot. A character can be a member of many of its player's towns, and in each town it is represented by exactly one citizen.

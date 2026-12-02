@@ -52,3 +52,7 @@ Six Node suites, 13 Electron browser scripts, three desktop Electron scripts, 25
 The legacy `update_players_updated_at` trigger expected an `updated_at` field missing from `players`. The hosted profile migration added that nullable timestamp. An owner update sets the field through the existing trigger, and the existing owner policies still govern access.
 
 The stored town format version and the optimistic save revision are distinct. Migration timestamps track SQL history. See the [data dictionary](DATA_DICTIONARY.md) and [coverage audit](DATABASE_COVERAGE_AUDIT.md) for persistence and ownership details.
+
+## Main Pig characters (checked in, not deployed)
+
+`20261202000000_main_pig_characters.sql` adds the account-level character tables, catalogs, town membership table and the `save_main_pig` and `link_main_pig_to_town` functions described in [docs/MAIN_PIG.md](docs/MAIN_PIG.md). Tested on a local PostgreSQL 16 database with `scripts/test-main-pig-migration.sh` on 2026-12-01. It has not been applied to the hosted Supabase project, so the hosted migration registry still lists nine versions. It creates new objects only and alters nothing that exists.
