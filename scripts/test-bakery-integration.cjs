@@ -1,6 +1,6 @@
 // Test the actual integration functions with isolated in-memory town fixtures.
 const assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path');
-const E=require('../assets/js/business-economy.js'), S=require('../assets/js/supply-logistics.js'), F=require('../assets/js/farm-economy.js');
+const E=require('../assets/js/business-economy.js'), S=require('../assets/js/supply-logistics.js'), F=require('../assets/js/farm-economy.js'), W=require('../assets/js/warehouse-economy.js');
 const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 const start=html.indexOf('  // Local-first bakery operations'),end=html.indexOf('  function serveCustomer',start);
 assert.ok(start>=0&&end>start);
@@ -8,8 +8,8 @@ const b={type:'mochibakery',lvl:1,map:'city',x:5,y:1,trackingId:'bakery'}, G={ti
 for(const farm of G.city.slice(1))for(let i=0;i<16;i++)F.harvest(G,farm);
 let hr=9,staff=true;const events=[];
 const life={profile:{coins:10,meals:50},pig:{id:1},room:{x:300,y:209}};
-const create=new Function('G','life','insideB','PigEconomy','PigInteriorActions','hourNow','workersHere','lifeControls','trackEvent','readOnly','saveLocked','dayNum','view','popup','hudRes','lifeMessage','sfx','PigSupply','inWorld','isRoad','COLS','HOME_ROAD','ROAD','sz','PigFarms',html.slice(start,end)+'\nreturn {bakeryEconomyTick,payShop,bakeryBuy};');
-const a=create(G,life,b,E,{near:()=>true,station:()=>({})},()=>hr,()=>staff?[{working:true}]:[],()=>false,(...args)=>events.push(args),false,false,()=>1,'inside',()=>{},()=>{},()=>{},()=>{},S,(x,y)=>x>=0&&x<40&&y>=0&&y<30,(m,x,y)=>y===0,40,12,[5,6],()=>1,F);
+const create=new Function('G','life','insideB','PigEconomy','PigInteriorActions','hourNow','workersHere','lifeControls','trackEvent','readOnly','saveLocked','dayNum','view','popup','hudRes','lifeMessage','sfx','PigSupply','inWorld','isRoad','COLS','HOME_ROAD','ROAD','sz','PigFarms','PigWarehouse','L',html.slice(start,end)+'\nreturn {bakeryEconomyTick,payShop,bakeryBuy};');
+const a=create(G,life,b,E,{near:()=>true,station:()=>({})},()=>hr,()=>staff?[{working:true}]:[],()=>false,(...args)=>events.push(args),false,false,()=>1,'inside',()=>{},()=>{},()=>{},()=>{},S,(x,y)=>x>=0&&x<40&&y>=0&&y<30,(m,x,y)=>y===0,40,12,[5,6],()=>1,F,W,b=>b.lvl||1);
 a.bakeryEconomyTick();assert.equal(b.economy.batch,null);assert.deepEqual([G.hay,G.veg,G.water],[32,32,32]);assert.equal(F.site(G,G.city[1]).stock,0);assert.equal(F.site(G,G.city[2]).stock,2);assert.equal(G.supplyV1.active.length,3);G.time=4;a.bakeryEconomyTick();assert.equal(G.supplyV1.active.length,0);assert.equal(b.economy.batch.id,1);
 assert.equal(a.payShop('city',b,0,0),false);assert.equal(G.coins,100);
 G.time=7;a.bakeryEconomyTick();assert.equal(b.economy.stock.berry_bun,0);
