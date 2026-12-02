@@ -27,6 +27,7 @@
   }
   function render() {
     $('cloudBtn').textContent = user ? '☁️ Signed in' : '☁️ Cloud save';
+    if ($('accountBtn')) $('accountBtn').textContent = user ? '👤 Signed in' : '👤 Sign in';
     $('cloudStatus').textContent =
       !user ? 'Sign in to keep your town safe in the cloud and play it in any browser.' :
       status === 'saving' ? 'Saving to the cloud…' :
@@ -165,6 +166,7 @@
     if (T.tracking) T.tracking.connect(() => ({ client: sb, userId: user && user.id, canSync: !!linked() && !locked() && !leaving }));
     $('cloudBox').hidden = false;
     $('cloudBtn').addEventListener('click', menu);
+    if ($('accountBtn')) { $('accountBtn').hidden = false; $('accountBtn').addEventListener('click', menu); }
     render();
     sb.auth.onAuthStateChange((event, session) => {
       const was = user && user.id;
@@ -177,6 +179,12 @@
     setInterval(() => { push(); render(); }, 30000);
     document.addEventListener('visibilitychange', () => { if (document.hidden) push(); });
     addEventListener('online', () => { if (linked()) push(true); else if (user) connect(); });
+  };
+  // If the sign-in library cannot load (offline, blocked), still show the header button and say why.
+  lib.onerror = () => {
+    const btn = $('accountBtn'); if (!btn) return;
+    btn.hidden = false;
+    btn.addEventListener('click', () => T.tellBox('Cloud sign-in could not load right now. Check your internet connection and refresh. Your town keeps saving on this device meanwhile.'));
   };
   document.head.appendChild(lib);
 })();
