@@ -4353,10 +4353,10 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
           else if (o.items === 'cups') { c.fillStyle = ['#fffaf2', '#f6c3cf', '#a8dcc4'][i % 3]; rr(c, ix - 4, y + dy - 9, 8, 9, 2); c.fill(); line(1); }
           else { c.fillStyle = ['#fffaf2', '#d9483b'][i % 2]; c.beginPath(); c.ellipse(ix, y + dy - 4, 6, 4, 0, Math.PI, 0); c.fill(); line(1); } } break; }
       case 'display': { const w = o.w || 160, h = o.small ? 22 : 32; c.fillStyle = '#fffaf2'; rr(c, x - w / 2, y - h, w, h + 16, 4); c.fill(); line(); c.fillStyle = 'rgba(190,230,240,.55)'; rr(c, x - w / 2 + 4, y - h + 4, w - 8, h - 6, 3); c.fill();
-        const TR = ['#f6a5c0', '#fffaf2', '#a8dcc4', '#f7d36b', '#c9a6f2', '#ffb08a']; for (let r = 0; r < (o.small ? 1 : 2); r++) for (let i = 0; i < Math.floor((w - 12) / 18); i++) { c.fillStyle = TR[(i + r * 2) % 6]; ell(c, x - w / 2 + 12 + i * 18, y - h + 12 + r * 13, 6, 4.5); c.fill(); c.strokeStyle = 'rgba(120,60,70,.4)'; c.lineWidth = .8; c.stroke(); }
+        const TR = ['#f6a5c0', '#fffaf2', '#a8dcc4', '#f7d36b', '#c9a6f2', '#ffb08a']; for (let r = 0; r < (o.small ? 1 : 2); r++) for (let i = 0; i < Math.floor((w - 12) / 18); i++) { if (Number.isFinite(o.stock) && r * Math.floor((w - 12) / 18) + i >= o.stock) continue; c.fillStyle = TR[(i + r * 2) % 6]; ell(c, x - w / 2 + 12 + i * 18, y - h + 12 + r * 13, 6, 4.5); c.fill(); c.strokeStyle = 'rgba(120,60,70,.4)'; c.lineWidth = .8; c.stroke(); }
         c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - w / 2 + 10, y - h + 8); c.lineTo(x - w / 2 + 22, y - 4); c.stroke(); break; }
       case 'register': c.fillStyle = '#5a6070'; rr(c, x - 12, y - 12, 24, 14, 3); c.fill(); line(1.2); c.fillStyle = '#7fe0b0'; rr(c, x - 8, y - 20, 16, 8, 2); c.fill(); line(1); break;
-      case 'oven': c.fillStyle = '#d98a6a'; rr(c, x - 26, y - 46, 52, 64, 8); c.fill(); line(); c.fillStyle = '#3a2a26'; c.beginPath(); c.arc(x, y - 6, 14, Math.PI, 0); c.lineTo(x + 14, y + 6); c.lineTo(x - 14, y + 6); c.closePath(); c.fill(); c.fillStyle = `rgba(255,${150 + Math.sin(t * 4) * 30 | 0},60,.9)`; ell(c, x, y + 2, 9, 3); c.fill(); break;
+      case 'oven': c.fillStyle = '#d98a6a'; rr(c, x - 26, y - 46, 52, 64, 8); c.fill(); line(); c.fillStyle = '#3a2a26'; c.beginPath(); c.arc(x, y - 6, 14, Math.PI, 0); c.lineTo(x + 14, y + 6); c.lineTo(x - 14, y + 6); c.closePath(); c.fill(); if (o.active !== false) { c.fillStyle = `rgba(255,${150 + Math.sin(t * 4) * 30 | 0},60,.9)`; ell(c, x, y + 2, 9, 3); c.fill(); } break;
       case 'cooler': { const w = o.w || 90; c.fillStyle = '#e8eef4'; rr(c, x - w / 2, y - 40, w, 66, 4); c.fill(); line(); for (let r = 0; r < 3; r++) for (let i = 0; i < w / 12 - 1; i++) { c.fillStyle = ['#e0483f', '#5aa9e0', '#f2b134', '#6fae3e', '#fffaf2'][(i + r) % 5]; rr(c, x - w / 2 + 6 + i * 12, y - 34 + r * 20, 8, 14, 2); c.fill(); } c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y - 40); c.lineTo(x, y + 26); c.stroke(); break; }
       case 'bins': { const w = o.w || 140, P2 = [['#ff9a4d', '#ffb066'], ['#e0483f', '#f2b134'], ['#7cc35a', '#a6d96a'], ['#c9a6f2', '#9b7ad1'], ['#f7d36b', '#6fae3e']]; for (let i = 0; i < 3; i++) { const bx = x - w / 2 + i * w / 3; c.fillStyle = '#b98a5a'; rr(c, bx + 2, y - 8, w / 3 - 4, 22, 2); c.fill(); line(1.2); for (let j = 0; j < 9; j++) { c.fillStyle = P2[(i + (x | 0) / 7 | 0) % 5][j % 2]; ell(c, bx + 8 + (j % 5) * ((w / 3 - 12) / 5), y - 10 - (j > 4 ? 6 : 0), 4.5, 4); c.fill(); } } c.fillStyle = '#fffaf2'; c.fillRect(x - 12, y + 4, 24, 8); c.fillStyle = '#2f7a55'; c.font = 'bold 7px Nunito, sans-serif'; c.textAlign = 'center'; c.fillText('2 🪙', x, y + 11); break; }
       case 'cart': c.strokeStyle = '#8e95a3'; c.lineWidth = 2; c.strokeRect(x - 14, y - 18, 26, 14); c.beginPath(); c.moveTo(x + 12, y - 18); c.lineTo(x + 18, y - 24); c.stroke(); c.fillStyle = '#2a2a2a'; ell(c, x - 10, y, 3, 3); c.fill(); ell(c, x + 8, y, 3, 3); c.fill(); c.fillStyle = '#7cc35a'; ell(c, x - 4, y - 20, 6, 4); c.fill(); break;
@@ -4387,11 +4387,18 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     return Math.min(.95, .2 + peak + Math.min(.4, today / 40));
   }
   function interiorScene(c, b) {
-    const IN = INTERIORS[b.type], props = [], open = workersHere(b).length > 0, full = open ? shopFullness(b) : 0, slot = Math.floor((G.time || 0) / 25);
+    const IN = INTERIORS[b.type], props = [], bakery = PigEconomy.supports(b), e = bakery ? PigEconomy.state(b) : null;
+    const staffed = bakery ? bakeryStaffed(b) : workersHere(b).length > 0;
+    const open = bakery ? PigEconomy.open(hourNow()) && (staffed || bakeryPlayerOpen(b)) : staffed;
+    const full = open && staffed && (!bakery || e?.stock.berry_bun > 0) ? shopFullness(b) : 0, slot = Math.floor((G.time || 0) / 25);
     for (const p of IN.props) if (p[2] < 80) iprop(c, p[0], p[1], p[2], p[3]);
     sign(c, 200, 26, IN.sign[0], IN.sign[1], IN.sign[2], 11);
     if (!open) { const [cx2, cy2] = IN.closedAt || [200, 262]; props.push({ y: cy2, cover: true, f: (c) => iprop(c, 'closed', cx2, cy2) }); } // a chalkboard A-frame on the floor, clear of the wall decor
-    for (const p of IN.props) if (p[2] >= 80) props.push({ y: (p[3] && p[3].d) || p[2], cover: true, f: (c) => iprop(c, p[0], p[1], p[2], p[3]) }); // o.d: draw order override (things sitting on a counter)
+    for (const p of IN.props) if (p[2] >= 80) props.push({ y: (p[3] && p[3].d) || p[2], cover: true, f: (c) => {
+      const options = bakery && p[0] === 'display' ? {...p[3],stock:e?.stock.berry_bun ?? 0} : bakery && p[0] === 'oven' ? {...p[3],active:!!e?.batch} : p[3];
+      iprop(c, p[0], p[1], p[2], options);
+      if (bakery && p[0] === 'display') sign(c,p[1],p[2]+19,`${e?.stock.berry_bun ?? 0} buns · ${e?.price ?? 4} coins`,'#a96883','#fff',8);
+    } }); // o.d: draw order override
     IN.seats.forEach(([x, y, face, icon], i) => {
       if (hsh(i, dayNum(), slot + i) >= full) return;
       const skin = GUEST_SKINS[(i * 7 + dayNum() + slot) % GUEST_SKINS.length];
@@ -4719,8 +4726,8 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if (preview) return;
     if (work && JOBS[insideB.type]) {
       const W0 = W * IS, H0 = H * IS, here = workersHere(insideB), all = workersAt(insideB), today = Math.round(G.jd.place[(insideB.map === 'city' ? '🏙️ ' : '🏡 ') + JOBS[insideB.type].place] || 0);
-      const h = hourNow(), closed = !life && insideB.map === 'city' && !here.length && (h < 7.3 || h >= 17.6);
-      const txt = closed ? `Closed for the night 🌙 Workers drive back in around 8am` : `${here.length}/${slotsOf(insideB)} at work · ${all.length - here.length ? (all.length - here.length) + ' on the way 🚗 · ' : ''}${today} 🪙 earned here today`;
+      const h = hourNow(), closed = PigEconomy.supports(insideB) ? !PigEconomy.open(h) : !life && insideB.map === 'city' && !here.length && (h < 7.3 || h >= 17.6);
+      const txt = closed ? (PigEconomy.supports(insideB) ? 'Bakery hours: 7 am–6 pm' : 'Closed for the night 🌙 Workers drive back in around 8am') : `${here.length}/${slotsOf(insideB)} at work · ${all.length - here.length ? (all.length - here.length) + ' on the way 🚗 · ' : ''}${today} 🪙 earned here today`;
       c.font = 'bold 13px Nunito, sans-serif'; c.textAlign = 'left'; const w = c.measureText(txt).width; c.fillStyle = 'rgba(255,255,255,.9)'; rr(c, 8, H0 - 30, w + 18, 22, 8); c.fill(); c.fillStyle = INK; c.fillText(txt, 17, H0 - 14);
       if (closed) { c.fillStyle = 'rgba(22,26,64,.25)'; c.fillRect(0, 0, W0, H0); c.save(); c.translate(W0 / 2, H0 / 2); c.rotate(-.06); c.fillStyle = '#c8343c'; rr(c, -80, -26, 160, 52, 10); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); c.fillStyle = '#fff'; c.font = '28px Chewy, sans-serif'; c.textAlign = 'center'; c.fillText('CLOSED', 0, 10); c.restore(); }
     }
