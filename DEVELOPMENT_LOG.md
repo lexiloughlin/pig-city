@@ -1,5 +1,12 @@
 # Development log
 
+## 2026-12-01 — Real-town profiles (data and rules only)
+
+- Implemented: `assets/js/real-towns.js` with Census QuickFacts figures (vintage 2023) for the United States, Dallas, Highland Park, Midland and Fredericksburg; indices against the national figures; translation rules for wage, rent, price and visitor multipliers; a town-mix calculator. `docs/REAL_TOWNS.md` documents sources, cautions and proposed use.
+- Not wired into the game: `index.html` does not load the file. Using it in the economy belongs to the game session.
+- Tested and passed: `node scripts/test-real-towns.cjs` (published figures agree with each other, baseline indices equal 1, ordering, clamps, whole-pig mixes).
+- Not included: Plano and College Station (their Census pages could not be read), unemployment rates and jobs by industry (not in QuickFacts).
+
 ## 2026-12-01 — Knowledge base updated for the game's economy beta
 
 - Source: the game session's summary (relayed by Lexi) plus `docs/ECONOMY_PHASE6.md`, `docs/ECONOMY_PHASE7.md`, `docs/INTERIOR_PILOT.md` and `docs/economy_v2_*.sql` on `main`.

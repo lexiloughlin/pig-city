@@ -19,6 +19,7 @@
     "verify:mas": "node scripts/verify-mas.js",
     "test:wellbeing": "node scripts/test-resident-wellbeing.cjs",
     "test:mainpig": "node scripts/test-main-pig.cjs",
+    "test:realtowns": "node scripts/test-real-towns.cjs",
     "test:mainpig:db": "bash scripts/test-main-pig-migration.sh",
     "test:wellbeing:browser": "electron scripts/test-resident-wellbeing-browser.cjs",
     "test:tracking": "node scripts/test-gameplay-db.cjs && node scripts/test-gameplay-tracking.cjs && node scripts/test-cloud-save.cjs && node scripts/test-network-policy.cjs && node scripts/test-game-bugs.cjs",
