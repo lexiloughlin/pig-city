@@ -1,0 +1,47 @@
+name: Economy database validation
+on:
+  pull_request:
+    paths:
+      - 'docs/economy_v2_*.sql'
+      - 'scripts/test-economy*.sql'
+      - 'scripts/test-economy*.cjs'
+      - 'assets/js/*economy.js'
+      - 'assets/js/supply-logistics.js'
+      - 'index.html'
+      - '.github/workflows/economy-db.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: disposable-test-only
+          POSTGRES_DB: pigcity_economy_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: disposable-test-only
+      PGDATABASE: pigcity_economy_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test PostgreSQL accounting and inventory transactions
+        run: psql -X -v ON_ERROR_STOP=1 -f scripts/test-economy-v2.sql
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Existing local-first economy regressions
+        run: npm run test:economy
