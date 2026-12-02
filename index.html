@@ -336,7 +336,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         <button class="ibtn" data-spd="1" aria-pressed="true" title="Normal speed">1×</button>
         <button class="ibtn" data-spd="2" aria-pressed="false" title="Fast">2×</button>
         <button class="ibtn" data-spd="3" aria-pressed="false" title="Super fast">3×</button>
-        <button class="ibtn" id="soundBtn" title="All sound and music on/off" aria-label="All sound and music">🔊</button>
+        <button class="ibtn" id="soundBtn" title="Sound effects on/off (music stays separate)" aria-label="Sound effects">🔊</button>
         <button class="ibtn" id="musicBtn" title="Theme music: Village Chores Quartet" aria-label="Theme music" aria-pressed="true">🎵</button>
         <button class="btn" id="pigLifeToggle" aria-pressed="false">Pig Life</button>
         <button class="btn ghost" id="playtimeCenter">Mini-Games</button>
@@ -428,7 +428,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         <div id="lifeActions" class="btns"></div>
         <p class="small" id="lifeFeedback" role="status"></p>
       </section>
-      <div class="stage" id="stage">
+      <div class="stage" id="stage"><div id="shareViewNotice" class="panel" hidden style="position:absolute;left:14px;top:14px;z-index:20;max-width:min(340px,75%);padding:10px 14px;pointer-events:none"><b>👀 Visiting a shared Pig City</b><div class="small" id="shareViewTitle">Read-only tour · your own city is safe.</div></div>
         <canvas id="c" aria-label="Your guinea pig town. Click pigs to see them, click poop to scoop it, or pick a building and click grass to build."></canvas>
         <div class="toast" id="toast" style="opacity:0"></div>
         <div class="banner" id="banner" hidden></div>
@@ -516,8 +516,8 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         <p class="small" style="margin-top:0">Pigs eat 🌾 and drink 💧 on their own, so keep the fields and water towers going. Happy pigs earn 🪙, and every pig has a personality, a favorite snack, a best friend and a birthday. Seasons change every 3 days: rain helps gardens and water towers, winter slows the hay. Grown-up pigs can work at the Café, Salon, Toy Shop or Masaki Capital, and once Masaki Capital opens you can trade pig stocks. Click any building to upgrade it. Your town saves automatically.</p>
         <div class="btns"><button class="btn ghost" id="helpBtn2">How to play</button><button class="btn ghost" id="resetBtn">Start a new town</button></div>
         <label class="small" for="graphicsQuality" style="display:flex;align-items:center;gap:8px;margin-top:10px">Graphics quality <select id="graphicsQuality" aria-label="Graphics quality" style="font:inherit;padding:3px 6px;border-radius:7px"><option value="performance">Performance</option><option value="balanced">Balanced</option><option value="high">High detail</option></select></label>
-        <div class="small theme-song" style="margin:10px 0"><div>🎵 Theme: <b>Village Chores Quartet</b></div><label style="display:flex;align-items:center;gap:8px;margin-top:5px">Music volume <input id="musicVolume" type="range" min="0" max="100" step="1" value="25" aria-label="Music volume" style="width:105px;accent-color:var(--hay-deep)"><output id="musicVolumeValue" for="musicVolume">25%</output></label></div>
-        <div class="btns" style="margin-top:8px"><button class="btn ghost" id="exportBtn" title="Save a copy of your town to a file">💾 Export town</button><button class="btn ghost" id="importBtn" title="Load a town from a file you exported">📂 Import town</button></div>
+        <div class="small theme-song" style="margin:10px 0"><div>🎵 Theme: <b>Village Chores Quartet</b></div><div style="margin-top:5px">🔊 Sound effects: <b id="sfxStatus">Off</b> <button class="btn ghost" id="sfxToggle" type="button" style="padding:3px 9px;margin-left:5px">Turn on effects</button></div><label style="display:flex;align-items:center;gap:8px;margin-top:5px">Music volume <input id="musicVolume" type="range" min="0" max="100" step="1" value="25" aria-label="Music volume" style="width:105px;accent-color:var(--hay-deep)"><output id="musicVolumeValue" for="musicVolume">25%</output></label></div>
+        <div class="btns" style="margin-top:8px"><button class="btn ghost" id="shareCityBtn" title="Create a shareable view-only snapshot of this complete city">🔗 Share My City</button><button class="btn ghost" id="exportBtn" title="Save a copy of your town to a file">💾 Export town</button><button class="btn ghost" id="importBtn" title="Load a town from a file you exported">📂 Import town</button></div>
         <input type="file" id="importFile" accept=".pigcity,.json,application/json" hidden>
         <div style="margin-top:8px"><button class="btn ghost" id="gameplayBtn">📊 Export gameplay data</button><button class="btn ghost" id="gameplayImportBtn">📥 Import gameplay data</button><input id="gameplayImport" type="file" accept=".json,application/json" hidden><div class="small" id="gameplayStatus" style="margin-top:4px">Opening gameplay history…</div></div>
         <div id="cloudBox" hidden style="margin-top:8px"><button class="btn ghost" id="cloudBtn">☁️ Cloud save</button><div class="small" id="cloudStatus" style="margin-top:4px"></div></div>
@@ -2739,8 +2739,9 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   }
 
   // ---------- sound effects and the Village Chores Quartet theme ----------
-  let actx = null, muted = false, lastSfx = {};
-  try { muted = localStorage.getItem('pigcity-muted') === '1'; } catch (e) {}
+  let actx = null, muted = true, lastSfx = {};
+  // Separate from theme-music preferences. Existing global mute users keep their effects muted.
+  try { const stored = localStorage.getItem('pigcity-sfx-muted'); muted = stored === null ? true : stored === '1'; if (localStorage.getItem('pigcity-muted') === '1') muted = true; } catch (e) {}
   function sfx(kind) {
     if (muted) return;
     const now = performance.now();
@@ -2772,15 +2773,15 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   }
   const themeAudio = new Audio('assets/audio/village-chores-quartet.m4a');
   let musicStorage=null;try{musicStorage=localStorage;}catch(e){}
-  const themeMusic = PigThemeMusic.create({audio:themeAudio,storage:musicStorage,isMuted:()=>muted,isHidden:()=>document.hidden});
+  const themeMusic = PigThemeMusic.create({audio:themeAudio,storage:musicStorage,isMuted:()=>false,isHidden:()=>document.hidden});
   function syncMusicUI(){
     const active=themeMusic.enabled&&themeMusic.volume>0;
     $('musicBtn').setAttribute('aria-pressed',active?'true':'false');$('musicBtn').style.opacity=active?'1':'.45';
-    $('musicBtn').title=`Village Chores Quartet · music ${active?'on':'off'}${muted?' (all sound muted)':''}`;
+    $('musicBtn').title=`Village Chores Quartet · music ${active?'on':'off'}`;
     $('musicBtn').setAttribute('aria-label',active?'Turn theme music off':'Turn theme music on');
     $('musicVolume').value=Math.round(themeMusic.volume*100);$('musicVolumeValue').value=Math.round(themeMusic.volume*100)+'%';
   }
-  function syncSound() { $('soundBtn').textContent = muted ? '🔇' : '🔊'; $('soundBtn').setAttribute('aria-pressed', muted ? 'false' : 'true');themeMusic.sync();syncMusicUI(); }
+  function syncSound() { $('soundBtn').textContent = muted ? '🔇' : '🔊'; $('soundBtn').setAttribute('aria-pressed', muted ? 'false' : 'true'); $('soundBtn').title = muted ? 'Turn sound effects on (music stays on)' : 'Turn sound effects off (music stays on)'; $('soundBtn').setAttribute('aria-label', muted ? 'Turn sound effects on' : 'Turn sound effects off'); $('sfxStatus').textContent = muted ? 'Off' : 'On'; $('sfxToggle').textContent = muted ? 'Turn on effects' : 'Turn off effects'; syncMusicUI(); }
   $('musicBtn').addEventListener('click',()=>{const active=themeMusic.enabled&&themeMusic.volume>0;if(!active&&themeMusic.volume===0)themeMusic.setVolume(.25);themeMusic.setEnabled(!active);syncMusicUI();});
   $('musicVolume').addEventListener('input',e=>{themeMusic.setVolume(Number(e.target.value)/100);syncMusicUI();});
   // Browsers need a user gesture before playing music. Retrying gestures also handles interrupted playback.
@@ -2790,7 +2791,9 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   window.addEventListener('pagehide',()=>themeMusic.suspend());
   window.addEventListener('pageshow',()=>themeMusic.resume());
   themeAudio.addEventListener('error',()=>{$('musicBtn').title='Theme music could not load. Reload the game to retry.';});
-  $('soundBtn').addEventListener('click', () => { muted = !muted; try { localStorage.setItem('pigcity-muted', muted ? '1' : '0'); } catch (e) {} syncSound(); sfx('tap'); });
+  function toggleSfx() { muted = !muted; try { localStorage.setItem('pigcity-sfx-muted', muted ? '1' : '0'); localStorage.removeItem('pigcity-muted'); } catch (e) {} syncSound(); if (!muted) sfx('tap'); }
+  $('soundBtn').addEventListener('click', toggleSfx);
+  $('sfxToggle').addEventListener('click', toggleSfx);
 
   // ---------- pause & speed ----------
   let paused = /[?&]debug\b/.test(location.search) && /[?&]paused\b/.test(location.search);
@@ -3472,11 +3475,54 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   artsButton.id = 'artsBtn'; artsButton.className = 'btn ghost'; artsButton.textContent = '🎨 Arts';
   artsButton.onclick = () => openArts(null, 'Collection');
   $('exportBtn').after(backupButton, recoverButton, artsButton);
+  // Shared copies are strictly in memory: never write into this device's town or cloud save.
+  function previewTown(raw, name) {
+    const town = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (!validTown(town)) throw Error('This shared city is not valid.');
+    if (schemaOf(town) > SAVE_SCHEMA) throw Error('This city needs a newer version of Pig City.');
+    readOnly = true; saveLocked = true; paused = true;
+    G = PigSimulation.migrate(JSON.parse(JSON.stringify(town)));
+    nextId = Math.max(0, ...G.pigs.map(p => p.id)) + 1;
+    initExtras(false); registerUnknownTypes();
+    selected = null; selBld = null; tool = null;
+    document.body.classList.add('shared-city-view');
+    $('buildPanel').hidden = true;
+    $('buildBar').hidden = true;
+    $('resetBtn').disabled = true;
+    $('shareViewTitle').textContent = (name || G.townName || 'Pig City') + ' · Read-only tour. Your city was not changed.';
+    $('shareViewNotice').hidden = false;
+    $('shareCityBtn').hidden = true;
+    setView('home'); hudRes(); hudGoals(); renderPig(); syncTools(); syncSpeed();
+  }
+  if (new URLSearchParams(location.search).has('share')) {
+    // No game mutation actions in a public preview; navigation, inspection and audio remain enabled.
+    document.addEventListener('keydown', e => {
+      if (!document.body.classList.contains('shared-city-view')) return;
+      if (['Escape', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', '+', '-', '='].includes(e.key)) return;
+      if (e.target && ['INPUT','TEXTAREA'].includes(e.target.tagName)) return;
+      if (![' ', 'v', 'V'].includes(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); }
+    }, true);
+    canvas.addEventListener('click', e => {
+      if (!document.body.classList.contains('shared-city-view')) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+    }, true);
+    document.addEventListener('click', e => {
+      if (!document.body.classList.contains('shared-city-view')) return;
+      const target = e.target.closest('button, input, select');
+      if (!target) return;
+      if (target.closest('#viewtabs, #zoombar') || ['soundBtn','musicBtn','sfxToggle','musicVolume','helpBtn','helpBtn2','famClose','askYes','askNo','bClose','leaveBuilding','roomBack'].includes(target.id)) return;
+      e.preventDefault(); e.stopImmediatePropagation(); toast('👀 This is a read-only city tour. Your own town is untouched.');
+    }, true);
+  }
+  $('shareCityBtn').addEventListener('click', () => {
+    if (typeof window.pigCityShare?.publish !== 'function') return toast('Sharing is loading. Try again after cloud settings appear.');
+    window.pigCityShare.publish();
+  });
   // hooks for cloud saves (assets/cloud.js, web version only)
   window.pigTown = {
     text: townText,
     summary: () => ({ name: (G.townName || 'Pig City').slice(0, 40), pigs: G.pigs.length, buildings: G.buildings.length, coins: Math.round(G.coins) }),
-    valid: validTown, use: useTown, toast, ask, askText, askYes, tellBox,
+    valid: validTown, use: useTown, preview: previewTown, toast, ask, askText, askYes, tellBox,
     get tracking() { return tracking; },
     readOnly: () => readOnly, tooNew: st => schemaOf(st) > SAVE_SCHEMA,
   };
@@ -11426,7 +11472,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   function renderBanner() {
     const el = $('banner'), ev = G.event && EVENTS.find(e => e.id === G.event.id);
     const party = G.party && G.pigs.filter(p => G.party.ids.includes(p.id)).map(p => p.name);
-    const txt = saveProblem ? '⚠️ ' + saveProblem : recoveredSave ? '↩ A recovery save was opened. Export town to keep a separate copy.' : readOnly ? '🔒 This town was saved by a newer version of Pig City. Update the game to keep playing. Nothing is saved here, so your progress is safe.'
+    const txt = document.body.classList.contains('shared-city-view') ? '👀 Shared city tour: exploring only. Your own city and saves remain safe.' : saveProblem ? '⚠️ ' + saveProblem : recoveredSave ? '↩ A recovery save was opened. Export town to keep a separate copy.' : readOnly ? '🔒 This town was saved by a newer version of Pig City. Update the game to keep playing. Nothing is saved here, so your progress is safe.'
       : G.bash ? '🎉 Congrats on TCB, Adam! Party in Home Town' : party && party.length ? `🎂 Birthday party for ${party.join(' & ')}!` : ev ? `${ev.e} ${ev.name}: ${ev.desc}` : '';
     el.hidden = !txt; if (txt && el.textContent !== txt) el.textContent = txt;
   }
@@ -11982,7 +12028,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   else if (!readOnly && !G.tcbParty) setTimeout(() => { if (!life && !G.tcbParty && !G.bash && !readOnly) startBash(); }, 3500);
   let seen = false, seen2 = false, seen3 = false;
   try { seen = !!localStorage.getItem('pigcity-seen'); seen2 = !!localStorage.getItem('pigcity-seen2'); seen3 = !!localStorage.getItem('pigcity-seen3'); localStorage.setItem('pigcity-seen', '1'); localStorage.setItem('pigcity-seen2', '1'); localStorage.setItem('pigcity-seen3', '1'); } catch (e) {}
-  if (!seen) openTut();
+  if (!seen && !new URLSearchParams(location.search).has('share')) openTut();
   else if (!seen3) setTimeout(() => toast('✨ Pig City has a brand new 3D look! Drag to look around, scroll or pinch to zoom.'), 400);
   else if (!seen2) setTimeout(() => toast('✨ Pig City update: seasons, night time, pig personalities, Job City, cars, castle interiors and the PCSE!'), 400);
   // Preserve the original save before adding optional tracking identities.
