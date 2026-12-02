@@ -5,7 +5,7 @@ Run:  streamlit run app.py        (from the city_manager folder, after setting u
 import streamlit as st
 
 from core import auth
-from views import analytics, buildings, chat, explorer, overview, pigs
+from views import analytics, buildings, chat, explorer, knowledge, overview, pigs
 
 st.set_page_config(page_title="Pig City Manager", page_icon="🐹", layout="wide")
 
@@ -55,5 +55,6 @@ st.navigation([
     st.Page(buildings.page, title="Buildings", icon="🏠", url_path="buildings"),
     st.Page(analytics.page, title="Analytics", icon="📊", url_path="analytics"),
     st.Page(chat.page, title="Ask your city (SQL Chat)", icon="💬", url_path="sql-chat"),
+    st.Page(knowledge.page, title="Knowledge assistant (RAG)", icon="📚", url_path="knowledge"),
     st.Page(explorer.page, title="Database explorer", icon="🗂️", url_path="database"),
 ]).run()

@@ -1,5 +1,13 @@
 # Development log
 
+## 2026-12-01 — Knowledge assistant (RAG), ERD, report and appendix
+
+- Implemented: `knowledge_base/` (21 documents written from verified project facts, each labeled implemented, partial or planned; the data dictionary and relationship list are generated from the live database); `city_manager/core/rag.py` (cleaning, heading-based chunking, three embedding backends, persistent ChromaDB, incremental indexing with content hashes, versions and duplicate detection, similarity threshold, cited answers, logging); the Knowledge assistant page with sources, scores, a technical panel and an admin-only refresh; `academic/tools/build_docs.py`; `academic/erd/pig_city.dbml` and `pig_city_erd.pdf`; `academic/report/PROJECT_REPORT.md`, `APPENDIX.md` and 13 screenshots.
+- Database: added `knowledge_documents` and `ai_message_citations` to `academic/mysql/01_schema.sql` (26 tables).
+- Tested and passed: 70 automated tests on MySQL 8.0.46; the new page exercised in Chrome (refresh, an answerable question, an unanswerable question).
+- Not tested: any call to a real language model (no API key). The `local` (MiniLM) and `openai` embedding backends could not be run in the build environment because the model download and the API were unreachable; retrieval was tested with the offline `hashing` backend, which matches words rather than meaning.
+- Remaining: presentation slides; AI screenshots and sample conversations from a real model; a unified assistant that routes between SQL Chat and RAG.
+
 ## 2026-12-01 — Streamlit city manager: sign-in, two CRUD sets, analytics, SQL Chat
 
 - Implemented (`city_manager/`): sign-in with hashed passwords and two roles; City overview; Guinea pigs CRUD; Buildings CRUD with treasury payments in one transaction; SQL shown for every operation; Plotly analytics with filters; SQL Chat pipeline with a syntax-tree safety checker, per-city scoping, read-only account, time and row limits, rate limits and logging to `ai_*` tables; provider-neutral LLM client (OpenAI, Anthropic, Ollama); Database explorer.

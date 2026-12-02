@@ -2,14 +2,17 @@
 
 A separate MySQL 8.0 version of the Pig City data model for ITOM 6265. The live game keeps using PostgreSQL on Supabase; nothing here touches it.
 
-Status (2026-12-01): schema, sample data and views load cleanly on MySQL 8.0.46. The Streamlit app that uses them is in `city_manager/` (see its README). RAG is not built yet.
+Status (2026-12-01): schema, sample data and views load cleanly on MySQL 8.0.46. The Streamlit app that uses them is in `city_manager/` (see its README). 
 
 | File | What it is |
 |---|---|
-| `mysql/01_schema.sql` | DDL: 24 tables with primary keys, foreign keys, CHECK constraints and indexes |
+| `mysql/01_schema.sql` | DDL: 26 tables with primary keys, foreign keys, CHECK constraints and indexes |
 | `mysql/02_seed.sql` | DML: sample data (10–20 rows per main entity). Sample data, not a real saved town |
 | `mysql/03_views_and_roles.sql` | Analytics views and the locked read-only `pig_chat_ro` role for SQL Chat |
 | `mysql/generate_seed.py` | Rebuilds `02_seed.sql` deterministically |
+| `erd/pig_city.dbml`, `erd/pig_city_erd.pdf` | The ERD as DBML and as a diagram, generated from the live database |
+| `tools/build_docs.py` | Regenerates the ERD files, data dictionary and relationship list |
+| `report/PROJECT_REPORT.md`, `report/APPENDIX.md` | The project report and appendix, with screenshots |
 
 Load in order: `mysql -u root -p < academic/mysql/01_schema.sql`, then `02_seed.sql`, then `03_views_and_roles.sql`.
 

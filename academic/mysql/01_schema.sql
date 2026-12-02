@@ -325,3 +325,33 @@ CREATE TABLE ai_query_executions (
 ) ENGINE=InnoDB;
 CREATE INDEX ix_aiexec_msg ON ai_query_executions(message_id);
 CREATE INDEX ix_aiexec_status ON ai_query_executions(status, created_at);
+
+-- ---------- knowledge assistant (RAG) ----------
+CREATE TABLE knowledge_documents (
+  document_id   INT AUTO_INCREMENT PRIMARY KEY,
+  path          VARCHAR(255) NOT NULL COMMENT 'File path inside knowledge_base/.',
+  title         VARCHAR(160) NOT NULL,
+  category      VARCHAR(40)  NOT NULL,
+  feature       VARCHAR(60)  NOT NULL,
+  status        ENUM('implemented','partial','planned') NOT NULL COMMENT 'Whether the feature described exists today.',
+  content_hash  CHAR(64) NOT NULL COMMENT 'SHA-256 of the cleaned text. Used to skip unchanged files and spot duplicates.',
+  version       INT NOT NULL DEFAULT 1 COMMENT 'Goes up by one each time the content changes.',
+  chunk_count   INT NOT NULL DEFAULT 0,
+  indexed_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT uq_knowledge_path UNIQUE (path),
+  CONSTRAINT ck_knowledge_version CHECK (version >= 1 AND chunk_count >= 0)
+) ENGINE=InnoDB COMMENT='One row per indexed knowledge-base file. The passages and vectors live in ChromaDB.';
+CREATE INDEX ix_knowledge_hash ON knowledge_documents(content_hash);
+
+CREATE TABLE ai_message_citations (
+  message_id       INT NOT NULL COMMENT 'The assistant answer that used the passage.',
+  citation_number  TINYINT NOT NULL,
+  document_id      INT NOT NULL,
+  section          VARCHAR(160) NOT NULL,
+  score            DECIMAL(5,4) NOT NULL COMMENT 'Similarity between the question and the passage, 0 to 1.',
+  PRIMARY KEY (message_id, citation_number),
+  CONSTRAINT fk_citation_message FOREIGN KEY (message_id) REFERENCES ai_messages(message_id) ON DELETE CASCADE,
+  CONSTRAINT fk_citation_document FOREIGN KEY (document_id) REFERENCES knowledge_documents(document_id) ON DELETE CASCADE,
+  CONSTRAINT ck_citation_score CHECK (score BETWEEN 0 AND 1)
+) ENGINE=InnoDB;
+CREATE INDEX ix_citation_document ON ai_message_citations(document_id);

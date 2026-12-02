@@ -12,11 +12,10 @@ A web app for the Pig City database (ITOM 6265 project). It runs in your browser
 | Buildings | CRUD set 2: inspect, build, upgrade or rename, remove. Costs are paid from the treasury in one transaction. Shows the SQL that ran. |
 | Analytics | Interactive Plotly charts with day and industry filters: population and jobs, businesses, farms, money |
 | Ask your city | SQL Chat: question → SQL from the model → safety check → read-only run → explanation. Needs an API key (below). |
+| Knowledge assistant | RAG: answers how-it-works questions from `knowledge_base/` using ChromaDB, with cited sources, match scores and a technical panel. Admins can refresh the index. Needs an API key for written answers. |
 | Database explorer | Tables, columns, keys, CHECK rules, indexes, foreign keys, row counts, data quality checks |
 
-Not built yet: the RAG knowledge assistant.
-
-SQL Chat's safety checks, database account and screen are tested. **It has not been run against a real language model yet**, because that needs your API key.
+**Not yet run with a real language model.** SQL Chat and the Knowledge assistant are built and their safety checks, database account, indexing, retrieval and screens are tested, but writing SQL and writing answers need your API key. The Knowledge assistant's retrieval was tested with the offline `hashing` embeddings; the `local` and `openai` embedding models could not be downloaded or called in the build environment, so try a few questions after setup.
 
 ## Set up (once)
 
@@ -42,6 +41,12 @@ SQL Chat's safety checks, database account and screen are tested. **It has not b
 2. In `.env` set `CHAT_DB_USER=pig_chat_ro`, `CHAT_DB_PASSWORD=<that password>`, `LLM_PROVIDER`, `LLM_MODEL` and the matching API key.
 3. Restart the app.
 
+## Turn on the Knowledge assistant
+
+1. In `.env` keep `EMBEDDINGS=local` (free; downloads a small model the first time, so be online once). Use `hashing` if you must work fully offline.
+2. Sign in as the admin, open **Knowledge assistant** and press **Refresh knowledge base**. Only changed files are re-indexed after that.
+3. Written answers use the same `LLM_PROVIDER`, `LLM_MODEL` and API key as SQL Chat.
+
 ## Cities in the sample data
 
 | City | Owner | Changes allowed? |
@@ -54,7 +59,7 @@ To reset everything to the starting data, load the three SQL files again and rep
 
 ## Tests
 
-`pytest` from this folder (needs MySQL; set `TEST_DB_USER` / `TEST_DB_PASSWORD` if root needs a password). It builds a throwaway `pig_city_test` database and never touches `pig_city`. 56 tests cover the SQL checker (unsafe queries, other cities' data, system tables, unsafe functions), the read-only account, sign-in, roles, both CRUD sets, treasury consistency, database constraints, rate limits and failure handling.
+`pytest` from this folder (needs MySQL; set `TEST_DB_USER` / `TEST_DB_PASSWORD` if root needs a password). It builds a throwaway `pig_city_test` database and never touches `pig_city`. 70 tests cover the SQL checker (unsafe queries, other cities' data, system tables, unsafe functions), the read-only account, sign-in, roles, both CRUD sets, treasury consistency, database constraints, rate limits, failure handling, and the Knowledge assistant's indexing, versions, duplicates, retrieval, citations and unanswerable questions.
 
 ## Files
 
@@ -66,6 +71,7 @@ To reset everything to the starting data, load the three SQL files again and rep
 | `core/auth.py` | Password hashing, roles, city access |
 | `core/sql_guard.py` | The SQL Chat safety checker |
 | `core/sql_chat.py` | The SQL Chat steps and logging |
+| `core/rag.py` | Knowledge assistant: chunking, embeddings, ChromaDB, retrieval, cited answers |
 | `core/llm.py` | OpenAI, Anthropic or Ollama behind one function |
 | `core/config.py`, `core/db.py` | Settings and database connections |
 | `manage.py` | Set passwords, unlock the chat account |

@@ -1,0 +1,387 @@
+// Pig City academic database (MySQL 8). Generated from the live database by academic/tools/build_docs.py.
+// Paste into https://dbdiagram.io to view.
+Project pig_city {
+  database_type: 'MySQL'
+  Note: 'ITOM 6265 project: guinea pig city simulation'
+}
+
+Table players {
+  player_id int [pk, increment]
+  email varchar(255) [not null, unique]
+  display_name varchar(80) [not null]
+  role "enum('player','admin')" [not null, default: 'player']
+  password_hash varchar(255)
+  created_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+  Note: 'People who play Pig City and sign in to the manager.'
+}
+
+Table cities {
+  city_id int [pk, increment]
+  player_id int [not null]
+  name varchar(80) [not null]
+  is_demo tinyint(1) [not null, default: 0]
+  current_day int [not null, default: 1]
+  created_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+  indexes {
+    (player_id, name) [unique, name: 'uq_cities_player_name']
+  }
+  Note: 'A player's guinea pig city.'
+}
+
+Table islands {
+  island_id int [pk, increment]
+  city_id int [not null]
+  name varchar(80) [not null]
+  theme varchar(40) [not null]
+  indexes {
+    (city_id, name) [unique, name: 'uq_islands_city_name']
+  }
+  Note: 'Land areas inside a city, such as Home Town or Job City.'
+}
+
+Table districts {
+  district_id int [pk, increment]
+  island_id int [not null]
+  name varchar(80) [not null]
+  district_type "enum('residential','commercial','downtown','farm','resort','civic')" [not null]
+  indexes {
+    (island_id, name) [unique, name: 'uq_districts_island_name']
+  }
+  Note: 'Neighborhoods on an island.'
+}
+
+Table building_types {
+  building_type_id int [pk, increment]
+  code varchar(40) [not null, unique]
+  name varchar(80) [not null]
+  category "enum('home','business','farm','civic','decor')" [not null]
+  base_cost int [not null]
+  base_housing_capacity int [not null, default: 0]
+  max_level tinyint [not null, default: 3]
+  Note: 'Catalog of things that can be built, with cost and base capacity.'
+}
+
+Table buildings {
+  building_id int [pk, increment]
+  district_id int [not null]
+  building_type_id int [not null]
+  name varchar(80) [not null]
+  level tinyint [not null, default: 1]
+  grid_x int [not null]
+  grid_y int [not null]
+  built_day int [not null, default: 1]
+  is_demo_record tinyint(1) [not null, default: 0]
+  indexes {
+    (building_type_id) [name: 'ix_buildings_type']
+    (district_id, grid_x, grid_y) [unique, name: 'uq_buildings_spot']
+  }
+  Note: 'A building placed in a district.'
+}
+
+Table building_upgrades {
+  upgrade_id int [pk, increment]
+  building_id int [not null]
+  from_level tinyint [not null]
+  to_level tinyint [not null]
+  cost_coins int [not null]
+  game_day int [not null]
+  indexes {
+    (building_id, game_day) [name: 'ix_upgrades_building']
+  }
+  Note: 'History of level upgrades for each building.'
+}
+
+Table households {
+  household_id int [pk, increment]
+  building_id int [not null]
+  name varchar(80) [not null]
+  indexes {
+    (building_id) [name: 'ix_households_building']
+  }
+  Note: 'A group of guinea pigs living together in one home building.'
+}
+
+Table citizens {
+  citizen_id int [pk, increment]
+  city_id int [not null]
+  household_id int
+  name varchar(60) [not null]
+  fur_color varchar(40) [not null]
+  personality varchar(40) [not null]
+  favorite_snack varchar(40) [not null]
+  happiness tinyint [not null, default: 80]
+  health tinyint [not null, default: 100]
+  is_founder tinyint(1) [not null, default: 0]
+  arrived_day int [not null, default: 1]
+  is_demo_record tinyint(1) [not null, default: 0]
+  indexes {
+    (household_id) [name: 'ix_citizens_household']
+    (city_id, name) [unique, name: 'uq_citizens_city_name']
+  }
+  Note: 'Guinea pigs living in a city.'
+}
+
+Table citizen_relationships {
+  citizen_id int [not null]
+  related_citizen_id int [not null]
+  relationship_type "enum('parent_of','best_friend','friend','partner')" [not null]
+  since_day int [not null, default: 1]
+  indexes {
+    (related_citizen_id) [name: 'ix_rel_related']
+    (citizen_id, related_citizen_id, relationship_type) [pk]
+  }
+  Note: 'Friendship and family links between two guinea pigs.'
+}
+
+Table businesses {
+  business_id int [pk, increment]
+  building_id int [not null, unique]
+  owner_citizen_id int
+  name varchar(80) [not null]
+  industry "enum('food','retail','finance','legal','arts','agriculture','services','entertainment')" [not null]
+  opened_day int [not null, default: 1]
+  indexes {
+    (owner_citizen_id) [name: 'ix_businesses_owner']
+  }
+  Note: 'A business operating in a building.'
+}
+
+Table job_roles {
+  job_role_id int [pk, increment]
+  business_id int [not null]
+  title varchar(60) [not null]
+  wage_coins int [not null]
+  slots int [not null]
+  indexes {
+    (business_id, title) [unique, name: 'uq_job_roles_title']
+  }
+  Note: 'Jobs a business offers, with wage and number of slots.'
+}
+
+Table employments {
+  employment_id int [pk, increment]
+  citizen_id int [not null]
+  job_role_id int [not null]
+  start_day int [not null]
+  end_day int
+  indexes {
+    (citizen_id, end_day) [name: 'ix_employments_citizen']
+    (job_role_id, end_day) [name: 'ix_employments_role']
+  }
+  Note: 'Which guinea pig holds or held which job, and when.'
+}
+
+Table products {
+  product_id int [pk, increment]
+  business_id int [not null]
+  name varchar(80) [not null]
+  price_coins int [not null]
+  stock_qty int [not null, default: 0]
+  indexes {
+    (business_id, name) [unique, name: 'uq_products_name']
+  }
+  Note: 'Things a business sells.'
+}
+
+Table customer_visits {
+  visit_id int [pk, increment]
+  business_id int [not null]
+  citizen_id int [not null]
+  product_id int
+  transaction_id int [unique]
+  game_day int [not null]
+  indexes {
+    (product_id) [name: 'fk_visits_product']
+    (business_id, game_day) [name: 'ix_visits_business_day']
+    (citizen_id) [name: 'ix_visits_citizen']
+  }
+  Note: 'Each visit a guinea pig makes to a business.'
+}
+
+Table bank_accounts {
+  account_id int [pk, increment]
+  citizen_id int
+  business_id int
+  treasury_city_id int [unique]
+  account_type "enum('checking','savings','business','treasury')" [not null]
+  balance_coins int [not null, default: 0]
+  indexes {
+    (business_id) [name: 'ix_accounts_business']
+    (citizen_id) [name: 'ix_accounts_citizen']
+  }
+  Note: 'Coin accounts for guinea pigs, businesses and city treasuries.'
+}
+
+Table transactions {
+  transaction_id int [pk, increment]
+  from_account_id int
+  to_account_id int
+  txn_type "enum('wage','purchase','tax','upgrade','construction','interest','grant')" [not null]
+  amount_coins int [not null]
+  game_day int [not null]
+  memo varchar(160)
+  indexes {
+    (game_day, txn_type) [name: 'ix_txn_day_type']
+    (from_account_id, game_day) [name: 'ix_txn_from']
+    (to_account_id, game_day) [name: 'ix_txn_to']
+  }
+  Note: 'Ledger of every movement of coins.'
+}
+
+Table resources {
+  resource_id int [pk, increment]
+  code varchar(20) [not null, unique]
+  name varchar(40) [not null]
+  unit varchar(20) [not null]
+  Note: 'Catalog of resources: hay, veggies and water.'
+}
+
+Table city_resource_stocks {
+  city_id int [not null]
+  resource_id int [not null]
+  quantity int [not null, default: 0]
+  indexes {
+    (resource_id) [name: 'fk_stocks_resource']
+    (city_id, resource_id) [pk]
+  }
+  Note: 'How much of each resource a city has now.'
+}
+
+Table resource_movements {
+  movement_id int [pk, increment]
+  building_id int [not null]
+  resource_id int [not null]
+  movement_type "enum('production','consumption')" [not null]
+  quantity int [not null]
+  game_day int [not null]
+  indexes {
+    (building_id) [name: 'ix_moves_building']
+    (resource_id, game_day) [name: 'ix_moves_resource_day']
+  }
+  Note: 'Resource production and consumption by building and day.'
+}
+
+Table city_daily_stats {
+  city_id int [not null]
+  game_day int [not null]
+  population int [not null]
+  employed int [not null]
+  treasury_coins int [not null]
+  indexes {
+    (city_id, game_day) [pk]
+  }
+  Note: 'End-of-day snapshot of population, jobs and treasury.'
+}
+
+Table ai_conversations {
+  conversation_id int [pk, increment]
+  player_id int [not null]
+  city_id int [not null]
+  assistant "enum('sql_chat','rag','unified')" [not null]
+  started_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+  indexes {
+    (city_id) [name: 'fk_aiconv_city']
+    (player_id, started_at) [name: 'ix_aiconv_player']
+  }
+  Note: 'A chat session between a player and an AI assistant.'
+}
+
+Table ai_messages {
+  message_id int [pk, increment]
+  conversation_id int [not null]
+  role "enum('user','assistant')" [not null]
+  content text [not null]
+  model varchar(80)
+  input_tokens int
+  output_tokens int
+  created_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+  indexes {
+    (conversation_id, created_at) [name: 'ix_aimsg_conv']
+  }
+  Note: 'Questions and answers within a conversation.'
+}
+
+Table ai_query_executions {
+  execution_id int [pk, increment]
+  message_id int [not null]
+  generated_sql text
+  executed_sql text
+  status "enum('ok','rejected','db_error','llm_error','rate_limited')" [not null]
+  rejection_reason varchar(255)
+  row_count int
+  duration_ms int
+  created_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+  indexes {
+    (message_id) [name: 'ix_aiexec_msg']
+    (status, created_at) [name: 'ix_aiexec_status']
+  }
+  Note: 'Each SQL query SQL Chat generated, and what happened to it.'
+}
+
+Table ai_message_citations {
+  message_id int [not null]
+  citation_number tinyint [not null]
+  document_id int [not null]
+  section varchar(160) [not null]
+  score decimal(5,4) [not null]
+  indexes {
+    (document_id) [name: 'ix_citation_document']
+    (message_id, citation_number) [pk]
+  }
+  Note: 'Knowledge passages an assistant answer cited.'
+}
+
+Table knowledge_documents {
+  document_id int [pk, increment]
+  path varchar(255) [not null, unique]
+  title varchar(160) [not null]
+  category varchar(40) [not null]
+  feature varchar(60) [not null]
+  status "enum('implemented','partial','planned')" [not null]
+  content_hash char(64) [not null]
+  version int [not null, default: 1]
+  chunk_count int [not null, default: 0]
+  indexed_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+  indexes {
+    (content_hash) [name: 'ix_knowledge_hash']
+  }
+  Note: 'Knowledge-base files indexed for the Knowledge assistant.'
+}
+
+Ref "starts": players.player_id < ai_conversations.player_id [delete: cascade]
+Ref "is discussed in": cities.city_id < ai_conversations.city_id [delete: cascade]
+Ref "is cited by": knowledge_documents.document_id < ai_message_citations.document_id [delete: cascade]
+Ref "cites": ai_messages.message_id < ai_message_citations.message_id [delete: cascade]
+Ref "contains": ai_conversations.conversation_id < ai_messages.conversation_id [delete: cascade]
+Ref "leads to": ai_messages.message_id < ai_query_executions.message_id [delete: cascade]
+Ref "holds": businesses.business_id < bank_accounts.business_id [delete: restrict]
+Ref "holds": citizens.citizen_id < bank_accounts.citizen_id [delete: restrict]
+Ref "keeps its treasury in": cities.city_id - bank_accounts.treasury_city_id [delete: restrict]
+Ref "receives": buildings.building_id < building_upgrades.building_id [delete: cascade]
+Ref "contains": districts.district_id < buildings.district_id [delete: restrict]
+Ref "classifies": building_types.building_type_id < buildings.building_type_id [delete: restrict]
+Ref "hosts": buildings.building_id - businesses.building_id [delete: restrict]
+Ref "owns": citizens.citizen_id < businesses.owner_citizen_id [delete: set null]
+Ref "owns": players.player_id < cities.player_id [delete: restrict]
+Ref "has": citizens.citizen_id < citizen_relationships.citizen_id [delete: cascade]
+Ref "is the other pig in": citizens.citizen_id < citizen_relationships.related_citizen_id [delete: cascade]
+Ref "includes": households.household_id < citizens.household_id [delete: set null]
+Ref "is home to": cities.city_id < citizens.city_id [delete: restrict]
+Ref "is summarized by": cities.city_id < city_daily_stats.city_id [delete: cascade]
+Ref "stocks": cities.city_id < city_resource_stocks.city_id [delete: cascade]
+Ref "is stocked as": resources.resource_id < city_resource_stocks.resource_id [delete: restrict]
+Ref "receives": businesses.business_id < customer_visits.business_id [delete: cascade]
+Ref "makes": citizens.citizen_id < customer_visits.citizen_id [delete: cascade]
+Ref "is bought in": products.product_id < customer_visits.product_id [delete: set null]
+Ref "pays for": transactions.transaction_id - customer_visits.transaction_id [delete: set null]
+Ref "is divided into": islands.island_id < districts.island_id [delete: restrict]
+Ref "holds": citizens.citizen_id < employments.citizen_id [delete: cascade]
+Ref "is filled through": job_roles.job_role_id < employments.job_role_id [delete: restrict]
+Ref "houses": buildings.building_id < households.building_id [delete: restrict]
+Ref "contains": cities.city_id < islands.city_id [delete: restrict]
+Ref "offers": businesses.business_id < job_roles.business_id [delete: cascade]
+Ref "sells": businesses.business_id < products.business_id [delete: cascade]
+Ref "produces or uses": buildings.building_id < resource_movements.building_id [delete: cascade]
+Ref "is moved in": resources.resource_id < resource_movements.resource_id [delete: restrict]
+Ref "pays out": bank_accounts.account_id < transactions.from_account_id [delete: restrict]
+Ref "receives": bank_accounts.account_id < transactions.to_account_id [delete: restrict]

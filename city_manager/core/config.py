@@ -38,6 +38,13 @@ class Settings:
     chat_timeout_ms: int = _int("CHAT_TIMEOUT_MS", 3000)
     chat_requests_per_minute: int = _int("CHAT_REQUESTS_PER_MINUTE", 8)
     chat_requests_per_day: int = _int("CHAT_REQUESTS_PER_DAY", 200)
+    # Knowledge assistant (RAG)
+    embeddings: str = os.getenv("EMBEDDINGS", "local").lower()   # local | openai | hashing
+    openai_embedding_model: str = os.getenv("OPENAI_EMBEDDING_MODEL", "")
+    knowledge_dir: str = os.getenv("KNOWLEDGE_DIR", str(Path(__file__).resolve().parents[2] / "knowledge_base"))
+    chroma_dir: str = os.getenv("CHROMA_DIR", str(Path(__file__).resolve().parents[1] / ".chroma"))
+    rag_top_k: int = _int("RAG_TOP_K", 4)
+    rag_min_score: float = float(os.getenv("RAG_MIN_SCORE", "") or 0)   # 0 = use the default for the embedding backend
 
     def llm_ready(self) -> tuple[bool, str]:
         if self.llm_provider not in ("openai", "anthropic", "ollama"):

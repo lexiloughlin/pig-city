@@ -7,6 +7,7 @@ import os
 import secrets
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,6 +21,8 @@ os.environ.update({
     "DB_NAME": "pig_city_test", "CHAT_DB_USER": "pig_chat_test", "CHAT_DB_PASSWORD": CHAT_PASSWORD,
     "LLM_PROVIDER": "openai", "LLM_MODEL": "test-model", "OPENAI_API_KEY": "test-key-not-real",
     "CHAT_REQUESTS_PER_MINUTE": "5", "CHAT_MAX_ROWS": "10",
+    # RAG tests use the offline word-hashing embeddings and their own folders, so they need no model download or API key.
+    "EMBEDDINGS": "hashing", "CHROMA_DIR": tempfile.mkdtemp(prefix="pigcity-chroma-"), "KNOWLEDGE_DIR": tempfile.mkdtemp(prefix="pigcity-kb-"),
 })
 
 import pytest  # noqa: E402
