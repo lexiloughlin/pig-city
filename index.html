@@ -3552,8 +3552,11 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     // Reuse existing saved building level and house items; validate a draft before charging.
     const layout = isHome(b) && b.house ? upgradedHouseLayout(b, l + 1) : null;
     if (isHome(b) && b.house && !layout) { toast('Some furniture cannot fit in the upgraded home. Move it before upgrading.'); return false; }
+    const oldRoomNames = layout ? new Set(planOf(b).rooms.map(room => room.name)) : null;
     if (layout) b.house.items = layout;
     G.coins -= cost; if (G.playtime?.materials > 0) G.playtime.materials--; b.lvl = l + 1; G.stats.ups++;
+    if (oldRoomNames && b.house.starterChecked) furnishStarterRooms(b, planOf(b).rooms.filter(room => !oldRoomNames.has(room.name)));
+    if (insideB === b && isHome(b)) { hgCache = null; housePigs.clear(); if (houseRoom) houseCamRoom(); roomLabels(); }
     const cx = (b.x + sz(b.type) / 2) * T;
     const SP0 = view === 'inside' ? { x: vw / 2, y: vh / 2 } : isoToScr(iso(cx, (b.y + sz(b.type) / 2) * T)); for (let i = 0; i < 34; i++) confetti.push({ x: SP0.x + (Math.random() - .5) * 20, y: SP0.y - 30, vx: (Math.random() - .5) * 150, vy: -80 - Math.random() * 110, r: Math.random() * 6, vr: (Math.random() - .5) * 12, c: ['#e9b93b', '#fff', '#f4a3b8', '#9fe0ff'][i % 4], life: 1.2 + Math.random() * .6 });
     popup(cx, b.y * T + 4, 'Upgraded! ' + '⭐'.repeat(b.lvl), '#c9a23a', view);
@@ -7964,11 +7967,11 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     'Dining Room': ['table', 'chair', 'plant'],
     'Media Room': ['tv', 'couch', 'plant']
   };
-  function furnishEmptyHome(b) {
+  // Only new, empty homes and newly unlocked rooms receive starter furniture.
+  // Never fill an existing room the player deliberately emptied.
+  function furnishStarterRooms(b, rooms) {
     const H = ensureHouse(b);
-    if (H.starterChecked) return;
-    H.starterChecked = true;
-    if (!H.items.length) for (const room of planOf(b).rooms) {
+    for (const room of rooms) {
       for (const k of STARTER_ROOMS[room.name] || []) {
         if (!F[k]) continue;
         let placed = false;
@@ -7980,6 +7983,12 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         }
       }
     }
+  }
+  function furnishEmptyHome(b) {
+    const H = ensureHouse(b);
+    if (H.starterChecked || readOnly || saveLocked) return;
+    H.starterChecked = true;
+    if (!H.items.length) furnishStarterRooms(b, planOf(b).rooms);
     save();
   }
   const fDims = (k, r) => r ? { w: F[k].d || 1, d: F[k].w || 1 } : { w: F[k].w || 1, d: F[k].d || 1 };
@@ -7992,6 +8001,8 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   function houseFits(b, k, x, y, rot, ignore) {
     const pl = planOf(b), { w, d } = fDims(k, rot), r = roomAt(pl, x, y);
     if (!r || x + w > r.x + r.w || y + d > r.y + r.h) return false;
+    const doorTiles = F[k].under ? [] : [...pl.doors, pl.entry].flatMap(door => door.dir === 'u' ? [[door.s, door.k - 1], [door.s, door.k]] : [[door.k - 1, door.s], [door.k, door.s]]);
+    if (doorTiles.some(([u, v]) => u >= x && u < x + w && v >= y && v < y + d)) return false;
     for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) { const q = houseItemAt(b, x + i, y + j, !!F[k].under, ignore); if (q) return false; }
     return true;
   }
@@ -8214,7 +8225,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   function houseTick(dt) {
     if (!isHouse()) return;
     const pl = planOf(insideB), H = ensureHouse(insideB), dk = darkness();
-    const beds = H.items.filter(i => i.k === 'bed' || i.k === 'hidey' || i.k === 'couch');
+    const beds = H.items.filter(i => ['bed', 'hidey', 'couch', 'gingham-bed', 'canopybed', 'fourposter', 'rose-sofa'].includes(i.k));
     const spots = []; for (const b of beds) { const n = b.k === 'hidey' ? 1 : (F[b.k].w || 1); for (let i = 0; i < n; i++) spots.push(b.r ? [b.x + .55, b.y + i + .5] : [b.x + i + .5, b.y + .55]); }
     houseResidents().filter(p => !lifeControls(p)).forEach((p, idx) => {
       let s = housePigs.get(p.id);
@@ -8288,12 +8299,15 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         c.fillStyle = '#d7ac8c'; c.fillRect(x + 4, y + 65, w - 8, 3);
         c.fillStyle = '#edc2aa'; c.fillRect(x, y + 98, w, 3);
         const items = H.items.filter(it => inRoomR(room, it.x, it.y)).sort((a, b) => a.x + a.y - b.x - b.y);
+        c.save(); c.beginPath(); c.rect(x + 5, y + 6, w - 10, 93); c.clip();
         for (const it of items) {
-          if (it.wall) continue;
-          const u = (it.x - room.x + .5) / room.w, v = (it.y - room.y + .5) / room.h;
-          c.save(); c.translate(x + 16 + u * (w - 64), y + 73 + v * 19); c.scale(.54, .54);
+          if (it.wall || !F[it.k]) continue;
+          const fd = fDims(it.k, it.r), u = (it.x - room.x + fd.w / 2) / room.w, v = (it.y - room.y + fd.d / 2) / room.h;
+          const sc = Math.min(.63, (w - 16) / (room.w * HW + 45));
+          c.save(); c.translate(x + 12 + u * (w - 24) - (fd.w - fd.d) * HW * sc / 2, y + 66 + v * 25 - (fd.w + fd.d) * HH * sc / 2); c.scale(sc, sc);
           isoFurn(c, { ...it, x: 0, y: 0 }, { x: 0, y: 0 }); c.restore();
         }
+        c.restore();
         c.fillStyle = '#a87963'; c.fillRect(x, y + 100, w, 20);
         c.font = 'bold 12px Nunito, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fffaf2';
         c.fillText(room.name, x + w / 2, y + 114);
@@ -8469,7 +8483,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const held = tool === 'move' ? furnitureMove : null;
     const placeKey = held ? held.item.k : tool;
     const rotation = held ? held.r : placeRot;
-    const preview = hover && F[placeKey]?.cat === 'floor'
+    const preview = hover && F[placeKey]?.cat === 'floor' && (!RM || inRoomR(RM, hover.x, hover.y))
       ? { k: placeKey, x: hover.x, y: hover.y, r: rotation } : null;
     const fitsPreview = preview && (!RM || roomAt(pl, preview.x, preview.y) === RM)
       && (held || G.coins >= F[placeKey].cost)
@@ -8478,11 +8492,11 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       const { x, y } = it, { w, d } = fDims(it.k, it.r);
       poly(c, [IP(o, x, y), IP(o, x + w, y), IP(o, x + w, y + d), IP(o, x, y + d)], fill, stroke, 2);
     };
-    if (held) markFootprint(held.item, 'rgba(127,193,234,.35)', '#5aa9e0');
-    if (preview) markFootprint(preview, fitsPreview ? 'rgba(255,255,255,.45)' : 'rgba(217,69,90,.3)', fitsPreview ? '#fff' : '#d9455a');
+    if (held && (!RM || inRoomR(RM, held.item.x, held.item.y))) markFootprint(held.item, 'rgba(127,193,234,.35)', '#5aa9e0');
+    if (preview) { const r = roomAt(pl, preview.x, preview.y); const dims = fDims(preview.k, preview.r); if (r && preview.x + dims.w <= r.x + r.w && preview.y + dims.d <= r.y + r.h) markFootprint(preview, fitsPreview ? 'rgba(255,255,255,.45)' : 'rgba(217,69,90,.3)', fitsPreview ? '#fff' : '#d9455a'); }
     if (hover && ['remove', 'turn', 'move'].includes(tool) && !held) {
       const it = houseItemAt(b, hover.x, hover.y, false) || houseItemAt(b, hover.x, hover.y, true);
-      if (it) markFootprint(it, tool === 'remove' ? 'rgba(217,69,90,.35)' : 'rgba(127,193,234,.35)', tool === 'remove' ? '#d9455a' : '#5aa9e0');
+      if (it && (!RM || inRoomR(RM, it.x, it.y))) markFootprint(it, tool === 'remove' ? 'rgba(217,69,90,.35)' : 'rgba(127,193,234,.35)', tool === 'remove' ? '#d9455a' : '#5aa9e0');
     }
     if (fitsPreview && F[placeKey].under) furnSprite(c, preview, o, .55);
     // walls, furniture and pigs, sorted back to front
@@ -8516,7 +8530,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       }
     }
     if (fitsPreview && !F[placeKey].under) items.push({ d: furnitureDepth(preview), f: c => furnSprite(c, preview, o, .55) });
-    if (hover && tool && F[tool] && F[tool].cat === 'wall') { const sp = wallSpot(b, tool, hover.x, hover.y); if (sp) items.push({ d: 999, f: (c) => { c.globalAlpha = .6; wallFurn(c, Object.assign({ k: tool }, sp), o, 99); c.globalAlpha = 1; } }); }
+    if (hover && tool && F[tool] && F[tool].cat === 'wall' && (!RM || inRoomR(RM, hover.x, hover.y))) { const sp = wallSpot(b, tool, hover.x, hover.y); if (sp) items.push({ d: 999, f: (c) => { c.globalAlpha = .6; wallFurn(c, Object.assign({ k: tool }, sp), o, 99); c.globalAlpha = 1; } }); }
     const occupants = houseResidents().filter(p => !lifeControls(p));
     if (life?.room) occupants.push(life.pig);
     for (const p of occupants) {
@@ -8535,7 +8549,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     drawPigLayers(c, items, 'd');
     // night
     if (dk > 0) {
-      c.setTransform(dprNow, 0, 0, dprNow, 0, 0); c.fillStyle = `rgba(22,26,64,${.4 * dk})`; c.fillRect(0, 0, vw, vh);
+      c.setTransform(dprNow, 0, 0, dprNow, 0, 0); c.fillStyle = `rgba(22,26,64,${(RM ? .10 : .4) * dk})`; c.fillRect(0, 0, vw, vh);
       setCamTransform(c); c.save(); c.globalCompositeOperation = 'lighter';
       const glow = (x, y, r, a, col = '255,200,110') => glowAt(c, x, y, r, a, col);
       for (const it of H.items) { if (RM && !inRoomR(RM, it.x, it.y)) continue; const { w, d } = fDims(it.k, it.r), [px, py] = it.wall ? (it.wall === 'u' ? IP(o, it.x + w / 2, it.y, 40) : IP(o, it.x, it.y + w / 2, 40)) : IP(o, it.x + w / 2, it.y + d / 2, 20);
@@ -8573,9 +8587,10 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       furnitureMove = null;
       sfx('tap'); syncTools(); save(); return;
     }
+    if (RM && ['remove', 'turn'].includes(tool) && !inRoomR(RM, tx, ty)) return;
     if (tool === 'remove') {
       let it = null, bd = 18;
-      for (const q of H.items) if (q.wall) { const w = F[q.k].w || 1, [px, py] = q.wall === 'u' ? IP(o, q.x + w / 2, q.y, 33) : IP(o, q.x, q.y + w / 2, 33), dd = Math.hypot(px - s.x, py - s.y); if (dd < bd) { bd = dd; it = q; } }
+      for (const q of H.items) if (q.wall && (!RM || inRoomR(RM, q.x, q.y))) { const w = F[q.k].w || 1, [px, py] = q.wall === 'u' ? IP(o, q.x + w / 2, q.y, 33) : IP(o, q.x, q.y + w / 2, 33), dd = Math.hypot(px - s.x, py - s.y); if (dd < bd) { bd = dd; it = q; } }
       it = it || houseItemAt(b, tx, ty, false) || houseItemAt(b, tx, ty, true); if (!it) return;
       H.items.splice(H.items.indexOf(it), 1);
       const prize = F[it.k].prize;
