@@ -103,4 +103,58 @@ begin
  where town_id=p_town and epoch_id=p_epoch and order_id=p_order returning * into o;
  return o;
 end $$;
+create function pigcity_economy.start_production(p_town uuid,p_epoch uuid,p_actor uuid,p_order uuid,p_building uuid,p_recipe text,p_version integer,p_now numeric)
+returns pigcity_economy.production_orders language plpgsql security invoker set search_path='' as $
+declare o pigcity_economy.production_orders; r pigcity_economy.recipes; i record;
+begin
+ perform pigcity_economy.lock_epoch(p_town,p_epoch,p_actor);
+ perform pigcity_economy.check_time(p_now);
+ if p_order is null or p_building is null or p_recipe is null or p_version is null then raise exception 'Invalid production request'; end if;
+ select * into o from pigcity_economy.production_orders where town_id=p_town and epoch_id=p_epoch and order_id=p_order;
+ if found then
+  if o.building_id<>p_building or o.recipe_id<>p_recipe or o.recipe_version<>p_version then raise exception 'Production identity collision'; end if;
+  return o;
+ end if;
+ -- Only the verified pilot recipe/building pairing is enabled in staging.
+ if p_recipe<>'berry_bun' or p_version<>1 or not exists(
+  select 1 from pigcity_economy.building_instances where town_id=p_town and epoch_id=p_epoch and building_id=p_building and building_type='mochibakery' and active
+ ) then raise exception 'Recipe not available at this building'; end if;
+ select * into r from pigcity_economy.recipes where recipe_id=p_recipe and version=p_version;
+ if not found then raise exception 'Recipe missing'; end if;
+ if exists(select 1 from pigcity_economy.production_orders where town_id=p_town and epoch_id=p_epoch and building_id=p_building and completed_at is null) then raise exception 'Production already active'; end if;
+ insert into pigcity_economy.production_orders(town_id,epoch_id,building_id,order_id,recipe_id,recipe_version,started_at,ready_at)
+ values(p_town,p_epoch,p_building,p_order,p_recipe,p_version,p_now,p_now+r.duration_seconds) returning * into o;
+ for i in select product_id,quantity from pigcity_economy.recipe_ingredients where recipe_id=p_recipe and version=p_version order by product_id loop
+  update pigcity_economy.business_inventory set quantity=quantity-i.quantity
+    where town_id=p_town and epoch_id=p_epoch and building_id=p_building and product_id=i.product_id and quantity>=i.quantity;
+  if not found then raise exception 'Insufficient recipe ingredients'; end if;
+  insert into pigcity_economy.production_movements(town_id,epoch_id,order_id,building_id,product_id,stage,quantity_delta,game_time)
+    values(p_town,p_epoch,p_order,p_building,i.product_id,'input',-i.quantity,p_now);
+ end loop;
+ update pigcity_economy.business_inventory set incoming=incoming+r.output_quantity
+ where town_id=p_town and epoch_id=p_epoch and building_id=p_building and product_id=r.output_id and capacity-quantity-incoming>=r.output_quantity;
+ if not found then raise exception 'Insufficient output storage'; end if;
+ return o;
+end $;
+create function pigcity_economy.complete_production(p_town uuid,p_epoch uuid,p_actor uuid,p_order uuid,p_now numeric)
+returns pigcity_economy.production_orders language plpgsql security invoker set search_path='' as $
+declare o pigcity_economy.production_orders; r pigcity_economy.recipes;
+begin
+ perform pigcity_economy.lock_epoch(p_town,p_epoch,p_actor);
+ perform pigcity_economy.check_time(p_now);
+ select * into o from pigcity_economy.production_orders where town_id=p_town and epoch_id=p_epoch and order_id=p_order for update;
+ if not found then raise exception 'Production order missing'; end if;
+ if o.completed_at is not null then return o; end if;
+ if p_now<o.ready_at then raise exception 'Production not ready'; end if;
+ select * into r from pigcity_economy.recipes where recipe_id=o.recipe_id and version=o.recipe_version;
+ if not found then raise exception 'Recipe missing'; end if;
+ update pigcity_economy.business_inventory set quantity=quantity+r.output_quantity,incoming=incoming-r.output_quantity
+ where town_id=p_town and epoch_id=p_epoch and building_id=o.building_id and product_id=r.output_id and incoming>=r.output_quantity;
+ if not found then raise exception 'Missing production reservation'; end if;
+ insert into pigcity_economy.production_movements(town_id,epoch_id,order_id,building_id,product_id,stage,quantity_delta,game_time)
+ values(p_town,p_epoch,p_order,o.building_id,r.output_id,'output',r.output_quantity,p_now);
+ update pigcity_economy.production_orders set completed_at=p_now
+ where town_id=p_town and epoch_id=p_epoch and order_id=p_order returning * into o;
+ return o;
+end $;
 revoke all on all functions in schema pigcity_economy from public,anon,authenticated;
