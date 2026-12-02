@@ -604,6 +604,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 <script src="assets/js/pig-life.js"></script>
 <script src="assets/js/interior-actions.js"></script>
 <script src="assets/js/business-economy.js"></script>
+<script src="assets/js/supply-logistics.js"></script>
 <script src="assets/js/art-studio.js"></script>
 <script src="assets/js/simulation.js?v=7"></script>
 <script src="assets/js/district-identity.js"></script>
@@ -3665,6 +3666,8 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         const e = PigEconomy.state(b), stock = e?.stock;
         lines.push(`${PigEconomy.open(hourNow()) && bakeryStaffed(b) ? '🟢 Open' : '🔴 Closed'} · 07:00–18:00 · Berry buns: ${stock?.berry_bun ?? 0}/${PigEconomy.capacity(b)} · ${e?.price ?? 4} 🪙 each`);
         lines.push(`Ingredients: ${stock?.hay ?? 0} hay · ${stock?.veg ?? 0} veg · ${stock?.water ?? 0} water`);
+        const shipments=PigSupply.state(G)?.active.filter(o=>o.destination===b.trackingId)||[];
+        lines.push(shipments.length ? '🚚 In transit: '+shipments.map(o=>o.quantity+' '+o.product+' ('+Math.max(0,Math.ceil(o.readyAt-G.time))+'s)').join(' · ') : 'Supplies require a road-connected farm, garden and water tower.');
         lines.push(`Produced: ${e?.produced ?? 0} · Sold: ${e?.sold ?? 0} · Pilot sales revenue: ${e?.revenue ?? 0} 🪙${e?.batch ? ' · Baking batch '+e.batch.id : ''}`);
       } else if (prof && prof.acts && prof.spend) {
         const staff = workersAt(b).length, today = b.cd && b.cd[0] === dayNum() ? b.cd[1] : 0;
@@ -9814,12 +9817,38 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   // Local-first bakery operations; existing save + tracker remain the authority/history paths.
   const bakeryStaffed = b => workersHere(b).some(p => p.working && !lifeControls(p));
   const bakeryPlayerOpen = b => !readOnly && !saveLocked && !!life && view === 'inside' && insideB === b && PigEconomy.open(hourNow());
+  const supplyRoadOK = ([m,x,y]) => inWorld(x,y) && isRoad(m,x,y);
+  function supplyNeighbors([m,x,y]) {
+    const next = [[m,x+1,y],[m,x-1,y],[m,x,y+1],[m,x,y-1]];
+    if(m==='home'&&x===COLS-1&&y===HOME_ROAD) next.push(['city',0,ROAD[0]]);
+    if(m==='city'&&x===0&&y===ROAD[0]) next.push(['home',COLS-1,HOME_ROAD]);
+    return next.filter(supplyRoadOK);
+  }
+  function supplyEndpoint(b) {
+    const m=b.map||'home', n=sz(b.type), candidates=[];
+    for(let i=0;i<n;i++) candidates.push([m,b.x+i,b.y-1],[m,b.x+i,b.y+n],[m,b.x-1,b.y+i],[m,b.x+n,b.y+i]);
+    return candidates.find(supplyRoadOK)||null;
+  }
+  function supplyEvent(kind,o,b,actor=null) {
+    trackEvent(kind,actor,{shipment_id:o.id,product:o.product,quantity:o.quantity,source_id:o.source,destination_id:o.destination,started_at:o.startedAt,ready_at:o.readyAt},b);
+  }
   function bakeryRestock(b, actor = null) {
     const e = PigEconomy.state(b,true); if (!e) return null;
-    const targets = Object.fromEntries(Object.entries(PigEconomy.recipe.inputs).map(([k,v])=>[k,v*2]));
-    const moved = PigEconomy.restock(G,b,targets);
-    if (moved) trackEvent('economy_restock', actor, {quantities:moved}, b);
-    return moved;
+    const dest=supplyEndpoint(b); if(!dest||!b.trackingId)return null;
+    const buildings=G.buildings.concat(G.city||[]), shipped={};
+    for(const [k,v] of Object.entries(PigEconomy.recipe.inputs)){
+      const need=Math.max(0,v*2-e.stock[k]);
+      if(!need||PigSupply.pending(G,b,k)||G[k]<1)continue;
+      const sources=buildings.filter(src=>src.type===PigSupply.products[k]&&src.trackingId).map(src=>({src,point:supplyEndpoint(src)})).filter(x=>x.point);
+      // Try nearest collection points first, bounded to avoid expensive searches.
+      sources.sort((a,z)=>(a.point[0]!==dest[0]?100:0)+Math.abs(a.point[1]-dest[1])+Math.abs(a.point[2]-dest[2])-((z.point[0]!==dest[0]?100:0)+Math.abs(z.point[1]-dest[1])+Math.abs(z.point[2]-dest[2])));
+      for(const {src,point} of sources.slice(0,8)){
+        const route=PigSupply.route(point,dest,supplyNeighbors); if(!route)continue;
+        const order=PigSupply.dispatch(G,src,b,k,need,route,G.time,e.stock[k],PigEconomy.capacity(b));
+        if(order){shipped[k]=order.quantity;supplyEvent('supply_dispatched',order,b,actor);break;}
+      }
+    }
+    return Object.keys(shipped).length?shipped:null;
   }
   function bakeryStart(b, actor = null) {
     const order = PigEconomy.start(b,G.time);
@@ -9837,7 +9866,9 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const second = Math.floor(G.time);
     if (bakeryTown === G && bakerySecond === second) return;
     bakeryTown = G; bakerySecond = second;
-    for (const b of G.buildings.concat(G.city || [])) {
+    const buildings=G.buildings.concat(G.city||[]);
+    for(const result of PigSupply.advance(G,buildings,G.time,supplyRoadOK,PigEconomy)) supplyEvent(result.kind,result.shipment,result.building);
+    for (const b of buildings) {
       if (!PigEconomy.supports(b)) continue;
       bakeryComplete(b);
       if (!PigEconomy.open(hourNow()) || !bakeryStaffed(b) || life?.shift?.venue === b) continue;
@@ -11492,6 +11523,11 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if (dGhost) for (const g of dGhost) items.push({ d: g.x + g.y + sz(g.type) - .005, f: (c) => { c.globalAlpha = .62; drawSprite(c, g, iso(g.x * T, g.y * T)); c.globalAlpha = 1; } });
     if (!builder) for (const h of hoodsOf(view)) { const list = crowds.get(h.id); if (list) for (const a of list) if (onS(a.x, a.y)) items.push({ d: dw(a.x, a.y), f: (c) => drawWalker(c, a) }); }
     if (!builder && (view === 'home' || view === 'city')) for (const a of visitors[view]) if (onS(a.x, a.y)) items.push({ d: dw(a.x, a.y), f: (c) => drawWalker(c, a) });
+    if (!builder && (view === 'home' || view === 'city')) for (const o of PigSupply.state(G)?.active || []) {
+      const [m,tx,ty]=PigSupply.position(o,G.time); if(m!==view)continue;
+      const x=(tx+.5)*T,y=(ty+.5)*T;if(!onS(x,y))continue;
+      const P=iso(x,y); items.push({d:dw(x,y),f:c=>{drawCar(c,P.x,P.y,1,{m:'van',c:'#e9a9ba'},null,true);c.font='bold 10px Nunito';c.textAlign='center';c.fillStyle='#fffaf2';c.strokeStyle=INK;c.lineWidth=3;c.strokeText('📦',P.x,P.y-17);c.fillText('📦',P.x,P.y-17);}});
+    }
     if (!builder && (view === 'home' || view === 'city')) for (const car of traffic.get(view) || []) { const p = carPos(car); if (onS(p.x, p.y)) items.push({ d: dw(p.x, p.y), f: (c) => drawTCar(c, car) }); }
     if (!builder && (view === 'home' || view === 'city')) for (const call of calls[view]) { const n = sz(call.b.type), x = (call.b.x + n) * T, y = (call.b.y + n) * T; if (onS(x, y)) items.push({ d: dw(x + T * 2, y + T * 2), f: (c) => drawCall(c, call) }); }
     if (view === 'home' || view === 'city') for (const sg of signalsOf(view)) for (const [ox, oy, ax] of SIG_POLES) { const wx = (sg.x + ox) * T, wy = (sg.y + oy) * T; if (onS(wx, wy)) items.push({ d: dw(wx, wy), f: (c) => drawSignal(c, wx, wy, ax) }); }
@@ -11923,7 +11959,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       if (shift.step===1) {
         if (!bakeryPlayerOpen(b)) {lifeMessage('The bakery is closed.');return;}
         bakeryRestock(b,life.pig); const order=bakeryStart(b,life.pig);
-        if (!order) {lifeMessage('Need ingredients, a free oven and space for three buns.');return;}
+        if (!order) {lifeMessage('Waiting for ingredients, a free oven or storage. Check deliveries and connect farms by road.');return;}
         shift.batchId=order.id; shift.batchReady=order.readyAt;
       }
       if (shift.step===2) {
