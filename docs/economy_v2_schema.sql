@@ -123,7 +123,17 @@ create table pigcity_economy.production_orders (
  foreign key(recipe_id,recipe_version) references pigcity_economy.recipes
 );
 create unique index one_active_batch on pigcity_economy.production_orders(town_id,epoch_id,building_id) where completed_at is null;
--- Production table is a reserved contract only; no production writer in this draft.
+create table pigcity_economy.production_movements (
+ town_id uuid not null,epoch_id uuid not null,order_id uuid not null,building_id uuid not null,
+ product_id text not null,stage text not null check(stage in ('input','output')),
+ quantity_delta bigint not null check(quantity_delta<>0),
+ game_time numeric not null check(game_time>=0 and game_time<'Infinity'::numeric),
+ created_at timestamptz not null default now(),
+ primary key(town_id,epoch_id,order_id,product_id,stage),
+ foreign key(town_id,epoch_id,order_id) references pigcity_economy.production_orders,
+ foreign key(town_id,epoch_id,building_id,product_id) references pigcity_economy.business_inventory,
+ check((stage='input' and quantity_delta<0) or (stage='output' and quantity_delta>0))
+);
 create view pigcity_economy.deliveries with(security_invoker=true) as
  select town_id,epoch_id,order_id,supplier_id,buyer_id,product_id,quantity,status,dispatched_at,ready_at,delivered_at
  from pigcity_economy.purchase_orders where status in ('in_transit','delivered');
