@@ -13,33 +13,34 @@
   if(!s||s.version!==1||!integer(s.nextId)||s.nextId<1||!Array.isArray(s.active))return null;
   const seen=new Set();
   for(const o of s.active){
-   if(!o||!integer(o.id)||o.id<1||o.id>=s.nextId||seen.has(o.id)||!(o.sourceKind===undefined||o.sourceKind==='pool'||o.sourceKind==='farm')||!Object.hasOwn(products,o.product)||!integer(o.quantity)||o.quantity<1||typeof o.source!=='string'||typeof o.destination!=='string'||typeof o.sourceAnchor!=='string'||typeof o.destinationAnchor!=='string'||!Number.isFinite(o.startedAt)||!Number.isFinite(o.readyAt)||o.startedAt<0||o.readyAt<=o.startedAt||!Array.isArray(o.route)||o.route.length<1||o.route.length>10000||!o.route.every(validPoint))return null;
+   if(!o||!integer(o.id)||o.id<1||o.id>=s.nextId||seen.has(o.id)||!(o.sourceKind===undefined||o.sourceKind==='pool'||o.sourceKind==='farm'||o.sourceKind==='warehouse')||!(o.destinationKind===undefined||o.destinationKind==='bakery'||o.destinationKind==='warehouse')||!Object.hasOwn(products,o.product)||!integer(o.quantity)||o.quantity<1||typeof o.source!=='string'||typeof o.destination!=='string'||typeof o.sourceAnchor!=='string'||typeof o.destinationAnchor!=='string'||!Number.isFinite(o.startedAt)||!Number.isFinite(o.readyAt)||o.startedAt<0||o.readyAt<=o.startedAt||!Array.isArray(o.route)||o.route.length<1||o.route.length>10000||!o.route.every(validPoint))return null;
    seen.add(o.id);
   }
   return s;
  }
  function pending(t,b,k){return state(t)?.active.find(o=>o.destination===id(b)&&o.product===k)||null;}
- function dispatch(t,source,b,k,qty,route,now,stock,capacity,farms=null){
-  if(!Object.hasOwn(products,k)||source?.type!==products[k]||b?.type!=='mochibakery'||!id(source)||!id(b)||id(source)===id(b)||!integer(qty)||qty<1||!integer(stock)||!integer(capacity)||!Number.isFinite(now)||now<0||!Array.isArray(route)||!route.length||route.length>10000||!route.every(validPoint) )return null;
-  const available=farms?farms.site(t,source)?.stock:t[k];if(!Number.isFinite(available)||available<1)return null;
+ function dispatch(t,source,b,k,qty,route,now,stock,capacity,farms=null,warehouses=null){
+  if(!Object.hasOwn(products,k)||!(source?.type===products[k]||(warehouses&&source?.type==='warehouse'))||!(b?.type==='mochibakery'||(warehouses&&b?.type==='warehouse'&&source?.type!== 'warehouse'))||!id(source)||!id(b)||id(source)===id(b)||!integer(qty)||qty<1||!integer(stock)||!integer(capacity)||!Number.isFinite(now)||now<0||!Array.isArray(route)||!route.length||route.length>10000||!route.every(validPoint) )return null;
+  const warehouseSource=source.type==='warehouse',warehouseDestination=b.type==='warehouse';
+  const available=warehouseSource?warehouses.site(t,source)?.stock[k]:farms?farms.site(t,source)?.stock:t[k];if(!Number.isFinite(available)||available<1)return null;
   const s=state(t,true);if(!s||s.nextId>=Number.MAX_SAFE_INTEGER||pending(t,b,k)||s.active.length>=1000)return null;
   const n=Math.min(qty,Math.floor(available),capacity-stock);if(n<1)return null;
   const duration=Math.max(4,route.length*.65);
-  const o={id:s.nextId,sourceKind:farms?'farm':'pool',source:id(source),destination:id(b),sourceAnchor:anchor(source),destinationAnchor:anchor(b),product:k,quantity:n,startedAt:now,readyAt:now+duration,route:route.map(p=>p.slice())};
-  if(farms){if(!farms.take(t,source,k,n))return null;}else t[k]-=n;s.nextId++;s.active.push(o);return o;
+  const o={id:s.nextId,sourceKind:warehouseSource?'warehouse':farms?'farm':'pool',destinationKind:warehouseDestination?'warehouse':'bakery',source:id(source),destination:id(b),sourceAnchor:anchor(source),destinationAnchor:anchor(b),product:k,quantity:n,startedAt:now,readyAt:now+duration,route:route.map(p=>p.slice())};
+  if(warehouseSource){if(!warehouses.take(t,source,k,n))return null;}else if(farms){if(!farms.take(t,source,k,n))return null;}else t[k]-=n;s.nextId++;s.active.push(o);return o;
  }
- function advance(t,buildings,now,roadOK,economy,farms=null){
+ function advance(t,buildings,now,roadOK,economy,farms=null,warehouses=null){
   const s=state(t);if(!s||!Number.isFinite(now))return [];
   const byId=new Map(buildings.filter(b=>id(b)).map(b=>[id(b),b])),out=[];
   for(let i=s.active.length-1;i>=0;i--){
-   const o=s.active[i],src=byId.get(o.source),dst=byId.get(o.destination),e=dst&&economy.state(dst);
-   const valid=src&&dst&&anchor(src)===o.sourceAnchor&&anchor(dst)===o.destinationAnchor&&src.type===products[o.product]&&dst.type==='mochibakery'&&e&&o.route.every(roadOK);
-   if(!valid||(now>=o.readyAt&&e.stock[o.product]+o.quantity>economy.capacity(dst))){
+   const o=s.active[i],src=byId.get(o.source),dst=byId.get(o.destination),wh=o.destinationKind==='warehouse',e=dst&&(wh?warehouses?.site(t,dst,true):economy.state(dst));
+   const valid=src&&dst&&anchor(src)===o.sourceAnchor&&anchor(dst)===o.destinationAnchor&&(o.sourceKind==='warehouse'?src.type==='warehouse':src.type===products[o.product])&&dst.type===(wh?'warehouse':'mochibakery')&&e&&o.route.every(roadOK);
+   if(!valid||(now>=o.readyAt&&e.stock[o.product]+o.quantity>(wh?warehouses.capacity(dst):economy.capacity(dst)))){
     if(!Number.isFinite(t[o.product])||t[o.product]<0||!Number.isFinite(t[o.product]+o.quantity))continue;
-    if(o.sourceKind==='farm'){if(!farms||!farms.restore(t,src,o.product,o.quantity))continue;}else t[o.product]+=o.quantity;s.active.splice(i,1);out.push({kind:'supply_returned',shipment:o,building:dst||null});continue;
+    if(o.sourceKind==='warehouse'){if(!warehouses||!warehouses.restore(t,src,o.product,o.quantity))continue;}else if(o.sourceKind==='farm'){if(!farms||!farms.restore(t,src,o.product,o.quantity))continue;}else t[o.product]+=o.quantity;s.active.splice(i,1);out.push({kind:'supply_returned',shipment:o,building:dst||null});continue;
    }
    if(now<o.readyAt)continue;
-   e.stock[o.product]+=o.quantity;s.active.splice(i,1);out.push({kind:'supply_delivered',shipment:o,building:dst});
+   if(wh){if(!warehouses.receive(t,dst,o.product,o.quantity))continue;}else e.stock[o.product]+=o.quantity;s.active.splice(i,1);out.push({kind:'supply_delivered',shipment:o,building:dst});
   }
   return out;
  }
