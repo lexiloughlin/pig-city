@@ -16,11 +16,12 @@
     if(e.batch!==null&&(!e.batch||!integer(e.batch.id)||e.batch.id<1||e.batch.id>=e.nextBatch||e.batch.recipe!==recipe.id||e.batch.quantity!==recipe.quantity||!Number.isFinite(e.batch.readyAt)||e.batch.readyAt<0))return null;
     return e;
   }
-  function restock(town,b){
+  function restock(town,b,targets=null){
     const e=state(b,true);if(!e)return null;
     const moved={};for(const k of ingredients){
       const available=Number.isFinite(town[k])?Math.max(0,Math.floor(town[k])):0;
-      const qty=Math.min(available,Math.max(0,capacity(b)-e.stock[k]));
+      const target=targets ? Math.min(capacity(b),Math.max(0,Math.floor(targets[k]||0))) : capacity(b);
+      const qty=Math.min(available,Math.max(0,target-e.stock[k]));
       if(qty){town[k]-=qty;e.stock[k]+=qty;moved[k]=qty;}
     }
     return Object.keys(moved).length?moved:null;
