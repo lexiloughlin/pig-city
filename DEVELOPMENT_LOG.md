@@ -1,5 +1,13 @@
 # Development log
 
+## 2026-12-02 — Guided tour on open
+
+- Implemented: `assets/js/guided-tour.js`, a 13-step tour that spotlights the real controls (map, zoom bar, map tabs, resources, Build panel, big-project buttons, going inside, Pig Life, Main Pig sign-in, speed, Export town, ? button). It replaces the old welcome panel, which still described castles. New players get the tour on first open; players who already have a town get a small "Take the tour / Not now" card once. The ? and "How to play" buttons start it again. Back, Next, Skip, arrow keys and Esc work; the clock pauses while it is open and returns to its previous speed afterwards.
+- Database: none. Deliberate device-local decision: tour progress is UI state with no gameplay, economic or history effect, stored in localStorage `pigcity-tour` (`{ v, status, step, at }`). Recorded in `DATABASE_COVERAGE_AUDIT.md` under device settings. The tour never clicks, builds, switches maps or saves the town.
+- Compatibility: the tour draws inside the existing `#tutorial` overlay, so browser test scripts that hide `#tutorial` also close it.
+- Tested and passed: headless Chrome at 1440×900 and 390×844 (every step's card fully on screen, no page errors), done/skip/Esc/arrow keys, the returning-player card, no card after the tour is finished, and closing when `#tutorial` is hidden externally; the 19 runnable Node test scripts.
+- Not tested: the Mac app, Safari, and the Electron browser test scripts.
+
 ## 2026-12-01 · New town button (island home towns)
 
 - Added a **🏘️ New town** button to the build bar, shown in both Home Town and Job City.

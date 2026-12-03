@@ -165,6 +165,24 @@ body.builder .stage { outline: 4px dashed #e9b93b; outline-offset: 3px; } /* out
 .paused { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(59,42,26,.25); font-family: var(--font-display); font-size: 40px; color: #fff; text-shadow: 3px 3px 0 var(--ink); pointer-events: none; }
 .overlay { position: fixed; inset: 0; background: rgba(59,42,26,.45); display: grid; place-items: center; z-index: 10; padding: 16px; }
 .overlay .panel { max-width: 520px; width: 100%; max-height: 90vh; overflow-y: auto; }
+/* guided tour (assets/js/guided-tour.js) draws inside #tutorial */
+#tutorial.tour-mode { display: block; background: transparent; padding: 0; z-index: 40; }
+#tutorial.tour-mode.tour-dim { background: rgba(59,42,26,.55); }
+#tutorial[hidden] { display: none; }
+.tour-spot { position: fixed; border-radius: 14px; box-shadow: 0 0 0 9999px rgba(59,42,26,.55), 0 0 0 3px #ffd36e inset, 0 0 18px 4px rgba(255,211,110,.75); pointer-events: none; transition: left .25s, top .25s, width .25s, height .25s; }
+#tutorial .tour-card { position: fixed; max-width: none; width: min(360px, calc(100vw - 20px)); max-height: none; overflow: visible; margin: 0; box-shadow: 0 10px 30px rgba(59,42,26,.35); transition: left .25s, top .25s; }
+.tour-head { display: flex; align-items: center; gap: 10px; }
+.tour-head h2 { margin: 0; font-size: 1.2rem; }
+.tour-icon { font-size: 1.8rem; line-height: 1; }
+.tour-body { margin: 8px 0 10px; line-height: 1.45; }
+.tour-dots { display: flex; gap: 5px; justify-content: center; margin-bottom: 10px; }
+.tour-dots span { width: 8px; height: 8px; border-radius: 50%; background: #e3cbd8; }
+.tour-dots span.past { background: #c9a3bb; }
+.tour-dots span.on { background: #9e6f90; transform: scale(1.3); }
+.tour-btns { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.tour-btns .tour-skip { margin-right: auto; background: #fff8eb; color: #6b4f5f; text-shadow: none; box-shadow: none; border-color: #e3cbd8; }
+.tour-offer { position: fixed; right: 16px; bottom: 16px; z-index: 30; width: min(320px, calc(100vw - 32px)); display: grid; gap: 6px; box-shadow: 0 10px 30px rgba(59,42,26,.3); }
+@media (prefers-reduced-motion: reduce) { .tour-spot, .tour-card { transition: none; } }
 .steps { display: grid; gap: 8px; margin: 6px 0 4px; }
 .step { display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: center; background: #fff; border: 2px solid var(--fleece-deep); border-radius: 12px; padding: 7px 10px; font-size: 14px; }
 .step .se { font-size: 26px; text-align: center; }
@@ -542,24 +560,8 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     <div class="btns" style="margin-top:14px;justify-content:flex-end"><button type="button" class="btn" id="famClose">Close</button></div>
   </div>
 </div>
-<div class="overlay" id="tutorial" hidden>
-  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="tutTitle">
-    <h2 id="tutTitle">Welcome, Mayor! 🐹</h2>
-    <p class="small" style="margin-top:0">Toki, Mochi, Poke, Miso Soup and Masaki just moved in. Here's how to grow their town:</p>
-    <div class="steps">
-      <div class="step"><span class="se">👆</span><span><b>Click a pig</b> to see its mood, personality and best friend. Pet it or give it a treat.</span></div>
-      <div class="step"><span class="se">🧹</span><span><b>Click poop</b> (or use the 🧹 Broom) to scoop it for 1 🪙. <b>Drag the map</b> to look around and <b>scroll or pinch</b> to zoom.</span></div>
-      <div class="step"><span class="se">🌾</span><span><b>Keep food and water flowing.</b> Build Hay Fields and Water Towers from the Build bar below the map.</span></div>
-      <div class="step"><span class="se">🏰</span><span><b>Happy pigs have babies</b> when there's room in the castles. Grow from Hamlet to Metropolis.</span></div>
-      <div class="step"><span class="se">📈</span><span><b>Build Masaki Capital</b> to give pigs jobs and open the PCSE stock exchange.</span></div>
-      <div class="step"><span class="se">🏙️</span><span><b>Job City</b> has big businesses. Pigs who work there drive their cars in every morning. Track it all on the <b>📊 Jobs Dashboard</b>.</span></div>
-      <div class="step"><span class="se">🏰</span><span>Click a castle and <b>Go inside</b> to decorate. Cozy rooms keep the pigs who live there happy.</span></div>
-      <div class="step"><span class="se">📐</span><span>Open <b>📐 Planning</b> to pave roads, lay sidewalks and draw <b>neighborhoods</b>. Zone them for bonuses and use 🗺️ to see coverage maps.</span></div>
-      <div class="step"><span class="se">⏩</span><span>Use <b>❚❚ 1× 2× 3×</b> up top to pause or speed up time. Space bar pauses too.</span></div>
-    </div>
-    <div class="btns"><button class="btn" id="tutGo">Let's play!</button></div>
-  </div>
-</div>
+<!-- The guided tour (assets/js/guided-tour.js) fills this overlay when it opens. -->
+<div class="overlay" id="tutorial" hidden></div>
 
 <!-- Hay Harvest Mini-game Modal -->
 <div class="minigame-overlay" id="minigameOverlay" hidden>
@@ -619,6 +621,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 <script src="assets/js/gameplay-tracking.js"></script>
 <script src="assets/js/game-systems.js?v=2"></script>
 <script src="assets/js/game-systems-integration.js?v=2"></script>
+<script src="assets/js/guided-tour.js"></script>
 <script>
 (() => {
   const WHITE = '#fbf6ee', INK = '#3b2a1a';
@@ -2822,11 +2825,14 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   document.querySelectorAll('[data-spd]').forEach(b => b.addEventListener('click', () => { G.speed = +b.dataset.spd; paused = false; syncSpeed(); sfx('tap'); }));
 
   // ---------- tutorial ----------
-  const openTut = () => { $('tutorial').hidden = false; paused = true; syncSpeed(); $('tutGo').focus(); };
-  const closeTut = () => { $('tutorial').hidden = true; paused = false; syncSpeed(); sfx('wheek'); };
+  // The guided tour pauses the clock while it is open and restores it afterwards. It never changes the town.
+  const Tour = window.GuidedTour && window.GuidedTour.init({
+    pause: () => { const was = paused; paused = true; syncSpeed(); return was; },
+    resume: was => { paused = !!was; syncSpeed(); },
+    done: () => sfx('wheek'),
+  });
+  const openTut = () => { if (Tour) Tour.start(0); };
   $('helpBtn').addEventListener('click', openTut); $('helpBtn2').addEventListener('click', openTut);
-  $('tutGo').addEventListener('click', closeTut);
-  $('tutorial').addEventListener('click', e => { if (e.target.id === 'tutorial') closeTut(); });
 
   let toastT = 0;
   function toast(msg) { const t = $('toast'); t.textContent = msg; t.style.opacity = 1; toastT = 3.2; }
@@ -12319,7 +12325,9 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   if (window.__pc) window.__pc.startBash = startBash;
   let seen = false, seen2 = false, seen3 = false;
   try { seen = !!localStorage.getItem('pigcity-seen'); seen2 = !!localStorage.getItem('pigcity-seen2'); seen3 = !!localStorage.getItem('pigcity-seen3'); localStorage.setItem('pigcity-seen', '1'); localStorage.setItem('pigcity-seen2', '1'); localStorage.setItem('pigcity-seen3', '1'); } catch (e) {}
-  if (!seen && !new URLSearchParams(location.search).has('share')) openTut();
+  const sharedView = new URLSearchParams(location.search).has('share');
+  if (!seen && !sharedView) openTut();
+  else if (!sharedView && !readOnly && Tour && !Tour.seenCurrent()) setTimeout(() => Tour.offer(), 900);
   else if (!seen3) setTimeout(() => toast('✨ Pig City has a brand new 3D look! Drag to look around, scroll or pinch to zoom.'), 400);
   else if (!seen2) setTimeout(() => toast('✨ Pig City update: seasons, night time, pig personalities, Job City, cars, castle interiors and the PCSE!'), 400);
   // Preserve the original save before adding optional tracking identities.
