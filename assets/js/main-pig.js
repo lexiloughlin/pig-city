@@ -138,17 +138,34 @@
     return cfg;
   }
 
-  // Puts the Main Pig into a town as an ordinary citizen, or updates the citizen that already represents it.
-  // Never removes or replaces anything. Calling it again changes the same pig, so repeats cannot make duplicates.
-  function place(town, raw, characterId, makePig) {
+  function sameLook(saved, expected) {
+    if (!saved || !expected || Object.keys(saved).length !== Object.keys(expected).length) return false;
+    return Object.entries(expected).every(([key, value]) =>
+      value && typeof value === 'object' ? sameLook(saved[key], value) : saved[key] === value);
+  }
+
+  // Character IDs take precedence over offline markers. A legacy offline pig may be adopted when this device
+  // has a cached appearance and name for the same account. Never reuse a different character's citizen.
+  function find(town, { id, localId, legacy } = {}) {
+    const pigs = town.pigs;
+    return (id && pigs.find(pig => pig.mainPig === id))
+      || (localId && pigs.find(pig => pig.mainPig === localId))
+      || (legacy && pigs.find(pig => pig.mainPig === 'local' && pig.name === legacy.name && sameLook(pig.skin, legacy.skin)))
+      || null;
+  }
+
+  function place(town, raw, identity, makePig) {
     const cfg = normalize(raw), skin = toSkin(cfg);
     if (!cfg.name) throw Error('Give your guinea pig a name.');
-    let pig = town.pigs.find(p => p.mainPig), created = false;
-    if (!pig) { pig = makePig(cfg.name, skin); pig.mainPig = characterId || 'local'; town.pigs.push(pig); created = true; }
+    if (!identity.id && !identity.localId) throw Error('Missing Main Pig identity.');
+    let pig = find(town, identity);
+    const created = !pig;
+    if (created) { pig = makePig(cfg.name, skin); town.pigs.push(pig); }
     pig.name = cfg.name; pig.skin = skin;
-    if (characterId) pig.mainPig = characterId;
+    pig.mainPig = identity.id || identity.localId;
     if (TRAIT_FOR[cfg.personality]) pig.trait = TRAIT_FOR[cfg.personality];
     if (cfg.birthday_month) pig.mainBirthday = [cfg.birthday_month, cfg.birthday_day];
+    else delete pig.mainBirthday;
     return { pig, created };
   }
 
@@ -165,6 +182,6 @@
   const firstName = (displayName, email) => text(displayName, 40).split(/\s+/)[0] || text((email || '').split('@')[0], 20) || 'friend';
 
   const api = { BREEDS, PATTERNS, MARKINGS, FUR_COLORS, EYE_COLORS, EAR_COLORS, NOSE_COLORS, WEAR_COLORS, EAR_SHAPES, BODY_SHAPES, TUFTS,
-    PERSONALITIES, INTERESTS, SLOTS, ITEMS, TRAIT_FOR, label, defaults, normalize, problems, toSkin, random, place, fromRows, toPayload, firstName, isDark, mix };
+    PERSONALITIES, INTERESTS, SLOTS, ITEMS, TRAIT_FOR, label, defaults, normalize, problems, toSkin, random, find, place, fromRows, toPayload, firstName, isDark, mix };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PigMainPig = api;
 })(typeof window !== 'undefined' ? window : globalThis);

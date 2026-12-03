@@ -17,6 +17,8 @@ Every signed-in player can design one guinea pig that represents them. It is sav
 | Account tables, ownership rules and save functions (`supabase/migrations/20261202012227_main_pig_characters.sql`) | Applied to the hosted Supabase project on 2026-12-01 and verified there (see `DATABASE_MIGRATION_HISTORY.md`) |
 | Persistence across devices through the account tables | Database side verified. A real browser sign-in has not been tested yet. If the tables cannot be reached, the game keeps the pig on the device and in the town save |
 
+The profile button now opens the editor on request, so the cloud town picker can finish first. Account changes close the previous player's editor. Each character matches its own saved citizen, and a legacy offline character keeps its citizen ID when its cached name and appearance match. A city membership is recorded after the cloud acknowledges a save containing that citizen.
+
 ## Not built yet
 
 Wardrobe shop, buying or unlocking clothes, named outfit presets, choosing or decorating a personal home, character skills, relationship types beyond the town's existing friends, profile and statistics pages, account settings page, front/back/three-quarter views (the game draws pigs from the side), SQL Chat and RAG integration. Every clothing item is a starter item for now.
@@ -48,6 +50,7 @@ Rules enforced by the database:
 ## Tests
 
 - `node scripts/test-main-pig.cjs`: validation, every breed x pattern x item draws, pigs without a look draw exactly as before, single stable citizen, database payload round trip.
+- `electron scripts/test-main-pig-profile-browser.cjs`: separate account citizens and late requests, legacy identity, membership after a confirmed cloud save, Pig Life, sign-out and reload with a test account service.
 - `scripts/test-main-pig-migration.sh`: on a throwaway PostgreSQL database, checks signed-out access, one pig per player after repeated saves, stable id, wardrobe and slot rules, direct writes refused, town ownership, a second player sees nothing, towns untouched.
 - Browser run in Chrome against the real game with a stand-in for the account service that reports the tables as missing: onboarding opens, pig is created and placed, other pigs unchanged, edit keeps the same pig, reload keeps it without reopening onboarding, Play as my pig starts Pig Life, sign-out resets the header.
 - Hosted database: checked in a rolled-back transaction as a signed-in player (see `DATABASE_MIGRATION_HISTORY.md`).

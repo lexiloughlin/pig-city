@@ -9,62 +9,123 @@
   const STEPS = ['About', 'Breed', 'Coat', 'Details', 'Outfit', 'Personality', 'Finish'];
 
   // ---------- state ----------
-  // record: { config, id, status ('draft'|'active'), displayName, dirty } for the signed-in player, cached on this device.
-  let user = null, sb = null, townId = () => null, record = null, cloud = 'unknown', prompted = false, renderedSig = null;
-  const key = () => 'pigcity-main-pig:' + (user ? user.id : 'guest');
-  function loadLocal() { try { const r = JSON.parse(localStorage.getItem(key()) || 'null'); return r && r.config ? Object.assign(r, { config: M.normalize(r.config) }) : null; } catch (e) { return null; } }
-  function saveLocal() { try { if (record) localStorage.setItem(key(), JSON.stringify(record)); } catch (e) {} }
+  // Keep account requests and cached drafts tied to the session that started them.
+  let user = null, account = null, renderedSig = null;
+  const current = ctx => !!ctx && ctx === account;
+  const newLocalId = () => 'local:' + crypto.randomUUID();
+  const key = ctx => 'pigcity-main-pig:' + ctx.id;
+  function loadLocal(ctx) {
+    try {
+      const record = JSON.parse(localStorage.getItem(key(ctx)) || 'null');
+      if (!record?.config) return null;
+      record.config = M.normalize(record.config);
+      if (!record.localId && record.status === 'active') {
+        record.legacy = { name: record.config.name, skin: M.toSkin(record.config) };
+      }
+      record.localId ||= newLocalId();
+      return record;
+    } catch (e) { return null; }
+  }
+  function saveLocal(ctx) {
+    if (!current(ctx) || !ctx.record) return false;
+    try { localStorage.setItem(key(ctx), JSON.stringify(ctx.record)); return true; }
+    catch (e) { return false; }
+  }
 
   // ---------- account storage (Supabase) ----------
   // The tables arrive with migration 20261202012227. Until it is applied the character still saves on this
   // device and inside the town, and this reports 'unavailable' instead of failing.
   const missing = e => !!e && (['PGRST205', 'PGRST202', '42P01', '42883'].includes(e.code) || /schema cache|does not exist/i.test(e.message || ''));
-  async function fetchCloud() {
-    const who = await sb.from('players').select('display_name').maybeSingle();
-    const ch = await sb.from('player_characters').select('*').eq('is_main', true).neq('status', 'retired').maybeSingle();
-    if (ch.error) { if (missing(ch.error)) { cloud = 'unavailable'; return null; } throw ch.error; }
-    cloud = 'ready';
+  async function fetchCloud(ctx) {
+    const { client, id } = ctx;
+    const [who, ch] = await Promise.all([
+      client.from('players').select('display_name').eq('id', id).maybeSingle(),
+      client.from('player_characters').select('*').eq('player_id', id).eq('is_main', true).neq('status', 'retired').maybeSingle()
+    ]);
+    if (!current(ctx)) return null;
+    if (ch.error) { if (missing(ch.error)) { ctx.cloud = 'unavailable'; return null; } throw ch.error; }
+    if (who.error) throw who.error;
+    ctx.cloud = 'ready';
     const displayName = (who.data && who.data.display_name) || '';
     if (!ch.data) return { displayName };
     const [ap, ints, eq] = await Promise.all([
-      sb.from('character_appearance').select('*').eq('character_id', ch.data.id).maybeSingle(),
-      sb.from('character_interests').select('interest_code').eq('character_id', ch.data.id),
-      sb.from('character_equipment').select('slot, item_code').eq('character_id', ch.data.id)]);
+      client.from('character_appearance').select('*').eq('character_id', ch.data.id).maybeSingle(),
+      client.from('character_interests').select('interest_code').eq('character_id', ch.data.id),
+      client.from('character_equipment').select('slot, item_code').eq('character_id', ch.data.id)]);
     for (const r of [ap, ints, eq]) if (r.error) throw r.error;
     return { displayName, id: ch.data.id, status: ch.data.status, config: M.fromRows(ch.data, ap.data, ints.data, eq.data) };
   }
-  async function pushCloud() {
-    if (!sb || !user || !record || cloud === 'unavailable') return false;
-    const { data, error } = await sb.rpc('save_main_pig', { p: M.toPayload(record.config, record.status, record.displayName) });
-    if (error) { if (missing(error)) { cloud = 'unavailable'; return false; } throw error; }
-    cloud = 'ready'; record.id = data; record.dirty = false; saveLocal();
+  async function rpcForAccount(ctx, name, args) {
+    const { data, error } = await ctx.client.auth.getSession();
+    if (!current(ctx)) return null;
+    if (error) throw error;
+    const signedIn = data?.session;
+    if (signedIn?.user?.id !== ctx.id || !signedIn.access_token) return null;
+    // The SDK normally resolves its auth header at send time, when another account could be active.
+    return ctx.client.rpc(name, args).setHeader('Authorization', 'Bearer ' + signedIn.access_token);
+  }
+  async function pushCloud(ctx) {
+    const record = ctx?.record;
+    if (!current(ctx) || !record || ctx.cloud === 'unavailable') return false;
+    const result = await rpcForAccount(ctx, 'save_main_pig', { p: M.toPayload(record.config, record.status, record.displayName) });
+    if (!result || !current(ctx) || ctx.record !== record) return false;
+    const { data, error } = result;
+    if (error) { if (missing(error)) { ctx.cloud = 'unavailable'; return false; } throw error; }
+    ctx.cloud = 'ready'; record.id = data; record.dirty = false; saveLocal(ctx);
     return true;
   }
-  async function linkTown() {
-    const town = townId(), pig = game.find();
-    if (!sb || !user || !town || !pig || cloud !== 'ready' || !record || record.status !== 'active') return;
-    const { error } = await sb.rpc('link_main_pig_to_town', { p_town: town, p_citizen: pig.id });
-    if (error) console.warn('main pig town link', error);
+  async function townSaved(ownerId, townId, snapshot) {
+    const ctx = account, record = ctx?.record;
+    if (ctx?.id !== ownerId || !townId || !record?.id || record.status !== 'active') return;
+    let state;
+    try { state = typeof snapshot === 'string' ? JSON.parse(snapshot) : snapshot; }
+    catch (e) { return; }
+    if (!Array.isArray(state?.pigs)) return;
+    const pig = state.pigs.find(p => p?.mainPig === record.id);
+    if (!Number.isSafeInteger(pig?.id)) return;
+    const membership = ctx.memberships.get(townId) || {};
+    ctx.memberships.set(townId, membership);
+    membership.wanted = pig.id;
+    if (membership.syncing) return;
+    membership.syncing = true;
+    try {
+      while (current(ctx) && membership.linked !== membership.wanted) {
+        const citizenId = membership.wanted;
+        const result = await rpcForAccount(ctx, 'link_main_pig_to_town', { p_town: townId, p_citizen: citizenId });
+        if (!result) break;
+        if (result.error) throw result.error;
+        membership.linked = citizenId;
+      }
+    } catch (e) { console.warn('main pig town link', e); }
+    finally { membership.syncing = false; }
   }
 
   // Called by cloud.js whenever the signed-in player changes.
-  async function session(nextUser, client, getTown) {
-    user = nextUser; sb = client; townId = getTown || (() => null); record = null; cloud = 'unknown';
-    if (!user) { render(null); return; }
-    record = loadLocal();
+  async function session(nextUser, client) {
+    if (!nextUser || nextUser.id !== user?.id || account?.id === nextUser.id) return;
+    const ctx = { id: nextUser.id, client, cloud: 'unknown', loaded: false, memberships: new Map() };
+    account = ctx;
+    ctx.record = loadLocal(ctx);
     try {
-      const remote = await fetchCloud();
-      if (remote && remote.config && !(record && record.dirty)) record = { config: remote.config, id: remote.id, status: remote.status, displayName: remote.displayName, dirty: false };
-      else if (remote && record && !record.displayName) record.displayName = remote.displayName;
-      else if (remote && !record && remote.displayName) record = { config: M.defaults(), status: 'draft', displayName: remote.displayName, dirty: false, blank: true };
-      if (record && record.dirty && record.config.name) await pushCloud();
-      saveLocal();
+      const remote = await fetchCloud(ctx);
+      if (!current(ctx)) return;
+      const local = ctx.record;
+      if (remote?.config && !local?.dirty) {
+        ctx.record = { ...remote, localId: local?.localId || newLocalId(), legacy: local?.legacy, dirty: false };
+      } else if (remote && local && !local.displayName) {
+        local.displayName = remote.displayName;
+      } else if (remote?.displayName && !local) {
+        ctx.record = { config: M.defaults(), status: 'draft', displayName: remote.displayName, dirty: false };
+      }
+      if (ctx.record?.dirty && ctx.record.config.name) await pushCloud(ctx);
+      saveLocal(ctx);
     } catch (e) { console.warn('main pig load', e); }
+    if (!current(ctx)) return;
+    ctx.loaded = true;
     render(user);
-    const mine = game.find();
-    // Keep the pig in this town looking like the account's character (same pig, same id; nothing else changes).
-    if (record && record.status === 'active' && mine && game.writable()) { try { game.apply(record.config, record.id); linkTown(); } catch (e) {} }
-    if ((!record || record.status !== 'active') && !prompted && game.writable()) { prompted = true; openEditor(); }
+    // A first-time character editor is opened from the profile menu so the cloud town choice can finish first.
+    const record = ctx.record;
+    if (record?.status === 'active' && game.find(record) && game.writable()) placeInTown(ctx, false);
   }
 
   // ---------- header: "Hi, name!" ----------
@@ -74,10 +135,18 @@
     game.draw(c, M.toSkin(config), {});
   }
   function render(who) {
-    const btn = $('accountBtn'); if (!btn) return;
+    if ((who?.id || null) !== (user?.id || null)) {
+      account = null;
+      if (dlg?.open) {
+        editor = null; cfg = null;
+        cancelAnimationFrame(frame); dlg.close();
+      }
+    }
     user = who || null;
+    const btn = $('accountBtn'); if (!btn) return;
+    const record = account?.record;
     // cloud.js re-renders on a timer; only rebuild the button (and close its menu) when something changed
-    const sig = JSON.stringify([user && user.id, record && [record.status, record.displayName, record.config]]);
+    const sig = JSON.stringify([user?.id, account?.loaded, record && [record.status, record.displayName, record.config, record.dirty]]);
     if (sig === renderedSig) return;
     renderedSig = sig;
     closeMenu();
@@ -87,35 +156,74 @@
     btn.append('Hi, ' + M.firstName(record && record.displayName, user.email) + '!');
   }
   let menuEl = null;
-  function closeMenu() { if (menuEl) { menuEl.remove(); menuEl = null; document.removeEventListener('pointerdown', outside, true); } }
+  function closeMenu() {
+    if (!menuEl) return;
+    menuEl.remove(); menuEl = null;
+    $('accountBtn').setAttribute('aria-expanded', 'false');
+    document.removeEventListener('pointerdown', outside, true);
+    document.removeEventListener('keydown', menuKey, true);
+  }
   function outside(e) { if (menuEl && !menuEl.contains(e.target) && e.target !== $('accountBtn') && !$('accountBtn').contains(e.target)) closeMenu(); }
+  function menuKey(e) {
+    if (!['Escape', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault(); e.stopPropagation();
+    if (e.key === 'Escape') { closeMenu(); $('accountBtn').focus(); return; }
+    const items = [...menuEl.querySelectorAll('button')];
+    const index = items.indexOf(document.activeElement);
+    const next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1
+      : (index + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length;
+    items[next]?.focus();
+  }
   function menu(actions) {
+    if (!user) return;
     if (menuEl) { closeMenu(); return; }
-    const btn = $('accountBtn'), box = btn.getBoundingClientRect(), has = record && record.status === 'active', mine = game.find();
+    const btn = $('accountBtn'), box = btn.getBoundingClientRect(), ctx = account, record = ctx?.record;
+    const has = record?.status === 'active', mine = has && game.find(record);
     menuEl = el('div', { className: 'mp-menu', role: 'menu' });
     const item = (label, run, note) => { const b = el('button', { type: 'button', role: 'menuitem' }, label); if (note) b.append(el('small', {}, note)); b.onclick = () => { closeMenu(); run(); }; menuEl.append(b); };
-    item(has ? '🐹 My Main Pig' : '🐹 Create my Main Pig', openEditor, has ? record.config.name + ' · ' + M.BREEDS.find(b => b.code === record.config.breed).name : 'Design the guinea pig that is you');
-    if (has && mine) {
-      item('🎮 Play as ' + mine.name, () => { if (!game.play()) T.toast('A writable town is needed to play as your pig.'); });
-      item('📍 Find my pig', () => { if (game.locate()) T.toast('📍 ' + mine.name + ' is selected.'); });
-    } else if (has && game.writable()) item('🏡 Move ' + record.config.name + ' into this town', () => placeInTown(true), game.townName());
+    if (ctx?.loaded) {
+      item(has ? '🐹 My Main Pig' : '🐹 Create my Main Pig', openEditor, has ? record.config.name + ' · ' + M.BREEDS.find(b => b.code === record.config.breed).name : 'Design your guinea pig');
+      if (mine) {
+        item('🎮 Play as ' + mine.name, () => { if (!game.play(record)) T.toast('A writable town is needed to play as your pig.'); });
+        item('📍 Find my pig', () => { if (game.locate(record)) T.toast('📍 ' + mine.name + ' is selected.'); });
+      } else if (has && game.writable()) item('🏡 Move ' + record.config.name + ' into this town', () => placeInTown(ctx, true), game.townName());
+      if (has && record.dirty && ctx.cloud !== 'unavailable') item('☁️ Retry account save', () => retry(ctx));
+    } else menuEl.append(el('small', { role: 'status' }, 'Loading your profile…'));
     item('🚪 Sign out', actions.signOut, user.email);
     menuEl.style.top = Math.round(box.bottom + window.scrollY + 6) + 'px';
     menuEl.style.right = Math.max(8, Math.round(document.documentElement.clientWidth - box.right)) + 'px';
     document.body.append(menuEl);
+    btn.setAttribute('aria-expanded', 'true');
     document.addEventListener('pointerdown', outside, true);
+    document.addEventListener('keydown', menuKey, true);
+    menuEl.querySelector('button')?.focus();
   }
-  function placeInTown(announce) {
-    try { const r = game.apply(record.config, record.id); linkTown(); if (announce) T.toast('🏡 ' + r.pig.name + (r.created ? ' moved into ' : ' is updated in ') + game.townName() + '.'); return r; }
+  function placeInTown(ctx, announce) {
+    if (!current(ctx) || ctx.record?.status !== 'active') return null;
+    try { const r = game.apply(ctx.record.config, ctx.record); if (announce) T.toast('🏡 ' + r.pig.name + (r.created ? ' moved into ' : ' is updated in ') + game.townName() + '.'); return r; }
     catch (e) { T.toast(e.message); return null; }
+  }
+  async function retry(ctx) {
+    if (!current(ctx) || ctx.saving) return;
+    ctx.saving = true;
+    try {
+      const synced = await pushCloud(ctx);
+      if (!current(ctx)) return;
+      if (synced && game.find(ctx.record) && game.writable()) placeInTown(ctx, false);
+      T.toast(synced ? 'Main Pig saved to your account.' : 'Account save is unavailable right now.');
+    } catch (e) {
+      if (current(ctx)) T.toast('Could not save to your account. Try again when connected.');
+    } finally {
+      ctx.saving = false;
+      if (current(ctx)) render(user);
+    }
   }
 
   // ---------- editor ----------
   const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props || {}); n.append(...kids.filter(k => k != null)); return n; };
-  let dlg = null, cfg = null, displayName = '', step = 0, frame = 0, opened = 0, saving = false;
+  let dlg = null, editor = null, cfg = null, displayName = '', step = 0, frame = 0, opened = 0;
   function ensureDialog() {
     if (dlg) return;
-    document.head.append(el('style', {}, CSS));
     dlg = el('dialog', { id: 'mainPigDialog', className: 'mp' });
     dlg.setAttribute('aria-labelledby', 'mpTitle');
     dlg.innerHTML = `<div class="mp-wrap">
@@ -133,7 +241,12 @@
       </section></div>`;
     document.body.append(dlg);
     dlg.addEventListener('keydown', e => e.stopPropagation()); // typing a name must not trigger the town's keyboard shortcuts
-    dlg.addEventListener('close', () => { cancelAnimationFrame(frame); keepDraft(); });
+    dlg.addEventListener('cancel', e => { if (editor?.saving) e.preventDefault(); });
+    dlg.addEventListener('close', () => {
+      if (dlg.open) return;
+      cancelAnimationFrame(frame); keepDraft();
+      editor = null; cfg = null;
+    });
     $('mpRandom').onclick = () => { const r = M.random(); for (const k of ['name', 'nickname', 'biography', 'pronouns', 'birthday_month', 'birthday_day', 'favorite_food', 'favorite_place', 'interests', 'secondary_traits', 'personality']) r[k] = cfg[k]; cfg = M.normalize(r); changed(true); };
     $('mpReset').onclick = () => { const d = M.defaults(); d.name = cfg.name; cfg = d; changed(true); };
     $('mpLater').onclick = () => dlg.close();
@@ -141,16 +254,22 @@
     $('mpNext').onclick = () => step === STEPS.length - 1 ? finish() : go(step + 1);
   }
   function keepDraft() {
-    if (!user || !cfg || saving) return;
+    if (!current(editor) || !cfg || editor.saving) return;
+    const record = editor.record;
     if (record && record.status === 'active') return; // an existing pig only changes when the player presses Save
-    record = { config: cfg, status: 'draft', displayName, dirty: true, id: record && record.id }; saveLocal();
+    editor.record = { ...record, config: M.normalize(cfg), status: 'draft', displayName, dirty: true };
+    saveLocal(editor);
   }
   function openEditor() {
+    const ctx = account;
+    if (!ctx?.loaded || ctx.saving || dlg?.open) return;
     ensureDialog();
-    cfg = M.normalize(record && !record.blank ? record.config : M.defaults());
-    displayName = (record && record.displayName) || '';
+    editor = ctx;
+    cfg = M.normalize(ctx.record?.config || M.defaults());
+    displayName = ctx.record?.displayName || '';
     step = 0; opened = performance.now();
-    if (!dlg.open) dlg.showModal();
+    $('mpNext').disabled = $('mpLater').disabled = false;
+    dlg.showModal();
     go(0); loop();
   }
   function loop() {
@@ -167,6 +286,7 @@
     if (redrawControls) drawStep();
   }
   function go(n) {
+    const record = editor.record;
     step = Math.max(0, Math.min(STEPS.length - 1, n));
     $('mpSteps').replaceChildren(...STEPS.map((s, i) => { const b = el('button', { type: 'button', className: i === step ? 'on' : '' }, s); b.onclick = () => go(i); return b; }));
     $('mpBack').disabled = step === 0;
@@ -201,12 +321,11 @@
   function drawStep() {
     const a = cfg.appearance, body = $('mpBody'), kids = [];
     if (step === 0) {
-      const nameBox = { value: displayName }, you = el('input', { type: 'text', maxLength: 40, value: displayName, placeholder: 'Your first name' }); you.oninput = () => { displayName = you.value; };
+      const you = el('input', { type: 'text', maxLength: 40, value: displayName, placeholder: 'Your first name' }); you.oninput = () => { displayName = you.value; };
       const month = el('select', {}, el('option', { value: '' }, 'Month'), ...MONTHS.map((m, i) => el('option', { value: i + 1, selected: cfg.birthday_month === i + 1 }, m)));
       const day = el('select', {}, el('option', { value: '' }, 'Day'), ...Array.from({ length: 31 }, (_, i) => el('option', { value: i + 1, selected: cfg.birthday_day === i + 1 }, String(i + 1))));
       month.onchange = day.onchange = () => { cfg.birthday_month = month.value; cfg.birthday_day = day.value; };
       const bio = el('textarea', { maxLength: 280, rows: 3, value: cfg.biography, placeholder: 'A few words about your pig' }); bio.oninput = () => { cfg.biography = bio.value; };
-      void nameBox;
       kids.push(el('p', { className: 'mp-lead' }, 'This guinea pig is you in Pig City. Your town and everything in it stay exactly as they are.'),
         field('Your name', you, 'Used for “Hi, name!”. Separate from your pig’s name.'),
         field('Pig name', input('name', 24, 'What is your pig called?')),
@@ -242,6 +361,7 @@
     } else {
       const breed = M.BREEDS.find(b => b.code === cfg.breed), wearing = M.ITEMS.filter(i => cfg.equipment[i.slot] === i.code).map(i => i.name);
       const row = (k, v) => el('tr', {}, el('th', {}, k), el('td', {}, v || '—'));
+      const record = editor.record;
       kids.push(el('p', { className: 'mp-lead' }, record && record.status === 'active' ? 'Save to update your pig everywhere.' : 'Ready? Your pig moves into ' + game.townName() + ' as a new resident. Nothing else in your town changes.'),
         el('table', { className: 'mp-summary' }, row('Name', cfg.name), row('Breed', breed.name), row('Personality', [cfg.personality, ...cfg.secondary_traits].map(M.label).join(', ')),
           row('Likes', cfg.interests.map(M.label).join(', ')), row('Wearing', wearing.join(', ')),
@@ -252,23 +372,26 @@
   }
 
   async function finish() {
-    cfg = M.normalize(cfg);
-    const issue = M.problems(cfg)[0];
+    const ctx = editor;
+    if (!current(ctx) || ctx.saving) return;
+    const finished = M.normalize(cfg);
+    const issue = M.problems(finished)[0];
     if (issue) { go(0); $('mpStatus').textContent = issue; return; }
-    if (saving) return;
-    saving = true; $('mpNext').disabled = true; $('mpStatus').textContent = 'Saving…';
-    const first = !(record && record.status === 'active');
-    record = { config: cfg, status: 'active', displayName: displayName.trim(), dirty: true, id: record && record.id };
-    saveLocal();
-    let synced = false, problem = '';
-    try { synced = await pushCloud(); } catch (e) { problem = e.message || String(e); console.warn('main pig save', e); }
-    const placed = game.writable() ? placeInTown(false) : null;
-    if (synced) linkTown();
-    saving = false; $('mpNext').disabled = false;
+    ctx.saving = true; $('mpNext').disabled = $('mpLater').disabled = true; $('mpStatus').textContent = 'Saving…';
+    const previous = ctx.record;
+    ctx.record = { ...previous, config: finished, status: 'active', displayName: displayName.trim(), dirty: true, localId: previous?.localId || newLocalId() };
+    const savedHere = saveLocal(ctx);
+    let synced = false;
+    try { synced = await pushCloud(ctx); } catch (e) { console.warn('main pig save', e); }
+    ctx.saving = false;
+    if (!current(ctx) || editor !== ctx) return;
+    const placed = game.writable() ? placeInTown(ctx, false) : null;
+    $('mpNext').disabled = $('mpLater').disabled = false;
     render(user);
     dlg.close();
-    const where = synced ? 'saved to your account' : problem ? 'saved on this device (account save will retry: ' + problem + ')' : cloud === 'unavailable' ? 'saved on this device and in your town' : 'saved on this device';
-    T.toast('🐹 ' + cfg.name + (first && placed && placed.created ? ' moved into ' + game.townName() + ' and is ' : ' is ') + where + '.');
+    const where = synced ? 'saved to your account' : savedHere ? 'saved on this device' : placed ? 'placed in your town' : 'still in memory. Storage is unavailable';
+    const retryAdvice = !synced && ctx.cloud !== 'unavailable' ? ' You can retry from your profile.' : '';
+    T.toast('🐹 ' + finished.name + (placed?.created && (synced || savedHere) ? ' moved into ' + game.townName() + ' and is ' : ' is ') + where + '.' + retryAdvice);
   }
 
   const CSS = `
@@ -317,5 +440,6 @@
   @media (max-width: 760px) { .mp-wrap { grid-template-columns: 1fr; height: auto; max-height: 94vh; overflow: auto; } .mp-stage { border-right: 0; border-bottom: 3px solid var(--ink, #3b2a1a); } .mp-stage canvas { max-width: 220px; } .mp-body { overflow: visible; } }
   `;
 
-  window.PigAccount = { render, menu, session, open: openEditor };
+  document.head.append(el('style', {}, CSS));
+  window.PigAccount = { render, menu, session, townSaved, open: openEditor };
 })();

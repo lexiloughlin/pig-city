@@ -61,3 +61,11 @@ The stored town format version and the optimistic save revision are distinct. Mi
 - Local test: `scripts/test-main-pig-migration.sh` on PostgreSQL 16.
 - Hosted verification: nine new tables with Row Level Security on; 10 breeds, 15 interests and 17 wardrobe items; MD5 of both deployed function bodies equals the checked-in SQL. A transaction acting as an existing signed-in player saved a character twice (one row, same id, 17 starter items, appearance version 2), was refused a direct table update, and a different identity saw zero rows. The transaction was rolled back; `player_characters` holds zero rows afterwards. `players` (2) and `towns` (0) counts were unchanged.
 - Not verified: a real browser sign-in saving through the public API.
+
+## Versioned save recovery
+
+`20261203005650_validated_town_restore.sql` reuses `towns` and `town_versions`. Restore validates the selected checkpoint and creates a new version in the existing save transaction. The game supplies its expected cloud revision. A concurrent save causes a conflict. Existing cloud history retention applies.
+
+**Back up town** and **Save history** expose recovery on the current device. The browser and Mac app keep up to four automatic checkpoints. Manual and pre-change checkpoints are kept separately. Existing backup slots are readable, and the Mac app stores new copies in `Saves/History`. A local import or restore detaches the cloud link before the old linked town can receive autosaves.
+
+The migration was verified against a disposable PostgreSQL database. Hosted rollout and cross-device live recovery are pending.

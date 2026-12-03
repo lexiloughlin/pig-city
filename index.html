@@ -73,6 +73,7 @@ body.bigmap .stage { height: calc(100vh - 190px); }
 body.bigmap #zBig { background: var(--wood-dark); color: #fff; }
 .interior-nav { position: absolute; top: 10px; left: 10px; right: 58px; z-index: 2; pointer-events: none; }
 .interior-nav button { pointer-events: auto; }
+.fixture-feedback { width: fit-content; max-width: min(400px, 100%); margin: 5px 0 0; padding: 5px 10px; border: 1px solid var(--ink); border-radius: 8px; background: #fff8e8; font-size: 13px; }
 #roomChoices { margin-top: 6px; }
 #pigPicker { position: absolute; z-index: 5; max-width: calc(100% - 16px); max-height: min(260px, 70%); overflow: auto; padding: 8px; background: #fff8ef; border: 2px solid #bd7898; border-radius: 12px; box-shadow: 0 3px 10px #35213933; }
 #pigPicker button { display: flex; align-items: center; gap: 6px; width: 100%; }
@@ -269,6 +270,8 @@ button.famchip:hover { background: #fff3e2; }
 .board td { padding: 5px 6px; border-bottom: 1px solid #f1e3dc; white-space: nowrap; }
 .board tr { cursor: pointer; } .board tbody tr:hover { background: #fff3e2; }
 .board .num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 800; }
+#mayorView .board tr { cursor: default; }
+#mayorView .board tbody th { font-size: inherit; text-transform: none; letter-spacing: normal; color: inherit; border-bottom: 1px solid #f1e3dc; }
 .boardwrap { overflow-x: auto; }
 .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
 .swatch { width: 54px; height: 54px; border-radius: 12px; border: 3px solid var(--fleece-deep); cursor: pointer; font-size: 11px; font-weight: 800; display: flex; align-items: end; justify-content: center; padding-bottom: 3px; color: var(--ink); }
@@ -354,11 +357,46 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         <button class="vtab" data-v="home" role="tab">🏡 Home Town</button>
         <button class="vtab" data-v="city" role="tab">🏙️ Job City</button>
         <button class="vtab" data-v="park" role="tab">🎢 Squealtopia</button>
+        <button class="vtab" data-v="mayor" role="tab" id="mayorTab" aria-controls="mayorView">🏛️ Mayor</button>
         <button class="vtab" data-v="dash" role="tab">📊 Jobs Dashboard</button>
         <button class="vtab" data-v="pcse" role="tab">📈 PCSE</button>
         <button class="vtab" data-v="bank" role="tab">🏦 Bank</button>
         <button class="vtab inside" data-v="inside" role="tab" id="insideTab" hidden>🏠 Inside</button>
       </div>
+      <section class="panel dash" id="mayorView" role="tabpanel" aria-labelledby="mayorTab" hidden>
+        <h2>Mayor dashboard</h2>
+        <p class="small" id="mayorDay"></p>
+        <div class="kpis" id="mayorKpis"></div>
+        <div class="dgrid">
+          <section class="dcard">
+            <h3>Town finance and construction</h3>
+            <p class="small" id="mayorJobs"></p>
+            <p class="small" id="mayorConstruction"></p>
+            <div class="btns" id="mayorLinks" aria-label="Town management">
+              <button type="button" class="mini" data-mayor-view="dash">Review jobs</button>
+              <button type="button" class="mini" data-mayor-view="bank">Bank</button>
+              <button type="button" class="mini" data-mayor-view="pcse">Stock exchange</button>
+              <button type="button" class="mini" data-mayor-view="home">Build housing</button>
+              <button type="button" class="mini" data-mayor-view="city">Build in Job City</button>
+            </div>
+          </section>
+          <section class="dcard">
+            <h3>Town resources</h3>
+            <div class="boardwrap"><table class="board" aria-label="Resource quantities by location">
+              <thead><tr><th scope="col">Resource</th><th scope="col" class="num">Town</th><th scope="col" class="num" data-supply-column>Farms</th><th scope="col" class="num" data-supply-column>Warehouses</th><th scope="col" class="num" data-supply-column>Bakeries</th><th scope="col" class="num" data-supply-column>In transit</th></tr></thead>
+              <tbody id="mayorResourceRows"></tbody>
+            </table></div>
+            <p class="small" id="mayorEconomyNote"></p>
+          </section>
+        </div>
+        <section class="dcard">
+          <h3>Business locations</h3>
+          <div class="boardwrap"><table class="board" aria-label="Business locations and staffing">
+            <thead><tr><th scope="col">Business</th><th scope="col" class="num">Locations</th><th scope="col" class="num">Assigned</th><th scope="col" class="num">Vacancies</th></tr></thead>
+            <tbody id="mayorBusinessRows"></tbody>
+          </table></div>
+        </section>
+      </section>
       <div class="panel dash" id="dash" hidden>
         <h2>Jobs Dashboard 📊</h2>
         <p class="small" style="margin-top:0" id="dashSub"></p>
@@ -439,6 +477,8 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
           <button class="btn ghost" id="leaveBuilding">← Back to map</button>
           <button class="btn ghost" id="roomBack" hidden>← Whole home</button>
           <div id="roomChoices" class="btns" aria-label="Rooms" hidden></div>
+          <button id="roomFixture" type="button" class="mini" hidden></button>
+          <p id="fixtureFeedback" class="fixture-feedback" role="status" hidden></p>
         </div>
         <aside class="panel building-drawer" id="bldPanel" aria-labelledby="bName" hidden>
           <h2 id="bName" style="margin-bottom:2px"></h2>
@@ -521,7 +561,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         <div class="btns" style="margin-top:8px"><button class="btn ghost" id="shareCityBtn" title="Create a shareable view-only snapshot of this complete city">🔗 Share My City</button><button class="btn ghost" id="exportBtn" title="Save a copy of your town to a file">💾 Export town</button><button class="btn ghost" id="importBtn" title="Load a town from a file you exported">📂 Import town</button></div>
         <input type="file" id="importFile" accept=".pigcity,.json,application/json" hidden>
         <div style="margin-top:8px"><button class="btn ghost" id="gameplayBtn">📊 Export gameplay data</button><button class="btn ghost" id="gameplayImportBtn">📥 Import gameplay data</button><input id="gameplayImport" type="file" accept=".json,application/json" hidden><div class="small" id="gameplayStatus" style="margin-top:4px">Opening gameplay history…</div></div>
-        <div id="cloudBox" hidden style="margin-top:8px"><button class="btn ghost" id="cloudBtn">☁️ Cloud save</button><div class="small" id="cloudStatus" style="margin-top:4px"></div></div>
+        <div id="cloudBox" hidden style="margin-top:8px"><button class="btn ghost" id="cloudBtn">☁️ Cloud save</button><button class="btn ghost" id="cloudHistoryBtn" hidden>Cloud history</button><div class="small" id="cloudStatus" style="margin-top:4px"></div></div>
       </div>
     </div>
   </div>
@@ -578,6 +618,13 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   </div>
 </div>
 <script src="assets/sprites/manifest.js"></script>
+<dialog id="checkpointDialog" aria-labelledby="checkpointTitle" style="width:min(30rem,92vw);padding:20px;border:1px solid #e1aaba;border-radius:14px;background:#fffaf2;color:inherit">
+  <form method="dialog">
+    <h2 id="checkpointTitle">Save history</h2>
+    <label>Saved checkpoint <select id="checkpointChoice" style="display:block;width:100%;margin-top:6px"></select></label>
+    <div class="btns" style="margin-top:12px"><button class="btn" id="checkpointSelect" value="select">Review restore</button><button class="btn ghost" value="cancel">Cancel</button></div>
+  </form>
+</dialog>
 <dialog id="artsDialog" aria-labelledby="artsTitle">
   <header><h2 id="artsTitle">Pig City Arts</h2><form method="dialog"><button class="mini" aria-label="Close arts panel">Close</button></form></header>
   <p id="artsMessage" role="status"></p>
@@ -606,12 +653,16 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 <script src="assets/js/pig-looks.js"></script>
 <script src="assets/js/main-pig.js"></script>
 <script src="assets/js/interior-actions.js"></script>
+<script src="assets/js/workplace-interiors.js"></script>
+<script src="assets/js/workplace-props.js"></script>
 <script src="assets/js/business-economy.js"></script>
 <script src="assets/js/supply-logistics.js"></script>
 <script src="assets/js/farm-economy.js"></script>
 <script src="assets/js/warehouse-economy.js"></script>
+<script src="assets/js/mayor-dashboard.js"></script>
 <script src="assets/js/art-studio.js"></script>
 <script src="assets/js/simulation.js?v=7"></script>
+<script src="assets/js/save-history.js"></script>
 <script src="assets/js/district-identity.js"></script>
 <script src="assets/js/vacation-island.js"></script>
 <script src="assets/js/theme-music.js"></script>
@@ -1709,48 +1760,118 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   const SAVE_SCHEMA = PigSimulation.SCHEMA;
   const schemaOf = s => (s && Number.isFinite(s.schema) ? s.schema : 1);
   let readOnly = false;
-  function readSaveText() {
-    let txt = null;
-    if (desk) { try { txt = desk.loadSave(); } catch (e) {} }
-    if (!txt) { try { txt = localStorage.getItem('pigcity-v1'); } catch (e) {} }
-    return txt;
+  function readDesktopSave() {
+    if (desk) try { return desk.loadSave(); } catch (e) {}
+    return null;
   }
+  function readBrowserSave() {
+    try { return localStorage.getItem('pigcity-v1'); } catch (e) { return null; }
+  }
+  const readSaveText = () => readDesktopSave() || readBrowserSave();
   const validTown = PigSimulation.valid;
-  let saveProblem = '', recoveredSave = false;
-  function keepBackup(key, text) {
-    PigSimulation.decode(text);
-    let browserError = null;
-    try { localStorage.setItem(key, text); } catch (e) { browserError = e; }
-    if (desk && desk.backupSave) { if (!desk.backupSave(key, text)) throw Error('Desktop backup failed'); }
-    else if (browserError) throw browserError;
+  let saveProblem = '', recoveredSave = false, openedReadOnlySave = null;
+  function archiveCheckpoint(text, reason) {
+    const id = desk && desk.archiveSave ? desk.archiveSave(text, reason)
+      : PigSaveHistory.browser(localStorage).archive(text, reason);
+    if (!id) throw Error('Could not verify a checkpoint on this device');
+    return id;
   }
-  function recoveryTexts() {
+  function archiveCurrent(reason) {
+    return archiveCheckpoint(openedReadOnlySave || townText(), reason);
+  }
+  function preserveDamagedBrowserSave(text) {
+    if (!text) return;
+    try { PigSimulation.decode(text); return; }
+    catch (e) { /* keep the original bytes even when the game cannot open them */ }
+    const key = 'pigcity-damaged-primary-v1';
+    if (!localStorage.getItem(key)) localStorage.setItem(key, text);
+    else if (localStorage.getItem(key) !== text) {
+      const backup = PigSaveHistory.makeId('manual');
+      localStorage.setItem(key + ':' + backup, text);
+    }
+  }
+  function localCheckpoints(source) {
     const result = [];
-    if (desk && desk.recoverySaves) { try { result.push(...desk.recoverySaves()); } catch (e) {} }
-    for (const key of ['pigcity-v1', 'pigcity-backup', 'pigcity-manual-backup', 'pigcity-before-simulation', 'pigcity-before-tracking', 'pigcity-before-economy-beta']) {
-      try { const text = localStorage.getItem(key); if (text) result.push(text); } catch (e) {}
+    if (source !== 'browser' && desk?.saveHistory) {
+      try { result.push(...desk.saveHistory().map(entry => ({ ...entry, read: () => desk.readCheckpoint(entry.id) }))); } catch (e) {}
+    }
+    if (source !== 'desktop') try {
+      const store = PigSaveHistory.browser(localStorage);
+      result.push(...store.list().map(entry => ({ ...entry, read: () => store.read(entry.id) })));
+    } catch (e) {}
+    return result.sort((a, b) => b.time - a.time);
+  }
+  function legacyCheckpoints(source) {
+    const result = [];
+    const seen = new Set();
+    const add = (text, label) => {
+      if (!text || seen.has(text)) return;
+      try { result.push({ ...PigSaveHistory.describe(text), label, read: () => text }); seen.add(text); } catch (e) {}
+    };
+    if (source !== 'desktop') try {
+      for (const [key, label] of [
+        ['pigcity-backup', 'Earlier autosave'], ['pigcity-manual-backup', 'Earlier manual backup'],
+        ['pigcity-before-cloud', 'Before switching cloud towns'], ['pigcity-before-simulation', 'Before a game update'],
+        ['pigcity-before-tracking', 'Before gameplay tracking'], ['pigcity-before-economy-beta', 'Before economy beta'],
+        ['pigcity-backup-before-town', 'Before Home Town construction'], ['pigcity-backup-before-city', 'Before Job City construction'],
+      ]) add(localStorage.getItem(key), label);
+    } catch (e) {}
+    if (source !== 'browser' && desk?.recoverySaves) {
+      try { for (const text of desk.recoverySaves()) add(text, 'Earlier desktop backup'); } catch (e) {}
     }
     return result;
   }
+  function chooseCheckpoint(title, entries) {
+    const dialog = $('checkpointDialog'), select = $('checkpointChoice');
+    if (dialog.open || !entries.length) return Promise.resolve(null);
+    $('checkpointTitle').textContent = title;
+    select.replaceChildren(...entries.map((entry, i) => new Option(entry.label, i)));
+    const wasPaused = paused;
+    paused = true;
+    dialog.returnValue = '';
+    return new Promise(resolve => {
+      dialog.addEventListener('close', () => {
+        paused = wasPaused;
+        resolve(dialog.returnValue === 'select' ? entries[Number(select.value)] : null);
+      }, { once: true });
+      dialog.showModal();
+    });
+  }
   function load() {
-    const primary = readSaveText();
-    const candidates = [primary, ...recoveryTexts()].filter(Boolean);
-    for (const text of candidates) {
+    const primary = desk ? readDesktopSave() : readBrowserSave();
+    let foundCandidate = false;
+    const accept = text => {
+      if (!text) return false;
+      foundCandidate = true;
       try {
-        const s = PigSimulation.decode(text);
-        if (schemaOf(s) <= SAVE_SCHEMA && schemaOf(s) < SAVE_SCHEMA) {
-          // Never migrate the only copy. Refuse writes if backup storage fails.
-          try { keepBackup('pigcity-before-simulation', text); }
+        const state = PigSimulation.decode(text);
+        if (schemaOf(state) < SAVE_SCHEMA) {
+          try { archiveCheckpoint(text, 'before-migration'); }
           catch (e) { saveProblem = 'Migration backup failed: ' + e.message; saveLocked = true; }
         }
-        G = schemaOf(s) > SAVE_SCHEMA ? s : PigSimulation.migrate(s);
+        G = schemaOf(state) > SAVE_SCHEMA ? state : PigSimulation.migrate(state);
         nextId = Math.max(0, ...G.pigs.map(p => p.id), ...Object.keys(G.kin || {}).map(Number)) + 1;
-        if (schemaOf(s) > SAVE_SCHEMA) { readOnly = true; saveLocked = true; }
+        if (schemaOf(state) > SAVE_SCHEMA) { openedReadOnlySave = text; readOnly = true; saveLocked = true; }
         recoveredSave = text !== primary;
-        return;
-      } catch (e) { /* try a verified recovery copy */ }
+        if (recoveredSave) {
+          try { localStorage.removeItem('pigcity-cloud'); }
+          catch (e) { saveLocked = true; }
+        }
+        return true;
+      } catch (e) { return false; }
+    };
+    if (accept(primary)) return;
+    if (desk) {
+      const desktopCopies = [...localCheckpoints('desktop'), ...legacyCheckpoints('desktop')];
+      for (const copy of desktopCopies) if (accept(copy.read())) return;
+      if (accept(readBrowserSave())) return;
     }
-    if (candidates.length) { saveLocked = true; saveProblem = 'No valid save could be opened. Import an exported town to recover; existing copies are protected.'; }
+    const browserCopies = [...localCheckpoints('browser'), ...legacyCheckpoints('browser')];
+    for (const copy of browserCopies) if (accept(copy.read())) return;
+    if (foundCandidate) {
+      saveLocked = true;
+      saveProblem = 'No valid save could be opened. Import an exported town to recover.';
+    }
     G = newTown();
   }
   var tracking = null;
@@ -1762,7 +1883,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   }
   var simulation = null;
   var cityChunkRevision = 0;
-  let lastBackupAt = 0;
+  let nextBrowserCheckpoint = 0;
   function townText() {
     if (simulation && !readOnly) G.simulation = Object.fromEntries([...simulation.tasks].map(([name, task]) => [name, task.pending]));
     return JSON.stringify(G);
@@ -1777,13 +1898,12 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     let browserOK = false, desktopOK = false;
     try {
       const previous = localStorage.getItem('pigcity-v1');
-      // A damaged primary must never replace a good recovery copy.
-      if (previous && Date.now() - lastBackupAt >= 60000) {
-        let validPrevious = false;
-        try { PigSimulation.decode(previous); validPrevious = true; } catch (e) {}
-        if (validPrevious) { localStorage.setItem('pigcity-backup', previous); lastBackupAt = Date.now(); }
-      }
+      if (recoveredSave) preserveDamagedBrowserSave(previous);
       localStorage.setItem('pigcity-v1', txt); browserOK = true;
+      if (previous && previous !== txt && !desk && Date.now() >= nextBrowserCheckpoint) {
+        nextBrowserCheckpoint = Date.now() + 60000;
+        try { PigSaveHistory.browser(localStorage).archive(previous, 'auto'); } catch (e) {}
+      }
     } catch (e) { saveProblem = 'Browser save failed: ' + e.message; }
     if (desk) { try { desktopOK = desk.writeSave(txt) === true; } catch (e) { saveProblem = 'Desktop save failed: ' + e.message; } }
     if (!browserOK || (desk && !desktopOK)) saveProblem = 'Save needs attention. Export your town now to keep a copy.';
@@ -2510,7 +2630,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   initExtras(false);
   {
     const used = new Set(G.pigs.map(p => p.name));
-    for (const p of G.pigs) if (OLD_NAMES.has(p.name)) { const n = NAMES.find(n => !used.has(n)); if (n) { used.add(n); p.name = n; } }
+    for (const p of G.pigs) if (!p.mainPig && OLD_NAMES.has(p.name)) { const n = NAMES.find(n => !used.has(n)); if (n) { used.add(n); p.name = n; } }
   }
 
   const SIZE = { warehouse:2, 'lantern-night-market': 2, artstudio: 2, artgallery: 2, resorthotel:2, casino:2, resortpool:2, showstage:2, police: 2, fire: 2, church: 2, school: 2, townhall: 2, hutch: 2, hospital: 2, office: 2, pcse: 2, bbb: 2, bronsonbank: 2, misomarket: 2, wheekcoffee: 2 };
@@ -2703,7 +2823,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       const el = document.createElement('button');
       el.className = 'tool'; el.dataset.k = k; el.setAttribute('aria-pressed', 'false'); el.title = b.desc || `Coziness +${b.cozy}`;
       const bth = view !== 'inside' && hasThumb(k);
-      const furnitureThumb = view === 'inside' && (b.sprite || (house && b.cat !== 'tool'));
+      const furnitureThumb = view === 'inside' && (furnitureArt(k) || (house && b.cat !== 'tool'));
       el.innerHTML = `${furnitureThumb || bth ? '<canvas class="thumb" width="168" height="120"></canvas>' : `<span class="ic" aria-hidden="true">${b.ic}</span>`}<b>${b.name}</b>${b.cost ? `<span class="cost">${b.cost} 🪙</span>` : '<span class="cost">0 🪙</span>'}`;
       if (furnitureThumb) furnThumb(k, el.querySelector('canvas'));
       else if (bth) bldThumb(k, el.querySelector('canvas'));
@@ -3441,9 +3561,8 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   $('resetBtn').addEventListener('click', async () => {
     if (!(await askYes('Start a brand new town? Your current town will be gone. (Tip: 💾 Export town first to keep a copy.)', 'Start over'))) return;
     if (readOnly && !(await askYes('This town was saved by a newer version of Pig City. Starting over here REPLACES it on this device. Are you sure?', 'Replace it'))) return;
-    try { keepBackup('pigcity-manual-backup', townText()); } catch (e) { toast('Could not back up your town: ' + e.message); return; }
-    readOnly = false; saveLocked = false;
-    G = newTown(); if (simulation) { simulation.reset(); for (const task of simulation.tasks.values()) task.pending = 0; } initExtras(true); syncBaby(); stockSig = "x"; drops.length = 0; selBld = null; confetti.length = 0; selected = null; listSig = ''; jobSig = ''; save(); hudRes(); renderPig(); syncTools(); toast('A fresh start! Welcome to your new town.');
+    const previousNextId = nextId;
+    if (!useTown(JSON.stringify(newTown()), { reason: 'before-reset' })) nextId = previousNextId;
   });
 
   // ---------- export / import a town file ----------
@@ -3454,39 +3573,55 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = townFileName(); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     toast('💾 Town exported! Look in your Downloads folder.');
   });
-  async function importText(txt) {
-    let s = null; try { const j = JSON.parse(txt); s = j && j.pigcity && j.town ? j.town : j; } catch (e) {}
-    if (!validTown(s)) { await tellBox("That file isn't a Pig City town. Pick a file you made with 💾 Export town."); return; }
-    if (schemaOf(s) > SAVE_SCHEMA) { await tellBox('That town was made with a newer version of Pig City. Update the game first, then import it. Your current town was not changed.'); return; }
-    if (!(await askYes(`Load the town with ${s.pigs.length} pigs and ${s.buildings.length} buildings? Your current town will be replaced. (Export it first if you want to keep it.)`, 'Load town'))) return;
-    useTown(JSON.stringify(s));
+  async function importText(text) {
+    let preview;
+    try { PigSaveHistory.prepareRestore(text); preview = PigSaveHistory.describe(text); }
+    catch (e) { await tellBox('Could not open this file. ' + e.message + '.'); return; }
+    if (await askYes('Load ' + checkpointSummary(preview) + '? A backup of the current town on this device will be kept first.', 'Load town')) {
+      useTown(text, { reason: 'before-import' });
+    }
   }
-  // replace this device's town with another one and restart the game
-  function useTown(txt) {
+  function useTown(text, { reason = 'before-restore', preserveCloud = false, alreadyArchived = false } = {}) {
     try {
-      const town = PigSimulation.decode(txt);
-      if (schemaOf(town) > SAVE_SCHEMA) throw Error('Update Pig City before opening this town');
-      keepBackup('pigcity-manual-backup', townText());
-      const migrated = JSON.stringify(PigSimulation.migrate(town));
-      // Desktop is authoritative there; acknowledge the atomic write before reload.
+      const migrated = PigSaveHistory.prepareRestore(text);
+      if (!alreadyArchived) archiveCurrent(reason);
       if (desk && desk.writeSave(migrated) !== true) throw Error('Desktop save failed');
-      try { localStorage.setItem('pigcity-v1', migrated); } catch (e) { if (!desk) throw e; }
-      saveLocked = true; location.reload(); return true;
+      try {
+        preserveDamagedBrowserSave(localStorage.getItem('pigcity-v1'));
+        localStorage.setItem('pigcity-v1', migrated);
+      } catch (e) { if (!desk) throw e; }
+      saveLocked = true;
+      if (!preserveCloud) window.pigCloud?.detach();
+      location.reload();
+      return true;
     } catch (e) { toast('Town could not be loaded: ' + e.message); return false; }
   }
+  const checkpointSummary = entry => `${entry.name} · ${entry.pigs} residents · ${entry.buildings} buildings`;
+  const checkpointReason = {
+    auto: 'Autosave', manual: 'Manual backup', 'before-import': 'Before import', 'before-restore': 'Before restore',
+    'before-cloud': 'Before switching cloud towns', 'before-reset': 'Before reset', 'before-migration': 'Before a game update',
+    'before-construction': 'Before construction', 'before-economy': 'Before economy beta',
+  };
+  $('checkpointDialog').addEventListener('keydown', event => event.stopPropagation());
   const backupButton = document.createElement('button');
-  backupButton.className = 'btn ghost'; backupButton.textContent = '💾 Backup';
-  backupButton.onclick = () => { try { keepBackup('pigcity-manual-backup', townText()); toast('Backup kept on this device. Export town for a separate file.'); } catch (e) { toast('Backup failed: ' + e.message); } };
+  backupButton.id = 'makeCheckpointBtn'; backupButton.className = 'btn ghost'; backupButton.textContent = 'Back up town';
+  backupButton.onclick = () => {
+    try { archiveCurrent('manual'); toast('Checkpoint saved on this device.'); }
+    catch (e) { toast('Backup failed: ' + e.message); }
+  };
   const recoverButton = document.createElement('button');
-  recoverButton.className = 'btn ghost'; recoverButton.textContent = '↩ Recover';
+  recoverButton.id = 'localHistoryBtn'; recoverButton.className = 'btn ghost'; recoverButton.textContent = 'Save history';
   recoverButton.onclick = async () => {
-    const copies = recoveryTexts().filter(text => { try { return schemaOf(PigSimulation.decode(text)) <= SAVE_SCHEMA; } catch (e) { return false; } });
-    // Prefer the explicit manual backup; fallback to the rolling copy.
-    let text; try { text = localStorage.getItem('pigcity-manual-backup') || localStorage.getItem('pigcity-backup'); } catch (e) {}
-    if (!copies.includes(text)) text = copies.find(t => t !== readSaveText());
-    if (!text) { toast('No recovery copy found. Use Import town to open an exported file.'); return; }
-    const town = PigSimulation.decode(text);
-    if (await askYes(`Recover backup with ${town.pigs.length} pigs and ${town.buildings.length} buildings? A backup of this town will be kept first.`, 'Recover')) useTown(text);
+    const entries = [...localCheckpoints(), ...legacyCheckpoints()].filter(entry => entry.schema <= SAVE_SCHEMA);
+    if (!entries.length) { toast('No compatible checkpoints found. You can also import an exported town.'); return; }
+    const selected = await chooseCheckpoint('Save history on this device', entries.map(entry => ({
+      ...entry, label: [entry.time && new Date(entry.time).toLocaleString(), entry.label || checkpointReason[entry.reason], checkpointSummary(entry)].filter(Boolean).join(' · '),
+    })));
+    if (!selected) return;
+    const text = selected.read();
+    try { PigSaveHistory.prepareRestore(text); }
+    catch (e) { toast('That checkpoint could not be verified.'); return; }
+    if (await askYes('Restore ' + checkpointSummary(selected) + '? A checkpoint of the current town on this device will be kept first.', 'Restore checkpoint')) useTown(text);
   };
   const artsButton = document.createElement('button');
   artsButton.id = 'artsBtn'; artsButton.className = 'btn ghost'; artsButton.textContent = '🎨 Arts';
@@ -3509,6 +3644,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     $('shareViewTitle').textContent = (name || G.townName || 'Pig City') + ' · Read-only tour. Your city was not changed.';
     $('shareViewNotice').hidden = false;
     $('shareCityBtn').hidden = true;
+    $('mayorTab').hidden = true;
     setView('home'); hudRes(); hudGoals(); renderPig(); syncTools(); syncSpeed();
   }
   if (new URLSearchParams(location.search).has('share')) {
@@ -3536,7 +3672,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const activatingTown=G;
     if(!await askYes('Enable experimental economy for this town? Export a town backup first. This changes farm allocation and bakery supply rules. Restore that export to undo.','Enable beta'))return;
     if(G!==activatingTown||readOnly||saveLocked||life||economyEnabled())return;
-    try {keepBackup('pigcity-before-economy-beta',townText());}catch(e){toast('Backup could not be saved. Export your town and free storage before enabling.');return;}
+    try {archiveCurrent('before-economy');}catch(e){toast('Backup could not be saved. Export your town and free storage before enabling.');return;}
     G.economyBeta=true;save();drawTools();renderBld();hudRes();toast('Economy beta enabled for this town. Build connected farms, a bakery and optional warehouse.');
   });
   $('shareCityBtn').addEventListener('click', () => {
@@ -3547,25 +3683,37 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   // mainPig, so the save, cloud checkpoint, citizen projection and Pig Life all treat it like any other pig.
   const mainPigBridge = {
     draw: drawPig,
-    find: () => G.pigs.find(p => p.mainPig) || null,
+    find: identity => PigMainPig.find(G, identity),
     writable: () => !readOnly && !saveLocked && !document.body.classList.contains('shared-city-view'),
     townName: () => G.townName || 'Pig City',
-    apply(config, characterId) {
+    apply(config, identity) {
       if (!this.writable()) throw Error('This town is read-only, so your pig was not placed here.');
       const h = G.buildings.find(b => b.type === 'hutch'), x = h ? h.x * T + T + 40 : 320, y = h ? (h.y + 2) * T + 34 : 262;
-      const r = PigMainPig.place(G, config, characterId, (name, skin) => { const p = makePig(name, skin, x, y, true); p.joy = 100; return p; });
+      const r = PigMainPig.place(G, config, identity, (name, skin) => { const p = makePig(name, skin, x, y, true); p.joy = 100; return p; });
       if (r.created) { pickFriends(); trackCheckpoint(); popup(r.pig.x, r.pig.y - 24, r.pig.name + ' moved in! 🏡', '#b0486f'); }
       save(); hudList(); renderPig(true);
       return r;
     },
-    locate() {
-      const p = this.find(); if (!p) return false;
-      if (life) return true;
+    locate(identity) {
+      const p = this.find(identity); if (!p || !this.writable()) return false;
+      if (life) lifeStop();
+      stopStreet();
+      const map = pigMap(p);
+      if (cams[map] && map !== 'inside') {
+        if (view !== map) setView(map);
+        Object.assign(cams[map], iso(p.x, p.y));
+        clampCam(cams[map]);
+      }
       selected = p.id; selectedGuest = null;
-      if (view !== (p.map || 'home') && view !== 'inside' && ['home', 'city', 'park'].includes(p.map || 'home')) setView(p.map || 'home');
       renderPig(true); return true;
     },
-    play() { const p = this.find(); if (!p) return false; if (!life) lifeStart(p); return !!life; }
+    play(identity) {
+      const p = this.find(identity); if (!p || !this.writable()) return false;
+      if (life?.pig === p) return true;
+      if (life) lifeStop();
+      lifeStart(p);
+      return life?.pig === p;
+    }
   };
   // hooks for cloud saves (assets/cloud.js, web version only)
   window.pigTown = {
@@ -3573,8 +3721,10 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     text: townText,
     summary: () => ({ name: (G.townName || 'Pig City').slice(0, 40), pigs: G.pigs.length, buildings: G.buildings.length, coins: Math.round(G.coins) }),
     valid: validTown, use: useTown, preview: previewTown, toast, ask, askText, askYes, tellBox,
+    chooseCheckpoint, prepareRestore: PigSaveHistory.prepareRestore,
+    describe: PigSaveHistory.describe, archive: () => archiveCurrent('before-restore'),
     get tracking() { return tracking; },
-    readOnly: () => readOnly, tooNew: st => schemaOf(st) > SAVE_SCHEMA,
+    readOnly: () => readOnly || saveLocked, tooNew: st => schemaOf(st) > SAVE_SCHEMA,
   };
   $('importBtn').addEventListener('click', async () => {
     if (desk) { const r = await desk.importTown(); if (r && r.text) importText(r.text); else if (r && r.error) toast('Could not open the file: ' + r.error); return; }
@@ -3968,7 +4118,13 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   const ptrs = new Map();
   let pigHover = null;
   function updatePigCursor() {
-    if (!ptrs.size) canvas.style.cursor = pigHover && pigsAt(cssPt(pigHover), false, true).length ? 'pointer' : '';
+    if (ptrs.size) return;
+    let fixture;
+    if (pigHover && insideB && view === 'inside' && !showingOverview() && !tool && !life?.shift) {
+      const point = toWorld(pigHover);
+      fixture = PigWorkplaceInteriors.hit(insideB.type, point.x / IS, point.y / IS);
+    }
+    canvas.style.cursor = fixture || (pigHover && pigsAt(cssPt(pigHover), false, true).length) ? 'pointer' : '';
   }
   let drag = null, dragMoved = false, pinch0 = null;
   canvas.addEventListener('pointerdown', e => {
@@ -4159,11 +4315,21 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   canvas.addEventListener('click', e => {
     if (dragMoved) return;
     if (life) {
-      if (economyEnabled() && view === 'inside' && workRoom && insideB?.type === 'mochibakery' && life.shift?.venue === insideB && life.shift.kind === 'bakery') {
-        const w = toWorld(e), hit = PigInteriorActions.hit(insideB.type, w.x / IS, w.y / IS);
-        if (hit && hit.step === life.shift.step) lifeShiftStep();
+      if (view !== 'inside' || !workRoom) return;
+      const point = toWorld(e), x = point.x / IS, y = point.y / IS;
+      if (economyEnabled() && life.shift?.venue === insideB && life.shift.kind === 'bakery') {
+        const station = PigInteriorActions.hit(insideB.type, x, y);
+        if (station && station.step === life.shift.step) lifeShiftStep();
+      } else if (!life.shift) {
+        const fixture = PigWorkplaceInteriors.hit(insideB.type, x, y);
+        if (fixture) useWorkFixture(insideB, fixture);
       }
       return;
+    }
+    if (view === 'inside' && !showingOverview() && !tool) {
+      const point = toWorld(e);
+      const fixture = PigWorkplaceInteriors.hit(insideB.type, point.x / IS, point.y / IS);
+      if (fixture) { useWorkFixture(insideB, fixture); return; }
     }
     if (pickRenderedPig(e)) return;
     const w = toWorld(e), tx = Math.floor(w.x / T), ty = Math.floor(w.y / T);
@@ -4287,13 +4453,17 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     artstudio: {wall:0,floor:7}, artgallery: {wall:8,floor:6}, resorthotel:{wall:0,floor:6},casino:{wall:8,floor:6},resortpool:{wall:1,floor:1},showstage:{wall:8,floor:5},office: { wall: 2, floor: 1 }, factory: { wall: 6, floor: 4 }, market: { wall: 1, floor: 1 }, sushi: { wall: 3, floor: 0 }, dealer: { wall: 7, floor: 5 }, pcse: { wall: 5, floor: 6 }, bbb: { wall: 8, floor: 6 },
     bronsonbank: { wall: 8, floor: 6 }, tokiramen: { wall: 3, floor: 0 }, mochibakery: { wall: 0, floor: 7 }, misomarket: { wall: 1, floor: 1 }, wheekcoffee: { wall: 9, floor: 0 }, adamlaw: { wall: 8, floor: 6 } };
   const isHome = b => !!b && (b.type === 'hutch' || b.type === 'townhouse');
-  const canEnter = b => !!b && (isHome(b) || !!WORKPLACES[b.type] || !!JOBS[b.type] ||
-    ['hospital', 'vet', 'haymill'].includes(b.type));
+  const canEnter = b => !!b && (isHome(b) || Object.hasOwn(WORKPLACES, b.type) || Object.hasOwn(JOBS, b.type) ||
+    Object.hasOwn(PigWorkplaceInteriors.rooms, b.type));
   const isWork = b => !!b && !isHome(b) && canEnter(b);
   const DESKS = [[80, 150], [200, 150], [320, 150], [80, 232], [200, 232], [320, 232]];
   const BBB_DESKS = [[96, 150], [230, 140], [330, 140], [70, 236], [180, 236], [290, 236]];
   function stationOf(b, slot) {
-    const IN = INTERIORS[b.type]; if (IN) { const st = IN.stations[slot % IN.stations.length]; return { x: st[0], y: st[1], face: st[2] }; }
+    const stations = workplaceLayout(b.type)?.stations;
+    if (stations?.length) {
+      const [x, y, face] = stations[slot % stations.length];
+      return { x, y, face };
+    }
     switch (b.type) {
       case 'office': case 'pcse': { const d = DESKS[slot % 6]; return { x: d[0] - 14, y: d[1] - 22, face: 1 }; }
       case 'bbb': { const d = BBB_DESKS[slot % 6]; return { x: d[0] - 16, y: d[1] - 22, face: 1 }; }
@@ -4323,30 +4493,6 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         ['table', 100, 226], ['table', 300, 226], ['plant', 24, 234]],
       stations: [[112, 122, 1], [176, 122, 1], [224, 122, -1], [288, 122, -1], [330, 122, -1]],
       seats: [[76, 216, 1, '🍲'], [124, 216, -1, '🍲'], [276, 216, 1, '🍲'], [324, 216, -1, '🍲']]
-    },
-    'lantern-night-market': {
-      sign: ['LANTERN NIGHT MARKET 🏮', '#84669e', '#fff'],
-      props: [['window', 72, 38, { w: 70 }], ['window', 328, 38, { w: 70 }],
-        ['counter', 200, 143, { w: 248, front: '#84669e' }], ['display', 200, 133], ['register', 288, 133],
-        ['table', 100, 226], ['table', 300, 226], ['plant', 24, 234]],
-      stations: [[112, 122, 1], [176, 122, 1], [224, 122, -1], [288, 122, -1], [330, 122, -1]],
-      seats: [[76, 216, 1, '🏮'], [124, 216, -1, '🏮'], [276, 216, 1, '🏮'], [324, 216, -1, '🏮']]
-    },
-    'popcorn-kiosk': {
-      sign: ['POPCORN KIOSK 🍿', '#cb776f', '#fff'],
-      props: [['window', 72, 38, { w: 70 }], ['window', 328, 38, { w: 70 }],
-        ['counter', 200, 143, { w: 248, front: '#cb776f' }], ['display', 200, 133], ['register', 288, 133],
-        ['table', 100, 226], ['table', 300, 226], ['plant', 24, 234]],
-      stations: [[112, 122, 1], [176, 122, 1], [224, 122, -1], [288, 122, -1], [330, 122, -1]],
-      seats: [[76, 216, 1, '🍿'], [124, 216, -1, '🍿'], [276, 216, 1, '🍿'], [324, 216, -1, '🍿']]
-    },
-    'clover-produce-stand': {
-      sign: ['CLOVER PRODUCE STAND 🥕', '#648662', '#fff'],
-      props: [['window', 72, 38, { w: 70 }], ['window', 328, 38, { w: 70 }],
-        ['counter', 200, 143, { w: 248, front: '#648662' }], ['bins', 200, 133], ['register', 288, 133],
-        ['bins', 110, 220, { w: 130 }], ['bins', 290, 220, { w: 130 }]],
-      stations: [[112, 122, 1], [176, 122, 1], [224, 122, -1], [288, 122, -1], [330, 122, -1]],
-      seats: []
     },
     tokiramen: {
       sign: ['TOKI RAMEN 🍜', '#d9483b', '#fff'],
@@ -4398,13 +4544,14 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       seats: [[60, 166, 1, '☕'], [102, 166, -1, '🧁'], [126, 238, 1, '☕'], [174, 238, -1, '🥐'], [246, 240, 1, '☕'], [294, 240, -1, '🍰'], [40, 240, 1, '☕'], [84, 240, -1, '🧋']]
     }
   };
+  function workplaceLayout(type) {
+    return Object.hasOwn(PigWorkplaceInteriors.rooms, type) ? PigWorkplaceInteriors.rooms[type] : INTERIORS[type];
+  }
   // the prop library: each draws itself around (x, y), front view, in the house style
   function iprop(c, k, x, y, o = {}) {
+    if (PigWorkplaceProps.draw(c, k, x, y, o)) return;
     const t = G.time || 0, line = (w = 1.5) => { c.strokeStyle = INK; c.lineWidth = w; c.stroke(); };
     switch (k) {
-      case 'counter': { const w = o.w || 200; c.fillStyle = o.front || '#9a6a44'; rr(c, x - w / 2, y - 10, w, 26, 3); c.fill(); line(); c.fillStyle = o.top || '#c79a6a'; rr(c, x - w / 2 - 4, y - 16, w + 8, 8, 3); c.fill(); line(); c.strokeStyle = 'rgba(0,0,0,.15)'; c.lineWidth = 1; for (let i = 1; i < w / 40; i++) { c.beginPath(); c.moveTo(x - w / 2 + i * 40, y - 6); c.lineTo(x - w / 2 + i * 40, y + 14); c.stroke(); } break; }
-      case 'stool': c.strokeStyle = '#5a3a2a'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 6, y + 10); c.lineTo(x - 3, y); c.moveTo(x + 6, y + 10); c.lineTo(x + 3, y); c.stroke(); c.fillStyle = '#d9483b'; ell(c, x, y, 9, 3.5); c.fill(); line(1.2); break;
-      case 'table': c.fillStyle = 'rgba(0,0,0,.1)'; ell(c, x, y + 14, 26, 5); c.fill(); c.strokeStyle = '#6b4a3a'; c.lineWidth = 3; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + 13); c.stroke(); c.fillStyle = '#fffaf2'; ell(c, x, y - 2, 22, 7); c.fill(); line(1.3); c.fillStyle = '#c98a5a'; ell(c, x - 6, y - 4, 3, 1.6); c.fill(); c.fillStyle = '#fff'; ell(c, x + 7, y - 4, 3.5, 1.6); c.fill(); break;
       case 'bowls': { const n = o.n || 5, w = o.w || 200; for (let i = 0; i < n; i++) { const bx = x - w / 2 + (i + .5) * w / n; c.fillStyle = '#fffaf2'; c.beginPath(); c.ellipse(bx, y, 7, 4, 0, 0, Math.PI); c.fill(); line(1); c.fillStyle = '#e8b04a'; ell(c, bx, y, 6, 1.6); c.fill(); c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1; const k2 = (t * .6 + i * .3) % 1; c.globalAlpha = 1 - k2; c.beginPath(); c.moveTo(bx, y - 3 - k2 * 8); c.quadraticCurveTo(bx - 3, y - 6 - k2 * 8, bx, y - 9 - k2 * 8); c.stroke(); c.globalAlpha = 1; } break; }
       case 'stove': c.fillStyle = '#9aa1ad'; rr(c, x - 28, y - 10, 56, 30, 3); c.fill(); line(); c.fillStyle = '#5a6070'; rr(c, x - 20, y, 40, 14, 2); c.fill(); c.fillStyle = '#ff8a3d'; ell(c, x, y - 11, 14, 3); c.fill(); break;
       case 'pot': c.fillStyle = '#c9cdd6'; rr(c, x - 18, y - 22, 36, 24, 4); c.fill(); line(); c.fillStyle = '#fbe7b4'; ell(c, x, y - 22, 16, 4); c.fill(); for (let i = 0; i < 3; i++) { const k2 = (t * .5 + i * .33) % 1; c.globalAlpha = (1 - k2) * .9; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 8 + i * 8, y - 26 - k2 * 18); c.quadraticCurveTo(x - 12 + i * 8, y - 32 - k2 * 18, x - 8 + i * 8, y - 38 - k2 * 18); c.stroke(); } c.globalAlpha = 1; break;
@@ -4425,8 +4572,6 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       case 'cart': c.strokeStyle = '#8e95a3'; c.lineWidth = 2; c.strokeRect(x - 14, y - 18, 26, 14); c.beginPath(); c.moveTo(x + 12, y - 18); c.lineTo(x + 18, y - 24); c.stroke(); c.fillStyle = '#2a2a2a'; ell(c, x - 10, y, 3, 3); c.fill(); ell(c, x + 8, y, 3, 3); c.fill(); c.fillStyle = '#7cc35a'; ell(c, x - 4, y - 20, 6, 4); c.fill(); break;
       case 'tellers': { const w = o.w || 240, n = o.n || 3; c.fillStyle = '#1f2a4d'; rr(c, x - w / 2, y - 12, w, 28, 3); c.fill(); line(); c.fillStyle = '#e6c46a'; rr(c, x - w / 2 - 4, y - 18, w + 8, 7, 3); c.fill(); line(1.2); for (let i = 0; i <= n; i++) { const gx = x - w / 2 + i * w / n; c.fillStyle = '#c9a23a'; c.fillRect(gx - 1.5, y - 52, 3, 36); } c.fillStyle = 'rgba(190,230,240,.35)'; c.fillRect(x - w / 2, y - 52, w, 34); c.strokeStyle = '#c9a23a'; c.lineWidth = 2; c.strokeRect(x - w / 2, y - 52, w, 34); break; }
       case 'rope': { const w = o.w || 160; for (let i = 0; i <= 3; i++) { const px = x - w / 2 + i * w / 3; c.fillStyle = '#c9a23a'; c.fillRect(px - 2, y - 18, 4, 20); ell(c, px, y - 19, 3.5, 3.5); c.fill(); } c.strokeStyle = '#b8323f'; c.lineWidth = 3; c.beginPath(); for (let i = 0; i < 3; i++) { const a = x - w / 2 + i * w / 3; c.moveTo(a, y - 14); c.quadraticCurveTo(a + w / 6, y - 4, a + w / 3, y - 14); } c.stroke(); break; }
-      case 'sofa': c.fillStyle = '#a98bd9'; rr(c, x - 40, y - 26, 80, 22, 8); c.fill(); line(); rr(c, x - 44, y - 10, 88, 20, 6); c.fill(); line(); c.fillStyle = '#c4adeb'; rr(c, x - 34, y - 12, 32, 10, 4); c.fill(); rr(c, x + 2, y - 12, 32, 10, 4); c.fill(); break;
-      case 'plant': c.fillStyle = '#c98a62'; rr(c, x - 10, y - 12, 20, 16, 3); c.fill(); line(1.2); c.fillStyle = '#6fae4e'; for (const [dx, dy, r] of [[-6, -20, 8], [6, -22, 8], [0, -30, 9]]) { ell(c, x + dx, y + dy, r, r * .8); c.fill(); line(1); } break;
       case 'espresso': c.fillStyle = '#c9cdd6'; rr(c, x - 22, y - 28, 44, 30, 4); c.fill(); line(); c.fillStyle = '#5a6070'; c.fillRect(x - 16, y - 8, 32, 4); c.fillStyle = '#7a4b2e'; rr(c, x - 6, y - 4, 12, 6, 2); c.fill(); { const k2 = (t * .7) % 1; c.globalAlpha = 1 - k2; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y - 30 - k2 * 12); c.quadraticCurveTo(x - 4, y - 36 - k2 * 12, x, y - 42 - k2 * 12); c.stroke(); c.globalAlpha = 1; } break;
       // wall pieces
       case 'window': { const w = o.w || 60; c.fillStyle = '#fffaf2'; rr(c, x - w / 2 - 3, y - 3, w + 6, 46, 4); c.fill(); line(); c.fillStyle = lit() ? '#2a3558' : '#bfe6f0'; rr(c, x - w / 2, y, w, 40, 3); c.fill(); if (!lit()) { c.fillStyle = '#f6b3c9'; ell(c, x - w / 4, y + 34, 10, 8); c.fill(); c.fillStyle = '#c9cdd6'; c.fillRect(x + 4, y + 14, 12, 26); } c.strokeStyle = '#fffaf2'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + 40); c.moveTo(x - w / 2, y + 20); c.lineTo(x + w / 2, y + 20); c.stroke(); break; }
@@ -4450,19 +4595,20 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     return Math.min(.95, .2 + peak + Math.min(.4, today / 40));
   }
   function interiorScene(c, b) {
-    const IN = INTERIORS[b.type], props = [], bakery = economyBakery(b), e = bakery ? PigEconomy.state(b) : null;
+    const IN = workplaceLayout(b.type), props = [], bakery = economyBakery(b), e = bakery ? PigEconomy.state(b) : null;
     const staffed = bakery ? bakeryStaffed(b) : workersHere(b).length > 0;
     const open = bakery ? PigEconomy.open(hourNow()) && (staffed || bakeryPlayerOpen(b)) : staffed;
     const full = open && staffed && (!bakery || e?.stock.berry_bun > 0) ? shopFullness(b) : 0, slot = Math.floor((G.time || 0) / 25);
     for (const p of IN.props) if (p[2] < 80) iprop(c, p[0], p[1], p[2], p[3]);
-    sign(c, 200, 26, IN.sign[0], IN.sign[1], IN.sign[2], 11);
-    if (!open) { const [cx2, cy2] = IN.closedAt || [200, 262]; props.push({ y: cy2, cover: true, f: (c) => iprop(c, 'closed', cx2, cy2) }); } // a chalkboard A-frame on the floor, clear of the wall decor
+    const [title, color, lettering] = IN.sign || [lvName(b), IN.color, '#fff4df'];
+    sign(c, 200, 26, title, color, lettering, 11);
+    if (JOBS[b.type] && !open) { const [cx2, cy2] = IN.closedAt || [200, 262]; props.push({ y: cy2, cover: true, f: (c) => iprop(c, 'closed', cx2, cy2) }); } // a chalkboard A-frame on the floor, clear of the wall decor
     for (const p of IN.props) if (p[2] >= 80) props.push({ y: (p[3] && p[3].d) || p[2], cover: true, f: (c) => {
       const options = bakery && p[0] === 'display' ? {...p[3],stock:e?.stock.berry_bun ?? 0} : bakery && p[0] === 'oven' ? {...p[3],active:!!e?.batch} : p[3];
       iprop(c, p[0], p[1], p[2], options);
       if (bakery && p[0] === 'display') sign(c,p[1],p[2]+19,`${e?.stock.berry_bun ?? 0} buns · ${e?.price ?? 4} coins`,'#a96883','#fff',8);
     } }); // o.d: draw order override
-    IN.seats.forEach(([x, y, face, icon], i) => {
+    (IN.seats || []).forEach(([x, y, face, icon], i) => {
       if (hsh(i, dayNum(), slot + i) >= full) return;
       const skin = GUEST_SKINS[(i * 7 + dayNum() + slot) % GUEST_SKINS.length];
       let seating = diningGuests.get(b);
@@ -4560,7 +4706,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       });
       return [];
     }
-    if (INTERIORS[b.type]) return interiorScene(c, b);
+    if (workplaceLayout(b.type)) return interiorScene(c, b);
     const t = G.time || 0, props = [], lv = L(b), slots = JOBS[b.type] ? slotsOf(b) : 0;
     switch (b.type) {
       case 'office': {
@@ -4701,21 +4847,6 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         break;
       }
     }
-    if (!WORKPLACES[b.type]) {
-      sign(c, 200, 36, lvName(b), '#a97c87', '#fffaf2', 10);
-      if (b.type === 'toys') {
-        iprop(c, 'shelf', 76, 47, { items: 'jars', w: 100 });
-        iprop(c, 'shelf', 324, 47, { items: 'cups', w: 100 });
-        for (const x of [56, 152, 248, 344]) {
-          props.push({ y: 116, cover: true, f: (c) => iprop(c, 'display', x, 116, { small: true, w: 72 }) });
-        }
-      } else {
-        iprop(c, 'window', 76, 40, {});
-        iprop(c, 'window', 324, 40, {});
-        props.push({ y: 126, cover: true, f: (c) => iprop(c, 'counter', 200, 126, { w: 132 }) });
-      }
-      props.push({ y: 240, cover: true, f: (c) => { iprop(c, 'plant', 38, 240, {}); iprop(c, 'plant', 362, 240, {}); } });
-    }
     return props;
   }
   function insidePigList() {
@@ -4791,6 +4922,24 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       if (work) for (let i = 0; i < 6; i++) glow(40 + i * 64, 30, 70, .22 * dk, '200,230,255');
       c.restore();
     }
+    if (!preview && !tool && !life?.shift) {
+      const fixture = PigWorkplaceInteriors.fixtureFor(insideB.type);
+      if (fixture) {
+        const [, x, y, action] = fixture;
+        const light = action === 'mirror' ? ['#edacb9', '#fff7da', '#c0a2d6'][mirrorSettings.get(insideB)] : null;
+        if (light) {
+          c.fillStyle = light;
+          c.globalAlpha = .28;
+          ell(c, x, y - 5, 24, 22);
+          c.fill();
+          c.globalAlpha = 1;
+        }
+        c.fillStyle = '#fff2d0'; c.strokeStyle = '#79504b'; c.lineWidth = 1.5;
+        ell(c, x, y, 9, 9); c.fill(); c.stroke();
+        c.fillStyle = '#79504b'; c.font = 'bold 12px Nunito, sans-serif'; c.textAlign = 'center';
+        c.fillText('✦', x, y + 4);
+      }
+    }
     c.textAlign = 'center'; c.font = '13px Chewy, "Comic Sans MS", sans-serif';
     for (const q of popups) { if (q.map !== 'inside' && q.map !== 'any') continue; c.globalAlpha = Math.min(1, q.life / .4); c.lineWidth = 3.5; c.strokeStyle = '#fff'; c.strokeText(q.text, q.x, q.y); c.fillStyle = q.color; c.fillText(q.text, q.x, q.y); }
     c.globalAlpha = 1;
@@ -4808,6 +4957,66 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     for (const q of confetti) { c.globalAlpha = Math.min(1, q.life / .5); c.save(); c.translate(q.x, q.y); c.rotate(q.r); c.fillStyle = q.c; c.fillRect(-3, -1.5, 6, 3); c.restore(); }
     c.globalAlpha = 1;
   }
+  const mirrorSettings = new WeakMap();
+  function useWorkFixture(b, fixture) {
+    const [, x, y, action, option] = fixture;
+    let message;
+    if ((readOnly || saveLocked) && ['play', 'arts', 'harvest', 'view'].includes(action)) {
+      message = 'Open a playable town to use this fixture.';
+    } else if (life?.shift) {
+      message = 'Finish your shift before using this fixture.';
+    } else if (life && action === 'view') {
+      message = 'Return to Explorer mode to open this town screen.';
+    } else {
+      switch (action) {
+        case 'play': openPlaytime(b, G, option); return;
+        case 'arts': openArts(b, option); return;
+        case 'harvest': startHayHarvest(); return;
+        case 'view': setView(option); return;
+        case 'mirror': {
+          const colors = ['Rose', 'Pearl', 'Lavender'];
+          const choice = ((mirrorSettings.get(b) ?? -1) + 1) % colors.length;
+          mirrorSettings.set(b, choice);
+          message = `The mirror is lit in ${colors[choice].toLowerCase()}.`;
+          break;
+        }
+        case 'sales': {
+          const customers = b.cd?.[0] === dayNum() ? b.cd[1] : 0;
+          message = `${customers} customer${customers === 1 ? '' : 's'} today.`;
+          break;
+        }
+        case 'staff': message = `${workersHere(b).length} here · ${workersAt(b).length}/${slotsOf(b)} jobs filled.`; break;
+        case 'ward': {
+          const occupied = G.pigs.filter(p => p.state === 'admitted' && p.hosp?.x === b.x && p.hosp?.y === b.y).length;
+          message = `${occupied}/${BEDS[L(b) - 1]} recovery beds occupied.`;
+          break;
+        }
+        case 'warehouse': {
+          const stock = PigWarehouse.site(G, b)?.stock;
+          message = stock ? `${stock.hay} hay · ${stock.veg} vegetables · ${stock.water} water in storage.` : 'No deliveries have arrived.';
+          break;
+        }
+        case 'supplies': message = `${Math.floor(G.veg)} vegetables in the town’s supplies.`; break;
+        case 'hay': message = `${Math.floor(G.hay)} hay in the town’s supplies.`; break;
+        case 'bakery': {
+          const stock = economyBakery(b) ? PigEconomy.state(b) : null;
+          message = stock ? `${stock.stock.berry_bun} berry buns · ${stock.price} coins each.` : 'The pastry case has mochi and fresh cakes.';
+          break;
+        }
+        default: message = option;
+      }
+    }
+    const feedback = $('fixtureFeedback');
+    feedback.textContent = message;
+    feedback.hidden = false;
+    popup(x, y - 13, '✦', '#c58a5f', 'inside');
+    sfx('tap');
+  }
+  $('roomFixture').onclick = () => {
+    const fixture = insideB && !showingOverview() && PigWorkplaceInteriors.fixtureFor(insideB.type);
+    if (fixture) useWorkFixture(insideB, fixture);
+  };
+
   function insideClick(tx, ty, point) {
     if (insideB.type === 'playarcade' && !tool) {
       const col = Math.round((point.x - 71) / 127), row = Math.round((point.y - 87) / 69);
@@ -4892,6 +5101,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   }
   function setView(v) {
     if (v === 'inside' && !insideB) v = 'home';
+    if (v === 'mayor' && $('mayorTab').hidden) v = 'home';
     if (builder && v !== 'home' && v !== 'city') setBuilder(false); moving = null;
     pigPicker.hidden = true; pigFrameView = null; pigHover = null; updatePigCursor();
     furnitureMove = null; view = v; if (v !== 'inside' || isArts(insideB)) workRoom = false; tool = null; hoverTool = null; selBld = null; hover = null; mapPointer = null; isleFocus = null;
@@ -4901,7 +5111,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if (v !== 'inside') houseRoom = null;
     if (insideB) $('insideTab').textContent = `${B[insideB.type].ic} ${insideName(insideB)}`;
     const map = v === 'home' || v === 'city' || v === 'inside' || v === 'park';
-    $('stage').hidden = !map; $('buildPanel').hidden = !map; $('dash').hidden = v !== 'dash'; $('pcse').hidden = v !== 'pcse'; $('bankView').hidden = v !== 'bank';
+    $('stage').hidden = !map; $('buildPanel').hidden = !map; $('dash').hidden = v !== 'dash'; $('mayorView').hidden = v !== 'mayor'; $('pcse').hidden = v !== 'pcse'; $('bankView').hidden = v !== 'bank';
     $('buildTitle').textContent = v === 'park' ? `Build ${PARK_NAME} 🎢` : v === 'city' ? 'Build downtown 🏙️' : v === 'inside' ? `Decorate ${insideName(insideB)} ${isWork(insideB) ? '🪴' : '🛋️'}` : 'Build';
     drawTabs(); drawTools(); renderBld(); renderCozy();
     $('buildBar').hidden = !(v === 'home' || v === 'city'); $('growBtn').hidden = !(v === 'city' || v === 'home'); syncGrowBtn();
@@ -4909,13 +5119,82 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if (map) { resize(); if ((v === 'home' || v === 'city' || v === 'park') && !cams[v].init) { camHome(v); cams[v].init = true; } if (isHouse()) houseCamHome(); }
     if (v === 'park' && !G.parkSeen) { G.parkSeen = true; ensurePark(); setTimeout(() => toast(`🎢 Welcome to ${PARK_NAME}! Build rides next to the paths, hire Ride Operators, and set your ticket price. Tourists start coming once you have rides.`), 200); }
     if (v === 'city' && G.cityNew) { G.cityNew = false; setTimeout(() => toast('🏙️ Welcome to Job City! Pigs with jobs here drive in around 8am and home after 5pm.'), 200); }
-    if (v === 'dash') renderDash(); if (v === 'pcse') { stockSig = ''; renderStocks(); } if (v === 'bank') renderBank();
+    if (v === 'dash') renderDash(); if (v === 'mayor') renderMayor(); if (v === 'pcse') { stockSig = ''; renderStocks(); } if (v === 'bank') renderBank();
     renderIsleTabs();
   }
   const insideName = b => lvName(b);
-  function goInside(b) { houseRoom = null; if (isHome(b)) furnishEmptyHome(b); housePigs.clear(); if (!b.room) b.room = Object.assign({ items: [] }, WORKPLACES[b.type] || { wall: 0, floor: 0 }); insideB = b; insidePigs.clear(); setView('inside'); sfx('wheek'); }
+  function goInside(b) {
+    houseRoom = null; workRoom = false;
+    if (isHome(b)) furnishEmptyHome(b);
+    housePigs.clear();
+    if (!b.room) {
+      const { wall = 0, floor = 0 } = PigWorkplaceInteriors.rooms[b.type] || WORKPLACES[b.type] || {};
+      b.room = { items: [], wall, floor };
+    }
+    insideB = b; insidePigs.clear(); setView('inside'); sfx('wheek');
+  }
   document.querySelectorAll('.vtab').forEach(b => b.addEventListener('click', () => { const returnToMap = isleFocus !== null && b.dataset.v === view; setView(b.dataset.v); if (returnToMap) fitMap(); sfx('tap'); }));
   $('goInBtn').addEventListener('click', () => { if (canEnter(selBld)) goInside(selBld); });
+
+  // ---------- mayor dashboard ----------
+  const mayorNumber = new Intl.NumberFormat();
+  const mayorAmount = value => value === null ? '—' : mayorNumber.format(Math.floor(value));
+  const mayorCount = (value, singular, plural = singular + 's') => `${mayorAmount(value)} ${value === 1 ? singular : plural}`;
+  const mayorBusinessName = building => {
+    const { type } = building;
+    return !isHome(building) && (PROFILE[type]?.spend || ['biz', 'cbiz'].includes(B[type]?.cat)) ? B[type].name : null;
+  };
+  let mayorSignature = '';
+  function mayorTable(id, rows) {
+    $(id).replaceChildren(...rows.map(([label, ...values]) => {
+      const row = document.createElement('tr');
+      const name = document.createElement('th');
+      name.scope = 'row'; name.textContent = label; row.append(name);
+      for (const value of values) {
+        const cell = row.insertCell();
+        cell.className = 'num'; cell.textContent = mayorAmount(value);
+      }
+      return row;
+    }));
+  }
+  function renderMayor() {
+    if (view !== 'mayor') return;
+    const summary = PigMayorDashboard.summarize(G, {
+      buildings: allB(), housingCapacity: capacity(), slotsOf: b => JOBS[b.type] ? slotsOf(b) : 0,
+      businessName: mayorBusinessName, farms: PigFarms, warehouses: PigWarehouse, bakery: PigEconomy, supply: PigSupply
+    });
+    const day = `Day ${dayNum()} · ${hudClock()}${summary.happiness === null ? '' : ` · ${summary.happiness}% average happiness`}`;
+    const signature = JSON.stringify([day, summary]);
+    if (signature === mayorSignature) return;
+    mayorSignature = signature;
+    $('mayorDay').textContent = day;
+    const kpis = [
+      ['Residents', mayorAmount(summary.population)],
+      ['Housing places used', `${mayorAmount(summary.housingUsed)} / ${mayorAmount(summary.housingCapacity)}`],
+      ['Adults with jobs', `${mayorAmount(summary.employed)} / ${mayorAmount(summary.adults)}`],
+      ['Town coins', mayorAmount(summary.coins)]
+    ];
+    $('mayorKpis').innerHTML = kpis.map(([label, value]) => `<div class="kpi"><div class="kv">${value}</div><div class="kl">${label}</div></div>`).join('');
+    $('mayorJobs').textContent = `${mayorCount(summary.vacancies, 'open job')} · ${mayorCount(summary.jobEarningsToday, 'coin')} earned at jobs today`;
+    $('mayorConstruction').textContent = `${mayorCount(summary.builds, 'placement')} recorded · ${mayorCount(summary.upgrades, 'upgrade')} · ${mayorCount(summary.unhoused, 'resident')} beyond housing capacity`;
+    const { economy, resources } = summary;
+    for (const column of $('mayorView').querySelectorAll('[data-supply-column]')) column.hidden = !economy.enabled;
+    mayorTable('mayorResourceRows', [['hay', 'Hay'], ['water', 'Water'], ['veg', 'Vegetables']].map(([key, label]) => {
+      const { town, farms, warehouses, bakeries, transit } = resources[key];
+      return economy.enabled ? [label, town, farms, warehouses, bakeries, economy.shipmentsAvailable ? transit : null] : [label, town];
+    }));
+    $('mayorEconomyNote').textContent = economy.enabled
+      ? `${economy.shipmentsAvailable ? `${mayorCount(economy.inTransit, 'delivery', 'deliveries')} in transit` : 'Shipment totals unavailable'} · ${mayorAmount(economy.baking)} of ${mayorCount(economy.bakeryCount, 'bakery', 'bakeries')} baking · ${mayorCount(economy.buns, 'berry bun')} in stock`
+      : 'When the economy beta is active, this table also shows farm reserves, warehouse and bakery stock, and deliveries.';
+    const businessRows = summary.businesses.map(({ name, sites, assigned, vacancies }) => [name, sites, assigned, vacancies]);
+    mayorTable('mayorBusinessRows', businessRows.length ? businessRows : [['No businesses built', null, null, null]]);
+  }
+  $('mayorLinks').addEventListener('click', event => {
+    const target = event.target.closest('[data-mayor-view]')?.dataset.mayorView;
+    if (!target) return;
+    setView(target);
+    $('viewtabs').querySelector(`[data-v="${target}"]`).focus();
+  });
 
   // ---------- jobs dashboard ----------
   function pigStatus(p) {
@@ -5935,13 +6214,18 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   }
   function drawFurn(c, it) {
     const d = F[it.k], x = it.x * T, y = it.y * T + (d.cat === 'wall' ? 22 : 0), w = (d.w || 1) * T, cx = x + w / 2, t = G.time || 0;
-    if (d.sprite) {
+    const art = furnitureArt(it.k);
+    if (art) {
       const image = furnitureImage(it.k);
       if (image.naturalWidth) {
-        const width = Math.min(d.sprite.width, w - 4), height = width * image.naturalHeight / image.naturalWidth;
-        c.drawImage(image, cx - width / 2, y + 36 - height * d.sprite.anchorY, width, height);
+        const width = Math.min(art.width, w - 4), height = width * image.naturalHeight / image.naturalWidth;
+        c.save();
+        if (art.finish) c.filter = art.finish;
+        c.drawImage(image, cx - width / 2, y + 36 - height * art.anchorY, width, height);
+        c.restore();
+        return;
       }
-      return;
+      if (d.sprite) return;
     }
     c.save(); c.strokeStyle = INK; c.lineWidth = 1.8; c.lineJoin = 'round';
     const sh = (rx = w / 2 - 4) => { c.fillStyle = 'rgba(0,0,0,.13)'; ell(c, cx, y + 36, rx, 4); c.fill(); };
@@ -7827,8 +8111,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const { w, d } = fDims(it.k, it.r), r = it.r ? 1 : 0, kind = 'f:' + it.k + '|' + r;
     const P0 = IP(o, it.x, it.y);
     if (alpha !== undefined) c.globalAlpha = alpha;
-    if (F[it.k].sprite) drawFurnitureImage(c, it, o);
-    else stampSprite(c, kind, darkness() > .4 ? 1 : 0, { l: d * HW + 34, r: w * HW + 34, t: 120, b: (w + d) * HH + 24 }, (cx, o2) => isoFurn(cx, { k: it.k, x: 0, y: 0, r }, o2), { x: P0[0], y: P0[1] });
+    if (!furnitureArt(it.k) || !drawFurnitureImage(c, it, o)) stampSprite(c, kind, darkness() > .4 ? 1 : 0, { l: d * HW + 34, r: w * HW + 34, t: 120, b: (w + d) * HH + 24 }, (cx, o2) => isoFurn(cx, { k: it.k, x: 0, y: 0, r }, o2), { x: P0[0], y: P0[1] });
     if (alpha !== undefined) c.globalAlpha = 1;
   }
   // forget sprites nobody has drawn for a while (old seasons, day/night swaps)
@@ -8141,34 +8424,58 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     return s;
   }
   // ---------- furniture art (isometric) ----------
+  // Alternate painted finishes for original catalog entries. Their saved keys, footprints and costs are unchanged.
+  const legacyFurnitureFinishes = {
+    bed: { source: 'gingham-bed', width: 84, finish: 'hue-rotate(120deg) saturate(.8)' },
+    couch: { source: 'rose-sofa', finish: 'hue-rotate(305deg) saturate(.85)' },
+    sofa: { source: 'rose-sofa', width: 108, finish: 'hue-rotate(290deg) saturate(.8)' },
+    table: { source: 'blossom-coffee-table', finish: 'hue-rotate(30deg) saturate(.65)' },
+    plant: { source: 'paw-monstera', width: 42, finish: 'hue-rotate(12deg) saturate(.8)' },
+    rug: { source: 'scalloped-rug', finish: 'hue-rotate(305deg) saturate(.85)' },
+    bookshelf: { source: 'ivy-bookcase', finish: 'sepia(.25) saturate(.82)' },
+    wardrobe: { source: 'paw-wardrobe', finish: 'hue-rotate(46deg) saturate(.7)' },
+    vanity: { source: 'rose-vanity', finish: 'hue-rotate(320deg) saturate(.8)' },
+    desk: { source: 'writing-desk', width: 49, finish: 'sepia(.3) saturate(.8)' },
+    fridge: { source: 'mint-fridge', finish: 'hue-rotate(40deg) saturate(.75)' },
+    stove: { source: 'rose-range', finish: 'hue-rotate(70deg) saturate(.7)' },
+    bathtub: { source: 'clawfoot-tub', finish: 'hue-rotate(345deg) saturate(.85)' }
+  };
+  const paintedFurniture = Object.assign(Object.create(null),
+    Object.fromEntries(Object.entries(legacyFurnitureFinishes).map(([key, finish]) =>
+      [key, { ...F[finish.source].sprite, ...finish }])));
+  const furnitureArt = k => paintedFurniture[k] || F[k]?.sprite;
   const furnitureImages = new Map();
   function furnitureImage(k) {
-    if (!furnitureImages.has(k)) {
+    const art = furnitureArt(k);
+    const source = art.source || k;
+    if (!furnitureImages.has(source)) {
       const image = new Image();
-      furnitureImages.set(k, image);
-      if (F[k].under) image.addEventListener('load', () => { hgCache = null; }, { once: true });
-      image.src = 'assets/sprites/' + (F[k].sprite.dir || 'pastel-furniture') + '/' + k + '.png';
+      furnitureImages.set(source, image);
+      if (F[source].under) image.addEventListener('load', () => { hgCache = null; }, { once: true });
+      image.src = 'assets/sprites/' + (art.dir || 'pastel-furniture') + '/' + source + '.png';
     }
-    return furnitureImages.get(k);
+    return furnitureImages.get(source);
   }
   function drawFurnitureImage(c, it, o) {
-    const { width, anchorY } = F[it.k].sprite, { w, d } = fDims(it.k, it.r);
+    const { width, anchorY, finish } = furnitureArt(it.k), { w, d } = fDims(it.k, it.r);
     const image = furnitureImage(it.k);
-    if (!image.naturalWidth) return;
+    if (!image.naturalWidth) return false;
     const height = width * image.naturalHeight / image.naturalWidth;
     const [x, y] = IP(o, it.x + w / 2, it.y + d / 2);
     c.save();
     c.translate(x, y);
     if (it.r) c.scale(-1, 1);
+    if (finish) c.filter = finish;
     c.drawImage(image, -width / 2, -height * anchorY, width, height);
     c.restore();
+    return true;
   }
   function furnitureDepth(it) {
     const { w, d } = fDims(it.k, it.r);
     return it.x + it.y + (w + d) / 2 - .05;
   }
   function isoFurn(c, it, o, ghost) {
-    if (F[it.k].sprite) { drawFurnitureImage(c, it, o); return; }
+    if (furnitureArt(it.k) && (drawFurnitureImage(c, it, o) || F[it.k].sprite)) return;
     // turned furniture: draw it with u/v swapped and mirror the picture left-to-right, so its front faces down-right
     const k = it.k, x = it.r ? it.y : it.x, y = it.r ? it.x : it.y, { w, d } = fDims(k), t = G.time || 0, night = darkness() > .4;
     c.save(); c.lineJoin = 'round'; if (it.r) { c.translate(2 * o.x, 0); c.scale(-1, 1); }
@@ -8384,7 +8691,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   };
   function overviewRooms() {
     if (isArts(insideB)) return artRooms(insideB).map((name, i, rooms) => ({ name, x: 70 + i * 440 / rooms.length, y: 96, w: 440 / rooms.length, h: 310 }));
-    if (!isHome(insideB)) return [{ name: 'Main room', x: 70, y: 96, w: 440, h: 310 }];
+    if (!isHome(insideB)) return [{ name: workplaceLayout(insideB.type)?.name || 'Main room', x: 70, y: 96, w: 440, h: 310 }];
     const rooms = planOf(insideB).rooms;
     const columns = rooms.length > 6 ? 3 : 2;
     const h = 120;
@@ -8452,6 +8759,11 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     $('interiorNav').hidden = view !== 'inside';
     $('interiorArts').hidden = !isArts(insideB);
     $('insidePlaytime').hidden = !PigPlaytime.gamesAt(insideB).length;
+    const fixture = view === 'inside' && insideB && !showingOverview() && PigWorkplaceInteriors.fixtureFor(insideB.type);
+    $('roomFixture').hidden = !fixture;
+    $('roomFixture').textContent = fixture ? fixture[0] : '';
+    $('fixtureFeedback').textContent = '';
+    $('fixtureFeedback').hidden = true;
     if (view !== 'inside' || !insideB) return;
     const base = `${B[insideB.type].ic} ${insideName(insideB)}`;
     const choices = $('roomChoices');
@@ -8489,18 +8801,23 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     roomLabels(); tool = null; furnitureMove = null; drawTools(); renderCozy(); sfx('wheek');
   }
   function exitRoom() { pigFrameView = null; pigPicker.hidden = true; houseRoom = null; workRoom = false; roomLabels(); tool = null; furnitureMove = null; drawTools(); renderCozy(); sfx('tap'); }
-  function spriteThumb(cv, image) {
+  function spriteThumb(cv, image, finish) {
     const paint = () => {
       const scale = Math.min((cv.width - 16) / image.naturalWidth, (cv.height - 12) / image.naturalHeight);
       const w = image.naturalWidth * scale, h = image.naturalHeight * scale;
-      cv.getContext('2d').drawImage(image, (cv.width - w) / 2, (cv.height - h) / 2, w, h);
+      const c = cv.getContext('2d');
+      c.save();
+      if (finish) c.filter = finish;
+      c.drawImage(image, (cv.width - w) / 2, (cv.height - h) / 2, w, h);
+      c.restore();
     };
     if (image.naturalWidth) paint();
     else image.addEventListener('load', paint, { once: true });
   }
   function furnThumb(k, cv) {
     const d = F[k], c = cv.getContext('2d'), W2 = cv.width, H2 = cv.height; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W2, H2);
-    if (d.sprite) { spriteThumb(cv, furnitureImage(k)); return; }
+    const art = furnitureArt(k);
+    if (art) { spriteThumb(cv, furnitureImage(k), art.finish); return; }
     try {
       if (d.cat === 'wall') {
         const w = d.w || 1, s = Math.min(2.2, (W2 - 20) / (w * HW), (H2 - 12) / (w * HH + 62));
@@ -9907,26 +10224,44 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if(m==='city'&&x===0&&y===ROAD[0]) next.push(['home',COLS-1,HOME_ROAD]);
     return next.filter(supplyRoadOK);
   }
-  function supplyEndpoint(b) {
+  function supplyFrontages(b) {
     const m=b.map||'home', n=sz(b.type), candidates=[];
     for(let i=0;i<n;i++) candidates.push([m,b.x+i,b.y-1],[m,b.x+i,b.y+n],[m,b.x-1,b.y+i],[m,b.x+n,b.y+i]);
-    return candidates.find(supplyRoadOK)||null;
+    return candidates.filter(supplyRoadOK);
   }
   function supplyEvent(kind,o,b,actor=null) {
     trackEvent(kind,actor,{shipment_id:o.id,product:o.product,quantity:o.quantity,source_id:o.source,source_kind:o.sourceKind||'pool',destination_kind:o.destinationKind||'bakery',destination_id:o.destination,started_at:o.startedAt,ready_at:o.readyAt},b);
   }
   function requestSupplies(b,targets,e,capacity,actor=null,allowWarehouse=false) {
-    const dest=supplyEndpoint(b); if(!dest||!b.trackingId)return null;
+    const destinations = supplyFrontages(b);
+    if (!destinations.length || !b.trackingId) return null;
     const buildings=G.buildings.concat(G.city||[]),shipped={};
     for(const [k,target] of Object.entries(targets)){
       const need=Math.max(0,target-e.stock[k]);if(!need||PigSupply.pending(G,b,k))continue;
-      const sources=buildings.filter(src=>src!==b&&src.trackingId&&((src.type===PigSupply.products[k]&&(PigFarms.site(G,src)?.stock||0)>0)||(allowWarehouse&&PigWarehouse.supports(src)&&(PigWarehouse.site(G,src)?.stock[k]||0)>0))).map(src=>({src,point:supplyEndpoint(src)})).filter(x=>x.point);
-      const distance=x=>(x.point[0]!==dest[0]?100:0)+Math.abs(x.point[1]-dest[1])+Math.abs(x.point[2]-dest[2]);
-      sources.sort((a,z)=>Number(PigWarehouse.supports(z.src))-Number(PigWarehouse.supports(a.src))||distance(a)-distance(z));
-      for(const {src,point} of sources.slice(0,8)){
-        const route=PigSupply.route(point,dest,supplyNeighbors);if(!route)continue;
-        const order=PigSupply.dispatch(G,src,b,k,need,route,G.time,e.stock[k],capacity,PigFarms,PigWarehouse);
-        if(order){shipped[k]=order.quantity;supplyEvent('supply_dispatched',order,b,actor);break;}
+      const warehousesByRoad = new Map(), farmsByRoad = new Map();
+      for (const source of buildings) {
+        if (source === b || !source.trackingId) continue;
+        const warehouseStock = allowWarehouse && (PigWarehouse.site(G, source)?.stock[k] || 0);
+        const farmStock = source.type === PigSupply.products[k] && (PigFarms.site(G, source)?.stock || 0);
+        if (!warehouseStock && !farmStock) continue;
+        const byRoad = warehouseStock ? warehousesByRoad : farmsByRoad;
+        for (const point of supplyFrontages(source)) {
+          const road = point.join(':');
+          if (!byRoad.has(road)) byRoad.set(road, { source, point });
+        }
+      }
+      for (const byRoad of [warehousesByRoad, farmsByRoad]) {
+        if (!byRoad.size) continue;
+        const origins = [...byRoad.values()].map(entry => entry.point);
+        const route = PigSupply.routeBetween(origins, destinations, supplyNeighbors);
+        if (!route) continue;
+        const { source } = byRoad.get(route[0].join(':'));
+        const order = PigSupply.dispatch(G, source, b, k, need, route, G.time, e.stock[k], capacity, PigFarms, PigWarehouse);
+        if (order) {
+          shipped[k] = order.quantity;
+          supplyEvent('supply_dispatched', order, b, actor);
+          break;
+        }
       }
     }
     return Object.keys(shipped).length?shipped:null;
@@ -10352,11 +10687,14 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         + (S.keep.length ? ` ${S.keep.length} of its buildings STAY as normal buildings, with their sidewalks and the streets beside them` + (kept ? ` (${kept})` : '') + (city ? '.' : ', including any homes your pigs still need the room in.') : '')
         + (S.own ? ` ${S.own} thing${S.own > 1 ? 's' : ''} you built inside the blocks also stay.` : '') + ' Everything else you built is not touched.';
       if (!(await askYes(msg, S.keep.length ? 'Clear the rest' : 'Clear it'))) return;
+      try { archiveCurrent('before-construction'); }
+      catch (e) { toast('Could not back up your town: ' + e.message); return; }
       clearGrownCity(m); syncGrowBtn(); toast(S.keep.length ? `🧹 Grown ${what} cleared. Kept ${S.keep.length} buildings.` : `🧹 The grown ${what} was cleared.`); sfx('tap'); return;
     }
     if (!(await askYes(city ? 'Grow a whole city on the empty land of Job City? Streets, sidewalks and city blocks fill every free spot. Nothing you built is touched, and the same button clears it again. (A copy of your town is kept first.)'
       : 'Grow a small town on the empty land of Home Town? New streets, houses in five different looks, a town center, outlet shops, a police station, a fire station, a post office, a school, a chapel, farms, playgrounds and village greens fill the free spots. Nothing you built is touched, and the same button clears it again. (A copy of your town is kept first.)', 'Grow it'))) return;
-    try { localStorage.setItem(city ? 'pigcity-backup-before-city' : 'pigcity-backup-before-town', JSON.stringify(G)); } catch (e) {}
+    try { archiveCurrent('before-construction'); }
+    catch (e) { toast('Could not back up your town: ' + e.message); return; }
     const r = city ? growCity() : growTown(); syncGrowBtn();
     if (!city && !r.blocks) { toast(`There isn't enough empty land for new ${what} blocks right now. Clear some space and try again.`); return; }
     sfx('goal'); celebrate();
@@ -10428,7 +10766,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const cost=vacationCost(site);if(G.coins<cost)throw Error(`You need ${cost} 🪙 to build the whole vacation island.`);
     const L=presetLayout('vacation',site.rot);
     // Preserve the entire town before the land, bridge and buildings are added.
-    keepBackup('pigcity-manual-backup',townText());
+    archiveCurrent('before-construction');
     const used=new Set([...hoodsOf('home'),...hoodsOf('city'),...islandsOf('home'),...islandsOf('city')].map(r=>r.id));
     let id=Date.now()%1e9;while(used.has(id)||used.has(id+1))id+=2;
     name=String(name).trim().slice(0,22)||'Wheek Vegas';
@@ -10501,7 +10839,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       return building;
     });
 
-    keepBackup('pigcity-manual-backup', townText());
+    archiveCurrent('before-construction');
     if (source) {
       G.islands.city = G.islands.city.filter(island => island !== source);
       G.hoods.city = G.hoods.city.filter(hood => hood.island !== source.id);
@@ -10593,7 +10931,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const sig = all.map(a => a.m + a.isl.id + a.name).join('|') + '|' + view + '|' + isleFocus;
     if (sig === isleSig) return; isleSig = sig;
     document.querySelectorAll('.vtab.isle').forEach(b => b.remove());
-    const before = $('viewtabs').querySelector('[data-v="dash"]');
+    const before = $('mayorTab');
     for (const a of all) {
       const b = document.createElement('button'); b.className = 'vtab isle'; b.setAttribute('role', 'tab');
       b.textContent = (a.isl.kind==='vacation'?'🌴 ':'🏝️ ') + a.name; b.title = `${a.name}, an island town off ${a.m === 'city' ? 'Job City' : 'Home Town'}`;
@@ -11590,7 +11928,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const c = ctx;
     pigTargets.length = pigCovers.length = pigLayer = 0;
     pigFrameView = view;
-    if (view === 'dash' || view === 'pcse' || view === 'bank') return;
+    if (view === 'dash' || view === 'mayor' || view === 'pcse' || view === 'bank') return;
     if (showingOverview()) { drawBuildingOverview(c); return; }
     if (isHouse()) { drawHouse(c); return; }
     if (view === 'park') { drawPark(c); return; }
@@ -11746,7 +12084,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     // Frequently changing counters stay responsive. Detailed cards and charts can update
     // less often; direct user actions already trigger their own immediate renders.
     uiT -= dt; if (uiT <= 0) { uiT = .25; if (life) renderLife(); updatePigCursor(); hudRes(); hudList(); syncTools(); hudGoals(); renderBanner(); }
-    detailUiT -= dt; if (detailUiT <= 0) { detailUiT = .8; renderPig(); renderBld(); renderStocks(); renderDash(); renderBank(); renderHoods(); renderIsleTabs(); renderParkPanel(); }
+    detailUiT -= dt; if (detailUiT <= 0) { detailUiT = .8; renderPig(); renderBld(); renderStocks(); renderDash(); renderMayor(); renderBank(); renderHoods(); renderIsleTabs(); renderParkPanel(); }
     requestAnimationFrame(loop);
   }
   document.addEventListener('visibilitychange', () => { last = null; simulation.reset(); if (document.hidden) save(); });
@@ -12295,8 +12633,9 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     chooser.showModal();
   };
   $('pigLifeChooser').addEventListener('keydown', event => event.stopPropagation());
-  $('pigLifeChooser').addEventListener('close', () => {
-    if ($('pigLifeChooser').returnValue === 'play') lifeStart(G.pigs.find(p => p.id === Number($('pigLifeResident').value)));
+  $('pigLifeChooser').addEventListener('close', event => {
+    if (event.currentTarget.contains(document.activeElement)) document.activeElement.blur();
+    if (event.currentTarget.returnValue === 'play') lifeStart(G.pigs.find(p => p.id === Number($('pigLifeResident').value)));
   });
 
   registerUnknownTypes();

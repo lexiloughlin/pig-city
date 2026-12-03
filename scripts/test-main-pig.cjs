@@ -55,15 +55,31 @@ let nextId = 10;
 const town = { pigs: [{ id: 1, name: 'Toki', skin: founder }, { id: 2, name: 'Mochi', skin: founder }], buildings: [{ type: 'hutch' }], coins: 80 };
 const before = JSON.stringify(town.pigs);
 const make = (name, skin) => ({ id: nextId++, name, skin, trait: 'foodie' });
-const first = M.place(town, { name: 'Biscuit', personality: 'cozy' }, null, make);
-assert.ok(first.created && town.pigs.length === 3 && first.pig.mainPig === 'local' && first.pig.trait === 'sleepy');
+const localId = 'local:account-a';
+const first = M.place(town, { name: 'Biscuit', personality: 'cozy', birthday_month: 3, birthday_day: 9 }, { localId }, make);
+assert.ok(first.created && town.pigs.length === 3 && first.pig.mainPig === localId && first.pig.trait === 'sleepy');
 assert.strictEqual(JSON.stringify(town.pigs.slice(0, 2)), before, 'existing residents untouched');
-const again = M.place(town, { name: 'Biscuit II', breed: 'texel', personality: 'creative' }, 'uuid-1', make);
+const again = M.place(town, { name: 'Biscuit II', breed: 'texel', personality: 'creative' }, { id: 'uuid-1', localId }, make);
 assert.ok(!again.created && again.pig === first.pig && town.pigs.length === 3 && again.pig.id === 10, 'same pig, same id');
 assert.ok(again.pig.name === 'Biscuit II' && again.pig.skin.look.breed === 'texel' && again.pig.mainPig === 'uuid-1');
 assert.strictEqual(again.pig.trait, 'sleepy', 'a personality with no matching town trait keeps the current trait');
-assert.throws(() => M.place({ pigs: [] }, { name: ' ' }, null, make), /name/);
+assert.strictEqual(again.pig.mainBirthday, undefined, 'removing a birthday removes its saved metadata');
+const other = M.place(town, { name: 'Clover' }, { id: 'uuid-2' }, make);
+assert.ok(other.created && town.pigs.length === 4);
+assert.equal(M.find(town, { id: 'uuid-1' }).name, 'Biscuit II', 'a second account cannot replace the first account citizen');
+assert.equal(M.find(town, { id: 'uuid-2' }), other.pig);
+assert.equal(M.find(town, { id: 'uuid-unknown' }), null);
+assert.throws(() => M.place({ pigs: [] }, { name: ' ' }, { localId }, make), /name/);
 assert.strictEqual(town.coins, 80);
+
+const original = { name: 'Thistle', breed: 'abyssinian', equipment: { head: 'flower_crown' } };
+const originalSkin = M.toSkin(original);
+const reorderedSkin = Object.fromEntries(Object.entries(originalSkin).reverse());
+const legacyTown = { pigs: [{ id: 3, name: original.name, mainPig: 'local', skin: reorderedSkin }] };
+assert.equal(M.find(legacyTown, { id: 'uuid-1', localId }), null, 'an unowned offline marker is never adopted by itself');
+assert.equal(M.find(legacyTown, { id: 'uuid-1', localId, legacy: { name: 'Different', skin: originalSkin } }), null);
+const adopted = M.place(legacyTown, { name: 'Renamed Thistle' }, { id: 'uuid-1', localId, legacy: { name: original.name, skin: originalSkin } }, make);
+assert.ok(!adopted.created && adopted.pig.id === 3 && adopted.pig.mainPig === 'uuid-1', 'a matching legacy offline citizen keeps its ID after account sync');
 
 // database round trip shape
 const cfg = M.normalize({ name: 'Biscuit', breed: 'rex', interests: ['painting'], equipment: { head: 'crown' }, birthday_month: 3, birthday_day: 9 });
@@ -77,4 +93,4 @@ assert.strictEqual(M.firstName('', 'piglover@example.com'), 'piglover');
 // random pigs are always valid
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 for (let i = 0; i < 200; i++) { const r = M.random(rnd); assert.deepStrictEqual(M.normalize(r), r); }
-console.log('PASS Main Pig: validation, all breeds/patterns/items draw, untouched existing pigs, single stable citizen, database payload round trip');
+console.log('PASS Main Pig: customization and database round trip, isolated account citizens, stable offline and legacy identity');

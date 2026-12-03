@@ -8,7 +8,7 @@ const b={type:'mochibakery',lvl:1,map:'city',x:5,y:1,trackingId:'bakery'}, G={ec
 for(const farm of G.city.slice(1))for(let i=0;i<16;i++)F.harvest(G,farm);
 let hr=9,staff=true;const events=[];
 const life={profile:{coins:10,meals:50},pig:{id:1},room:{x:300,y:209}};
-const create=new Function('G','life','insideB','PigEconomy','PigInteriorActions','hourNow','workersHere','lifeControls','trackEvent','readOnly','saveLocked','dayNum','view','popup','hudRes','lifeMessage','sfx','PigSupply','inWorld','isRoad','COLS','HOME_ROAD','ROAD','sz','PigFarms','PigWarehouse','L',html.slice(start,end)+'\nreturn {bakeryEconomyTick,payShop,bakeryBuy};');
+const create=new Function('G','life','insideB','PigEconomy','PigInteriorActions','hourNow','workersHere','lifeControls','trackEvent','readOnly','saveLocked','dayNum','view','popup','hudRes','lifeMessage','sfx','PigSupply','inWorld','isRoad','COLS','HOME_ROAD','ROAD','sz','PigFarms','PigWarehouse','L',html.slice(start,end)+'\nreturn {bakeryEconomyTick,payShop,bakeryBuy,requestSupplies};');
 const a=create(G,life,b,E,{near:()=>true,station:()=>({})},()=>hr,()=>staff?[{working:true}]:[],()=>false,(...args)=>events.push(args),false,false,()=>1,'inside',()=>{},()=>{},()=>{},()=>{},S,(x,y)=>x>=0&&x<40&&y>=0&&y<30,(m,x,y)=>y===0,40,12,[5,6],()=>1,F,W,b=>b.lvl||1);
 a.bakeryEconomyTick();assert.equal(b.economy.batch,null);assert.deepEqual([G.hay,G.veg,G.water],[32,32,32]);assert.equal(F.site(G,G.city[1]).stock,0);assert.equal(F.site(G,G.city[2]).stock,2);assert.equal(G.supplyV1.active.length,3);G.time=4;a.bakeryEconomyTick();assert.equal(G.supplyV1.active.length,0);assert.equal(b.economy.batch.id,1);
 assert.equal(a.payShop('city',b,0,0),false);assert.equal(G.coins,100);
@@ -23,4 +23,31 @@ assert.equal(events.filter(x=>x[0]==='economy_batch_completed').length,1);
 assert.equal(events.filter(x=>x[0]==='economy_sale').length,2);
 assert.equal(events.filter(x=>x[0]==='customer_payment').length,2);
 assert.equal(events.filter(x=>x[0]==='economy_sale')[1][2].source,'personal_wallet');
+
+// At each site, the first road frontage is an isolated stub. Deliveries use the connected entrances.
+const farm = { type: 'hay', trackingId: 'farm', x: 0, y: 2 };
+const warehouse = { type: 'warehouse', trackingId: 'warehouse', x: 2, y: 2 };
+const bakery = { type: 'mochibakery', trackingId: 'shop', x: 6, y: 2 };
+const town = { buildings: [farm, warehouse, bakery], city: [], hay: 0, veg: 0, water: 0, time: 0 };
+for (let i = 0; i < 16; i++) F.harvest(town, farm);
+const roads = new Set(['0:1', '2:1', '6:1', '0:3', '6:3', ...Array.from({ length: 7 }, (_, x) => `${x}:4`)]);
+const road = (map, x, y) => map === 'home' && roads.has(`${x}:${y}`);
+const delivery = create(town, null, bakery, E, null, () => 9, () => [], () => false, () => {}, false, false, () => 1, 'home',
+  () => {}, () => {}, () => {}, () => {}, S, (x, y) => x >= 0 && x < 40 && y >= 0 && y < 30, road, 40, 12, [5, 6],
+  buildingType => buildingType === 'warehouse' ? 2 : 1, F, W, building => building.lvl || 1);
+const storefront = W.site(town, warehouse, true);
+assert.deepEqual(delivery.requestSupplies(warehouse, { hay: 4 }, storefront, W.capacity(warehouse)), { hay: 4 });
+assert.deepEqual(S.state(town).active[0].route, [['home', 0, 3], ['home', 0, 4], ['home', 1, 4], ['home', 2, 4]]);
+town.time = 4;
+const roadTile = coords => road(...coords);
+assert.equal(S.advance(town, town.buildings, town.time, roadTile, E, F, W)[0].kind, 'supply_delivered');
+assert.equal(storefront.stock.hay, 4);
+const shop = E.state(bakery, true);
+assert.deepEqual(delivery.requestSupplies(bakery, { hay: 4 }, shop, E.capacity(bakery), null, true), { hay: 4 });
+assert.equal(S.state(town).active[0].sourceKind, 'warehouse');
+assert.equal(storefront.stock.hay, 0);
+assert.equal(S.advance(town, town.buildings, 8, roadTile, E, F, W)[0].kind, 'supply_delivered');
+assert.equal(shop.stock.hay, 4);
+assert.equal(S.advance(town, town.buildings, 9, roadTile, E, F, W).length, 0);
+assert.equal(town.hay + F.site(town, farm).stock + storefront.stock.hay + shop.stock.hay, 16);
 console.log('Bakery integration checks passed');

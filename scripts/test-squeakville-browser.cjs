@@ -56,7 +56,7 @@ app.whenReady().then(async () => {
       const island = G.islands.home[0];
       verify(island?.id === legacy.id && G.coins === 6000 - cost, 'Relocation keeps the ID and charges the confirmed price');
       verify(!G.islands.city.includes(legacy) && JSON.stringify(G.city) === cityBefore && G.bridges.city.length === 3, 'Existing Job City infrastructure stays');
-      const backup = JSON.parse(localStorage.getItem('pigcity-manual-backup'));
+      const backup = JSON.parse(PigSaveHistory.browser(localStorage).read(PigSaveHistory.browser(localStorage).list().find(entry => entry.reason === 'before-construction').id));
       verify(backup.islands.city[0].id === legacy.id && backup.coins === 6000, 'Pre-build backup contains the original island');
       verify(JSON.stringify(G.buildings.slice(0, JSON.parse(original).length)) === original, 'Mainland buildings stay intact');
       const active = () => document.querySelector('.vtab.isle[aria-selected="true"]')?.textContent;

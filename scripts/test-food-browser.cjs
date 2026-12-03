@@ -72,7 +72,7 @@ app.whenReady().then(async () => {
           draw(image, ...args);
         };
         pc.isoBuilding(c, b, { x: 120, y: 100 });
-        verify(painted, 'Painted venue did not render: ' + type);
+        verify(!painted && pixels(canvas).some((v, i) => i % 4 === 3 && v > 200), 'Procedural venue did not render: ' + type);
         return b;
       };
       const detail = document.querySelector('#detailBtn');
@@ -117,7 +117,7 @@ app.whenReady().then(async () => {
     })`);
     assert.deepEqual(saved, { schema: SCHEMA, backedUp: 6, home: ['rose-sofa', 'mochi-tray'], work: ['ramen-bowl'], night: true });
     assert.deepEqual(errors, []);
-    console.log('Food browser test passed (four venues, painted art, hiring, 12 thumbnails, house and workplace placement, save migration and reload).');
+    console.log('Food browser test passed (four venues, procedural exteriors, hiring, 12 illustrated props, house and workplace placement, save migration and reload).');
     win.destroy();
     app.quit();
   } catch (error) {

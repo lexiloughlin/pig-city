@@ -49,17 +49,33 @@
   if(a[0]!==b[0])return v<.5?a:b;
   return [a[0],a[1]+(b[1]-a[1])*v,a[2]+(b[2]-a[2])*v];
  }
- // Strict road-only BFS with a bounded search; no traversal of disconnected islands.
- function route(start,goal,neighbors,limit=16000){
-  if(!validPoint(start)||!validPoint(goal))return null;
-  const key=p=>p.join(':'),first=key(start),last=key(goal),prev=new Map([[first,null]]),points=new Map([[first,start]]),queue=[start];
-  for(let i=0;i<queue.length&&i<limit;i++){
-   const p=queue[i],k=key(p);
-   if(k===last){const result=[];for(let at=k;at!==null;at=prev.get(at))result.push(points.get(at));return result.reverse();}
-   for(const n of neighbors(p)){if(!validPoint(n)||prev.has(key(n)))continue;prev.set(key(n),k);points.set(key(n),n);queue.push(n);}
+ // Find the shortest road route from any supplier frontage to any destination frontage.
+ function routeBetween(starts, goals, neighbors, limit = 16000) {
+  const key = point => point.join(':');
+  const targets = new Set(goals.filter(validPoint).map(key));
+  const points = new Map(starts.filter(validPoint).map(point => [key(point), point]));
+  if (!targets.size || !points.size) return null;
+  const queue = [...points.keys()];
+  const previous = new Map(queue.map(code => [code, null]));
+  for (let i = 0; i < queue.length && i < limit; i++) {
+   const code = queue[i];
+   if (targets.has(code)) {
+    const result = [];
+    for (let at = code; at !== null; at = previous.get(at)) result.push(points.get(at));
+    return result.reverse();
+   }
+   for (const next of neighbors(points.get(code))) {
+    if (!validPoint(next)) continue;
+    const nextCode = key(next);
+    if (previous.has(nextCode)) continue;
+    previous.set(nextCode, code);
+    points.set(nextCode, next);
+    queue.push(nextCode);
+   }
   }
   return null;
  }
- const api={products,state,pending,dispatch,advance,position,route};
+ const route = (start, goal, neighbors, limit) => routeBetween([start], [goal], neighbors, limit);
+ const api={products,state,pending,dispatch,advance,position,route,routeBetween};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PigSupply=api;
 })(globalThis);
