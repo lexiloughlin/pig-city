@@ -6,14 +6,20 @@ const vm = require('node:vm');
 const source = fs.readFileSync(require('node:path').join(__dirname, '..', 'assets', 'cloud.js'), 'utf8');
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
-function harness({link = null, towns = [], rpc, pull, use = () => true}) {
+function harness({link = null, towns = [], rpc, pull, use = () => true, history, archive = () => {}, prepareRestore = () => {}}) {
   const values = new Map(link ? [['pigcity-cloud', JSON.stringify(link)]] : []);
   const timers = new Map(), intervals = [], handlers = {}, elements = {};
   let nextTimer = 0, auth, state = {pigs:[],buildings:[]};
-  for (const id of ['cloudBtn', 'cloudStatus', 'cloudBox']) elements[id] = {textContent:'', hidden:true, addEventListener(){}};
+  for (const id of ['cloudBtn', 'cloudStatus', 'cloudBox', 'cloudHistoryBtn']) {
+    elements[id] = { textContent: '', hidden: true, addEventListener(name, listener) { this[name] = listener; } };
+  }
   const client = {
     auth: {onAuthStateChange(callback){auth = callback;}},
-    from(){
+    from(table){
+      if (table === 'town_versions') return { select(columns) {
+        if (columns === 'state') return { eq: () => ({ eq: () => ({ single: async () => ({ data: { state: history.state } }) }) }) };
+        return { eq: () => ({ order: () => ({ limit: async () => ({ data: history.versions }) }) }) };
+      } };
       return {select(){return {
         async order(){return {data:towns, error:null};},
         eq(){return {single:pull};}
@@ -24,7 +30,12 @@ function harness({link = null, towns = [], rpc, pull, use = () => true}) {
   const town = {
     text:()=>JSON.stringify(state),
     summary:()=>({name:'Test',pigs:0,buildings:0,coins:0}),
-    askYes:async()=>true, valid:()=>true, use, toast(){}, tellBox(){},
+    askYes:async()=>true, valid:()=>true, use, toast(){},
+    tellBox(message) { handlers.message = message; },
+    chooseCheckpoint: async (title, entries) => entries[0],
+    prepareRestore, archive,
+    describe: () => ({ name: 'Checkpoint', pigs: 0, buildings: 0 }),
+
   };
   const context = {
     window:{pigTown:town,supabase:{createClient:()=>client}},
@@ -48,7 +59,8 @@ function harness({link = null, towns = [], rpc, pull, use = () => true}) {
   };
   vm.runInNewContext(source,context);
   return {
-    elements, values, timers, intervals,
+    elements, values, timers, intervals, handlers,
+    detach: () => context.window.pigCloud.detach(),
     setState(value){state=value;},
     signIn(){auth('SIGNED_IN',{user:{id:'user-a',email:'test@example.test'}});},
     runTimer(){const [id,fn] = timers.entries().next().value;timers.delete(id);fn();}
@@ -87,7 +99,65 @@ async function main() {
   failedPull.signIn();failedPull.runTimer();await settle();
   assert.deepEqual(JSON.parse(failedPull.values.get('pigcity-cloud')),oldLink);
   assert.match(failedPull.elements.cloudStatus.textContent,/could not be saved on this device/);
-  console.log('PASS cloud saves: failed save retry, pending changes, and failed cloud restore preserves link');
+  const history = {
+    state: { pigs: [], buildings: [], townName: 'Checkpoint' },
+    versions: [3, 2].map(version => ({ version, saved_at: new Date().toISOString(), reason: 'autosave' })),
+  };
+  const callsInOrder = [];
+  const linkedTown = { user: 'user-a', town: 'town-a', version: 3 };
+  const restoreConfig = {
+    link: linkedTown, towns: [{ ...town, version: 3 }], history,
+    archive() { callsInOrder.push('archive'); },
+    rpc: async (name, payload) => {
+      callsInOrder.push(name);
+      assert.equal(payload.p_town_id, 'town-a');
+      assert.equal(payload.p_version, 2);
+      assert.equal(payload.p_expected_version, 3);
+      return { data: 4 };
+    },
+    use(text, options) {
+      callsInOrder.push('use');
+      assert.equal(JSON.parse(text).townName, 'Checkpoint');
+      assert.equal(options.alreadyArchived, true);
+      assert.equal(options.preserveCloud, true);
+      return true;
+    },
+  };
+  const restore = harness(restoreConfig);
+  restore.signIn(); restore.runTimer(); await settle();
+  assert.equal(restore.elements.cloudHistoryBtn.hidden, false);
+  await restore.elements.cloudHistoryBtn.click();
+  assert.deepEqual(callsInOrder, ['archive', 'restore_town', 'use']);
+  assert.equal(JSON.parse(restore.values.get('pigcity-cloud')).version, 4);
+
+  callsInOrder.length = 0;
+  const noStorage = harness({ ...restoreConfig, archive() { throw Error('Storage full'); } });
+  noStorage.signIn(); noStorage.runTimer(); await settle();
+  await noStorage.elements.cloudHistoryBtn.click();
+  assert.deepEqual(callsInOrder, []);
+  assert.match(noStorage.handlers.message, /Storage full/);
+  assert.deepEqual(JSON.parse(noStorage.values.get('pigcity-cloud')), linkedTown);
+
+  const remoteRestored = harness({ ...restoreConfig, use: () => false });
+  remoteRestored.signIn(); remoteRestored.runTimer(); await settle();
+  await remoteRestored.elements.cloudHistoryBtn.click();
+  assert.deepEqual(callsInOrder, ['archive', 'restore_town']);
+  assert.match(remoteRestored.handlers.message, /restored in the cloud/);
+  assert.deepEqual(JSON.parse(remoteRestored.values.get('pigcity-cloud')), linkedTown);
+  await remoteRestored.intervals[0](); await settle();
+  assert.deepEqual(callsInOrder, ['archive', 'restore_town']);
+  callsInOrder.length = 0;
+
+  const newerVersion = harness({ ...restoreConfig, prepareRestore() { throw Error('Update Pig City'); } });
+  newerVersion.signIn(); newerVersion.runTimer(); await settle();
+  await newerVersion.elements.cloudHistoryBtn.click();
+  assert.deepEqual(callsInOrder, []);
+  assert.match(newerVersion.handlers.message, /Update Pig City/);
+  newerVersion.detach();
+  newerVersion.intervals[0](); await settle();
+  assert.equal(newerVersion.values.has('pigcity-cloud'), false);
+  assert.deepEqual(callsInOrder, []);
+  console.log('PASS cloud saves: failed save retry, pending changes, and failed cloud restore preserves link, validated cloud restore, quota and future checkpoints, local detach');
 }
 
 main().catch(error=>{console.error(error);process.exitCode=1;});

@@ -15,7 +15,7 @@ app.whenReady().then(async()=>{let code=0;try{
   const oldHomes=JSON.stringify(p.G.buildings),oldCity=JSON.stringify(p.G.city),pigs=p.G.pigs.length;
   p.G.coins=100000;const cost=p.vacationCost(site),island=p.buildVacationIsland(site,'Wheek Vegas');
   check(p.G.coins===100000-cost,'Wrong island charge');check(JSON.stringify(p.G.buildings)===oldHomes,'Home town changed');check(JSON.stringify(p.G.city.slice(0,JSON.parse(oldCity).length))===oldCity,'Existing city buildings changed');
-  check(p.G.pigs.length===pigs,'Resort guests became residents');check(JSON.parse(localStorage.getItem('pigcity-manual-backup')).islands.city.length===0,'Pre-build backup missing');
+  check(p.G.pigs.length===pigs,'Resort guests became residents');check(JSON.parse(PigSaveHistory.browser(localStorage).read(PigSaveHistory.browser(localStorage).list().find(entry => entry.reason === 'before-construction').id)).islands.city.length===0,'Pre-build backup missing');
   const h=p.hoods('city').find(h=>h.island===island.id);check(h.preset==='vacation','Resort schedule missing');check(p.districtProfile(h).kind==='vacation','Resort schedule overridden');
   p.goIsland('city',island);p.renderHoods();check([...document.querySelectorAll('.vtab.isle')].some(t=>t.textContent.includes('Wheek Vegas')),'No island tab');
   const g=p.walk('city',h);for(const k of ['stay','swim','music','dance','play'])check(g.spots.some(s=>s.k===k),'No reachable '+k+' activity');

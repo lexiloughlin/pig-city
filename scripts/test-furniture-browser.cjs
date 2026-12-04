@@ -85,7 +85,11 @@ app.whenReady().then(async () => {
       button('move').click(); click(1, 0); key('r'); click(4, 1);
       check(sofa.x === 4 && sofa.y === 1 && sofa.r === 1, 'Rotate while moving');
       button('turn').click(); click(4, 2);
-      check(!sofa.r, 'Turn tool uses rotated footprint to select');
+      check(sofa.r === 1 && document.querySelector('#toast').textContent.includes("doesn't have room"), 'Doorway blocks a turn from the rotated footprint');
+      button('move').click(); click(4, 2); click(4, 2);
+      check(sofa.x === 4 && sofa.y === 2 && sofa.r === 1, 'Move the rotated sofa away from the doorway');
+      button('turn').click(); click(4, 3);
+      check(!sofa.r, 'Turn succeeds away from the doorway when selected on the second tile');
 
       tab('floor'); button('scalloped-rug').click(); click(4, 1);
       check(at('scalloped-rug') && pc.G.coins === 944, 'Rug can share furniture footprint');
@@ -108,7 +112,7 @@ app.whenReady().then(async () => {
       const sofaLayer = order.indexOf('rose-sofa.png');
       check(rugLayer >= 0 && bookcaseLayer > rugLayer && sofaLayer > bookcaseLayer, 'Rug and solid sprites drawn back to front');
       home.house.items.pop();
-      tab('tool'); button('remove').click(); click(5, 1);
+      tab('tool'); button('remove').click(); click(5, 2);
       check(!at('rose-sofa') && at('scalloped-rug') && pc.G.coins === 962, 'Remove refund and rug layering');
       check(home.house.items.includes(legacy), 'Existing item preserved');
       return saved();

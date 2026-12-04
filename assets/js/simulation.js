@@ -2,10 +2,20 @@
 (function (root) {
   'use strict';
   const SCHEMA = 7;
+  const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
+  const buildings = list => Array.isArray(list) && list.every(b => record(b) && typeof b.type === 'string');
+  const optionalArrays = ['poops', 'items', 'jobHist', 'goalsDone'];
+  const mapCollections = ['roads', 'paths', 'hoods', 'islands', 'bridges', 'xwalks'];
+  const fitsMapCollections = value => value == null || (record(value)
+    && ['home', 'city'].every(map => value[map] == null || Array.isArray(value[map])));
   function valid(s) {
-    return !!s && typeof s === 'object' && Array.isArray(s.pigs) && Array.isArray(s.buildings)
-      && s.pigs.every(p => p && typeof p === 'object' && Number.isFinite(p.id))
-      && s.buildings.every(b => b && typeof b.type === 'string')
+    return record(s) && Array.isArray(s.pigs) && buildings(s.buildings)
+      && s.pigs.every(p => record(p) && Number.isFinite(p.id))
+      && (s.city == null || buildings(s.city))
+      && (s.park == null || (record(s.park) && (s.park.rides == null || buildings(s.park.rides))))
+      && (s.mkt == null || (record(s.mkt) && record(s.mkt.st)))
+      && optionalArrays.every(key => s[key] == null || Array.isArray(s[key]))
+      && mapCollections.every(key => fitsMapCollections(s[key]))
       && (s.clock === undefined || Number.isFinite(s.clock))
       && (s.time === undefined || Number.isFinite(s.time));
   }

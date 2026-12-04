@@ -17,17 +17,21 @@ app.whenReady().then(async()=>{let code=0;try {
     const parsed = require('../assets/js/simulation').decode(legacy);
     await run(`__pc.lockSave();localStorage.clear();localStorage.setItem('pigcity-v1',${JSON.stringify(legacy)});`);
     await reload();
-    assert.equal(await run(`__pc.G.pigs.length`),parsed.pigs.length);
+    const residentIds = () => run(`__pc.G.pigs.map(pig => pig.id)`);
+    const originalIds = parsed.pigs.map(pig => pig.id);
+    const initialIds = await residentIds();
+    assert(originalIds.every(id => initialIds.includes(id)), 'Original residents were lost');
     assert.equal(await run(`__pc.G.buildings.length`),parsed.buildings.length);
     await run(`__pc.save()`);await reload();
-    assert.equal(await run(`__pc.G.pigs.length`),parsed.pigs.length);
-    console.log('PASS: supplied legacy export migration and reload ('+parsed.pigs.length+' pigs, '+parsed.buildings.length+' buildings)');
+    const reloadedIds = await residentIds();
+    assert(originalIds.every(id => reloadedIds.includes(id)), 'Original residents were lost on reload');
+    console.log('PASS: supplied town export migration and reload ('+parsed.pigs.length+' original residents, '+parsed.buildings.length+' buildings)');
   }
   // Seed versions from the actual full game format, retaining routines and identities.
   for (const schema of [1,2,3,4,5,6]) {
     await run(`__pc.lockSave();localStorage.clear();var old=JSON.parse(${JSON.stringify(town)});old.schema=${schema};old.clock=123;localStorage.setItem('pigcity-v1',JSON.stringify(old));localStorage.setItem('pigcity-seen','1');`);
     await reload();
-    const result=await run(`({schema:__pc.G.schema, clock:__pc.G.clock, backup:localStorage.getItem('pigcity-before-simulation'), problem:__pc.saveProblem})`);
+    const result=await run(`({schema:__pc.G.schema, clock:__pc.G.clock, backup: (() => { const h = PigSaveHistory.browser(localStorage); return h.read(h.list().find(entry => entry.reason === 'before-migration').id); })(), problem:__pc.saveProblem})`);
     assert.equal(result.schema,SCHEMA); assert(Math.abs(result.clock-123)<1); assert.equal(result.problem,'');
     if(schema<SCHEMA) assert.equal(JSON.parse(result.backup).schema,schema);
     await run(`__pc.save()`); await reload(); assert.equal(await run(`__pc.G.schema`),SCHEMA);
@@ -37,6 +41,8 @@ app.whenReady().then(async()=>{let code=0;try {
     await run(`__pc.lockSave();localStorage.clear();localStorage.setItem('pigcity-backup',${JSON.stringify(town)});localStorage.setItem('pigcity-v1',${JSON.stringify(broken)});`);
     await reload();assert.equal(await run(`__pc.G.pigs.length`),JSON.parse(town).pigs.length);
     assert.equal(await run(`JSON.parse(localStorage.getItem('pigcity-backup')).pigs.length`),JSON.parse(town).pigs.length);
+    await run(`__pc.save()`);
+    assert.equal(await run(`localStorage.getItem('pigcity-damaged-primary-v1')`), broken);
   }
   await run(`__pc.lockSave();localStorage.clear();var f=JSON.parse(${JSON.stringify(town)});f.schema=99;localStorage.setItem('pigcity-v1',JSON.stringify(f));`);
   await reload();await run(`__pc.save()`);assert.equal(await run(`JSON.parse(localStorage.getItem('pigcity-v1')).schema`),99);
@@ -45,13 +51,34 @@ app.whenReady().then(async()=>{let code=0;try {
   await run(`__pc.lockSave();localStorage.clear();localStorage.setItem('pigcity-v1',${JSON.stringify(town)});`);await reload();
   const pending=await run(`__pc.simulation.advance(.1,1,false,()=>{});__pc.save();__pc.simulation.tasks.get('production').pending`);
   await reload();assert(Math.abs(await run(`__pc.simulation.tasks.get('production').pending`)-pending)<1e-8);
-  await run(`[...document.querySelectorAll('button')].find(b=>b.textContent==='💾 Backup').click()`);
-  assert.equal(await run(`JSON.parse(localStorage.getItem('pigcity-manual-backup')).schema`),SCHEMA);
-  const backup = await run(`localStorage.getItem('pigcity-manual-backup')`);
+  await run(`document.getElementById('makeCheckpointBtn').click()`);
+  assert.equal(JSON.parse(await run(`(() => { const h = PigSaveHistory.browser(localStorage); return h.read(h.list().find(entry => entry.reason === 'manual').id); })()`)).schema,SCHEMA);
+  const manual = `(() => { const h = PigSaveHistory.browser(localStorage); return h.read(h.list().find(entry => entry.reason === 'manual').id); })()`;
+  const backup = await run(manual);
   const loaded = new Promise(r=>w.webContents.once('did-finish-load',r));
-  await run(`__pc.G.coins=123456;__pc.useTown(${JSON.stringify(backup)})`);await loaded;
+  await run(`(async () => {
+    __pc.G.coins = 123456;
+    document.getElementById('localHistoryBtn').click();
+    const choices = document.getElementById('checkpointChoice');
+    choices.value = [...choices.options].find(option => option.text.includes('Manual backup')).value;
+    document.getElementById('checkpointSelect').click();
+    for (let i = 0; i < 20 && document.getElementById('askBox').hidden; i++) {
+      await new Promise(resolve => setTimeout(resolve, 20));
+    }
+    if (document.getElementById('askBox').hidden) throw Error('Restore confirmation did not open');
+    document.getElementById('askYes').click();
+  })()`);
+  await loaded;
   assert.equal(await run(`__pc.G.coins`),JSON.parse(backup).coins);
-  assert.equal(await run(`JSON.parse(localStorage.getItem('pigcity-manual-backup')).coins`),123456);
+  assert.equal(await run(manual), backup);
+  assert.equal(await run(`(() => {
+    const history = PigSaveHistory.browser(localStorage);
+    const retained = history.list().find(entry => entry.reason === 'before-restore');
+    return JSON.parse(history.read(retained.id)).coins;
+  })()`),123456);
+  const unchanged = await run(`localStorage.getItem('pigcity-v1')`);
+  assert.equal(await run(`__pc.useTown(JSON.stringify({ pigs: [], buildings: [], city: {} }))`), false);
+  assert.equal(await run(`localStorage.getItem('pigcity-v1')`), unchanged);
   await run(`Storage.prototype.setItem=function(){throw Error('test quota full')};__pc.save()`);
   assert.match(await run(`__pc.saveProblem`),/Save needs attention/);
   await reload(); await run(`__pc.pause();__pc.G.coins=654321`);

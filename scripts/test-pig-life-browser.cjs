@@ -34,10 +34,14 @@ app.whenReady().then(async () => {
       if (Math.abs(pc.lifeState()[axis] - target) > 3) throw Error('Route blocked on ' + axis + ': ' + JSON.stringify(pc.lifeState()));
     }
     const start = async id => {
+      const chooser = $('pigLifeChooser');
       $('pigLifeToggle').click();
+      if (!chooser.open) throw Error('Pig Life resident chooser did not open');
       $('pigLifeResident').value = id;
-      $('pigLifeChooser').querySelector('[value=play]').click();
-      await new Promise(resolve => setTimeout(resolve, 60));
+      const closed = new Promise(resolve => chooser.addEventListener('close', resolve, { once: true }));
+      chooser.querySelector('[value=play]').click();
+      await closed;
+      await new Promise(resolve => requestAnimationFrame(resolve));
     };
     const shift = (startLabel, tasks) => {
       action(startLabel);

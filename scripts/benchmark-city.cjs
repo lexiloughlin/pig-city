@@ -44,7 +44,10 @@ app.whenReady().then(async()=>{
    const before=p.G.buildings.length,city=p.G.city.length,pigs=p.G.pigs.length;
    button.click();document.getElementById('askYes').click();
    await new Promise(r=>setTimeout(r,100));p.pause();
-   const backup=JSON.parse(localStorage.getItem('pigcity-before-economy-beta'));
+   const history=PigSaveHistory.browser(localStorage);
+   const checkpoint=history.list().find(entry=>entry.reason==='before-economy');
+   if(!checkpoint)throw Error('Economy beta activation did not archive a checkpoint');
+   const backup=JSON.parse(history.read(checkpoint.id));
    if(!p.G.economyBeta||backup.economyBeta===true||backup.buildings.length!==before||backup.city.length!==city||backup.pigs.length!==pigs)throw Error('Beta activation did not preserve prior town');
    const farm=p.G.buildings.find(b=>b.type==='hay');
    if(!farm||!farm.trackingId)throw Error('Farm tracking identity missing');

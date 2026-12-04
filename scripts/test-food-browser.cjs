@@ -72,7 +72,7 @@ app.whenReady().then(async () => {
           draw(image, ...args);
         };
         pc.isoBuilding(c, b, { x: 120, y: 100 });
-        verify(painted, 'Painted venue did not render: ' + type);
+        verify(!painted && pixels(canvas).some((v, i) => i % 4 === 3 && v > 200), 'Procedural venue did not render: ' + type);
         return b;
       };
       const detail = document.querySelector('#detailBtn');
@@ -108,16 +108,21 @@ app.whenReady().then(async () => {
     })()`);
     assert.deepEqual(actual, pigIds);
     await open();
-    const saved = await run(`({
-      schema: __pc.G.schema,
-      backedUp: JSON.parse(localStorage.getItem('pigcity-before-simulation')).schema,
-      home: __pc.G.buildings.find(b => b.type === 'hutch').house.items.map(i => i.k),
-      work: __pc.G.city.find(b => b.type === 'sizzle-hotpot').room.items.map(i => i.k),
-      night: __pc.G.city.some(b => b.type === 'lantern-night-market')
-    })`);
+    const saved = await run(`(() => {
+      const history = PigSaveHistory.browser(localStorage);
+      const checkpoint = history.list().find(entry => entry.reason === 'before-migration');
+      if (!checkpoint) throw Error('Schema 6 migration did not archive a checkpoint');
+      return {
+        schema: __pc.G.schema,
+        backedUp: JSON.parse(history.read(checkpoint.id)).schema,
+        home: __pc.G.buildings.find(b => b.type === 'hutch').house.items.map(i => i.k),
+        work: __pc.G.city.find(b => b.type === 'sizzle-hotpot').room.items.map(i => i.k),
+        night: __pc.G.city.some(b => b.type === 'lantern-night-market')
+      };
+    })()`);
     assert.deepEqual(saved, { schema: SCHEMA, backedUp: 6, home: ['rose-sofa', 'mochi-tray'], work: ['ramen-bowl'], night: true });
     assert.deepEqual(errors, []);
-    console.log('Food browser test passed (four venues, painted art, hiring, 12 thumbnails, house and workplace placement, save migration and reload).');
+    console.log('Food browser test passed (four venues, procedural exteriors, hiring, 12 illustrated props, house and workplace placement, save migration and reload).');
     win.destroy();
     app.quit();
   } catch (error) {

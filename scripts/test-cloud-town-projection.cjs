@@ -107,9 +107,12 @@ async function main() {
     assert.equal((await rows('select version from public.towns'))[0].version, 3);
     assert.deepEqual(await rows('select citizen_id::int from public.town_citizens'), [{ citizen_id: 1 }]);
 
-    assert.equal((await rows('select public.restore_town($1, 1) as version', [town]))[0].version, 4);
-    assert.equal((await rows('select resident_count::int from public.town_population_summary'))[0].resident_count, 3);
-    assert.deepEqual(await rows("select quantity::text from public.town_resource_balances where resource = 'coins'"), [{ quantity: '8.125' }]);
+    // The projection can sanitize an old malformed checkpoint for reports,
+    // but restoring that checkpoint into the game is unsafe.
+    await assert.rejects(rows('select public.restore_town($1, 1)', [town]), /invalid_save/);
+    assert.equal((await rows('select public.restore_town($1, 2) as version', [town]))[0].version, 4);
+    assert.equal((await rows('select resident_count::int from public.town_population_summary'))[0].resident_count, 1);
+    assert.deepEqual(await rows("select quantity::text from public.town_resource_balances where resource = 'coins'"), [{ quantity: '12.625' }]);
     assert.deepEqual((await rows('select state from public.town_versions where town_id = $1 and version = 1', [town]))[0].state, legacy);
 
     await setRole('authenticated', bob);

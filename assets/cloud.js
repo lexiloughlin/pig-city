@@ -18,6 +18,17 @@
   try { link = JSON.parse(localStorage.getItem(LINK_KEY) || 'null'); } catch (e) {}
   const setLink = l => { link = l; try { if (l) localStorage.setItem(LINK_KEY, JSON.stringify(l)); else localStorage.removeItem(LINK_KEY); } catch (e) {} };
   const linked = () => !sharedId && user && link && link.user === user.id;
+  const linkIsCurrent = expected => user?.id === expected.user && link === expected;
+  // Local imports, recovery and resets must never autosave over a linked cloud town.
+  window.pigCloud = {
+    detach() {
+      leaving = true;
+      clearRetry();
+      setLink(null);
+      savedAt = 0; lastSent = null; status = '';
+      if (sb) render();
+    },
+  };
   // a town saved by a newer Pig City is open read-only: never upload it from here (older games lack these hooks)
   const locked = () => !!(T.readOnly && T.readOnly());
 
@@ -30,10 +41,13 @@
   }
   function render() {
     $('cloudBtn').textContent = user ? '☁️ Signed in' : '☁️ Cloud save';
+    const history = $('cloudHistoryBtn');
+    if (history) history.hidden = !linked() || locked();
     if (window.PigAccount) window.PigAccount.render(user); else if ($('accountBtn')) $('accountBtn').textContent = user ? '👤 Signed in' : '👤 Sign in';
     $('cloudStatus').textContent =
       !user ? 'Sign in to keep your town safe in the cloud and play it in any browser.' :
       status === 'saving' ? 'Saving to the cloud…' :
+      status === 'recovery' ? 'Cloud restore is saved. Reopen the town to load it on this device.' :
       status === 'offline' ? 'Offline. Your town is saved here and goes to the cloud when you reconnect.' :
       status === 'error' ? `Cloud save failed${lastError ? ' (' + lastError + ')' : ''}. Trying again soon.` :
       linked() && lastSent && T.text() !== lastSent ? `Changes waiting to save${savedAt ? ' · Last cloud save ' + ago(savedAt) : ''}` :
@@ -54,86 +68,172 @@
   }
 
   // ---------- sign in / out ----------
+  let signingIn = false, signingOut = false;
   async function signIn() {
-    const email = await T.askText('Your email for cloud saves. We will send you a sign-in link.', '', 80);
-    if (!email || !email.trim()) return;
-    const { error } = await sb.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: desktop ? 'https://lexiloughlin.github.io/pig-city/' : location.origin + location.pathname } });
-    if (error) return T.tellBox('Could not send the sign-in link: ' + error.message);
-    if (desktop) {
-      const input = await T.askText('Check your email. Copy the Pig City sign-in link without opening it, then paste it here. If your email shows a code instead, enter that code.', '', 4096);
-      if (!input || !input.trim()) return;
-      try {
-        const params = PigCloudAuth.verificationInput(email.trim(), input, SUPABASE_URL);
-        const { error: verifyError } = await sb.auth.verifyOtp(params);
-        if (verifyError) throw verifyError;
-        T.toast('Signed in. Your town and gameplay history will sync automatically.');
-      } catch (e) { await T.tellBox('Could not sign in: ' + e.message); }
-    } else T.tellBox(`Check ${email.trim()} for a sign-in link and open it in this browser. Your town keeps saving here meanwhile.`);
+    if (signingIn || user) return;
+    signingIn = true;
+    try {
+      const email = (await T.askText('Your email for cloud saves. We will send you a sign-in link.', '', 254))?.trim();
+      if (!email || user) return;
+      const emailRedirectTo = desktop ? 'https://lexiloughlin.github.io/pig-city/' : location.origin + location.pathname;
+      const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo } });
+      if (error) throw error;
+      if (!desktop) {
+        if (!user) T.toast(`Check ${email} and open the Pig City sign-in link in this browser.`);
+        return;
+      }
+      let prompt = 'Check your email. Copy the Pig City sign-in link without opening it, then paste it here. You can also enter the code from your email.';
+      while (!user) {
+        const input = await T.askText(prompt, '', 4096);
+        if (!input?.trim() || user) return;
+        try {
+          const { error: verifyError } = await sb.auth.verifyOtp(PigCloudAuth.verificationInput(email, input, SUPABASE_URL));
+          if (verifyError) throw verifyError;
+          T.toast('Signed in. Your town and gameplay history will sync automatically.');
+          return;
+        } catch (e) {
+          prompt = 'Could not verify sign-in. ' + e.message + ' Try the original link or code again.';
+        }
+      }
+    } catch (e) {
+      if (!user) await T.tellBox('Could not send the sign-in link. ' + e.message);
+    } finally { signingIn = false; }
   }
   async function menu() {
     if (!user) return signIn();
-    if (!(await T.askYes(`Signed in as ${user.email}. Your town saves to the cloud every 30 seconds. Sign out?`, 'Sign out'))) return;
-    await push();
-    await sb.auth.signOut();
+    if (signingOut) return;
+    signingOut = true;
+    const owner = user.id;
+    try {
+      if (!(await T.askYes(`Signed in as ${user.email}. Your town saves to the cloud every 30 seconds. Sign out?`, 'Sign out')) || user?.id !== owner) return;
+      await push();
+      if (user?.id !== owner) return;
+      const { error } = await sb.auth.signOut();
+      if (error) throw error;
+    } catch (e) {
+      if (user?.id === owner) T.toast('Could not sign out. ' + e.message);
+    } finally { signingOut = false; }
   }
 
   // ---------- syncing ----------
   // Runs after sign-in and on every page load while signed in: decide which town this browser plays.
   async function connect() {
-    if (!user || sharedId) return;
+    if (!user || sharedId || leaving) return;
+    const owner = user.id;
     try {
       const { data: towns, error } = await sb.from('towns').select('id, name, version, updated_at, pig_count, building_count').order('updated_at', { ascending: false });
       if (error) throw error;
+      if (user?.id !== owner || leaving) return;
       const mine = link && link.user === user.id && towns.find(t => t.id === link.town);
       if (mine) { if (mine.version !== link.version) await conflict(mine); else { clearRetry(); status = ''; render(); if (T.tracking) T.tracking.sync(); } return; }
       if (towns.length) {
         const t = towns[0];
-        if (await T.askYes(`You have a town in the cloud: ${t.name}, with ${t.pig_count} pigs and ${t.building_count} buildings, saved ${ago(t.updated_at)}. Play it here? Cancel keeps this browser's town and saves it to the cloud as a new town.`, 'Play cloud town')) return await pull(t.id);
+        const play = await T.askYes(`You have a town in the cloud: ${t.name}, with ${t.pig_count} pigs and ${t.building_count} buildings, saved ${ago(t.updated_at)}. Play it here? Cancel keeps this browser's town and saves it to the cloud as a new town.`, 'Play cloud town');
+        if (user?.id !== owner || leaving) return;
+        if (play) return await pull(t.id);
       }
       await create();
-    } catch (e) { fail(e, connect); }
+    } catch (e) { if (user?.id === owner && !leaving) fail(e, connect); }
   }
   async function create() {
     if (locked()) return;
-    const text = T.text(), s = T.summary();
-    const { data, error } = await sb.from('towns').insert({ player_id: user.id, name: s.name, state: JSON.parse(text), pig_count: s.pigs, building_count: s.buildings, coins: s.coins, device: desktop ? 'mac' : 'web' }).select('id, version').single();
+    const owner = user.id, text = T.text(), state = JSON.parse(text), s = T.summary();
+    const { data, error } = await sb.from('towns').insert({ player_id: owner, name: s.name, state, pig_count: s.pigs, building_count: s.buildings, coins: s.coins, device: desktop ? 'mac' : 'web' }).select('id, version').single();
     if (error) {
       if (/town_limit/.test(error.message)) return T.tellBox('You already have 10 towns in the cloud, the most you can keep.');
       throw error;
     }
-    setLink({ user: user.id, town: data.id, version: data.version });
+    if (leaving || user?.id !== owner) return;
+    setLink({ user: owner, town: data.id, version: data.version });
+    window.PigAccount?.townSaved?.(owner, data.id, state);
     lastSent = text; savedAt = Date.now(); status = ''; clearRetry(); render();
     if (T.tracking) T.tracking.sync();
     T.toast('☁️ Your town is saved in the cloud!');
   }
   async function pull(id) {
+    const owner = user.id;
     const { data, error } = await sb.from('towns').select('state, version').eq('id', id).single();
     if (error) throw error;
+    if (user?.id !== owner || leaving) return;
     if (!T.valid(data.state)) return T.tellBox("That cloud town couldn't be loaded.");
     if (T.tooNew && T.tooNew(data.state)) return T.tellBox('That cloud town was saved by a newer version of Pig City. Update the game to play it. The town on this device was not changed.');
-    try { localStorage.setItem('pigcity-before-cloud', T.text()); } catch (e) {} // this browser's old town, just in case
     if (T.tracking) await T.tracking.prepareCloudState(data.state, id);
+    if (user?.id !== owner || leaving) return;
+    loadCloudCheckpoint(data.state, { user: owner, town: id, version: data.version }, { reason: 'before-cloud' });
+  }
+  function loadCloudCheckpoint(state, nextLink, options) {
     const previousLink = link;
     leaving = true;
-    try {
-      setLink({ user: user.id, town: id, version: data.version });
-      if (!T.use(JSON.stringify(data.state))) throw Error('The cloud town could not be saved on this device. Your current town was kept.');
-    } catch (e) {
+    setLink(nextLink);
+    if (!T.use(JSON.stringify(state), { ...options, preserveCloud: true })) {
       leaving = false;
       setLink(previousLink);
-      throw e;
+      throw Error('The cloud town could not be saved on this device. Your current town was kept.');
     }
+  }
+  async function openCloudHistory() {
+    if (!linked() || locked() || leaving) return;
+    if (busy) return T.toast('Cloud save is in progress. Try again in a moment.');
+    const expected = link;
+    let restoredInCloud = false;
+    busy = true;
+    try {
+      const { data: versions, error } = await sb.from('town_versions').select('version, saved_at, reason')
+        .eq('town_id', expected.town).order('version', { ascending: false }).limit(50);
+      if (error) throw error;
+      if (!linkIsCurrent(expected) || leaving) return;
+      const candidates = (versions || []).filter(entry => entry.version < expected.version).map(entry => ({
+        ...entry,
+        label: 'Version ' + entry.version + ' · ' + new Date(entry.saved_at).toLocaleString() + (entry.reason === 'restore' ? ' · Restore' : ''),
+      }));
+      if (!candidates.length) return T.toast('No earlier cloud checkpoints are available for this town.');
+      const chosen = await T.chooseCheckpoint('Cloud save history', candidates);
+      if (!chosen || !linkIsCurrent(expected) || leaving) return;
+      const { data, error: fetchError } = await sb.from('town_versions').select('state').eq('town_id', expected.town).eq('version', chosen.version).single();
+      if (fetchError) throw fetchError;
+      const text = JSON.stringify(data.state);
+      T.prepareRestore(text);
+      const summary = T.describe(text);
+      if (!(await T.askYes(`Restore ${summary.name} from cloud version ${chosen.version} with ${summary.pigs} residents and ${summary.buildings} buildings? The current device and cloud checkpoints will both be kept.`, 'Restore cloud version'))) return;
+      if (!linkIsCurrent(expected) || leaving) return;
+      if (T.tracking) await T.tracking.prepareCloudState(data.state, expected.town);
+      if (!linkIsCurrent(expected) || leaving) return;
+      T.archive();
+      const { data: newVersion, error: restoreError } = await sb.rpc('restore_town', {
+        p_town_id: expected.town, p_version: chosen.version, p_expected_version: expected.version,
+      });
+      if (restoreError) {
+        if (/^conflict/.test(restoreError.message)) throw Error('Another device saved this town. Reopen the latest cloud town before restoring.');
+        throw restoreError;
+      }
+      restoredInCloud = true;
+      if (!linkIsCurrent(expected) || leaving) return;
+      loadCloudCheckpoint(data.state, { ...expected, version: newVersion }, { alreadyArchived: true });
+    } catch (e) {
+      if (restoredInCloud) {
+        leaving = true;
+        status = 'recovery';
+        render();
+        await T.tellBox('The checkpoint was restored in the cloud. This device kept its current town because it could not save the restored copy. Free some space, reload Pig City, and choose the cloud town.');
+      } else {
+        await T.tellBox('Cloud restore could not finish: ' + e.message);
+      }
+    } finally { busy = false; }
   }
   // Another device saved this town since this browser last did: let the player pick which to keep.
   // The copy that isn't kept stays in the town's save history.
   async function conflict(cloud) {
+    const expected = link;
+    if (!expected || !linkIsCurrent(expected) || leaving) return;
     if (!cloud) {
-      const { data, error } = await sb.from('towns').select('id, version, updated_at, pig_count, building_count').eq('id', link.town).single();
+      const { data, error } = await sb.from('towns').select('id, version, updated_at, pig_count, building_count').eq('id', expected.town).single();
       if (error) throw error;
       cloud = data;
     }
+    if (!linkIsCurrent(expected) || leaving) return;
     const s = T.summary();
     const useCloud = await T.askYes(`Your town was saved on another device ${ago(cloud.updated_at)}, with ${cloud.pig_count} pigs and ${cloud.building_count} buildings. This browser has ${s.pigs} pigs and ${s.buildings} buildings. Use the cloud town? Cancel keeps this browser's town.`, 'Use cloud town');
+    if (!linkIsCurrent(expected) || leaving) return;
     if (useCloud) return pull(cloud.id);
     setLink(Object.assign({}, link, { version: cloud.version }));
     await push(true);
@@ -143,23 +243,26 @@
     if (!linked() || busy || leaving || locked()) return;
     const text = T.text();
     if (text === lastSent && !force) return;
-    const s = T.summary();
+    const s = T.summary(), expected = link;
     busy = true; status = 'saving'; render();
     try {
+      const state = JSON.parse(text);
       const { data, error } = await sb.rpc('save_town', {
-        p_town_id: link.town, p_expected_version: link.version, p_state: JSON.parse(text),
+        p_town_id: expected.town, p_expected_version: expected.version, p_state: state,
         p_name: s.name, p_pig_count: s.pigs, p_building_count: s.buildings, p_coins: s.coins, p_device: desktop ? 'mac' : 'web',
       });
+      if (!linkIsCurrent(expected) || leaving) return;
       if (error) {
         busy = false;
         if (/^conflict/.test(error.message)) return await conflict();
         if (/^not_found/.test(error.message)) { setLink(null); return await connect(); } // deleted elsewhere: start over
         throw error;
       }
-      setLink(Object.assign({}, link, { version: data }));
+      setLink({ ...expected, version: data });
+      window.PigAccount?.townSaved?.(expected.user, expected.town, state);
       lastSent = text; savedAt = Date.now(); status = ''; clearRetry();
       render(); if (T.tracking) T.tracking.sync();
-    } catch (e) { fail(e); } finally { busy = false; }
+    } catch (e) { if (linkIsCurrent(expected) && !leaving) fail(e); } finally { busy = false; }
   }
 
   // ---------- publicly shareable, immutable city snapshots ----------
@@ -210,6 +313,7 @@
     $('cloudBox').hidden = !!sharedId;
     if (sharedId) openSharedCity();
     $('cloudBtn').addEventListener('click', menu);
+    $('cloudHistoryBtn')?.addEventListener('click', openCloudHistory);
     // Signed in, the header button opens the player's menu (assets/js/main-pig-ui.js). Signed out, it starts sign-in.
     if ($('accountBtn')) { $('accountBtn').hidden = false; $('accountBtn').addEventListener('click', () => user && window.PigAccount ? window.PigAccount.menu({ signOut: menu }) : menu()); }
     render();

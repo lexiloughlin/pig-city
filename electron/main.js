@@ -10,6 +10,8 @@ const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const SavePolicy = require('../assets/js/simulation');
+const { desktopHistory } = require('./save-history');
+const { makeId } = require('../assets/js/save-history');
 const { GameplayDB } = require('./gameplay-db');
 const { allowCloudURL } = require('./network-policy');
 
@@ -31,7 +33,8 @@ protocol.registerSchemesAsPrivileged([
 const saveDir = () => path.join(app.getPath('userData'), 'Saves');
 const savePath = () => path.join(saveDir(), 'town.json');
 const backupPath = () => path.join(saveDir(), 'town.backup.json');
-let lastBackup = 0;
+const versionedSaves = () => desktopHistory(saveDir());
+let nextAutoBackup = 0, damagedPrimary = null;
 
 function readSave() {
   for (const f of [savePath(), backupPath()]) {
@@ -48,16 +51,24 @@ function writeSave(txt) {
   if (typeof txt !== 'string' || txt.length > MAX_SAVE_BYTES || txt[0] !== '{') return false;
   SavePolicy.decode(txt);
   fs.mkdirSync(saveDir(), { recursive: true });
+  if (damagedPrimary !== null) {
+    const original = path.join(saveDir(), 'damaged-' + makeId('manual') + '.json');
+    fs.writeFileSync(original, damagedPrimary, { encoding: 'utf8', flag: 'wx', mode: 0o600 });
+    damagedPrimary = null;
+  }
+  let previous = null;
   const now = Date.now();
-  // keep a backup copy, refreshed at most every 10 minutes
-  if (now - lastBackup > 10 * 60 * 1000 && fs.existsSync(savePath())) {
-    const previous = fs.readFileSync(savePath(), 'utf8');
-    let valid = false; try { SavePolicy.decode(previous); valid = true; } catch (e) {}
-    if (valid) { fs.copyFileSync(savePath(), backupPath()); lastBackup = now; }
+  if (now >= nextAutoBackup) {
+    nextAutoBackup = now + 60000;
+    try { previous = fs.readFileSync(savePath(), 'utf8'); } catch (err) { /* first save */ }
   }
   const tmp = savePath() + '.tmp';
-  fs.writeFileSync(tmp, txt, 'utf8'); // write then rename, so a crash never leaves half a file
-  fs.renameSync(tmp, savePath());
+  fs.writeFileSync(tmp, txt, 'utf8');
+  fs.renameSync(tmp, savePath()); // a crash never leaves half a primary file
+  if (previous && previous !== txt) {
+    try { versionedSaves().archive(previous, 'auto'); }
+    catch (err) { console.warn('Automatic checkpoint could not be saved:', err.message); }
+  }
   return true;
 }
 
@@ -93,7 +104,33 @@ ipcMain.handle('tracking:export', async(e,name,text) => {
 });
 app.on('will-quit',()=>{if(gameplayDB)gameplayDB.close();});
 
-ipcMain.on('save:load', (e) => { e.returnValue = fromGame(e) ? readSave() : null; });
+ipcMain.on('save:load', e => {
+  let text = null;
+  if (fromGame(e)) {
+    try {
+      text = fs.readFileSync(savePath(), 'utf8');
+      try { SavePolicy.decode(text); damagedPrimary = null; }
+      catch (error) { damagedPrimary = text; }
+    } catch (err) { /* try recovery in the game */ }
+  }
+  e.returnValue = text;
+});
+ipcMain.on('save:history', e => {
+  let entries = [];
+  if (fromGame(e)) try { entries = versionedSaves().list(); } catch (err) { console.error(err); }
+  e.returnValue = entries;
+});
+ipcMain.on('save:read-checkpoint', (e, id) => {
+  e.returnValue = fromGame(e) ? versionedSaves().read(id) : null;
+});
+ipcMain.on('save:checkpoint', (e, text, reason) => {
+  let id = null;
+  if (fromGame(e)) {
+    try { id = versionedSaves().archive(text, reason); }
+    catch (err) { console.error('Checkpoint failed:', err); }
+  }
+  e.returnValue = id;
+});
 ipcMain.on('save:write', (e, txt) => {
   let ok = false;
   if (fromGame(e)) { try { ok = writeSave(txt); } catch (err) { console.error('save failed', err); } }
@@ -106,8 +143,9 @@ ipcMain.on('save:backup', (e, key, text) => {
   let ok = false;
   try {
     SavePolicy.decode(text); fs.mkdirSync(saveDir(), {recursive:true});
-    const target = path.join(saveDir(), key + '.json'), tmp = target + '.tmp';
-    fs.writeFileSync(tmp, text, 'utf8'); fs.renameSync(tmp, target); ok = true;
+    const target = path.join(saveDir(), key + '.json');
+    if (!fs.existsSync(target)) fs.writeFileSync(target, text, { encoding: 'utf8', flag: 'wx', mode: 0o600 });
+    ok = true;
   } catch (err) { console.error('backup failed', err); }
   e.returnValue = ok;
 });
