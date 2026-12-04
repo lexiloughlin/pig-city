@@ -2878,7 +2878,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         : isHouse() ? (houseRoom ? `Decorating the ${houseRoom}: pick furniture, then click a spot in the room. Wall decor goes on the two back walls.` : 'Click any room to step inside and decorate it. Or pick furniture and click a floor tile. Press 🧱 for walls up, cutaway or down.') : 'Pick furniture, then click the room to place it. Cozier rooms keep the pigs who live here happier. Click a pig to check on it.';
       return;
     }
-    $('toolHint').innerHTML = tool === 'bulldoze' && !hoverTool ? 'Click a building to remove it (you get back half of what you spent).'
+    $('toolHint').innerHTML = tool === 'bulldoze' && !hoverTool ? 'Click a building to remove it, or drag a box to clear a whole area. You get back half of what you spent.'
       : tool === 'upgrade' && !hoverTool ? 'Click a building to upgrade it through level 3. Homes fit 4, 6 or 8 pigs; upgraded buildings work better.'
       : show && B[show].district ? districtHint(show)
       : show ? `<b>${B[show].ic} ${B[show].name}</b>${B[show].cost ? ` · ${B[show].cost} 🪙` : ''} · ${B[show].desc}${tool === show && B[show].cost ? (show === 'bridge' ? '. Press Esc to stop.' : ['road', 'path'].includes(show) ? '. Click and drag to paint it, or press Esc to stop.' : '. Click empty grass to place it, or press Esc to stop.') : ''}`
@@ -4150,13 +4150,13 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     ptrs.set(e.pointerId, point);
     if (ptrs.size > 1) dragMoved = true;
     if (view === 'inside' && !isHouse()) return;
-    const paintTool = ['broom', 'ppath', 'bridge', 'road', 'path', 'zone', 'island'].includes(tool);
+    const paintTool = ['broom', 'ppath', 'bridge', 'road', 'path', 'zone', 'island', 'bulldoze'].includes(tool);
     const onPig = paintTool && ptrs.size === 1 && pigsAt(point, e.pointerType === 'touch', true).length > 0;
     if (!onPig && tool === 'broom' && view === 'home') { sweeping = true; scoopNear(toWorld(e), 22); return; }
     if (!onPig && view === 'park' && tool === 'ppath' && ptrs.size === 1) { parkPaint = true; lastPP = null; parkPaintAt(e); return; }
     if (!onPig && tool === 'bridge' && (view === 'home' || view === 'city') && ptrs.size === 1) { const w = toWorld(e), x = Math.floor(w.x / T), y = Math.floor(w.y / T); bridgeLine = { s: [x, y], e: [x, y], path: bridgePath(mapOfView(), [x, y], [x, y]) }; return; }
     if (!onPig && (tool === 'road' || tool === 'path') && (view === 'home' || view === 'city') && ptrs.size === 1) { paintMode = tool; paintTile(e); return; }
-    if (!onPig && (tool === 'zone' || tool === 'island') && (view === 'home' || view === 'city') && ptrs.size === 1) { const w = toWorld(e), x = Math.floor(w.x / T), y = Math.floor(w.y / T); zoneDrag = { x0: x, y0: y, x1: x, y1: y, kind: tool }; return; }
+    if (!onPig && (tool === 'zone' || tool === 'island' || (tool === 'bulldoze' && !builder)) && (view === 'home' || view === 'city') && ptrs.size === 1) { const w = toWorld(e), x = Math.floor(w.x / T), y = Math.floor(w.y / T); zoneDrag = { x0: x, y0: y, x1: x, y1: y, kind: tool }; return; }
     if (ptrs.size === 2) { const [a, b2] = [...ptrs.values()]; pinch0 = { d: Math.hypot(a.x - b2.x, a.y - b2.y), z: cam().z }; drag = null; }
     else { const p = cssPt(e); drag = { x: p.x, y: p.y, cx: cam().x, cy: cam().y }; }
   });
@@ -4328,6 +4328,81 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     c.font = 'bold 8px Nunito, sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#fff'; c.strokeText(street.name, P.x, P.y - 15 - bob); c.fillStyle = INK; c.fillText(street.name, P.x, P.y - 15 - bob);
   }
   $('zStreet').addEventListener('click', () => { if (street) stopStreet(); else startStreet(); });
+  // ---------- removing buildings (single bulldoze and box clear) ----------
+  const refundOf = b => Math.floor(B[b.type].cost * [1, 2, 4][L(b) - 1] / 2);
+  // Takes one building out of its list. Workers lose that job and art on display goes back to its owner.
+  // Returns the refund; the caller adds it to the town's coins.
+  function removeBuilding(b, list) {
+    for (const q of workersAt(b)) { q.job = null; q.working = false; }
+    if (b.type === PigArts.gallery) {
+      const event = activeArtEvent();
+      if (event && !event.closed) event.closed = true;
+    }
+    if (b.artProperty) for (const work of artWorks(b)) { work.display = null; if (work.status === 'available') work.status = 'owned'; }
+    const i = list.indexOf(b); if (i >= 0) list.splice(i, 1);
+    if (selBld === b) selBld = null;
+    return refundOf(b);
+  }
+  // A neighborhood whose buildings are all gone is removed too, so its visitors stop coming.
+  function dropEmptyDistricts(m) {
+    if (!G.hoods || !G.hoods[m]) return 0;
+    const empty = G.hoods[m].filter(h => h.preset && !districtMembers(m, h).length);
+    if (!empty.length) return 0;
+    G.hoods[m] = G.hoods[m].filter(h => !empty.includes(h));
+    for (const h of empty) { crowds.delete(h.id); walkCache.delete(h.id); }
+    hoodSig = ''; zoneT = 0; markGround();
+    return empty.length;
+  }
+  // Today's "earned by workplace" board only lists workplaces that still exist. Coins already earned stay in
+  // the town, today's total and the job income history; wage_paid events keep the full record.
+  function pruneTodayEarnings() {
+    const live = new Set(allB().filter(b => JOBS[b.type]).map(b => (b.map === 'city' ? '🏙️ ' : b.map === 'park' ? '🎢 ' : '🏡 ') + JOBS[b.type].place));
+    for (const k of Object.keys(G.jd.place)) if (!k.startsWith('🎢') && !live.has(k)) delete G.jd.place[k];
+  }
+  // What a box would clear: buildings that overlap it, plus road and sidewalk tiles inside it (not bridges).
+  // Homes are only included while the pigs still have enough room without them.
+  function boxClearPlan(m, x, y, w, h) {
+    const list = listOf(m), inBox = b => b.x < x + w && b.x + sz(b.type) > x && b.y < y + h && b.y + sz(b.type) > y;
+    const hits = list.filter(b => B[b.type] && inBox(b));
+    let room = capacity() - G.pigs.length, keptHomes = 0;
+    const homes = hits.filter(b => b.type === 'hutch').sort((a, b) => CAP[L(a) - 1] - CAP[L(b) - 1]);
+    const keep = new Set();
+    for (const home of homes) { if (CAP[L(home) - 1] <= room) room -= CAP[L(home) - 1]; else { keep.add(home); keptHomes++; } }
+    const buildings = hits.filter(b => !keep.has(b));
+    const tiles = [];
+    for (let ty = y; ty < y + h; ty++) for (let tx = x; tx < x + w; tx++) {
+      const k = tx + ',' + ty;
+      if ((roadSets[m].has(k) || pathSets[m].has(k)) && !bridgeSets[m].has(k)) tiles.push([tx, ty, roadSets[m].has(k)]);
+    }
+    const refund = buildings.reduce((n, b) => n + refundOf(b), 0) + tiles.filter(t => t[2]).length;
+    return { m, buildings, tiles, keptHomes, refund };
+  }
+  async function boxClear(x, y, w, h) {
+    const m = mapOfView(), plan = boxClearPlan(m, x, y, w, h);
+    if (!plan.buildings.length && !plan.tiles.length) {
+      toast(plan.keptHomes ? "Your pigs need those homes, so there's nothing to clear there." : 'Nothing to clear in that area.');
+      return;
+    }
+    const parts = [];
+    if (plan.buildings.length) parts.push(`${plan.buildings.length} building${plan.buildings.length === 1 ? '' : 's'}`);
+    if (plan.tiles.length) parts.push(`${plan.tiles.length} road and sidewalk tile${plan.tiles.length === 1 ? '' : 's'}`);
+    const kept = plan.keptHomes ? ` ${plan.keptHomes} home${plan.keptHomes === 1 ? '' : 's'} stay because your pigs need the room.` : '';
+    if (!await askYes(`Clear ${parts.join(' and ')}? You get ${plan.refund} 🪙 back.${kept} A backup of your town is saved first.`, 'Clear')) return;
+    try { archiveCurrent('before-construction'); }
+    catch (e) { toast('Could not save a backup first, so nothing was cleared. Try 💾 Export town.'); return; }
+    const list = listOf(m), still = new Set(list);
+    let refund = 0, removed = 0;
+    for (const b of plan.buildings) if (still.has(b)) { refund += removeBuilding(b, list); removed++; }
+    let roads = 0;
+    for (const [tx, ty] of plan.tiles) if (removeRoadAt(m, tx, ty)) roads++; // removeRoadAt pays 1 coin per road tile itself
+    { const gen = genOf(m); gen.roads = gen.roads.filter(k => roadSets[m].has(k)); gen.xw = gen.xw.filter(k => xwSets[m].has(k)); }
+    G.coins += refund;
+    const districts = dropEmptyDistricts(m);
+    pruneTodayEarnings();
+    trackEvent('area_cleared', null, { map: m, x, y, w, h, buildings: removed, tiles: roads, refund: refund + plan.tiles.filter(t => t[2]).length, districts });
+    sfx('tap'); hudRes(); syncTools(); save();
+    toast(`🚜 Cleared ${removed} building${removed === 1 ? '' : 's'}${roads ? ` and ${roads} tile${roads === 1 ? '' : 's'}` : ''}. +${refund + plan.tiles.filter(t => t[2]).length} 🪙`);
+  }
   canvas.addEventListener('click', e => {
     if (dragMoved) return;
     if (life) {
@@ -4366,13 +4441,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if (tool === 'bulldoze') {
       const b = pickBuilding(s) || at(tx, ty); if (!b) { if (removeRoadAt(mapOfView(), tx, ty)) { popup(tx * T + T / 2, ty * T + 10, 'Cleared!', INK, view); sfx('tap'); hudRes(); save(); } return; }
       if (b.type === 'hutch' && (capacity() - CAP[L(b) - 1]) < G.pigs.length) { toast("Can't remove that home, your pigs need the room!"); return; }
-      for (const q of workersAt(b)) { q.job = null; q.working = false; }
-      if (b.type === PigArts.gallery) {
-        const event = activeArtEvent();
-        if (event && !event.closed) event.closed = true;
-      }
-      if (b.artProperty) for (const work of artWorks(b)) { work.display = null; if (work.status === 'available') work.status = 'owned'; }
-      bl().splice(bl().indexOf(b), 1); if (selBld === b) selBld = null; const refund = Math.floor(B[b.type].cost * [1, 2, 4][L(b) - 1] / 2); G.coins += refund;
+      const refund = removeBuilding(b, bl()); G.coins += refund; dropEmptyDistricts(mapOfView()); pruneTodayEarnings();
       popup(b.x * T + T / 2, b.y * T + 10, '+' + refund + ' 🪙', INK, view); sfx('tap'); hudRes(); syncTools(); save(); return;
     }
     if (tool === 'upgrade') {
@@ -9304,6 +9373,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   async function finishZone() {
     const z = zoneDrag; zoneDrag = null; if (!z) return;
     const x = Math.min(z.x0, z.x1), y = Math.min(z.y0, z.y1), w = Math.max(z.x0, z.x1) + 1 - x, h = Math.max(z.y0, z.y1) + 1 - y;
+    if (z.kind === 'bulldoze') { if (w * h > 1) { dragMoved = true; await boxClear(x, y, w, h); } return; } // a 1-tile box is a plain click
     if (z.kind === 'island') { finishIsland(x, y, w, h); return; }
     if (w * h < 4) { toast('Drag a bigger rectangle to make a neighborhood (at least 2×2).'); return; }
     const m = mapOfView(), used = new Set(hoodsOf('home').concat(hoodsOf('city')).map(q => q.name));
@@ -9446,8 +9516,12 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     }
     if (zoneDrag) {
       const x = Math.min(zoneDrag.x0, zoneDrag.x1), y = Math.min(zoneDrag.y0, zoneDrag.y1), w = Math.abs(zoneDrag.x1 - zoneDrag.x0) + 1, h = Math.abs(zoneDrag.y1 - zoneDrag.y0) + 1;
-      poly(c, [IP(O, x, y), IP(O, x + w, y), IP(O, x + w, y + h), IP(O, x, y + h)], zoneDrag.kind === 'island' ? 'rgba(182,221,143,.6)' : 'rgba(233,185,59,.25)', zoneDrag.kind === 'island' ? '#5f8f2e' : '#e9b93b', 2.5);
-      const [lx, ly] = IP(O, x + w / 2, y + h / 2); c.font = 'bold 12px Nunito, sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#fff'; c.strokeText(`${w}×${h}`, lx, ly); c.fillStyle = INK; c.fillText(`${w}×${h}`, lx, ly);
+      const clear = zoneDrag.kind === 'bulldoze';
+      if (clear && w * h === 1) return;
+      poly(c, [IP(O, x, y), IP(O, x + w, y), IP(O, x + w, y + h), IP(O, x, y + h)], clear ? 'rgba(217,69,90,.22)' : zoneDrag.kind === 'island' ? 'rgba(182,221,143,.6)' : 'rgba(233,185,59,.25)', clear ? '#d9455a' : zoneDrag.kind === 'island' ? '#5f8f2e' : '#e9b93b', 2.5);
+      let label = `${w}×${h}`;
+      if (clear) { const plan = boxClearPlan(mapName, x, y, w, h); label = plan.buildings.length || plan.tiles.length ? `🚜 ${plan.buildings.length} buildings · +${plan.refund} 🪙` : '🚜 Nothing here'; }
+      const [lx, ly] = IP(O, x + w / 2, y + h / 2); c.font = 'bold 12px Nunito, sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#fff'; c.strokeText(label, lx, ly); c.fillStyle = INK; c.fillText(label, lx, ly);
     }
   }
   function drawHoodLabels(c, mapName) {
@@ -10063,6 +10137,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     G.roads[m] = G.roads[m].filter(k => !goneR.has(k)); G.xwalks[m] = G.xwalks[m].filter(k => !goneX.has(k));
     const left = { roads: gen.roads.filter(k => !goneR.has(k)), xw: gen.xw.filter(k => !goneX.has(k)) };
     if (m === 'city') G.gen = left; else G.genHome = left;
+    pruneTodayEarnings();
     markGround(); hoodSig = ''; zoneT = 0; walkCache.clear(); save();
   }
   // ---------- district preview (placing, or moving one in builder mode) ----------
@@ -12714,6 +12789,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       room: life.room && { ...life.room }, pig: life.pig.id } : null,
     stepLife(dt) { streetTick(dt); if (life) { lifeTick(dt, dt); renderLife(); } },
     themeMusic, artTick, artAt, artWallet, artBuy, openArts, enterRoom, planVacationIsland, vacationSiteOK, vacationCost, buildVacationIsland, planSqueakville, squeakvilleCost, buildSqueakville, residents, hire, parkSpot, roadRoute, goIsland, VacationIsland, characterOf, buildingCharacter, districtProfile, activitySpots, actWeight, busyness, walkerLook, cityPlan, growTown, drawSprite, isoBuilding, markGround, renderHoods, lockSave() { saveLocked = true; }, pause(value = true) { paused = value; }, simulation, productionTick, useTown, get saveProblem() { return saveProblem; }, selectPig(id) { selected = id; renderPig(); }, B, DISTRICTS, setView, cams, cam, iso, T, save, crowds, presetLayout, checkLayout, sprites, kinds, chunkBuildings, districtStep, districtNear, draw, startStreet, stopStreet, streetTick, goInside, setBuilder, growCity,
+    boxClearPlan, boxClear, pruneTodayEarnings,
     setHover(x, y) { hover = { x, y }; }, setTool(t) { tool = t; }, place(key) { placeDistrict(key); }, select(b) { selBld = b; renderBld(); },
     hoods: m => hoodsOf(m), at: (m, x, y) => listOf(m).find(b => covers(b, x, y)), walk: (m, h) => walkGrid(m, h), DECOR, sz, toScr: (tx, ty) => { const r = canvas.getBoundingClientRect(), p = isoToScr(iso(tx * T, ty * T)); return { x: p.x + r.left, y: p.y + r.top }; }, tick: (dt, n = 1) => { for (let i = 0; i < n; i++) simulation.advance(dt, 1, false, tick); }
   };

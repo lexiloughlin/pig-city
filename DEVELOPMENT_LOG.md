@@ -1,5 +1,14 @@
 # Development log
 
+## 2026-12-03 — Box clear and clearing earnings
+
+- Published first: City needs is on `main`.
+- Implemented: with the 🚜 Bulldoze tool, drag a box in Home Town or Job City to clear an area. The box turns red and shows how many buildings it would clear and the refund. A confirm dialog lists buildings and road/sidewalk tiles; bridges are never cleared, and homes the pigs still need are kept (and the dialog says how many). Refunds match single bulldozing (half of what was spent, plus 1 coin per road tile). A one-tile box is a normal click, so clicking a single building still works.
+- Clearing revenue: a building's own earnings already stop when it is removed. Now, after any removal (single, box or clearing a grown city), today's "earned by workplace" board drops workplaces that no longer exist, and districts whose buildings are all gone are removed so their visitors stop coming. Coins already earned, today's total, the job income history and the `wage_paid` events are kept.
+- Database: no schema change. The box clear backs the town up first (`before-construction` checkpoint) and records one `area_cleared` gameplay event (map, area, counts, refund) through the existing event log; removed buildings appear as `building_removed` observations as before. User-drawn neighborhoods are never removed automatically. Shared removal code (`removeBuilding`) is now used by single bulldozing too.
+- Tested and passed: headless Chrome: 4 test buildings cleared with the right refund and a backup saved; single click still removes one building; a box over the whole town keeps the homes the pigs need; a fully grown Job City (253 buildings, 26 districts) cleared to empty with its districts and today's workplace board pruned while the total stayed; no page errors. New `scripts/test-box-clear-browser.cjs` (Electron) — its page script passes in Chrome, the Electron run was not possible here. The 26 runnable Node test scripts pass.
+- Not tested: touch screens, Safari, the Mac app.
+
 ## 2026-12-03 — City needs that grow with the town
 
 - Published first: merged the guided tour (pig-city-ai) with the roadmap branch (safe city recovery, workplace interiors, mayor tools) and put both on `main`. The branches merged without conflicts.
