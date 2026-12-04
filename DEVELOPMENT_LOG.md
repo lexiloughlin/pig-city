@@ -1,5 +1,15 @@
 # Development log
 
+## 2026-12-03 — Interior Design 3.0, part 1: the Hay Mill
+
+- Implemented: the Hay Mill is now a working business. Farms harvest hay; the mill buys raw hay from farm reserves (economy beta) or pantry surplus above two days of need, paying the daily hay price to the treasury; a miller at a processing station turns 4 raw hay into 2 bales; a staffed baler finishes them; households buy bales when the pantry drops below a day of need, and the player can buy at the counter. Revenue, costs and profit are kept per mill, profit can be collected, and demolishing a mill (bulldoze, box clear, district demolition or clearing a grown city) returns its hay and cash. No step creates hay: tests check that the hay total stays the same through buying, processing and selling.
+- Hay price: set once a game day from supply and demand (1–6 coins a hay), kept for 60 days; the Market's hay button and the PCSE HAY stock follow it.
+- Jobs and levels: Hay Mill now has Miller jobs (2/4/6) and three upgrade levels (Small Hay Mill, Expanded Hay Mill, Agricultural Distribution Center) with different layouts, storage, speed, stations and sale sizes. Its Hay Harvest game moved to a button in the mill panel, so the upgrade button works like other buildings.
+- Interiors: three layouts built from 12 new illustrated furniture pieces (see `docs/ART_ASSET_MANIFEST.md`). Workers stand at their stations with a label for what they are doing (feeding a processor, tying bales, weighing, wrapping) or "waiting for hay"; running processors throw straw. A "🌾 Hay Mill" furniture tab appears only inside a mill; placed processors, balers, scales and packing tables add working stations (up to two). Turned workplace furniture now draws facing the other way.
+- Database: migration `20261204030000_hay_mill_production.sql` (reference/config tables and owner-scoped history views). State is in the checkpoint; history in `gameplay_events`. Not deployed. No server-side atomic RPC yet (see migration history).
+- Tested and passed: `scripts/test-hay-mill.cjs` (conservation, inputs required, staffing, levels, furniture stations, storage caps, farm reserves used first and atomically, counter, collecting, closing, price, damaged/newer state untouched, migration on PGlite); new `scripts/test-hay-mill-browser.cjs` (Electron; its page script passes in Chrome); headless Chrome screenshots of all three levels with workers at stations and no page errors; the 27 runnable Node test scripts.
+- Not tested: Safari (not available here), the Mac app (Electron could not be downloaded here), touch screens, cloud sync of the new events.
+
 ## 2026-12-03 — Rotate buildings anywhere
 
 - Published first: box clear is on `main`.
