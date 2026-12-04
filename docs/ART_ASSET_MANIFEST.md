@@ -123,3 +123,25 @@ Twelve illustrated furniture pieces in `assets/sprites/hay-mill/`, drawn as vect
 | `mill-harvest-barrel` | Harvest Barrel | 182 × 224 | yes | — |
 
 They are used twice: as `furn` props in the three Hay Mill layouts (`assets/js/workplace-interiors.js`) and as catalog furniture (`F` in `index.html`, tab "🌾 Hay Mill", sold only inside a Hay Mill). They are vector illustrations, not paintings; if painted replacements are made later, keep the same file names and trim, and nothing else changes.
+
+## Interior Design 3.0: Pig Post furniture (added 2026-12-03)
+
+Twelve illustrated furniture pieces in `assets/sprites/pig-post/`, in the same style as the Hay Mill set (three-quarter view, warm brown outlines, soft gradient shading, wood grain, transparent background, soft shadow). Palette: dusty pink (#e7b3b5), muted red (#c7615c), warm cream (#fbefd5), powder blue (#b9d3e6), natural wood (#c99a63). Source drawings are code kept outside the repository in the build session; each PNG is trimmed to its content.
+
+| Key | Name | Size (px) | In catalog | Functional station |
+|---|---|---|---|---|
+| `post-service-counter` | Postal Service Counter | 280 × 170 | yes | counter |
+| `post-sorting-desk` | Letter Sorting Desk | 268 × 149 | yes | sorter |
+| `post-mail-cubbies` | Wooden Mail Cubbies | 230 × 227 | yes | — |
+| `post-package-shelf` | Package Storage Shelf | 255 × 206 | yes | — |
+| `post-wrapping-station` | Wrapping Station | 268 × 170 | yes | — |
+| `post-stamp-display` | Stamp Display | 214 × 207 | yes | — |
+| `post-writing-desk` | Writing Desk | 255 × 173 | yes | — |
+| `post-mailbox` | Pig Post Mailbox | 130 × 180 | yes | — |
+| `post-delivery-bag` | Delivery Bag | 194 × 181 | yes | — |
+| `post-postal-sign` | Postal Sign | 174 × 176 | yes | — |
+| `post-waiting-bench` | Customer Waiting Bench | 269 × 156 | yes | — |
+| `post-parcel-cart` | Parcel Cart | 258 × 188 | yes | carrier |
+
+They are used as `furn` props in the three post office layouts (`post`, `post@2`, `post@3` in `assets/js/workplace-interiors.js`) and as catalog furniture (`F` in `index.html`, tab "📮 Post office", sold only inside a post office). Database rows: `furniture_definitions` / `furniture_interactions` in migration 20261204040000.
+

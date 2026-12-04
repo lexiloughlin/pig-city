@@ -86,3 +86,12 @@ The migration was verified against a disposable PostgreSQL database. Hosted roll
 - Rollback: drop the three views, then `furniture_interactions`, `furniture_definitions`, `building_level_configs`, `production_recipes`, `commodity_products`. Recorded events stay in `gameplay_events`.
 - Not yet: server-side atomic RPCs for production and purchases (the client applies each operation all-or-nothing inside the checkpoint), and the normalized `pigcity_economy` staging schema is still not deployed.
 - Hosted rollout: not applied.
+
+## Pig Post mail
+
+`20261204040000_pig_post_mail.sql` adds `mail_kinds`, `mail_statuses` and `mail_status_transitions` (readable by everyone, no client writes); two nullable columns on `building_level_configs` (`sort_per_minute`, `carry_capacity`) and the three `post` level rows; twelve `post-*` rows in `furniture_definitions` and six in `furniture_interactions`; and three owner-scoped (`security_invoker`) views over `gameplay_events`: `gameplay_mail_events`, `gameplay_mail_items` (latest status per item with its sender, recipient and gift) and `gameplay_postal_transactions`. Current mail and post office accounts stay in the checkpoint; history goes through `ingest_gameplay`. Existing Hay Mill rows are unchanged.
+
+- Local test: `scripts/test-pig-post.cjs` applies every migration to PGlite, checks kinds, fees, statuses, transitions, level configs, functional furniture, asset paths and catalog names/prices against the game, ingests a full gift delivery and a postage collection, and checks a second account and anonymous users see none of it.
+- Rollback: drop the three views, delete the `post-*` rows from `furniture_interactions` and `furniture_definitions` and the `post` rows from `building_level_configs`, drop the two added columns, then drop `mail_status_transitions`, `mail_statuses`, `mail_kinds`. Recorded events stay in `gameplay_events`.
+- Not yet: a server-side atomic RPC for posting and delivering mail.
+- Hosted rollout: not applied.

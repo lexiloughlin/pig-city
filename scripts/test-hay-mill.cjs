@@ -144,7 +144,7 @@ async function migration() {
     }
     const [recipe] = await run("select * from public.production_recipes where recipe_key = 'hay_bale'");
     assert.equal(recipe.input_quantity, M.RECIPE.inputQty); assert.equal(recipe.output_quantity, M.RECIPE.outputQty);
-    const interactions = await run('select furniture_key, station_kind from public.furniture_interactions where adds_station');
+    const interactions = await run("select furniture_key, station_kind from public.furniture_interactions where adds_station and furniture_key like 'mill-%'");
     assert.deepEqual(Object.fromEntries(interactions.map(r => [r.furniture_key, r.station_kind])), { ...M.FUNCTIONAL });
     const defs = await run("select furniture_key, asset_path from public.furniture_definitions where building_type = 'haymill'");
     assert.equal(defs.length, 12);

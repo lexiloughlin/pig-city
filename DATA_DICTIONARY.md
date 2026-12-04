@@ -595,3 +595,18 @@ Save field: `G.needs = { v, status: { need_key: 'met' | 'unmet' | 'off' } }` hol
 | `gameplay_commodity_price_history` (view) | Daily hay prices | — | commodity, game day, price, previous price, supply, demand |
 
 Save fields: `b.mill = { version, cash, raw, bales, nextBatch, batches[{id, recipe, station, readyAt}], bought, processed, made, sold, revenue, expenses, collected }` on each Hay Mill; `G.hayMarket = { version, price, day, history[{day, price, supply, demand}] }`. Placed mill furniture uses the existing `b.room.items` records, so moving, turning and selling keep working.
+
+## Pig Post (migration 20261204040000, not yet deployed)
+
+| Object | Purpose | Key | Important columns |
+|---|---|---|---|
+| `mail_kinds` | Kinds of mail and their postage | `kind_key` | `name`, `is_parcel` (can carry a gift), `fee_coins` |
+| `mail_statuses` | Delivery statuses | `status_key` | `sort_order`, `is_final` (delivered, returned) |
+| `mail_status_transitions` | Allowed status changes | (`from_status`, `to_status`) | `reason` |
+| `building_level_configs` (post rows) | Post office levels | as above | `worker_slots`, `stations` {counter, sorter, carrier}, `sort_per_minute`, `carry_capacity` (new nullable columns) |
+| `gameplay_mail_events` (view) | Every mail event | — | mail id, event kind, mail kind, previous/new status, reason, office, carrier, fee, game time |
+| `gameplay_mail_items` (view) | Latest status of each item | — | mail kind, sender and recipient type/id, created day/time, latest status, office, gift item and quantity |
+| `gameplay_postal_transactions` (view) | Postal money | — | `entry_type` postage/transfer_to_town, office, mail id, amount |
+
+Save fields: `G.postV1 = { version, nextId, items[{id, kind, from{type,id,name}, to{type,id,name}, text, gift{item,qty}|null, fee, day, created, status, statusAt, office, carrier, read, ready?, sortedAt?}] }` (finished items beyond the newest 300 are trimmed; unread player mail is kept); `b.post = { version, cash, revenue, accepted, sorted, delivered, returned, collected, sortBudget }` on each post office; `p.mailRun = { office, ids, i }` on a carrier out on a round.
+
