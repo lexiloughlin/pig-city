@@ -177,11 +177,38 @@
       props: [['lights', 200, 9], ['window', 80, 26], ['rack', 326, 137, { label: 'PLAYTIME', icons: ['🧸', '🪁', '🧩'], color: '#be8ba0' }],
         ['rug', 189, 207, { w: 149, color: '#c9abd2' }], ['sofa', 89, 152], ['table', 208, 184], ['plant', 332, 241]]
     },
+    // Hay Mill: three layouts, one per upgrade level. 'furn' props are the illustrated furniture sprites.
+    // stations: [x, y, face, activity]; workers stand at them in order and their activity is shown.
     haymill: {
-      name: 'Mill room', wall: 8, floor: 0, color: '#9a793f',
-      props: [['window', 65, 25], ['banner', 317, 46, { text: 'FRESHLY CUT HAY' }],
-        ['millwheel', 283, 156], ['bins', 98, 151, { w: 120 }], ['rug', 212, 232, { w: 155, color: '#d2af6e' }],
-        ['rack', 78, 240, { label: 'BALES', icons: ['🌾', '🌾', '🌾'], color: '#a17c51' }]]
+      name: 'Small Hay Mill', wall: 8, floor: 0, color: '#9a793f', sign: ['SMALL HAY MILL', '#8f9f6e', '#fff8e6'],
+      props: [['window', 72, 25], ['banner', 300, 46, { text: 'FRESHLY CUT HAY' }],
+        ['furn', 128, 170, { k: 'mill-hay-processor', w: 150, station: 'processor' }], ['furn', 302, 174, { k: 'mill-hay-baler', w: 150, station: 'baler' }],
+        ['furn', 64, 262, { k: 'mill-loose-hay', w: 104 }], ['furn', 205, 262, { k: 'mill-harvest-barrel', w: 40 }], ['furn', 334, 262, { k: 'mill-bale-stack', w: 94 }]],
+      stations: [[66, 180, 1, 'Feeding the processor'], [238, 184, 1, 'Tying fresh bales']],
+      seats: [[200, 226, 1, '🌾']]
+    },
+    'haymill@2': {
+      name: 'Expanded Hay Mill', wall: 8, floor: 0, color: '#9a793f', sign: ['EXPANDED HAY MILL', '#8f9f6e', '#fff8e6'],
+      props: [['window', 60, 25], ['window', 340, 25], ['banner', 200, 62, { text: 'FRESHLY CUT HAY · BALES DAILY' }],
+        ['furn', 92, 162, { k: 'mill-hay-processor', w: 124, station: 'processor' }], ['furn', 214, 162, { k: 'mill-hay-processor', w: 124, station: 'processor' }],
+        ['furn', 336, 176, { k: 'mill-hay-baler', w: 124, station: 'baler' }],
+        ['furn', 82, 254, { k: 'mill-weighing-scale', w: 66, station: 'scale' }], ['furn', 196, 262, { k: 'mill-storage-rack', w: 100 }],
+        ['furn', 322, 264, { k: 'mill-bale-stack', w: 92 }], ['furn', 26, 262, { k: 'mill-harvest-barrel', w: 34 }]],
+      stations: [[42, 172, 1, 'Feeding processor 1'], [164, 172, 1, 'Feeding processor 2'], [286, 188, 1, 'Tying fresh bales'], [122, 252, -1, 'Weighing bales']],
+      seats: [[262, 230, -1, '🌾']]
+    },
+    'haymill@3': {
+      name: 'Agricultural Distribution Center', wall: 8, floor: 0, color: '#9a793f', sign: ['AGRICULTURAL DISTRIBUTION CENTER', '#8f9f6e', '#fff8e6'],
+      props: [['window', 48, 22, { w: 52 }], ['banner', 200, 62, { text: 'WHOLESALE · PACKING · DELIVERY' }], ['window', 352, 22, { w: 52 }],
+        ['furn', 78, 148, { k: 'mill-hay-processor', w: 108, station: 'processor' }], ['furn', 190, 148, { k: 'mill-hay-processor', w: 108, station: 'processor' }],
+        ['furn', 314, 152, { k: 'mill-hay-baler', w: 116, station: 'baler' }], ['furn', 384, 150, { k: 'mill-inventory-shelf', w: 34 }],
+        ['furn', 112, 208, { k: 'mill-hay-baler', w: 106, station: 'baler' }], ['furn', 232, 212, { k: 'mill-weighing-scale', w: 58, station: 'scale' }],
+        ['furn', 326, 214, { k: 'mill-packaging-table', w: 104, station: 'packing' }],
+        ['furn', 46, 268, { k: 'mill-delivery-crates', w: 80 }], ['furn', 150, 270, { k: 'mill-sales-counter', w: 108 }],
+        ['furn', 262, 270, { k: 'mill-break-bench', w: 92 }], ['furn', 362, 270, { k: 'mill-storage-rack', w: 66 }]],
+      stations: [[30, 158, 1, 'Feeding processor 1'], [142, 158, 1, 'Feeding processor 2'], [262, 164, 1, 'Tying fresh bales'],
+        [64, 218, 1, 'Tying fresh bales'], [204, 222, 1, 'Weighing bales'], [282, 228, 1, 'Wrapping bales for delivery']],
+      seats: [[250, 258, 1, '🍵']]
     },
     'lantern-night-market': {
       name: 'Market stalls', wall: 4, floor: 0, color: '#84669e',
@@ -236,7 +263,7 @@
     hospital: ['Check the ward board', 315, 44, 'ward'],
     vet: ['Read the clinic board', 324, 44, 'inspect', 'Vet clinics help sick pigs recover faster. Hospital beds are managed separately.'],
     sitter: ['Check the sitter station', 326, 110, 'inspect', 'The sitter helps feed and care for the pigs while you tend the town.'],
-    haymill: ['Start Hay Harvest', 283, 120, 'harvest'],
+    haymill: ['Open the mill ledger and counter', 200, 236, 'mill'],
     playarcade: ['Choose an arcade machine', 200, 37, 'play'],
     warehouse: ['Read the dispatch sheet', 200, 190, 'warehouse'],
     artstudio: ['Open the studio desk', 315, 139, 'arts', 'Studio'],

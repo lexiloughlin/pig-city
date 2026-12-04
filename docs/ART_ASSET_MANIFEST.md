@@ -102,3 +102,24 @@ These buildings aren't in the game yet. They follow the same spec as the landmar
 | `pokepizza`, `florist`, `burrowbooks`, `goldencarrot` | 1×1 | Storefronts with sidewalk displays |
 | `hayco`, `cinema`, `hotel`, `metro`, `firestation`, `clinic`, `garage`, `postoffice`, `police` | 2×2 | Services and big retail |
 | `brownstone`, `luxtower`, `townhouse`, `mixeduse` | 1×1 / 2×2 | Residential; needs a housing rule for Job City first |
+
+## Interior Design 3.0: Hay Mill furniture (added 2026-12-03)
+
+Twelve illustrated furniture pieces in `assets/sprites/hay-mill/`, drawn as vector illustrations in the style of the illustrated bed, rose sofa, coffee table, monstera and rug: three-quarter view from the front-left, warm brown outlines (#6b4228), soft gradient shading, visible wood grain, transparent background and a soft grounding shadow. Palette: honey wood (#d9a35a), sage green (#a9c49a), golden yellow (#f0c34f), warm cream (#fbefd5). The source drawings are code (`artkit.py` and `mill_art.py`, kept outside the repository in the build session); each PNG is trimmed to its content.
+
+| Key | Name | Size (px) | In catalog | Functional station |
+|---|---|---|---|---|
+| `mill-hay-processor` | Hay Processing Machine | 272 × 186 | yes | processor |
+| `mill-hay-baler` | Hay Baler | 280 × 146 | yes | baler |
+| `mill-loose-hay` | Loose Hay Pile | ~260 × 160 | yes | — |
+| `mill-bale-stack` | Packaged Hay Bales | 255 × 154 | yes | — |
+| `mill-storage-rack` | Wooden Storage Rack | 259 × 214 | yes | — |
+| `mill-weighing-scale` | Weighing Scale | 222 × 218 | yes | scale |
+| `mill-packaging-table` | Packaging Table | 265 × 159 | yes | packing |
+| `mill-delivery-crates` | Delivery Crates | 260 × 172 | yes | — |
+| `mill-sales-counter` | Mill Sales Counter | 276 × 179 | yes | — |
+| `mill-inventory-shelf` | Inventory Shelf | 214 × 230 | yes | — |
+| `mill-break-bench` | Break Bench & Tea | 270 × 142 | yes | — |
+| `mill-harvest-barrel` | Harvest Barrel | 182 × 224 | yes | — |
+
+They are used twice: as `furn` props in the three Hay Mill layouts (`assets/js/workplace-interiors.js`) and as catalog furniture (`F` in `index.html`, tab "🌾 Hay Mill", sold only inside a Hay Mill). They are vector illustrations, not paintings; if painted replacements are made later, keep the same file names and trim, and nothing else changes.

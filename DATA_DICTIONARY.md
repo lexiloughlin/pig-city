@@ -580,3 +580,18 @@ Relationships in words: a player has at most one active Main Pig. A character ha
 | `gameplay_city_need_status` (view) | Latest recorded status per need per town, with the need's name and icon | — | Same owner scoping. |
 
 Save field: `G.needs = { v, status: { need_key: 'met' | 'unmet' | 'off' } }` holds only the statuses last announced, so a change is recorded once and not again after a reload. It is not a stored total; the current status is always recomputed.
+
+## Hay Mill and furniture (migration 20261204030000, not yet deployed)
+
+| Object | Purpose | Key | Important columns |
+|---|---|---|---|
+| `commodity_products` | Tradable goods | `product_key` | `name`, `unit`, `hay_units` (hay = 1, hay_bale = 2) |
+| `production_recipes` | What a building makes from what | (`recipe_key`, `recipe_version`) | `building_type`, input and output product and quantity, `station_kind` that starts it, `finishing_station_kind` |
+| `building_level_configs` | What each upgrade level gives | (`building_type`, `level`, `config_version`) | `level_name`, `worker_slots`, `raw_capacity`, `product_capacity`, `batch_seconds`, `max_units_per_sale`, `stations` (JSON object of station counts) |
+| `furniture_definitions` | Building-specific furniture | `furniture_key` | `name`, `building_type` (null = any room), `asset_path`, `width_tiles`, `cost_coins`, `coziness` |
+| `furniture_interactions` | What a piece is used for | (`furniture_key`, `station_kind`) | `activity`, `capacity`, `adds_station` |
+| `gameplay_mill_batches` (view) | One row per batch | — | building, batch id, station, started/completed game time, raw used, bales made |
+| `gameplay_mill_transactions` (view) | Mill money movements | — | `entry_type` capital/expense/revenue/transfer_to_town/closing, buyer, quantity, unit price, amount |
+| `gameplay_commodity_price_history` (view) | Daily hay prices | — | commodity, game day, price, previous price, supply, demand |
+
+Save fields: `b.mill = { version, cash, raw, bales, nextBatch, batches[{id, recipe, station, readyAt}], bought, processed, made, sold, revenue, expenses, collected }` on each Hay Mill; `G.hayMarket = { version, price, day, history[{day, price, supply, demand}] }`. Placed mill furniture uses the existing `b.room.items` records, so moving, turning and selling keep working.

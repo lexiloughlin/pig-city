@@ -167,6 +167,8 @@ body.builder .stage { outline: 4px dashed #e9b93b; outline-offset: 3px; } /* out
 .overlay { position: fixed; inset: 0; background: rgba(59,42,26,.45); display: grid; place-items: center; z-index: 10; padding: 16px; }
 .overlay .panel { max-width: 520px; width: 100%; max-height: 90vh; overflow-y: auto; }
 /* guided tour (assets/js/guided-tour.js) draws inside #tutorial */
+.mill-box { font-size: 13px; line-height: 1.5; margin: 4px 0 8px; padding: 8px 10px; border-radius: 12px; background: #f4efd9; border: 1.5px solid #c9b27a; }
+.mill-box .btns { margin-top: 6px; flex-wrap: wrap; }
 #mayorNeedsRows tr.need-unmet th, #mayorNeedsRows tr.need-unmet td { color: #b2452f; font-weight: 600; }
 #tutorial.tour-mode { display: block; background: transparent; padding: 0; z-index: 40; }
 #tutorial.tour-mode.tour-dim { background: rgba(59,42,26,.55); }
@@ -672,6 +674,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 <script src="assets/js/warehouse-economy.js"></script>
 <script src="assets/js/mayor-dashboard.js"></script>
 <script src="assets/js/city-needs.js"></script>
+<script src="assets/js/hay-mill.js"></script>
 <script src="assets/js/art-studio.js"></script>
 <script src="assets/js/simulation.js?v=7"></script>
 <script src="assets/js/save-history.js"></script>
@@ -826,7 +829,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     cafe:   { name: 'Hay Latte Café', ic: '☕', cat: 'biz', cost: 60, desc: '2 jobs: baristas earn 🪙' },
     salon:  { name: 'Fluff Salon', ic: '✂️', cat: 'biz', cost: 90, desc: '2 jobs: stylists pamper pigs' },
     toys:   { name: 'Toy Shop', ic: '🧸', cat: 'biz', cost: 75, desc: '2 jobs: makes the whole town happier' },
-    haymill: { name: 'Hay Mill', ic: '🌾', cat: 'biz', cost: 85, desc: 'Play the Hay Harvest game to earn bonus 🪙. Once per day!' },
+    haymill: { name: 'Hay Mill', ic: '🌾', cat: 'biz', cost: 85, desc: 'Buys raw hay from your farms, mill workers turn it into packaged bales and sell them to households. 2 miller jobs, includes 40 coins of working capital. Hay Harvest game inside.' },
     roller:  { name: 'Roller Coaster', ic: '🎢', cat: 'biz', cost: 120, desc: 'Play the Pressure Rush game to race your pig and earn bonus 🪙. 3 free plays then wait!' },
     // small-town buildings for Home Town (the Town tab)
     'sizzle-hotpot': { name: 'Sizzle Hotpot Stall', ic: '🍲', cat: 'cbiz', cost: 85, city: true, desc: '2 jobs · serves bubbling hotpot' },
@@ -1343,6 +1346,22 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     'hotpot-platter': { name: 'Hotpot Ingredients', ic: '🥬', w: 1, cost: 10, cozy: 1, sprite: { dir: 'cozy-food', width: 39, anchorY: 0.89 } },
     'market-greens': { name: 'Market Greens', ic: '🥬', w: 1, cost: 12, cozy: 2, sprite: { dir: 'cozy-food', width: 48, anchorY: 0.87 } }
   })) F[id] = { cat: 'floor', hcat: 'food', ...item };
+  // Hay Mill furniture (assets/sprites/hay-mill, drawn for Interior Design 3.0). Sold only inside the mill.
+  // Processing machines, balers, scales and packing tables add a working station (see PigHayMill.FUNCTIONAL).
+  for (const [id, item] of Object.entries({
+    'mill-hay-processor': { name: 'Hay Processing Machine', w: 3, cost: 70, cozy: 2, desc: 'Adds a processing station: one more batch of hay at a time.' },
+    'mill-hay-baler': { name: 'Hay Baler', w: 3, cost: 60, cozy: 2, desc: 'Adds a baling station that ties finished bales.' },
+    'mill-loose-hay': { name: 'Loose Hay Pile', w: 2, cost: 12, cozy: 3 },
+    'mill-bale-stack': { name: 'Packaged Hay Bales', w: 2, cost: 16, cozy: 3 },
+    'mill-storage-rack': { name: 'Wooden Storage Rack', w: 2, cost: 28, cozy: 2 },
+    'mill-weighing-scale': { name: 'Weighing Scale', w: 2, cost: 30, cozy: 2, desc: 'Adds a weighing station.' },
+    'mill-packaging-table': { name: 'Packaging Table', w: 3, cost: 26, cozy: 2, desc: 'Adds a packing station.' },
+    'mill-delivery-crates': { name: 'Delivery Crates', w: 2, cost: 18, cozy: 2 },
+    'mill-sales-counter': { name: 'Mill Sales Counter', w: 3, cost: 34, cozy: 3 },
+    'mill-inventory-shelf': { name: 'Inventory Shelf', w: 1, cost: 24, cozy: 2 },
+    'mill-break-bench': { name: 'Break Bench & Tea', w: 3, cost: 22, cozy: 4 },
+    'mill-harvest-barrel': { name: 'Harvest Barrel', w: 1, cost: 14, cozy: 3 }
+  })) F[id] = { cat: 'floor', hcat: 'haymill', ic: '🌾', sprite: { dir: 'hay-mill', width: item.w * 38, anchorY: 0.93 }, ...item };
   const FOOD_CAT = ['food', '🍜 Food & shop'];
   const IN_CATS = [['floor', '🛋️ Furniture'], FOOD_CAT, ['wall', '🖼️ Wall decor'], ['style', '🎨 Walls & floor'], ['tool', '🛠️ Tools']];
   const WALLS = [['#f7dfe2', 'Pink'], ['#e3efd9', 'Mint'], ['#dfe8f7', 'Sky'], ['#f6ead0', 'Butter'], ['#e8dcf2', 'Lilac'], ['#2f3440', 'Night'], ['#b9bdc4', 'Steel'], ['#f4f6f8', 'White'], ['#f5e6d3', 'Cream'], ['#ffe8a3', 'Lemon']];
@@ -1371,6 +1390,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     cafe:  { title: 'Barista', place: 'Hay Latte Café', emoji: '☕', pay: 2, every: 5 },
     salon: { title: 'Stylist', place: 'Fluff Salon', emoji: '✂️', pay: 3, every: 7 },
     toys:  { title: 'Toy Seller', place: 'Toy Shop', emoji: '🧸', pay: 2, every: 6 },
+    haymill: { title: 'Miller', place: 'Hay Mill', emoji: '🌾', pay: 2, every: 6, slots: [2, 4, 6] },
     'sizzle-hotpot': { title: 'Hotpot Chef', place: 'Sizzle Hotpot Stall', emoji: '🍲', pay: 2, every: 5 },
     'lantern-night-market': { title: 'Food Stall Cook', place: 'Lantern Night Market', emoji: '🏮', pay: 2, every: 5, slots: [3, 4, 5] },
     'popcorn-kiosk': { title: 'Popcorn Maker', place: 'Popcorn Kiosk', emoji: '🍿', pay: 2, every: 5 },
@@ -1413,7 +1433,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     vet: ['Vet', 'Deluxe Vet', 'Modern Vet Clinic'], bank: ['Masaki Capital', 'Masaki Capital HQ', 'Masaki Capital Tower'],
     cafe: ['Hay Latte Café', 'Hay Latte Café Deluxe', 'Hay Latte Roastery'], salon: ['Fluff Salon', 'Fluff Salon Deluxe', 'Fluff Spa & Salon'],
     toys: ['Toy Shop', 'Toy Shop Deluxe', 'Toy Mega Store'], sitter: ['Pig Sitter', 'Sitter Cottage', 'Sitter Studio'],
-    roomba: ['Poop Roomba', 'Roomba Plus', 'Roomba Max'],
+    roomba: ['Poop Roomba', 'Roomba Plus', 'Roomba Max'], haymill: ['Small Hay Mill', 'Expanded Hay Mill', 'Agricultural Distribution Center'],
     police: ['Pig Police Station', 'Pig Police Precinct', 'Pig Police HQ'], fire: ['Pig Fire Station', 'Pig Fire House', 'Pig Fire Brigade HQ'], post: ['Pig Post Office', 'Pig Post & Parcel', 'Grand Pig Post'],
     furniture: ['Cozy Hutch Furniture', 'Cozy Hutch Home Store', 'Cozy Hutch Showroom'], clothes: ['Fluff & Thread Clothing', 'Fluff & Thread Boutique', 'Fluff & Thread Outlet'],
     diner: ["Poke's Diner", "Poke's Big Diner", "Poke's Drive-In"], store: ['General Store', 'General Store & Feed', 'Grand Mercantile'],
@@ -1435,6 +1455,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   function perkText(t, l) {
     const every = k => +(RATE[k] / MULT[l - 1]).toFixed(1) + 's';
     switch (t) {
+      case 'haymill': { const M = PigHayMill.LEVELS[l]; return `${M.workers} millers · ${M.rawCap} raw hay and ${M.baleCap} bales of storage · a batch every ${M.duration}s`; }
       case 'hutch': return `Room for ${CAP[l - 1]} pigs`;
       case 'hay': return `+1 🌾 every ${every('hay')}`;
       case 'warehouse': return `${24*l} units per ingredient · distribution storage`;
@@ -2832,7 +2853,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     }
     const defs = view === 'inside' ? F : B;
     const house = isHouse();
-    Object.entries(defs).filter(([k, b]) => (view==='inside'||k!=='warehouse'||economyEnabled()) && !b.prize && (house || (view === 'inside' && b.hcat === 'food') ? (b.hcat || b.cat) === cat : b.cat === cat) && !(b.house && view === 'inside' && !isHouse()) && (view === 'inside' || !SHARED_CATS.includes(b.cat) || b.both || !!b.city === (view === 'city'))).forEach(([k, b]) => {
+    Object.entries(defs).filter(([k, b]) => (view==='inside'||k!=='warehouse'||economyEnabled()) && !b.prize && (house || (view === 'inside' && ['food', 'haymill'].includes(b.hcat)) ? (b.hcat || b.cat) === cat : b.cat === cat) && !(b.hcat === 'haymill' && insideB?.type !== 'haymill') && !(b.house && view === 'inside' && !isHouse()) && (view === 'inside' || !SHARED_CATS.includes(b.cat) || b.both || !!b.city === (view === 'city'))).forEach(([k, b]) => {
       const el = document.createElement('button');
       el.className = 'tool'; el.dataset.k = k; el.setAttribute('aria-pressed', 'false'); el.title = b.desc || `Coziness +${b.cozy}`;
       const bth = view !== 'inside' && hasThumb(k);
@@ -2989,7 +3010,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if (html !== resSig) { resSig = html; $('res').innerHTML = html; }
     setT('townTitle', townTitle(G.pigs.length) + ` · ${G.pigs.length} pig${G.pigs.length === 1 ? '' : 's'}`);
     setT('popTag', `(${G.pigs.length})`);
-    $('buyHay').disabled = G.coins < 10; $('buyWater').disabled = G.coins < 6; $('buyVeg').disabled = G.coins < 12;
+    { const cost = hayCost(); $('buyHay').textContent = `5 🌾 for ${cost}🪙`; $('buyHay').disabled = G.coins < cost; } $('buyWater').disabled = G.coins < 6; $('buyVeg').disabled = G.coins < 12;
     const h = hourNow(), hh = Math.floor(h), mm = Math.floor((h - hh) * 6) * 10;
     const time = `${(hh + 11) % 12 + 1}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'}`;
     const s = season(), w = WEATHER[G.weather.k];
@@ -3571,7 +3592,8 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   }
 
   const buy = (cost, k, n) => () => { if (G.coins < cost) return; G.coins -= cost; G[k] += n; hudRes(); syncTools(); };
-  $('buyHay').addEventListener('click', buy(10, 'hay', 5));
+  const hayCost = () => Math.max(1, Math.round(5 * PigHayMill.price(G)));
+  $('buyHay').addEventListener('click', () => { const cost = hayCost(); buy(cost, 'hay', 5)(); trackEvent('commodity_purchased', null, { commodity: 'hay', quantity: 5, amount: cost, unit_price: PigHayMill.price(G) }); });
   $('buyWater').addEventListener('click', buy(6, 'water', 5));
   $('buyVeg').addEventListener('click', buy(12, 'veg', 3));
   $('resetBtn').addEventListener('click', async () => {
@@ -3919,14 +3941,8 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     renderBldCanvas(b);
     $('goInBtn').hidden = !canEnter(b);
     if (isHome(b)) $('bInfo').textContent += ` · Coziness ${cozyOf(b)}`;
-    if (b.type === 'haymill') {
-      $('bLvl').textContent = 'Mini-Game';
-      $('bNext').textContent = 'Click Play to start the Hay Harvest game and earn bonus coins!';
-      $('upBtn').hidden = false;
-      $('upBtn').textContent = '▶ Play Game';
-      $('upBtn').disabled = false;
-      $('upBtn').onclick = () => startHayHarvest();
-    } else if (b.type === 'roller') {
+    if (b.type === 'haymill') renderMillBox(b); else if ($('millBox')) $('millBox').remove();
+    if (b.type === 'roller') {
       $('bLvl').textContent = 'Mini-Game';
       resetRollerPlays();
       const playsText = rollerPlaysLeft > 0 ? `${rollerPlaysLeft} plays left today` : 'No plays left - come back later!';
@@ -4336,6 +4352,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   // Returns the refund; the caller adds it to the town's coins.
   function removeBuilding(b, list) {
     for (const q of workersAt(b)) { q.job = null; q.working = false; }
+    closeMill(b);
     if (b.type === PigArts.gallery) {
       const event = activeArtEvent();
       if (event && !event.closed) event.closed = true;
@@ -4551,7 +4568,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   const DESKS = [[80, 150], [200, 150], [320, 150], [80, 232], [200, 232], [320, 232]];
   const BBB_DESKS = [[96, 150], [230, 140], [330, 140], [70, 236], [180, 236], [290, 236]];
   function stationOf(b, slot) {
-    const stations = workplaceLayout(b.type)?.stations;
+    const stations = workplaceLayout(b.type, b)?.stations;
     if (stations?.length) {
       const [x, y, face] = stations[slot % stations.length];
       return { x, y, face };
@@ -4636,11 +4653,31 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       seats: [[60, 166, 1, '☕'], [102, 166, -1, '🧁'], [126, 238, 1, '☕'], [174, 238, -1, '🥐'], [246, 240, 1, '☕'], [294, 240, -1, '🍰'], [40, 240, 1, '☕'], [84, 240, -1, '🧋']]
     }
   };
-  function workplaceLayout(type) {
-    return Object.hasOwn(PigWorkplaceInteriors.rooms, type) ? PigWorkplaceInteriors.rooms[type] : INTERIORS[type];
+  function drawPropArt(c, x, y, o) {
+    if (!F[o.k] || !furnitureArt(o.k)) return;
+    const image = furnitureImage(o.k);
+    if (!image.naturalWidth) return;
+    const w = o.w || 100, h = w * image.naturalHeight / image.naturalWidth, t = G.time || 0;
+    c.save(); c.translate(x, y); if (o.flip) c.scale(-1, 1);
+    c.drawImage(image, -w / 2, -h * .93, w, h);
+    c.restore();
+    if (o.active) { // straw flying out of a running machine
+      for (let i = 0; i < 6; i++) {
+        const k = (t * 1.3 + i / 6) % 1, px = x - w * .18 + Math.sin(i * 2.3 + t * 3) * w * .2, py = y - h * .75 - k * 26;
+        c.globalAlpha = 1 - k; c.strokeStyle = i % 2 ? '#d9a93a' : '#f2cd62'; c.lineWidth = 1.6;
+        c.beginPath(); c.moveTo(px, py); c.lineTo(px + 5 * Math.cos(t * 4 + i), py - 3); c.stroke();
+      }
+      c.globalAlpha = 1;
+    }
+  }
+  function workplaceLayout(type, b = null) {
+    const rooms = PigWorkplaceInteriors.rooms, levelKey = b && L(b) > 1 ? type + '@' + L(b) : null;
+    if (levelKey && Object.hasOwn(rooms, levelKey)) return rooms[levelKey];
+    return Object.hasOwn(rooms, type) ? rooms[type] : INTERIORS[type];
   }
   // the prop library: each draws itself around (x, y), front view, in the house style
   function iprop(c, k, x, y, o = {}) {
+    if (k === 'furn') { drawPropArt(c, x, y, o); return; }
     if (PigWorkplaceProps.draw(c, k, x, y, o)) return;
     const t = G.time || 0, line = (w = 1.5) => { c.strokeStyle = INK; c.lineWidth = w; c.stroke(); };
     switch (k) {
@@ -4687,7 +4724,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     return Math.min(.95, .2 + peak + Math.min(.4, today / 40));
   }
   function interiorScene(c, b) {
-    const IN = workplaceLayout(b.type), props = [], bakery = economyBakery(b), e = bakery ? PigEconomy.state(b) : null;
+    const IN = workplaceLayout(b.type, b), props = [], bakery = economyBakery(b), e = bakery ? PigEconomy.state(b) : null;
     const staffed = bakery ? bakeryStaffed(b) : workersHere(b).length > 0;
     const open = bakery ? PigEconomy.open(hourNow()) && (staffed || bakeryPlayerOpen(b)) : staffed;
     const full = open && staffed && (!bakery || e?.stock.berry_bun > 0) ? shopFullness(b) : 0, slot = Math.floor((G.time || 0) / 25);
@@ -4696,7 +4733,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     sign(c, 200, 26, title, color, lettering, 11);
     if (JOBS[b.type] && !open) { const [cx2, cy2] = IN.closedAt || [200, 262]; props.push({ y: cy2, cover: true, f: (c) => iprop(c, 'closed', cx2, cy2) }); } // a chalkboard A-frame on the floor, clear of the wall decor
     for (const p of IN.props) if (p[2] >= 80) props.push({ y: (p[3] && p[3].d) || p[2], cover: true, f: (c) => {
-      const options = bakery && p[0] === 'display' ? {...p[3],stock:e?.stock.berry_bun ?? 0} : bakery && p[0] === 'oven' ? {...p[3],active:!!e?.batch} : p[3];
+      const options = bakery && p[0] === 'display' ? {...p[3],stock:e?.stock.berry_bun ?? 0} : bakery && p[0] === 'oven' ? {...p[3],active:!!e?.batch} : p[0] === 'furn' && p[3]?.station === 'processor' && b.type === 'haymill' ? {...p[3],active:millRunning(b)} : p[3];
       iprop(c, p[0], p[1], p[2], options);
       if (bakery && p[0] === 'display') sign(c,p[1],p[2]+19,`${e?.stock.berry_bun ?? 0} buns · ${e?.price ?? 4} coins`,'#a96883','#fff',8);
     } }); // o.d: draw order override
@@ -4798,7 +4835,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       });
       return [];
     }
-    if (workplaceLayout(b.type)) return interiorScene(c, b);
+    if (workplaceLayout(b.type, b)) return interiorScene(c, b);
     const t = G.time || 0, props = [], lv = L(b), slots = JOBS[b.type] ? slotsOf(b) : 0;
     switch (b.type) {
       case 'office': {
@@ -4986,6 +5023,21 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
           const jb = jobOf(p); 
           c.font = '12px sans-serif'; c.textAlign = 'center'; 
           c.fillText(JOBS[jb.type].emoji, s.x + s.face * 4, s.y - 24 + Math.sin(G.time * 3 + p.id) * 1.5);
+          { // what the worker is doing at this station (stations carry an activity name in their 4th field)
+            const st = (workplaceLayout(insideB.type, insideB)?.stations || []).find(q => q[3] && Math.hypot(q[0] - s.x, q[1] - s.y) < 26);
+            if (st) {
+              const mm = insideB.type === 'haymill' ? insideB.mill : null, busy = !mm || /Tying|Weighing|Wrapping/.test(st[3]) ? !mm || mm.bales > 0 || millRunning(insideB) : millRunning(insideB) || mm.raw >= PigHayMill.RECIPE.inputQty;
+              const label = busy ? st[3] : /Tying|Weighing|Wrapping/.test(st[3]) ? 'Waiting for bales' : 'Waiting for hay';
+              c.font = 'bold 9px Nunito, sans-serif'; const tw = c.measureText(label).width;
+              c.fillStyle = 'rgba(255,250,236,.92)'; rr(c, s.x - tw / 2 - 5, s.y - 46, tw + 10, 13, 6); c.fill();
+              c.fillStyle = '#6b4228'; c.fillText(label, s.x, s.y - 36);
+              if (busy) { // arms working: a little pitchfork or twine swing
+                const a = Math.sin(G.time * 6 + p.id) * .6;
+                c.save(); c.translate(s.x + s.face * 10, s.y - 4); c.rotate(a * s.face); c.strokeStyle = '#a7763f'; c.lineWidth = 2;
+                c.beginPath(); c.moveTo(0, 0); c.lineTo(s.face * 12, -10); c.stroke(); c.restore();
+              }
+            }
+          }
           // Show clock with shift end time
           const h = hourNow(), endH = Math.round(p.backH), endM = Math.round((p.backH - Math.floor(p.backH)) * 60);
           const timeStr = `${(endH + 11) % 12 + 1}:${String(endM).padStart(2, '0')} ${endH < 12 ? 'am' : 'pm'}`;
@@ -5064,6 +5116,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         case 'play': openPlaytime(b, G, option); return;
         case 'arts': openArts(b, option); return;
         case 'harvest': startHayHarvest(); return;
+        case 'mill': selBld = b; renderBld(); return;
         case 'view': setView(option); return;
         case 'mirror': {
           const colors = ['Rose', 'Pearl', 'Lavender'];
@@ -5144,7 +5197,8 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   }
 
   // ---------- views ----------
-  const curCats = () => view === 'park' ? PARK_CATS : view === 'city' ? CITY_CATS : view === 'inside' ? (isHome(insideB) ? HOUSE_CATS : IN_CATS) : CATS;
+  const BUILDING_CATS = { haymill: ['haymill', '🌾 Hay Mill'] };
+  const curCats = () => view === 'park' ? PARK_CATS : view === 'city' ? CITY_CATS : view === 'inside' ? (isHome(insideB) ? HOUSE_CATS : BUILDING_CATS[insideB?.type] ? [BUILDING_CATS[insideB.type], ...IN_CATS] : IN_CATS) : CATS;
   const TD = k => view === 'inside' ? F[k] : B[k];
   function drawTabs() {
     tabsEl.innerHTML = '';
@@ -5631,6 +5685,13 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   function newDay() {
     trackCheckpoint();
     const d = dayNum(), yd = yearDay(d);
+    if (!readOnly) {
+      const moved = PigHayMill.updatePrice(G, d, G.pigs.length, allB(), economyEnabled() ? PigFarms : null);
+      if (moved) {
+        trackEvent('commodity_price_recorded', null, moved);
+        const S = G.mkt && G.mkt.st && G.mkt.st.HAY; if (S && moved.previous) S.shock += (moved.price - moved.previous) / moved.previous * 4;
+      }
+    }
     pickFriends();
     bankDay();
     if (G.jd.day !== d) { G.jobHist.push({ d: G.jd.day, v: Math.round(G.jd.total) }); if (G.jobHist.length > 20) G.jobHist.shift(); G.jd = { day: d, place: {}, pig: {}, total: 0 }; }
@@ -5781,6 +5842,60 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       }
     }
   }
+  // ---------- Hay Mill (assets/js/hay-mill.js) ----------
+  // Runs every game second. All mill state is in the building (b.mill) and G.hayMarket; each change is
+  // recorded as a gameplay event with the building's tracking identity.
+  let millT = 0;
+  const millRunning = b => !!(b.mill && b.mill.batches && b.mill.batches.length);
+  const millWorkers = b => workersHere(b).filter(p => p.working).length;
+  function millEvent(kind, b, data) { trackEvent(kind, null, data, b); }
+  function closeMill(b) {
+    if (!PigHayMill.supports(b) || !b.mill || readOnly) return;
+    const closed = PigHayMill.close(G, b);
+    if (closed) millEvent('mill_closed', b, closed);
+  }
+  function millTick(dt) {
+    millT -= dt; if (millT > 0) return; millT = 1;
+    if (readOnly || saveLocked) return;
+    const farms = economyEnabled() ? PigFarms : null, list = allB();
+    let changed = false;
+    for (const b of G.buildings) {
+      if (b.type !== 'haymill') continue;
+      if (b.mill === undefined) {
+        if (!PigHayMill.state(b, true)) continue;
+        millEvent('mill_opened', b, { amount: PigHayMill.START_CASH, capital: 'included_in_building_cost' }); changed = true;
+      }
+      const m = PigHayMill.state(b);
+      if (!m) continue; // damaged or newer saved state is left alone
+      const workers = millWorkers(b);
+      if (m.raw < PigHayMill.RECIPE.inputQty * 2 && (G.time | 0) % 15 === 0) {
+        const bought = PigHayMill.buyRaw(G, b, G.pigs.length, farms, list);
+        if (bought) { millEvent('mill_raw_purchased', b, bought); changed = true; }
+      }
+      for (const started of PigHayMill.startBatches(b, G.time, workers)) { millEvent('mill_batch_started', b, started); changed = true; }
+      for (const done of PigHayMill.finishBatches(b, G.time, workers)) { millEvent('mill_batch_completed', b, done); changed = true; }
+      const sold = PigHayMill.sellToHouseholds(G, b, G.pigs.length);
+      if (sold) { millEvent('mill_bales_sold', b, sold); changed = true; if (view === 'home') popup(b.x * T + T, b.y * T, `🌾 +${sold.hay_delivered}`, '#a77c4c'); }
+    }
+    if (changed) { hudRes(); if (selBld && selBld.type === 'haymill') renderMillBox(selBld); }
+  }
+  function renderMillBox(b) {
+    let box = $('millBox');
+    if (!box) { box = document.createElement('div'); box.id = 'millBox'; box.className = 'mill-box'; $('bDesc').after(box); }
+    const sum = PigHayMill.summary(G, b);
+    if (!sum) { box.textContent = b.mill === undefined ? 'The mill opens as soon as the clock runs.' : 'This mill was saved by a newer or damaged version, so its stock is shown read-only.'; return; }
+    const st = Object.entries(sum.stations).map(([k, n]) => `${n} ${k}`).join(' · ');
+    box.innerHTML = `<b>${sum.name}</b> · hay ${PigHayMill.price(G).toFixed(2)} 🪙 a bundle<br>`
+      + `Raw hay ${sum.raw}/${sum.rawCap} · Bales ${sum.bales}/${sum.baleCap} · ${sum.running} batch${sum.running === 1 ? '' : 'es'} running<br>`
+      + `Stations: ${st} · ${millWorkers(b)} of ${slotsOf(b)} millers at work<br>`
+      + `Cash ${sum.cash} 🪙 · sold ${sum.sold} bales · revenue ${sum.revenue} · costs ${sum.expenses} · profit ${sum.profit}`;
+    const row = document.createElement('div'); row.className = 'btns';
+    const mk = (label, fn, disabled) => { const btn = document.createElement('button'); btn.className = 'btn ghost'; btn.textContent = label; btn.disabled = !!disabled || readOnly || saveLocked; btn.onclick = fn; row.append(btn); };
+    mk(`Buy a bale for the pantry (${sum.balePrice} 🪙)`, () => { const r = PigHayMill.sellAtCounter(G, b); if (r) { millEvent('mill_bales_sold', b, r); sfx('build'); hudRes(); save(); } else toast('No bales ready, or not enough coins.'); renderMillBox(b); }, sum.bales < 1 || G.coins < sum.balePrice);
+    mk('Collect profits', () => { const r = PigHayMill.collect(G, b); if (r) { millEvent('mill_profit_collected', b, r); toast(`🌾 Collected ${r.amount} 🪙 from the mill.`); hudRes(); save(); } else toast('The mill keeps 40 coins of working cash; nothing extra to collect yet.'); renderMillBox(b); });
+    mk('🌾 Play Hay Harvest', () => startHayHarvest());
+    box.append(row);
+  }
   // ---------- city needs (assets/js/city-needs.js) ----------
   // Status is derived from buildings and population every 2 seconds of game time; nothing is stored but the
   // statuses last announced (G.needs), so each change is recorded once as a 'city_need_changed' event.
@@ -5813,7 +5928,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const dark = darkness(), wk = G.weather.k, sn = season().name;
     const cityDecor = (G.city || []).reduce((s, b) => s + (DECOR[b.type] || 0), 0), home = residents(), hourH = hourNow();
     const dirt = Math.min(1, G.poops.length / 30);
-    needsTick(dt);
+    needsTick(dt); millTick(dt);
     G.warnT = (G.warnT || 0) - dt;
     if (G.warnT <= 0 && G.pigs.length) {
       const hungry = G.pigs.filter(p => !p.state && p.food < 40).length, thirsty = G.pigs.filter(p => !p.state && p.water < 40).length;
@@ -6361,6 +6476,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         const width = Math.min(art.width, w - 4), height = width * image.naturalHeight / image.naturalWidth;
         c.save();
         if (art.finish) c.filter = art.finish;
+        if (it.r) { c.translate(2 * cx, 0); c.scale(-1, 1); }
         c.drawImage(image, cx - width / 2, y + 36 - height * art.anchorY, width, height);
         c.restore();
         return;
@@ -8858,7 +8974,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   };
   function overviewRooms() {
     if (isArts(insideB)) return artRooms(insideB).map((name, i, rooms) => ({ name, x: 70 + i * 440 / rooms.length, y: 96, w: 440 / rooms.length, h: 310 }));
-    if (!isHome(insideB)) return [{ name: workplaceLayout(insideB.type)?.name || 'Main room', x: 70, y: 96, w: 440, h: 310 }];
+    if (!isHome(insideB)) return [{ name: workplaceLayout(insideB.type, insideB)?.name || 'Main room', x: 70, y: 96, w: 440, h: 310 }];
     const rooms = planOf(insideB).rooms;
     const columns = rooms.length > 6 ? 3 : 2;
     const h = 120;
@@ -9804,7 +9920,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const refund = Math.floor(mem.reduce((s, b) => s + B[b.type].cost * [1, 2, 4][L(b) - 1], 0) / 2);
     if (!await askYes(`Demolish ${h.name}? Its ${mem.length} pieces, streets and sidewalks go away and you get ${refund} 🪙 back.`, 'Demolish')) return;
     const list = listOf(m);
-    for (const b of mem) { for (const q of workersAt(b)) { q.job = null; q.working = false; } list.splice(list.indexOf(b), 1); if (selBld === b) selBld = null; }
+    for (const b of mem) { for (const q of workersAt(b)) { q.job = null; q.working = false; } closeMill(b); list.splice(list.indexOf(b), 1); if (selBld === b) selBld = null; }
     liftStreets(m, h); G.hoods[m] = G.hoods[m].filter(q => q !== h); crowds.delete(h.id);
     G.coins += refund; markGround(); hoodSig = ''; zoneT = 0; sfx('tap'); hudRes(); save();
     toast(`🚜 ${h.name} was cleared. +${refund} 🪙`);
@@ -10160,7 +10276,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const gen = genOf(m), keptRects = [], list = listOf(m), keeper = grownKeeper(m);
     for (const h of grownBlocks(m)) {
       const mem = districtMembers(m, h), keep = mem.filter(keeper);
-      for (const b of mem) { if (keep.includes(b)) { delete b.did; continue; } for (const q of workersAt(b)) { q.job = null; q.working = false; } list.splice(list.indexOf(b), 1); if (selBld === b) selBld = null; }
+      for (const b of mem) { if (keep.includes(b)) { delete b.did; continue; } for (const q of workersAt(b)) { q.job = null; q.working = false; } closeMill(b); list.splice(list.indexOf(b), 1); if (selBld === b) selBld = null; }
       if (keep.length) keptRects.push(h); else liftStreets(m, h); // blocks with kept buildings keep their sidewalks
       G.hoods[m] = G.hoods[m].filter(q => q !== h); crowds.delete(h.id); walkCache.delete(h.id);
     }
@@ -12824,6 +12940,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     stepLife(dt) { streetTick(dt); if (life) { lifeTick(dt, dt); renderLife(); } },
     themeMusic, artTick, artAt, artWallet, artBuy, openArts, enterRoom, planVacationIsland, vacationSiteOK, vacationCost, buildVacationIsland, planSqueakville, squeakvilleCost, buildSqueakville, residents, hire, parkSpot, roadRoute, goIsland, VacationIsland, characterOf, buildingCharacter, districtProfile, activitySpots, actWeight, busyness, walkerLook, cityPlan, growTown, drawSprite, isoBuilding, markGround, renderHoods, lockSave() { saveLocked = true; }, pause(value = true) { paused = value; }, simulation, productionTick, useTown, get saveProblem() { return saveProblem; }, selectPig(id) { selected = id; renderPig(); }, B, DISTRICTS, setView, cams, cam, iso, T, save, crowds, presetLayout, checkLayout, sprites, kinds, chunkBuildings, districtStep, districtNear, draw, startStreet, stopStreet, streetTick, goInside, setBuilder, growCity,
     boxClearPlan, boxClear, pruneTodayEarnings, rotateBuilding, canRotate,
+    millTick, renderMillBox, curCats, workplaceLayout,
     setHover(x, y) { hover = { x, y }; }, setTool(t) { tool = t; }, place(key) { placeDistrict(key); }, select(b) { selBld = b; renderBld(); },
     hoods: m => hoodsOf(m), at: (m, x, y) => listOf(m).find(b => covers(b, x, y)), walk: (m, h) => walkGrid(m, h), DECOR, sz, toScr: (tx, ty) => { const r = canvas.getBoundingClientRect(), p = isoToScr(iso(tx * T, ty * T)); return { x: p.x + r.left, y: p.y + r.top }; }, tick: (dt, n = 1) => { for (let i = 0; i < n; i++) simulation.advance(dt, 1, false, tick); }
   };

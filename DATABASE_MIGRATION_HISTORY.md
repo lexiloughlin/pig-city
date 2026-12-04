@@ -77,3 +77,12 @@ The migration was verified against a disposable PostgreSQL database. Hosted roll
 - Local test: `scripts/test-city-needs.cjs` applies every migration to a disposable PGlite database, checks that the definitions match `assets/js/city-needs.js`, ingests two changes twice (idempotent), and checks that a second account sees no history.
 - Rollback: `drop view public.gameplay_city_need_status, public.gameplay_city_need_history; drop table public.city_need_definitions;` (no other object depends on them; recorded events stay in `gameplay_events`).
 - Hosted rollout: not applied.
+
+## Hay Mill production
+
+`20261204030000_hay_mill_production.sql` adds reference and configuration tables (`commodity_products`, `production_recipes`, `building_level_configs`, `furniture_definitions`, `furniture_interactions`; readable by everyone, no client writes) and three owner-scoped history views over `gameplay_events`: `gameplay_mill_batches`, `gameplay_mill_transactions` and `gameplay_commodity_price_history`. Current mill state and the hay price stay in the saved town checkpoint, written by the existing `save_town`/`restore_town` RPCs; history goes through `ingest_gameplay`. No existing object changes.
+
+- Local test: `scripts/test-hay-mill.cjs` applies every migration to PGlite, checks the level configs, recipe, functional furniture and asset paths against `assets/js/hay-mill.js` and the sprite files, ingests a purchase, batch, sale and price record, and checks a second account sees none of it.
+- Rollback: drop the three views, then `furniture_interactions`, `furniture_definitions`, `building_level_configs`, `production_recipes`, `commodity_products`. Recorded events stay in `gameplay_events`.
+- Not yet: server-side atomic RPCs for production and purchases (the client applies each operation all-or-nothing inside the checkpoint), and the normalized `pigcity_economy` staging schema is still not deployed.
+- Hosted rollout: not applied.
