@@ -1,5 +1,13 @@
 # Development log
 
+## 2026-12-03 — Rotate buildings anywhere
+
+- Published first: box clear is on `main`.
+- Implemented: any building in Home Town or Job City can face the other way. Select it and press **↻ Rotate** in its panel or the R key; in Builder mode R turns the building you are moving; while placing a building, R sets which way new ones face (a toast says so). On this isometric view a quarter turn is a mirror image around the footprint's centre line, and every footprint is square, so rotated buildings use exactly the same tiles. Signs and wall lettering are redrawn the right way round. Rotated buildings get their own cached sprite.
+- Database: building records gain an optional `rot` (1 = turned). Unrotated buildings have no field, so older saves and their tracking signatures are unchanged. Tracked building state includes `rot` when set, so the next checkpoint records a `building_changed` observation for each rotation; no schema change (the observation payload is JSON in `gameplay_events`).
+- Limits: two directions only (there is no back-side art for a true 4-way turn); picture-based art (photos and image sprites inside some buildings) is mirrored too; pigs still use the same entrance spot.
+- Tested and passed: headless Chrome: rotate button and R toggle and save the field, rotating twice removes it, R while placing a Play Park built it turned, rotated diner, Wheek Tech, Big Bronson Bank, cottage and water tower draw with readable signs and no page errors. New `scripts/test-building-rotation-browser.cjs` (Electron) — its page script passes in Chrome; the Electron run was not possible here. The 26 runnable Node test scripts pass.
+
 ## 2026-12-03 — Box clear and clearing earnings
 
 - Published first: City needs is on `main`.

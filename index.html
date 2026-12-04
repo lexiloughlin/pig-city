@@ -514,7 +514,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
           <p class="small" id="bDesc" style="margin:0 0 6px"></p>
           <p class="small" id="bInfo" style="margin-top:0"></p>
           <p class="small" id="bNext"></p>
-          <div class="btns"><button class="btn alt" id="goInBtn" hidden>Go inside 🚪</button><button class="btn ghost" id="styleBtn" hidden title="Switch this home to the next house look">🎨 New look</button><button class="btn" id="upBtn">Upgrade</button><button class="btn alt" id="bPlaytime" hidden>🎮 Play</button><button class="btn ghost" id="bArts" hidden>Manage arts</button><button class="btn ghost" id="bClose">Close</button></div>
+          <div class="btns"><button class="btn alt" id="goInBtn" hidden>Go inside 🚪</button><button class="btn ghost" id="styleBtn" hidden title="Switch this home to the next house look">🎨 New look</button><button class="btn ghost" id="rotBtn" hidden title="Turn this building to face the other way (R)">↻ Rotate</button><button class="btn" id="upBtn">Upgrade</button><button class="btn alt" id="bPlaytime" hidden>🎮 Play</button><button class="btn ghost" id="bArts" hidden>Manage arts</button><button class="btn ghost" id="bClose">Close</button></div>
         </aside>
         <div class="buildbar" id="buildBar"><button class="btn" id="builderBtn" aria-pressed="false" title="Builder mode: move buildings around (B)">🏗️ Builder mode</button><button class="btn" id="growBtn" title="Fill the empty land of Job City with streets and city blocks" hidden>🏙️ Grow city</button><button class="btn" id="newTownBtn" title="Raise a new island with its own starter home town: homes, farms, shops, services and a bridge">🏘️ New town</button><button class="btn" id="squeakvilleBtn">🏝️ Squeakville Island</button><button class="btn" id="vacationBtn" title="Build or visit a complete Vegas-inspired resort island">🌴 Vacation island</button><button class="btn" id="detailBtn" aria-pressed="true" title="When on, new shops, offices and homes come with a few matching props nearby (paid, removable)">✨ Auto-details: on</button><span class="buildtip" id="buildTip" hidden>Click a building to pick it up, then click where it should go. <b>Esc</b> puts it back. Whole districts move from the Neighborhoods panel.</span></div>
         <div class="zoombar" id="zoombar"><button class="ibtn" id="zStreet" title="Street view: walk around on foot (V)" aria-label="Street view" aria-pressed="false">🚶</button><button class="ibtn" id="zIn" title="Zoom in" aria-label="Zoom in">+</button><button class="ibtn" id="zOut" title="Zoom out" aria-label="Zoom out">−</button><button class="ibtn" id="zHome" title="Back to the middle" aria-label="Recenter">⌖</button><button class="ibtn" id="zBig" title="Big map: hide the side panels" aria-label="Big map">⛶</button><button class="ibtn" id="zMap" title="Planning overlays: neighborhoods, services, happiness" aria-label="Planning overlays">🗺️</button><button class="ibtn" id="zWalls" title="Walls up / cutaway / down" aria-label="Change wall view" hidden>🧱</button></div>
@@ -3822,7 +3822,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   }
   // Squealtopia pieces (rides, food stands, park decor) use the same slide-out panel as town buildings
   function renderParkBld(b) {
-    $('styleBtn').hidden = true;
+    $('styleBtn').hidden = true; $('rotBtn').hidden = true;
     const P = ensurePark(), R = RIDES[b.type], S = STANDS[b.type], D = PDECOR[b.type], def = B[b.type], ic = def.ic;
     $('bName').textContent = `${ic} ${def.name}`;
     const land = LANDS[landOf(b.x, b.y)];
@@ -3869,6 +3869,8 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     $('bName').textContent = lvName(b);
     $('styleBtn').hidden = !(b.type === 'hutch' && l < 3);
     $('styleBtn').onclick = () => { if (selBld !== b) return; b.v = (houseStyle(b) + 1) % HOUSE_STYLES.length; sfx('tap'); save(); renderBld(); };
+    $('rotBtn').hidden = !canRotate(b);
+    $('rotBtn').onclick = () => { if (selBld === b) rotateBuilding(b); };
     $('bLvl').textContent = `Level ${l} ` + '★'.repeat(l) + '☆'.repeat(3 - l);
     $('bInfo').textContent = perkText(b.type, l) + (JOBS[b.type] ? ` · ${workersAt(b).length} working now` : '');
     { // what this place is, and (for shops) whether it is open and what customers have paid
@@ -4453,7 +4455,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       if (!fits(tool, tx, ty)) { toast(isRoad(view, tx, ty) ? "You can't build on the road." : sz(tool) > 1 ? `The ${B[tool].name} needs a free 2×2 patch (it grows toward the bottom of the screen from where you click).` : 'Something is already built there.'); return; }
       if (G.coins < B[tool].cost) { toast(`You need ${B[tool].cost} 🪙 for a ${B[tool].name}.`); return; }
       if (!B[tool].both && !!B[tool].city !== (view === 'city')) { toast(view === 'city' ? 'That one belongs in Home Town.' : 'That one belongs in Job City.'); return; }
-      const nb = { type: tool, x: tx, y: ty, t: 0 }; if (view === 'city') nb.map = 'city'; if (tool === 'hutch') { nb.room = { wall: 0, floor: 0, items: [] }; nb.v = Math.floor(Math.random() * HOUSE_STYLES.length); }
+      const nb = { type: tool, x: tx, y: ty, t: 0 }; if (view === 'city') nb.map = 'city'; if (buildRot) nb.rot = 1; if (tool === 'hutch') { nb.room = { wall: 0, floor: 0, items: [] }; nb.v = Math.floor(Math.random() * HOUSE_STYLES.length); }
       if (tool === 'parkedcar') nb.v = Math.floor(Math.random() * PARKED.length); if (tool === 'finoffice') nb.v = Math.floor(Math.random() * FIRMS.length);
       if (isArts(nb) && artBuildings().some(b => b.type === nb.type)) { toast('Emma already owns this business. Move it in Builder mode.'); return; }
       G.coins -= B[tool].cost; bl().push(nb);
@@ -4508,6 +4510,11 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if ((e.key === 'b' || e.key === 'B') && (view === 'home' || view === 'city') && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) setBuilder(!builder);
     if ((e.key === 'r' || e.key === 'R') && isHouse() && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) turnPlacing();
     if ((e.key === 'r' || e.key === 'R') && (view === 'home' || view === 'city') && tool && B[tool] && B[tool].district && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) rotateDistrict();
+    else if ((e.key === 'r' || e.key === 'R') && (view === 'home' || view === 'city') && !e.metaKey && !e.ctrlKey && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) {
+      if (builder && moving && moving.b && !moving.hood) { if (canRotate(moving.b)) rotateBuilding(moving.b); }
+      else if (tool && B[tool] && !B[tool].any && !['bulldoze', 'upgrade', 'broom'].includes(tool)) { buildRot = buildRot ? 0 : 1; sfx('tap'); toast(`↻ New ${B[tool].name} buildings will face the ${buildRot ? 'other' : 'usual'} way.`); }
+      else if (!tool && selBld && canRotate(selBld)) rotateBuilding(selBld);
+    }
     if (e.key === ' ' && !/INPUT|SELECT|TEXTAREA|BUTTON/.test(document.activeElement.tagName)) { e.preventDefault(); paused = !paused; syncSpeed(); }
     if (!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && /^(arrow(left|right|up|down)|[wasd])$/.test(e.key.toLowerCase()) && (view === 'home' || view === 'city' || isHouse())) { keysDown.add(e.key.toLowerCase()); if (e.key.startsWith('Arrow')) e.preventDefault(); }
     if ((e.key === '+' || e.key === '=') && (view === 'home' || view === 'city' || isHouse())) zoomAt(vw / 2, vh / 2, 1.2);
@@ -8234,10 +8241,37 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     c.drawImage(e.cv, o.x - e.ox, o.y - e.oy, e.w, e.h);
   }
   const bLoose = b => { const n = sz(b.type); return { l: n * HW + 34, r: n * HW + 34, t: htOf(b) + 120, b: 2 * n * HH + 30 }; };
+  // ---------- building rotation ----------
+  // A building can face either way along the isometric grid: b.rot = 1 turns it a quarter turn, which on this
+  // view is a mirror image around the footprint's centre line (every footprint is square, so it still fits the
+  // same tiles). Signs and labels are drawn the right way round. Saved in the building record; unrotated
+  // buildings have no rot field, so older saves are unchanged.
+  let buildRot = 0;
+  const canRotate = b => !!b && !!B[b.type] && !readOnly && !saveLocked && !life && view !== 'park' && view !== 'inside';
+  function rotateBuilding(b) {
+    if (b.rot) delete b.rot; else b.rot = 1;
+    // History: the next checkpoint records a building_changed observation that includes rot.
+    sfx('tap'); save(); renderBld();
+  }
+  const fillTextPlain = CanvasRenderingContext2D.prototype.fillText, strokeTextPlain = CanvasRenderingContext2D.prototype.strokeText;
+  const flipAlign = { left: 'right', start: 'end', right: 'left', end: 'start', center: 'center' };
+  function unmirroredText(plain) {
+    return function (text, x, y, maxWidth) {
+      this.save(); this.translate(x, y); this.scale(-1, 1); this.textAlign = flipAlign[this.textAlign] || this.textAlign;
+      if (maxWidth === undefined) plain.call(this, text, 0, 0); else plain.call(this, text, 0, 0, maxWidth);
+      this.restore();
+    };
+  }
+  function drawMirrored(cx, axisX, draw) {
+    cx.save(); cx.translate(axisX, 0); cx.scale(-1, 1); cx.translate(-axisX, 0);
+    cx.fillText = unmirroredText(fillTextPlain); cx.strokeText = unmirroredText(strokeTextPlain);
+    try { draw(); } finally { delete cx.fillText; delete cx.strokeText; cx.restore(); }
+  }
   function drawSprite(c, b, o) {
-    const districtStyle = buildingCharacter(b);
-    const kind = b.type + '|' + L(b) + (b.v ? '|' + b.v : '') + (b.plain ? '|plain' : '') + '|' + (districtStyle || ''), info = kinds.get(kind), phase = !info || info.anim ? ((b.x % 4) + 4) % 4 : 0;
-    stampSprite(c, kind, seasonIdx() + '|' + (lit() ? 1 : 0) + '|' + phase, bLoose(b), (cx, o2) => isoBuilding(cx, Object.assign({}, b, { x: phase, y: 0, districtStyle }), o2), o);
+    const districtStyle = buildingCharacter(b), turned = b.rot === 1;
+    const kind = b.type + '|' + L(b) + (b.v ? '|' + b.v : '') + (b.plain ? '|plain' : '') + '|' + (districtStyle || '') + (turned ? '|r' : ''), info = kinds.get(kind), phase = !info || info.anim ? ((b.x % 4) + 4) % 4 : 0;
+    const render = (cx, o2) => isoBuilding(cx, Object.assign({}, b, { x: phase, y: 0, districtStyle }), o2);
+    stampSprite(c, kind, seasonIdx() + '|' + (lit() ? 1 : 0) + '|' + phase, bLoose(b), turned ? (cx, o2) => drawMirrored(cx, o2.x, () => render(cx, o2)) : render, o);
   }
   // furniture: o is the house origin, the piece is stamped at its own tile
   function furnSprite(c, it, o, alpha) {
@@ -12108,7 +12142,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       if (builder && moving && moving.b === b) { if (mt) { const g = Object.assign(Object.create(Object.getPrototypeOf(b)), b, { x: mt.x, y: mt.y }); items.push({ d: mt.x + mt.y + sz(b.type) - .01, f: (c) => { c.globalAlpha = .8; drawSprite(c, g, iso(mt.x * T, mt.y * T)); c.globalAlpha = 1; } }); } else items.push({ d: b.x + b.y + sz(b.type) - .01, f: (c) => { c.globalAlpha = .5; drawSprite(c, b, iso(b.x * T, b.y * T)); c.globalAlpha = 1; } }); continue; }
       if (!bOnScreen(b, VR)) continue; items.push({ d: b.x + b.y + sz(b.type) - .01, cover: pigBuildingCover(b), f: (c) => drawSprite(c, b, iso(b.x * T, b.y * T)) }); }
     if (hover && tool && B[tool] && !B[tool].any && !['bulldoze', 'upgrade', 'broom'].includes(tool) && fits(tool, hover.x, hover.y) && (B[tool].both || !!B[tool].city === (view === 'city'))) {
-      const hb = { type: tool, x: hover.x, y: hover.y }; items.push({ d: hb.x + hb.y + sz(tool), f: (c) => { c.globalAlpha = .6; drawSprite(c, hb, iso(hb.x * T, hb.y * T)); c.globalAlpha = 1; } });
+      const hb = { type: tool, x: hover.x, y: hover.y, rot: buildRot }; items.push({ d: hb.x + hb.y + sz(tool), f: (c) => { c.globalAlpha = .6; drawSprite(c, hb, iso(hb.x * T, hb.y * T)); c.globalAlpha = 1; } });
     }
     if (dGhost) for (const g of dGhost) items.push({ d: g.x + g.y + sz(g.type) - .005, f: (c) => { c.globalAlpha = .62; drawSprite(c, g, iso(g.x * T, g.y * T)); c.globalAlpha = 1; } });
     if (!builder) for (const h of hoodsOf(view)) { const list = crowds.get(h.id); if (list) for (const a of list) if (onS(a.x, a.y)) items.push({ d: dw(a.x, a.y), f: (c) => drawWalker(c, a) }); }
@@ -12789,7 +12823,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       room: life.room && { ...life.room }, pig: life.pig.id } : null,
     stepLife(dt) { streetTick(dt); if (life) { lifeTick(dt, dt); renderLife(); } },
     themeMusic, artTick, artAt, artWallet, artBuy, openArts, enterRoom, planVacationIsland, vacationSiteOK, vacationCost, buildVacationIsland, planSqueakville, squeakvilleCost, buildSqueakville, residents, hire, parkSpot, roadRoute, goIsland, VacationIsland, characterOf, buildingCharacter, districtProfile, activitySpots, actWeight, busyness, walkerLook, cityPlan, growTown, drawSprite, isoBuilding, markGround, renderHoods, lockSave() { saveLocked = true; }, pause(value = true) { paused = value; }, simulation, productionTick, useTown, get saveProblem() { return saveProblem; }, selectPig(id) { selected = id; renderPig(); }, B, DISTRICTS, setView, cams, cam, iso, T, save, crowds, presetLayout, checkLayout, sprites, kinds, chunkBuildings, districtStep, districtNear, draw, startStreet, stopStreet, streetTick, goInside, setBuilder, growCity,
-    boxClearPlan, boxClear, pruneTodayEarnings,
+    boxClearPlan, boxClear, pruneTodayEarnings, rotateBuilding, canRotate,
     setHover(x, y) { hover = { x, y }; }, setTool(t) { tool = t; }, place(key) { placeDistrict(key); }, select(b) { selBld = b; renderBld(); },
     hoods: m => hoodsOf(m), at: (m, x, y) => listOf(m).find(b => covers(b, x, y)), walk: (m, h) => walkGrid(m, h), DECOR, sz, toScr: (tx, ty) => { const r = canvas.getBoundingClientRect(), p = isoToScr(iso(tx * T, ty * T)); return { x: p.x + r.left, y: p.y + r.top }; }, tick: (dt, n = 1) => { for (let i = 0; i < n; i++) simulation.advance(dt, 1, false, tick); }
   };

@@ -55,7 +55,7 @@
       }
       for(const [id,prior]of this.knownPigs)if(!pigs.has(id))this.emit('pig_departed',id,{state:prior.state});
       for(const [map,list]of buildingLists(G))for(const b of list) {
-        const state={id:b.trackingId,type:b.type,map,x:b.x,y:b.y,level:b.lvl||1},signature=JSON.stringify(state),prior=this.knownBuildings.get(b.trackingId);
+        const state={id:b.trackingId,type:b.type,map,x:b.x,y:b.y,level:b.lvl||1,...(b.rot?{rot:b.rot}:{})},signature=JSON.stringify(state),prior=this.knownBuildings.get(b.trackingId);
         if(!prior)this.emit(initial?'building_registered':'building_built',b.trackingId,{state},`register/${town}/building/${b.trackingId}`);
         else if(prior!==signature)this.emit('building_changed',b.trackingId,{state});
         buildings.set(b.trackingId,signature);
