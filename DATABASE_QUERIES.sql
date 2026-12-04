@@ -71,6 +71,12 @@ from public.gameplay_pig_snapshots
 where player_id = (select auth.uid())
 order by town_id, pig_id, game_day;
 
+-- City needs: how long each need stayed unmet, from recorded changes (owner-scoped view; needs 20261204010000).
+select h.town_id, h.need_key, h.status, h.game_day, h.population, h.have_units, h.required_units,
+       lead(h.game_day) over (partition by h.town_id, h.need_key order by h.game_time) - h.game_day as days_until_next_change
+from public.gameplay_city_need_history h
+order by h.town_id, h.need_key, h.game_time;
+
 -- Run the following reports after 20261126020013_normalize_town_citizens_and_resources
 -- is installed. The owner joins retain explicit scope for connectors and scripts.
 -- These records describe the accepted cloud checkpoint only.

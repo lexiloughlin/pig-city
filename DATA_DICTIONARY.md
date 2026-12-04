@@ -570,3 +570,13 @@ Full design and rules: [docs/MAIN_PIG.md](docs/MAIN_PIG.md).
 | `character_city_memberships` | Which citizen in a town is the character | (`character_id`, `town_id`); unique (`town_id`, `citizen_id`) | `town_id` → `towns`, `citizen_id` is the save's pig id, `status` active/left |
 
 Relationships in words: a player has at most one active Main Pig. A character has exactly one appearance, many interests, many owned items and at most one equipped item per slot. A character can be a member of many of its player's towns, and in each town it is represented by exactly one citizen.
+
+## City needs (migration 20261204010000, not yet deployed)
+
+| Object | Purpose | Key | Important columns and constraints |
+|---|---|---|---|
+| `city_need_definitions` | Versioned rules for services a town needs as it grows; mirrors `assets/js/city-needs.js` | (`need_key`, `definition_version`) | `name`, `icon`, `building_types` (1–10 building type codes), `measure` in buildings/housing_capacity, `starts_at_population` ≥ 1, `residents_per_unit` > 0, `happiness_penalty` 0–1, `build_hint`. RLS on; select for anon and authenticated; no client writes. |
+| `gameplay_city_need_history` (view) | Every recorded need change | — | From `gameplay_events` where `kind = 'city_need_changed'`: `need_key`, `definition_version`, `status` (met/unmet/off), `previous_status` (null for a town's first record), `have_units`, `required_units`, `population`, game day/time, `occurred_at`. Security invoker, so each player sees only their own rows. |
+| `gameplay_city_need_status` (view) | Latest recorded status per need per town, with the need's name and icon | — | Same owner scoping. |
+
+Save field: `G.needs = { v, status: { need_key: 'met' | 'unmet' | 'off' } }` holds only the statuses last announced, so a change is recorded once and not again after a reload. It is not a stored total; the current status is always recomputed.

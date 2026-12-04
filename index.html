@@ -167,6 +167,7 @@ body.builder .stage { outline: 4px dashed #e9b93b; outline-offset: 3px; } /* out
 .overlay { position: fixed; inset: 0; background: rgba(59,42,26,.45); display: grid; place-items: center; z-index: 10; padding: 16px; }
 .overlay .panel { max-width: 520px; width: 100%; max-height: 90vh; overflow-y: auto; }
 /* guided tour (assets/js/guided-tour.js) draws inside #tutorial */
+#mayorNeedsRows tr.need-unmet th, #mayorNeedsRows tr.need-unmet td { color: #b2452f; font-weight: 600; }
 #tutorial.tour-mode { display: block; background: transparent; padding: 0; z-index: 40; }
 #tutorial.tour-mode.tour-dim { background: rgba(59,42,26,.55); }
 #tutorial[hidden] { display: none; }
@@ -407,6 +408,14 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
             <p class="small" id="mayorEconomyNote"></p>
           </section>
         </div>
+        <section class="dcard" id="mayorNeedsCard">
+          <h3>City needs</h3>
+          <p class="small" id="mayorNeedsNote"></p>
+          <div class="boardwrap"><table class="board" aria-label="City needs by population">
+            <thead><tr><th scope="col">Need</th><th scope="col" class="num">Have</th><th scope="col" class="num">Needed</th><th scope="col">Status</th><th scope="col">How to meet it</th></tr></thead>
+            <tbody id="mayorNeedsRows"></tbody>
+          </table></div>
+        </section>
         <section class="dcard">
           <h3>Business locations</h3>
           <div class="boardwrap"><table class="board" aria-label="Business locations and staffing">
@@ -662,6 +671,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 <script src="assets/js/farm-economy.js"></script>
 <script src="assets/js/warehouse-economy.js"></script>
 <script src="assets/js/mayor-dashboard.js"></script>
+<script src="assets/js/city-needs.js"></script>
 <script src="assets/js/art-studio.js"></script>
 <script src="assets/js/simulation.js?v=7"></script>
 <script src="assets/js/save-history.js"></script>
@@ -5163,6 +5173,28 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       return row;
     }));
   }
+  const NEED_STATUS = { met: '✅ Met', unmet: '⚠️ Needs more', upcoming: '🔜 Coming up', inactive: '— Not yet' };
+  function renderMayorNeeds(needs) {
+    const fmt = value => Number.isInteger(value) ? mayorNumber.format(value) : value.toFixed(1);
+    const shortBy = needs.unmet.length;
+    $('mayorNeedsNote').textContent = (shortBy
+      ? `${mayorCount(shortBy, 'need')} not met. Each missing service makes pigs a little less happy over time.`
+      : needs.active ? `All ${mayorCount(needs.active, 'active need')} met.` : 'No needs yet.')
+      + (needs.next ? ` Next: ${needs.next.icon} ${needs.next.name} at ${needs.next.at} pigs (you have ${needs.population}).` : '')
+      + ' Upgraded buildings count for more.';
+    $('mayorNeedsRows').replaceChildren(...needs.needs.map(need => {
+      const row = document.createElement('tr');
+      if (need.status === 'unmet') row.className = 'need-unmet';
+      const name = document.createElement('th');
+      name.scope = 'row'; name.textContent = `${need.icon} ${need.name}`; row.append(name);
+      const cell = (text, num) => { const c = row.insertCell(); if (num) c.className = 'num'; c.textContent = text; };
+      cell(fmt(need.have), true);
+      cell(need.required ? fmt(need.required) : `from ${need.from} pigs`, true);
+      cell(NEED_STATUS[need.status]);
+      cell(need.status === 'met' ? (need.measure === 'housing_capacity' ? 'Beds in homes' : `1 per ${need.per} pigs`) : need.hint);
+      return row;
+    }));
+  }
   function renderMayor() {
     if (view !== 'mayor') return;
     const summary = PigMayorDashboard.summarize(G, {
@@ -5170,7 +5202,8 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       businessName: mayorBusinessName, farms: PigFarms, warehouses: PigWarehouse, bakery: PigEconomy, supply: PigSupply
     });
     const day = `Day ${dayNum()} · ${hudClock()}${summary.happiness === null ? '' : ` · ${summary.happiness}% average happiness`}`;
-    const signature = JSON.stringify([day, summary]);
+    const needs = cityNeeds || PigCityNeeds.evaluate(G.pigs.length, allB(), capacity());
+    const signature = JSON.stringify([day, summary, needs]);
     if (signature === mayorSignature) return;
     mayorSignature = signature;
     $('mayorDay').textContent = day;
@@ -5192,6 +5225,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     $('mayorEconomyNote').textContent = economy.enabled
       ? `${economy.shipmentsAvailable ? `${mayorCount(economy.inTransit, 'delivery', 'deliveries')} in transit` : 'Shipment totals unavailable'} · ${mayorAmount(economy.baking)} of ${mayorCount(economy.bakeryCount, 'bakery', 'bakeries')} baking · ${mayorCount(economy.buns, 'berry bun')} in stock`
       : 'When the economy beta is active, this table also shows farm reserves, warehouse and bakery stock, and deliveries.';
+    renderMayorNeeds(needs);
     const businessRows = summary.businesses.map(({ name, sites, assigned, vacancies }) => [name, sites, assigned, vacancies]);
     mayorTable('mayorBusinessRows', businessRows.length ? businessRows : [['No businesses built', null, null, null]]);
   }
@@ -5671,6 +5705,28 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       }
     }
   }
+  // ---------- city needs (assets/js/city-needs.js) ----------
+  // Status is derived from buildings and population every 2 seconds of game time; nothing is stored but the
+  // statuses last announced (G.needs), so each change is recorded once as a 'city_need_changed' event.
+  let cityNeeds = null, needsT = 0;
+  function needsTick(dt) {
+    needsT -= dt;
+    if (cityNeeds && needsT > 0) return;
+    needsT = 2;
+    cityNeeds = PigCityNeeds.evaluate(G.pigs.length, allB(), capacity());
+    if (readOnly) return;
+    const { memory, changed, baseline } = PigCityNeeds.changes(G.needs, cityNeeds);
+    G.needs = memory;
+    for (const change of changed) trackEvent('city_need_changed', null, change);
+    const shown = baseline ? null : changed.find(c => c.status === 'unmet') || changed[0];
+    if (shown) {
+      toast(shown.status === 'unmet'
+        ? `${shown.icon} ${shown.population} pigs live here now, so the town needs ${shown.name.toLowerCase()}. ${shown.hint}`
+        : `✅ ${shown.icon} ${shown.name}: covered. Nice work, Mayor!`);
+      sfx(shown.status === 'unmet' ? 'tap' : 'goal');
+      mayorSignature = '';
+    }
+  }
   function tick(dt) {
     refreshZones(dt);
     worldTick(dt); insideTick(dt); houseTick(dt); parkTick(dt); districtTick(dt); trafficTick(dt); standaloneTick(dt);
@@ -5681,6 +5737,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const dark = darkness(), wk = G.weather.k, sn = season().name;
     const cityDecor = (G.city || []).reduce((s, b) => s + (DECOR[b.type] || 0), 0), home = residents(), hourH = hourNow();
     const dirt = Math.min(1, G.poops.length / 30);
+    needsTick(dt);
     G.warnT = (G.warnT || 0) - dt;
     if (G.warnT <= 0 && G.pigs.length) {
       const hungry = G.pigs.filter(p => !p.state && p.food < 40).length, thirsty = G.pigs.filter(p => !p.state && p.water < 40).length;
@@ -5726,6 +5783,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       if (has(p, 'sleepy')) jd *= .75;
       if (dark > .5 && !lanterns && !has(p, 'sleepy')) jd += .08; // dark nights feel a little spooky without lanterns
       if (wk === 'snow' && sn === 'Winter') jd += .05;
+      if (!inCity && cityNeeds) jd += cityNeeds.penalty; // services the town is missing (city-needs.js)
       if (evOn('parade')) jd = -.4;
       p.joy -= jd * dt;
       // company keeps pigs happy, and best friends most of all

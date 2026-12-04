@@ -1,5 +1,13 @@
 # Development log
 
+## 2026-12-03 — City needs that grow with the town
+
+- Published first: merged the guided tour (pig-city-ai) with the roadmap branch (safe city recovery, workplace interiors, mayor tools) and put both on `main`. The branches merged without conflicts.
+- Implemented: `assets/js/city-needs.js`. As the population grows the town needs homes, hay, water, parks (8+), health care (10+), a school (12+), fire protection (15+) and police (20+), scaled per resident; upgraded buildings count for more. A new town of 6 pigs starts with every need met. The Mayor dashboard has a City needs table (have, needed, status, how to meet it, and the next need coming). A toast announces each need that becomes unmet or met. Each unmet service need slowly lowers Home Town pigs' happiness (capped).
+- Database: migration `20261204010000_city_needs.sql` adds `city_need_definitions` and the owner-scoped views `gameplay_city_need_history` and `gameplay_city_need_status`. Changes are recorded through the existing `ingest_gameplay` path as `city_need_changed` events. Status itself is derived, not stored; `G.needs` keeps only the last announced statuses. Not deployed to the hosted database.
+- Tested and passed: `scripts/test-city-needs.cjs` (rules, change detection, migration on PGlite: definitions match the game, idempotent ingest, another account sees nothing); the 25 runnable Node test scripts; headless Chrome: a new town shows all needs met, growing to 9 pigs records hay, water, housing and parks as unmet, building a park records it as met, nothing is recorded twice after a reload, no page errors.
+- Not tested: the Electron browser tests (Electron could not be downloaded here), Safari, the Mac app, live cloud sync of the new events.
+
 ## 2026-12-02 — Guided tour on open
 
 - Implemented: `assets/js/guided-tour.js`, a 13-step tour that spotlights the real controls (map, zoom bar, map tabs, resources, Build panel, big-project buttons, going inside, Pig Life, Main Pig sign-in, speed, Export town, ? button). It replaces the old welcome panel, which still described castles. New players get the tour on first open; players who already have a town get a small "Take the tour / Not now" card once. The ? and "How to play" buttons start it again. Back, Next, Skip, arrow keys and Esc work; the clock pauses while it is open and returns to its previous speed afterwards.
