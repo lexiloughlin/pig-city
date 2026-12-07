@@ -501,6 +501,29 @@ These two screenshots must come from a real language model, so they are not incl
 - [ ] SQL Chat answering a question, with the generated SQL, the executed SQL, the results table and chart.
 - [ ] Knowledge assistant answering a question, with its cited sources and the technical details panel.
 
+### Reference checks for the live demonstration
+
+For **Pig Hamlet (sample)**, the following query gives the expected ranking on the committed seed data. The check used an in-memory SQLite database loaded with the sample rows and the SELECT definition of the project's business analytics view. The live MySQL result can be compared against it.
+
+```sql
+SELECT business_name, revenue_coins
+FROM v_businesses
+WHERE city_id = 1
+ORDER BY revenue_coins DESC, business_name
+LIMIT 4;
+```
+
+| Business | Revenue (coins) |
+|---|---:|
+| Masaki Capital | 108 |
+| Fluff Salon | 83 |
+| Veggie Garden | 57 |
+| Hay Latte Café | 48 |
+
+Revenue sums purchase payments received by each business. Start-up funding is excluded. The seed data covers fourteen game days for this town.
+
+For the upgrade question, the expected references are **Building levels and upgrades → How to upgrade a building** and **Rules in the manager**. An answer that includes a price should cite the rules passage. The guide and the class app's upgrade calculation agree: a Cottage with a base cost of 40 coins costs 40 to upgrade at level 1 and 80 at level 2.
+
 ## d. Sample LLM conversations
 
 To be pasted from the running app once a language model and the class MySQL connection are configured. Suggested set, which shows both success and error handling:
