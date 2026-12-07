@@ -16,7 +16,7 @@ def _show(ans: rag.Answer) -> None:
     else:
         st.warning(ans.text)
     if ans.sources:
-        st.caption("Sources")
+        st.caption("Cited passages" if ans.status == "ok" else "Retrieved passages")
         for s in ans.sources:
             with st.expander(f"[{s.number}] {s.title} › {s.section} · match {s.score:.2f} · {BADGE.get(s.status, s.status)}"):
                 st.caption(f"knowledge_base/{s.path} · document version {s.version}")
@@ -25,7 +25,7 @@ def _show(ans: rag.Answer) -> None:
         st.markdown(f"1. The question was turned into a vector with the **{settings.embeddings}** embedding backend.\n"
                     f"2. ChromaDB returned the {len(ans.considered)} closest passages in {ans.retrieve_ms} ms.\n"
                     f"3. Passages scoring below **{ans.min_score:.2f}** were dropped; {len([s for s in ans.considered if s.score >= ans.min_score])} passed.\n"
-                    + (f"4. The model **{ans.model}** wrote the answer from those passages in {ans.generate_ms} ms." if ans.model else "4. The model was not called."))
+                    + (f"4. The model **{ans.model}** responded in {ans.generate_ms} ms." if ans.model else "4. The model was not called."))
         if ans.considered:
             st.dataframe(pd.DataFrame([{"document": s.title, "section": s.section, "score": s.score, "used": s.score >= ans.min_score, "status": s.status} for s in ans.considered]),
                          hide_index=True, width="stretch")
