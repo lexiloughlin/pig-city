@@ -77,34 +77,6 @@ select h.town_id, h.need_key, h.status, h.game_day, h.population, h.have_units, 
 from public.gameplay_city_need_history h
 order by h.town_id, h.need_key, h.game_time;
 
--- Run the following reports after 20261126020013_normalize_town_citizens_and_resources
--- is installed. The owner joins retain explicit scope for connectors and scripts.
--- These records describe the accepted cloud checkpoint only.
-
-select t.id as cloud_town_id, t.name, s.resident_count, s.average_happiness, s.average_health
-from public.towns t
-left join public.town_population_summary s on s.town_id = t.id
-where t.player_id = (select auth.uid())
-order by t.name, t.id;
-
-select c.town_id as cloud_town_id, c.citizen_id, c.tracking_id, c.name, c.trait,
-       c.age_game_seconds, c.map, c.health, c.happiness, c.food, c.water, c.updated_at
-from public.town_citizens c
-join public.towns t on t.id = c.town_id
-where t.player_id = (select auth.uid())
-order by c.town_id, c.citizen_id;
-
-select r.town_id as cloud_town_id, r.resource, r.quantity, r.updated_at
-from public.town_resource_balances r
-join public.towns t on t.id = r.town_id
-where t.player_id = (select auth.uid())
-order by r.town_id, r.resource;
-
--- Coverage gaps. Individual wealth, spending, profitability, farm productivity,
--- supply/demand, market prices and portfolios, property prices, and progression
--- and mini-game performance need validated source tables and historical events
--- before cross-device SQL reports can be treated as authoritative.
-
 -- City Development Pathway (migrations 20261207010000-010600; applied to the hosted project 2026-12-06).
 -- Per-town rows appear after the game update is published and a signed-in town has saved.
 -- Rows exist only for cloud towns saved by a version of the game that has the City Journey.
@@ -137,3 +109,31 @@ from public.city_level_definitions d
 order by d.level_number;
 
 -- Gap: there is no account-level player progression and no business reputation table.
+
+-- Run the following reports after 20261126020013_normalize_town_citizens_and_resources
+-- is installed. The owner joins retain explicit scope for connectors and scripts.
+-- These records describe the accepted cloud checkpoint only.
+
+select t.id as cloud_town_id, t.name, s.resident_count, s.average_happiness, s.average_health
+from public.towns t
+left join public.town_population_summary s on s.town_id = t.id
+where t.player_id = (select auth.uid())
+order by t.name, t.id;
+
+select c.town_id as cloud_town_id, c.citizen_id, c.tracking_id, c.name, c.trait,
+       c.age_game_seconds, c.map, c.health, c.happiness, c.food, c.water, c.updated_at
+from public.town_citizens c
+join public.towns t on t.id = c.town_id
+where t.player_id = (select auth.uid())
+order by c.town_id, c.citizen_id;
+
+select r.town_id as cloud_town_id, r.resource, r.quantity, r.updated_at
+from public.town_resource_balances r
+join public.towns t on t.id = r.town_id
+where t.player_id = (select auth.uid())
+order by r.town_id, r.resource;
+
+-- Coverage gaps. Individual wealth, spending, profitability, farm productivity,
+-- supply/demand, market prices and portfolios, property prices, and progression
+-- and mini-game performance need validated source tables and historical events
+-- before cross-device SQL reports can be treated as authoritative.
