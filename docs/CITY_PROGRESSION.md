@@ -1,6 +1,6 @@
 # City Development Pathway
 
-**Status (2026-12-06).** Levels 1 to 10 are implemented, playable and tested. Levels 11 to 50 are defined and visible on the pathway but cannot be completed yet. The database migration is checked in and tested on an isolated PostgreSQL 17 (PGlite). It is **not deployed to the hosted Supabase project**, and the feature is on the `city-development-pathway` branch, not on `main`.
+**Status (2026-12-06).** Levels 1 to 10 are implemented, tested and played from start to finish. Levels 11 to 50 are defined and visible on the pathway but cannot be completed yet. The database migrations (`20261207010000` to `20261207010600`) are **applied to the hosted Supabase project** and verified against the checked-in SQL. The game code is on the `city-development-pathway` branch and is **not yet merged into `main`**, so the published game does not use it yet (see "Release status" at the end).
 
 ## What it is
 
@@ -36,10 +36,15 @@ City level is separate from the other progression in the game and shares no XP w
 | `assets/js/city-journey.js` | Screens: button, side card, pathway, celebration, catalog locks, mode choice, cloud sync call. |
 | `assets/js/city-journey-art.js` | Hand-drawn SVG milestone icons and map scenery. |
 | `assets/css/city-journey.css` | Styles. |
-| `supabase/migrations/20261207010000_city_development_pathway.sql` | Tables, policies, metric functions, `sync_city_progression`. |
-| `scripts/build-city-progression-sql.cjs` | Generates the definition rows in the migration from the JS definitions. |
+| `supabase/migrations/20261207010000_city_progression_definitions.sql` | The nine definition tables and their read policies. |
+| `…010100_city_progression_levels.sql`, `…010200_city_progression_objectives.sql`, `…010300_city_progression_unlocks_and_xp.sql` | Definition rows. Generated; do not edit by hand. |
+| `…010400_city_progression_state.sql` | The six per-town tables and their owner-read policies. |
+| `…010500_city_progression_functions.sql` | Metric functions, `sync_city_progression`, the two reporting views. |
+| `…010600_city_progression_furniture_assessment.sql` | One correction found by testing on the real towns (see "Existing towns"). |
+| `scripts/build-city-progression-sql.cjs` | Generates the three definition-row migrations from the JS definitions (`npm run build:progression-sql`). |
 | `scripts/test-city-progression.cjs` | Engine tests and migration tests (PGlite). |
 | `scripts/test-city-journey-browser.cjs`, `scripts/test-city-journey-chrome.cjs`, `scripts/city-journey-page-scripts.cjs` | Browser checks (Electron and headless Chrome share the page scripts). |
+| `scripts/test-cloud-progression-chrome.cjs` | The signed-in cloud flow: the real page and `assets/cloud.js` against the real SQL in a throwaway PostgreSQL. |
 
 `index.html` has small hooks only: script tags, `progression` on a new town, the Campaign/Sandbox choice on reset, lock decoration and click guard in the build menu, a guard in `upgrade()` and in placement, the goal filter, two level-up sounds, the city-needs adjustment and `PigCityJourney.start(...)`. `assets/cloud.js` calls `PigCityJourney.cloudSaved` after each accepted cloud save.
 
@@ -64,16 +69,21 @@ XP thresholds for levels 2 to 10 sit a little under what a town earns by meeting
 | 2 | First Harvest | 200 | 7 residents; 2 Hay Fields; water for every pig | 30 | Café, Poop Roomba, Play Park, lantern, hedge, planter, mailbox; Cottage Basics furniture |
 | 3 | Open for Business | 300 | 3 homes; 8 residents; a café; 2 pigs with jobs | 40 | **Building upgrades**; General Store, Popcorn Kiosk, Produce Stand, Vet, Pig Sitter; Country Kitchen |
 | 4 | Helping Paws | 460 | 10 residents; a bed for every pig; a Play Park; 1 upgrade; 250 coins in wages | 50 | Salon, Schoolhouse, pond, café table, coffee cart; Sweet Dreams Bedroom |
-| 5 | Settlement Charter (major) | 670 | 12 residents; happiness 70; a Vet or Sitter; 8 badges; 3 town requests; tier 1 in any branch | 100 | **Neighborhood planning**; Toy Shop, Diner, Post Office, bus stop, parked car |
+| 5 | Settlement Charter (major) | 670 | 12 residents; happiness 70; a Vet or Sitter; 8 badges; 3 town requests; 600 coins in wages; tier 1 in any branch | 100 | **Neighborhood planning**; Toy Shop, Diner, Post Office, bus stop, parked car |
 | 6 | Village Green | 920 | 14 residents; a Schoolhouse; a neighborhood; 3 kinds of business; 10 decorations; 50% employment | 70 | Library, Hospital, Fire Station, blossom tree, tunnel, statue; Village Parlour |
-| 7 | Market Day | 1,120 | 16 residents; a Fire Station; 2,000 coins in wages; 12 road tiles; 12 furniture items; 6 town requests | 80 | **Banking & the stock exchange** (Masaki Capital); Hay Mill, furniture and clothing shops; Sweet Shop set |
+| 7 | Market Day | 1,120 | 16 residents; a Fire Station; 2,000 coins in wages; 12 road tiles; 6 pieces of furniture placed by hand; 6 town requests | 80 | **Banking & the stock exchange** (Masaki Capital); Hay Mill, furniture and clothing shops; Sweet Shop set |
 | 8 | Savings & Loans | 1,340 | 18 residents; Masaki Capital; 4 upgrades; happiness 72; tier 2 in any branch | 90 | Police Station, Chapel, Emma's studio and gallery; Hobby Studio |
 | 9 | Safe and Sound | 1,500 | 20 residents; a Police Station; 5 public services; 5,000 coins in wages; 10 town requests; tier 2 in two branches | 110 | **Designed districts**; Town Hall, Arcade, Roller Coaster; Grand Residence |
 | 10 | Village Charter (major) | 1,720 | 24 residents; Town Hall; a bed for every pig; 60% employment; 15 badges; tier 3 in any branch | 250 | **Job City construction, islands & bridges, big projects, the theme park**, and for now everything planned for levels 11–20 |
 
 Service buildings unlock before the population at which city needs start to ask for them (park 8 pigs, health 10, school 12, fire 15, police 20). In addition, `PigCityJourney.adjustNeeds` marks a need as "coming up" with no happiness penalty while every building that could meet it is still locked for the town.
 
-A scripted player using the real game loop (headless Chrome, 1× speed, optimal play) reached Level 1 at 8 s, Level 2 at 23 s, Level 3 at about 1 minute and Level 4 at about 3 minutes of game time. Levels 5 to 10 have not been played end to end by a person or a script; their numbers come from measured income rates (roughly 5 to 9 coins of wages per second with a staffed town) and from the cap of 4 town requests per game day. Treat them as a first balance pass.
+**Play-through (2026-12-06).** A scripted player that only uses the real interface (mouse clicks on the build menu, the map, the Upgrade tool, rooms and furniture, the Journey button; no state edits) played a new Campaign town from Level 1 to Level 10 in headless Chrome at 3× speed with no page errors. Game time at each claim: L1 6 s, L2 27 s, L3 1 min 54 s, L4 3 min 15 s, L5 3 min 24 s, L6 3 min 44 s, L7 7 min 53 s, L8 12 min 4 s, L9 12 min 17 s, L10 13 min 11 s (game day 4), ending with 36 residents, 67 buildings placed and 10 upgrades. This player never hesitates, so a person will take several times longer. What it changed:
+
+- Level 5 was met the moment Level 4 was claimed. It now also asks for 600 coins in wages, which the same town reached about two and a half minutes of game time later.
+- Level 7 asked for 12 furniture items, but walking into a home creates its starter furniture, so the objective completed itself. It now counts furniture the player places (`stats.furn`), 6 pieces.
+- The gates that actually paced the run were wages (Levels 4, 5, 7, 9), happiness after fast growth (Level 8, where the script let happiness fall to 40 by overbuilding homes) and the cost of the Town Hall (Level 10). Development XP was always ahead of the level's XP requirement, so XP did not gate anything in Levels 1–10.
+- Limits of this test: one run, one strategy, 3× speed, a script instead of a person. It shows the path is completable without errors and where the waits are. It does not show whether the pacing feels right to a person.
 
 ### Levels 11 to 50
 
@@ -94,9 +104,11 @@ Locked items stay visible in the build menu and the furniture catalog with a pad
 
 | Mode | When | Locks |
 | --- | --- | --- |
-| `campaign` | A new town (first play, or "Start a new town" → Campaign) | Yes |
-| `sandbox` | "Start a new town" → Sandbox, or a Campaign/established town switched from the Journey screen | None. The pathway still tracks the town. One way: a Sandbox never becomes a Campaign. |
-| `established` | Any town saved before this feature | Only content the town did not already own |
+| `campaign` | A new town (first play, or "Start a new town" → Campaign). Any town can switch to it. | Yes, except content the town already has |
+| `legacy` | Every town saved before this feature starts here | None. Everything that was available before stays available. The pathway still places the town, tracks objectives and pays rewards for levels earned from then on. |
+| `sandbox` | "Start a new town" → Sandbox | None. The pathway still tracks the town. |
+
+**Switching is reversible.** The Journey screen has one button that switches between Campaign and the town's free mode (Legacy for a town that predates the pathway, Sandbox for a new one) and back, as often as the player likes, after a confirmation that says what will change. Switching to Campaign first records everything the town currently has (`progression.owned`: building types, furniture, mechanics in use), so nothing already built or bought becomes locked; only content the town has never had waits for its level. Switching back removes the locks again. Level, XP, objectives, completed levels and claimed rewards are the same in every mode and are never reset by a switch. `progression.origin` (`existing` or `new`) never changes, and `progression.freeBuild` records that the town has played without locks.
 
 ### Existing towns
 
@@ -106,7 +118,11 @@ Nothing is reset. The first time an older save is opened:
 2. Levels are checked in order. The town is placed at the highest level whose XP and lasting objectives it meets. Objectives about a momentary condition (happiness, employment rate, coverage) and town requests (which did not exist) are not held against it.
 3. Those levels are recorded as `assessed`. No coins are paid for them.
 4. Everything the town already has is recorded in `progression.owned` (building types, furniture, and mechanics it has used). Owned content stays available whatever the level.
-5. No building, pig, furniture, coin or other field of the save is changed. The only additions are `progression` and, for brand-new Campaign towns, piglets switched on.
+5. The town starts in **Legacy mode**: nothing is locked.
+6. Before any of this, the device keeps a checkpoint of the town exactly as it was (`before-migration`, in the existing local checkpoint list).
+7. No building, pig, furniture, coin or other field of the save is changed. The only additions are `progression` and, for brand-new Campaign towns, piglets switched on.
+
+The Level 7 furniture objective is not held against an existing town either: older saves cannot tell hand-placed furniture from the starter set. This was found by running the server placement on the two real cloud towns in a transaction that was rolled back: the larger one (24 residents, Town Hall, 121 furniture items, 5,747 coins of wages) met every lasting objective of Levels 1–10 except that counter, which read 4. With the correction (`…010600`) it is placed at Level 10; the smaller one (8 residents) is placed at Level 3 and needs 10 residents for Level 4.
 
 The next level is then earned normally, with its reward. "Start a new town" still keeps a checkpoint of the current town first, as before.
 
@@ -158,18 +174,42 @@ Rollback: `drop function public.sync_city_progression(uuid, integer); drop view 
 
 ## Tests
 
-- `npm run test:progression`: definitions (50 levels, 10 stages, unique names, rising XP, every unlock exists in the game's catalogs), no objective needs locked content, a full Campaign 1→10, XP cannot be farmed, sticky objectives, placement of small and large existing towns, Sandbox, town requests, goal availability. With PGlite: definitions equal the game's, more than 150 metric comparisons between SQL and JS, XP scale parity, and `sync_city_progression` (verification, idempotency, stale version, duplicate claim ids, inflated XP, assessed levels, one-way Sandbox, RLS for another account and anonymous, no direct writes, cascade on town delete).
-- `npm run test:progression:chrome` (needs Playwright and Chrome): four cases at 1440 px and 390 px with no page errors: a new Campaign town (locks, link from a locked building to its milestone, all 50 nodes, a planned level, claim, celebration, persistence after reload, no double reward), an existing town (placed, preserved, owned content available), a Sandbox town, and "Start a new town" (confirmation, Campaign/Sandbox choice, checkpoint kept).
-- `npm run test:progression:browser` runs the same page scripts in Electron.
+Automated, all passing on 2026-12-06:
 
-## Not done
+- `npm run test:progression`: definitions (50 levels, 10 stages, unique names, rising XP, every unlock exists in the game's catalogs), no objective needs locked content, a full Campaign 1→10, XP cannot be farmed, sticky objectives, placement of small and large existing towns in Legacy mode, switching modes both ways without losing content or progress, Sandbox, town requests, goal availability. With PGlite: every migration in the repository replays, definitions equal the game's, more than 150 metric comparisons between SQL and JS, XP scale parity, and `sync_city_progression` (verification, idempotency, stale version, duplicate claim ids, inflated XP, assessed levels, mode and origin, RLS for another account and anonymous, no direct writes, cascade on town delete).
+- `npm run test:progression:chrome` (Playwright and Chrome): four cases at 1440 px and 390 px with no page errors: a new Campaign town (locks, link from a locked building to its milestone, all 50 nodes, a planned level, claim, celebration, persistence after reload, no double reward), an existing town (placed in Legacy with nothing locked, `before-migration` checkpoint kept, switch to Campaign and back with everything it owns still available), a Sandbox town, and "Start a new town" (confirmation, mode choice, checkpoint kept).
+- `npm run test:progression:browser`: the same page scripts in Electron 44 (Linux build, under Xvfb). All four cases pass.
+- `npm run test:progression:cloud` (Playwright, Chrome and PGlite): the real page and the real `assets/cloud.js`, signed in as a test player, with every database call executed as that player (role `authenticated`, RLS on) against a PostgreSQL built from all checked-in migrations. Only the network transport and the sign-in screen are replaced. It checks: an existing cloud town joins in Legacy mode; the next cloud save is version 2 and version 1 is still stored byte-for-byte; every building is still there; the server computes the same XP as the game; assessed levels are `server_verified` with no reward; owned content is recorded; a level earned afterwards is paid once (+100 coins), recorded with its claim id and verified; a reload neither pays nor records it again; restoring version 1 through the Cloud history screen calls `restore_town`, creates a new version with reason `restore`, keeps the version from before the restore, and reopens the town as it was; the cloud keeps the earlier completion and still has exactly one reward claim.
 
-- Not deployed to the hosted database; not on `main`.
+Against the hosted database (project `mrbmybiwxayhhneixdgc`), 2026-12-06:
+
+- Backup first: schema `pigcity_backup_20261206` holds a copy of all 31 public tables (7,253 rows), plus function, policy, trigger, view and migration listings. Both towns and all 29 stored town versions were compared with their copies and are identical. No client role can read the backup schema.
+- `validated_town_restore`: exercised on the real towns inside a transaction that was rolled back (restore to an older version, stale version refused, unknown version refused, undo, another player refused, anonymous refused), then applied; deployed function bodies equal the checked-in file.
+- `city_needs`: applied; its eight definition rows equal `assets/js/city-needs.js`.
+- Progression: no name collisions before applying. After applying, digests of every definition table, column list, constraint, policy, grant, function body and view definition equal a PostgreSQL built from the checked-in files (not-null catalog rows excluded: the local engine is PostgreSQL 19 and lists them, the hosted one is 17.11 and does not). Both town states had the same digests before and after.
+- `sync_city_progression` on the two real towns, in a transaction that was rolled back: placement, idempotency (second call changes nothing), stale version, an earned level with a claim id (recorded once, 50 coins, `client_reported` because the checkpoint did not support it), the same claim id reused by the other town (refused), another signed-in player (`not_found`, sees no rows), a direct insert (permission denied), anonymous (permission denied).
+- After the furniture correction, the public read API confirmed the corrected row. The placement run was **not** repeated on the hosted database after the correction: the database tool asked the owner to confirm the query and no answer came. The expected result (larger town Level 10, smaller town Level 3) follows from the earlier run plus the one changed flag, and the same logic passes in the local tests.
+
+## Release status and what is left
+
+- **Not merged into `main`.** The hosted database is ready; the published game still runs the previous code and does not touch the new tables. Publishing is held for two reasons: the final confirmation query on the hosted database got no answer (above), and a real signed-in session could not be tested before publishing (below).
+- **Not tested: a real signed-in browser against the hosted project.** The build environment cannot reach the Supabase API or sign in as the owner. The cloud test above runs the same client code and the same SQL, but the transport is a bridge. The first real check will be the owner's own game after publishing: opening it signed in should add a `city_progression` row per town, in `legacy` mode, with no reward claims, and one more `town_versions` row per town with the earlier versions unchanged.
+- **Not tested: Safari and the packaged Mac app.** WebKit could not be installed in the build environment, and the Mac app would have to be rebuilt on a Mac. Electron was tested as a Linux build.
+- Not tested: touch devices, a second device.
 - Levels 11–50 are not playable.
-- Levels 5–10 have not been played end to end.
+- The play-through was a script, once (see above). No person has played Levels 1–10 on this build.
 - No personal player level (1–100), no business reputation system.
 - Rewards are coins only. Guinea pig accessories are not part of any unlock.
 - Branches affect objectives and XP only; no content is unlocked by a branch tier.
 - The guided tour does not mention the City Journey.
-- Not tested: the Mac app, Safari, touch devices, a signed-in browser syncing to the real cloud, a second device.
-- The Electron browser test was written but not run (Electron was not installed in the build environment); its page scripts pass in headless Chrome.
+- Merge note: the `pig-city-ai` branch (Hay Mill production, Pig Post mail; three unpublished commits by another session) touches `index.html` and the same documents. A trial merge conflicts only in `DATABASE_MIGRATION_HISTORY.md` and `DEVELOPMENT_LOG.md` (both add an entry at the same place). `main` has not moved since this branch was cut (`0ee45c9`).
+- The backup schema `pigcity_backup_20261206` can be dropped once the release has settled.
+
+### Next phase (not started)
+
+Asked for after publishing; each needs its data model first, as in `AGENTS.md`:
+
+1. **Personal player level (1–100)**, separate from city level: what earns it (the owner's own actions rather than the town's state), where it lives (per player, across towns), and how it syncs.
+2. **Non-monetary rewards**: titles, map decorations, journey-card frames, guinea pig accessories, celebration styles; `city_milestone_rewards.reward_kind` currently allows only `coins`.
+3. **Business reputation**: per business, from real service and staffing records.
+4. **Specialised branches**: a choice at a milestone that opens branch-specific content and objectives, instead of branches only measuring XP.

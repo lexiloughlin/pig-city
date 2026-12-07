@@ -105,7 +105,8 @@ order by r.town_id, r.resource;
 -- and mini-game performance need validated source tables and historical events
 -- before cross-device SQL reports can be treated as authoritative.
 
--- City Development Pathway (migration 20261207010000; not deployed to the hosted project yet).
+-- City Development Pathway (migrations 20261207010000-010600; applied to the hosted project 2026-12-06).
+-- Per-town rows appear after the game update is published and a signed-in town has saved.
 -- Rows exist only for cloud towns saved by a version of the game that has the City Journey.
 
 -- Where each of my towns stands.
@@ -115,19 +116,18 @@ from public.city_progression_overview
 order by city_level desc, town_name;
 
 -- Where a town's development XP came from, by branch and source.
-select coalesce(b.name, 'General') as branch, x.source_name, x.mark, x.xp
+-- Row-level security limits this to the signed-in player's towns; add "where x.town_id = '<town uuid>'" for one town.
+select x.town_id, coalesce(b.name, 'General') as branch, x.source_name, x.mark, x.xp
 from public.city_xp_by_source x
 left join public.city_development_branches b on b.branch_key = x.branch_key
-where x.town_id = :town_id
-order by x.xp desc;
+order by x.town_id, x.xp desc;
 
 -- Level history: when each level was completed and whether the saved town supported it.
-select c.level_number, d.name, c.source, c.verification, c.game_day, c.completed_at, r.amount as coins
+select c.town_id, c.level_number, d.name, c.source, c.verification, c.game_day, c.completed_at, r.amount as coins
 from public.city_level_completions c
 join public.city_level_definitions d on d.level_number = c.level_number
 left join public.city_reward_claims r on r.town_id = c.town_id and r.level_number = c.level_number and r.reward_kind = 'coins'
-where c.town_id = :town_id
-order by c.level_number;
+order by c.town_id, c.level_number;
 
 -- The pathway itself: objectives and unlock counts per level (reference data).
 select d.level_number, d.name, d.status, d.xp_required,

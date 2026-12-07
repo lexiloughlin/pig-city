@@ -69,7 +69,7 @@ erDiagram
 - `town_population_summary`, `gameplay_daily`, `gameplay_pig_snapshots` and `gameplay_latest_pigs` are invoker-security read models. They follow the underlying owner visibility policies.
 - The recovered `city_shares` migration matches the hosted source. Its owner refers to Auth. `get_shared_city` looks up a published snapshot by its share ID. [Data dictionary](DATA_DICTIONARY.md) and [migration history](DATABASE_MIGRATION_HISTORY.md).
 
-## City Development Pathway (migration 20261207010000, not deployed)
+## City Development Pathway (migrations 20261207010000–010600, applied to hosted Supabase 2026-12-06)
 
 ```mermaid
 erDiagram

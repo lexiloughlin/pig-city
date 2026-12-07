@@ -221,7 +221,9 @@
         count(['fire'], 1, 'Build a Fire Station', 'Town, unlocked at Level 6.'),
         r('stat', 2000, 'Earn 2,000 coins in wages', '', { key: 'jobPay' }),
         r('list_total', 12, 'Pave 12 road tiles', 'Planning > Road.', { paths: [['roads', 'home'], ['roads', 'city']] }),
-        r('stat', 6, 'Place 6 pieces of furniture', 'Go inside a home, choose a room and decorate it.', { key: 'furn' }),
+        // Not held against a town that predates the pathway: older saves cannot tell hand-placed furniture
+        // from the starter set, and the hand-placed counter is far below what those towns actually hold.
+        Object.assign(r('stat', 6, 'Place 6 pieces of furniture', 'Go inside a home, choose a room and decorate it.', { key: 'furn' }), { assessed: false }),
         r('requests_done', 6, 'Complete 6 town requests')] },
     { n: 8, key: 'savings_and_loans', name: 'Savings & Loans', icon: 'bank', xp: 1340, coins: 90,
       description: 'Masaki opens the bank and the village starts to specialise.',
@@ -296,6 +298,7 @@
 
   // Objectives about the town's condition at one moment (or about town requests, which did not exist before the
   // pathway) are not held against an existing town when it is first placed on the pathway.
+  // A single objective can opt out the same way with { assessed: false }.
   const CONDITION_METRICS = new Set(['happiness_avg', 'employment_rate', 'housing_coverage', 'coverage', 'requests_done']);
   const stageOf = n => Math.floor((n - 1) / 5) + 1;
   const LEVELS = ACTIVE.map(l => ({

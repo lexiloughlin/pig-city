@@ -571,7 +571,7 @@ Full design and rules: [docs/MAIN_PIG.md](docs/MAIN_PIG.md).
 
 Relationships in words: a player has at most one active Main Pig. A character has exactly one appearance, many interests, many owned items and at most one equipped item per slot. A character can be a member of many of its player's towns, and in each town it is represented by exactly one citizen.
 
-## City Development Pathway (migration 20261207010000, not yet deployed)
+## City Development Pathway (migrations 20261207010000–010600, applied to hosted Supabase 2026-12-06)
 
 Definitions: readable by `anon` and `authenticated`, written only by migrations. Generated from `assets/js/city-progression.js`.
 
@@ -591,10 +591,10 @@ Per town: RLS lets the owner (through `towns.player_id`) select; there are no in
 
 | Object | Purpose | Key | Important columns and constraints |
 |---|---|---|---|
-| `city_progression` | Current state projected from the accepted checkpoint | `town_id` → `towns` (cascade) | `mode` campaign/established/sandbox, `city_level`, `verified_level`, `development_xp` (server-computed), `reported_xp` (what the save claims), `marks`, `objectives_met`, `branch_tiers` (jsonb objects), `pinned_requirement`, `requests_done`, `definition_version`, `town_version`, `game_day`, `created_at`, `updated_at` |
+| `city_progression` | Current state projected from the accepted checkpoint | `town_id` → `towns` (cascade) | `mode` campaign/legacy/sandbox (switchable), `origin` new/existing (never changes once existing), `free_build_used` (true once the town has ever played without locks), `city_level`, `verified_level`, `development_xp` (server-computed), `reported_xp` (what the save claims), `marks`, `objectives_met`, `branch_tiers` (jsonb objects), `pinned_requirement`, `requests_done`, `definition_version`, `town_version`, `game_day`, `created_at`, `updated_at` |
 | `city_level_completions` | Completed levels | (`town_id`, `level_number`) | `source` earned/assessed, `verification` server_verified/client_reported, `claim_id` (present exactly when earned), `game_day`, `town_version`, `completed_at`, `verified_at` (present exactly when verified) |
 | `city_reward_claims` | Rewards issued | (`town_id`, `level_number`, `reward_kind`) | `amount`, `claim_id` (unique per reward kind across all towns), `game_day`, `claimed_at`; FK to the completion and to the reward definition |
-| `city_unlock_records` | Content a town may build | (`town_id`, `unlock_key`) | `source` level/owned_before_pathway, `level_number` (present exactly when source is level), `unlocked_at` |
+| `city_unlock_records` | Content a town may build | (`town_id`, `unlock_key`) | `source` level/owned (owned: the town already had it, from before the pathway or built in a free mode), `level_number` (present exactly when source is level), `unlocked_at` |
 | `city_xp_events` | Development XP history | (`town_id`, `source_key`, `mark_to`) | `mark_from` < `mark_to`, `xp` ≥ 0, `game_day`, `town_version`, `recorded_at`; index (`town_id`, `game_day`) |
 | `city_branch_progress` | First time each branch tier was reached | (`town_id`, `branch_key`, `tier`) | `branch_xp`, `game_day`, `reached_at` |
 | `city_progression_overview` (view) | One row per town: level and stage names, verified level, XP, next level, completions, coins claimed | — | `security_invoker`; owner-scoped through the tables |
@@ -602,7 +602,7 @@ Per town: RLS lets the owner (through `towns.player_id`) select; there are no in
 
 Functions: `public.sync_city_progression(p_town_id uuid, p_expected_version integer) returns jsonb` (security definer, `authenticated` only; checks `auth.uid()` owns the town and that the version is current). Helpers in `pigcity_private`, not callable by clients: `city_buildings`, `city_pigs`, `city_metric`, `city_source_xp`, `city_marks`.
 
-Save field: `G.progression = { v, mode, level, marks, met, done, owned, pin, branches, requests, assessed? }`. Retention: definitions are kept by version; per-town rows live as long as the town and are deleted with it. Details in [City progression](docs/CITY_PROGRESSION.md).
+Save field: `G.progression = { v, mode, origin, level, marks, met, done, owned, pin, branches, freeBuild, requests, assessed? }`. `city_level_requirements.counts_for_assessment` is false for objectives not held against a pre-pathway town at placement (momentary conditions, town requests, hand-placed furniture). Retention: definitions are kept by version; per-town rows live as long as the town and are deleted with it. Details in [City progression](docs/CITY_PROGRESSION.md).
 
 ## City needs (migration 20261204010000, not yet deployed)
 

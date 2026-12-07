@@ -267,7 +267,8 @@ const claimId = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
   for (const t of ['cafe', 'salon', 'toys', 'bank', 'park', 'vet', 'school', 'library', 'fire', 'police', 'townhall', 'hospital']) add(town, t);
   add(town, 'tree', 12); town.buildings.slice(0, 6).forEach(b => { b.lvl = 2; });
   town.buildings[0].house = { items: Array.from({ length: 14 }, () => ({ k: 'sofa' })) };
-  town.stats = { jobPay: 5747, custPay: 258, ups: 20, furn: 6 }; town.goalsDone = Array.from({ length: 25 }, (_, i) => 'g' + i);
+  // furn 4: like the real pre-pathway towns, whose hand-placed furniture counter is low. Not held against them.
+  town.stats = { jobPay: 5747, custPay: 258, ups: 20, furn: 4 }; town.goalsDone = Array.from({ length: 25 }, (_, i) => 'g' + i);
   town.hoods.home.push({ id: 1 }, { id: 2 }); for (let i = 0; i < 40; i++) town.roads.home.push(i + ',3');
   town.progression = undefined;
   // Town requests did not exist before the pathway and happiness is a momentary condition: neither is held

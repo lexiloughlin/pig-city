@@ -34,7 +34,7 @@ values
   ('L7.2', 7, 2, 'building_count', '{"types":["fire"]}'::jsonb, 1, true, 'Build a Fire Station', 'Town, unlocked at Level 6.'),
   ('L7.3', 7, 3, 'stat', '{"key":"jobPay"}'::jsonb, 2000, true, 'Earn 2,000 coins in wages', ''),
   ('L7.4', 7, 4, 'list_total', '{"paths":[["roads","home"],["roads","city"]]}'::jsonb, 12, true, 'Pave 12 road tiles', 'Planning > Road.'),
-  ('L7.5', 7, 5, 'stat', '{"key":"furn"}'::jsonb, 6, true, 'Place 6 pieces of furniture', 'Go inside a home, choose a room and decorate it.'),
+  ('L7.5', 7, 5, 'stat', '{"key":"furn"}'::jsonb, 6, false, 'Place 6 pieces of furniture', 'Go inside a home, choose a room and decorate it.'),
   ('L7.6', 7, 6, 'requests_done', '{}'::jsonb, 6, false, 'Complete 6 town requests', ''),
   ('L8.1', 8, 1, 'population', '{}'::jsonb, 18, true, 'Reach 18 residents', ''),
   ('L8.2', 8, 2, 'building_count', '{"types":["bank"]}'::jsonb, 1, true, 'Open Masaki Capital', 'Shops & jobs, unlocked at Level 7. It also opens the bank and the PCSE.'),
