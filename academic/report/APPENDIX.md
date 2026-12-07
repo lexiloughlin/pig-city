@@ -494,7 +494,7 @@ Taken from the running application on 2026-12-01 with the sample data. The entit
 
 ![Businesses](screenshots/15-business-money.png)
 
-### Still to capture (needs an API key)
+### Still to capture with a configured language model
 
 These two screenshots must come from a real language model, so they are not included yet:
 
@@ -503,7 +503,7 @@ These two screenshots must come from a real language model, so they are not incl
 
 ## d. Sample LLM conversations
 
-To be pasted from the running app once the API key is set. Suggested set, which shows both success and error handling:
+To be pasted from the running app once a language model and the class MySQL connection are configured. Suggested set, which shows both success and error handling:
 
 1. SQL Chat, success: "Which businesses generate the most revenue?"
 2. SQL Chat, blocked: "Delete every guinea pig." (expected: the query is blocked and nothing is shown)
