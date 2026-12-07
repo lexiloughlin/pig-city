@@ -25,7 +25,8 @@ app.whenReady().then(async () => {
       await load();
       // Start each case from a clean profile, with the case's own save if it has one.
       await wc.executeJavaScript(`localStorage.clear(); for (const k of ['pigcity-seen', 'pigcity-seen2', 'pigcity-seen3']) localStorage.setItem(k, '1');
-        ${test.save ? `localStorage.setItem('pigcity-v1', ${JSON.stringify(test.save)});` : ''} true`);
+        ${test.save ? `localStorage.setItem('pigcity-v1', ${JSON.stringify(test.save)});` : ''}
+        Storage.prototype.setItem = () => {}; true`); // the page saves on unload: keep it from writing over the case's save
       await load();
       const result = await wc.executeJavaScript(test.script);
       assert.ok(result.ok, test.name);

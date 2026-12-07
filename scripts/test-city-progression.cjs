@@ -188,7 +188,7 @@ const claimId = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
     4: () => { grow(10); build('park', 4); assert.ok(P.mechanicUnlocked(town.progression, 'upgrades')); town.buildings[0].lvl = 2; town.stats.jobPay = 250; build('hay', 4); employ(4); badges(5); },
     5: () => { grow(12); build('hutch', 5); build('vet', 5); badges(8); town.progression.requests.done = 3; town.stats.jobPay = 600; employ(5); build('salon', 5); build('flowers', 5, 4); },
     6: () => { grow(14); build('school', 6); assert.ok(P.mechanicUnlocked(town.progression, 'neighborhoods')); town.hoods.home.push({ id: 1, name: 'Clover Hill' }); build('toys', 6); build('tree', 6, 6); employ(8); build('hay', 6, 2); badges(10); town.stats.jobPay = 1200; },
-    7: () => { grow(16); build('hutch', 7); build('fire', 7); for (let i = 0; i < 12; i++) town.roads.home.push(i + ',9'); town.buildings[0].house = { items: Array.from({ length: 12 }, () => ({ k: 'bed' })) }; badges(12); town.progression.requests.done = 6; town.stats.jobPay = 2000; },
+    7: () => { grow(16); build('hutch', 7); build('fire', 7); for (let i = 0; i < 12; i++) town.roads.home.push(i + ',9'); town.buildings[0].house = { items: Array.from({ length: 12 }, () => ({ k: 'bed' })) }; town.stats.furn = 6; badges(12); town.progression.requests.done = 6; town.stats.jobPay = 2000; },
     8: () => { grow(18); build('bank', 8); town.buildings[1].lvl = 3; town.buildings[2].lvl = 2; employ(10); town.stats.jobPay = 3200; build('library', 8); },
     9: () => { grow(20); build('police', 9); town.stats.jobPay = 5000; build('hutch', 9); badges(13); town.progression.requests.done = 10; },
     10: () => { grow(24); build('townhall', 10); build('hutch', 10, 2); employ(16); badges(15); town.stats.jobPay = 7000; },
@@ -267,7 +267,7 @@ const claimId = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
   for (const t of ['cafe', 'salon', 'toys', 'bank', 'park', 'vet', 'school', 'library', 'fire', 'police', 'townhall', 'hospital']) add(town, t);
   add(town, 'tree', 12); town.buildings.slice(0, 6).forEach(b => { b.lvl = 2; });
   town.buildings[0].house = { items: Array.from({ length: 14 }, () => ({ k: 'sofa' })) };
-  town.stats = { jobPay: 5747, custPay: 258, ups: 20 }; town.goalsDone = Array.from({ length: 25 }, (_, i) => 'g' + i);
+  town.stats = { jobPay: 5747, custPay: 258, ups: 20, furn: 6 }; town.goalsDone = Array.from({ length: 25 }, (_, i) => 'g' + i);
   town.hoods.home.push({ id: 1 }, { id: 2 }); for (let i = 0; i < 40; i++) town.roads.home.push(i + ',3');
   town.progression = undefined;
   // Town requests did not exist before the pathway and happiness is a momentary condition: neither is held
