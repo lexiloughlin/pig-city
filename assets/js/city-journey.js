@@ -20,6 +20,7 @@
   let cloud = null, cloudBusy = false, cloudSig = '', cloudAt = 0, cloudResult = null, cloudError = '';
   let noticeQueue = [];
 
+  const MODE_NAME = { campaign: 'Campaign', legacy: 'Legacy', sandbox: 'Sandbox' };
   const esc = t => String(t).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
   const el = (tag, cls, html) => { const node = doc.createElement(tag); if (cls) node.className = cls; if (html !== undefined) node.innerHTML = html; return node; };
   const icon = (key, size) => A.svg(A.icon(key), size, 64, 'jsvg');
@@ -293,7 +294,7 @@
     button.classList.toggle('ready', st.ready);
     button.innerHTML = `<span class="jlv">${st.level}</span>${st.ready ? 'Claim reward' : 'City Journey'}`;
     button.title = st.ready ? `${st.target.name} is ready to claim` : `City Level ${st.level}: ${level.name}`;
-    const head = el('div', 'jhead', `<div class="jmedal">${icon(level.icon, 54)}</div><div><div class="jname">Level ${st.level} · ${esc(level.name)}</div><div class="jstage">${esc(st.stage.name)}${st.mode === 'sandbox' ? ' · Sandbox' : ''}</div></div>`);
+    const head = el('div', 'jhead', `<div class="jmedal">${icon(level.icon, 54)}</div><div><div class="jname">Level ${st.level} · ${esc(level.name)}</div><div class="jstage">${esc(st.stage.name)} · ${MODE_NAME[st.mode]}</div></div>`);
     head.onclick = () => open();
     head.title = 'Open the City Journey';
     const body = [head];
@@ -433,7 +434,11 @@
       box.appendChild(claimButton);
     }
     const own = l.unlocks.filter(u => u.level === l.number), early = l.unlocks.filter(u => u.level !== l.number);
-    if (own.length) { box.appendChild(el('h4', '', soon ? 'Planned unlocks' : l.state === 'done' ? 'Unlocked' : 'Unlocks')); box.appendChild(unlockTiles(own)); }
+    if (own.length) {
+      box.appendChild(el('h4', '', soon ? 'Planned unlocks' : !st.locks ? 'Opens in Campaign towns' : l.state === 'done' ? 'Unlocked' : 'Unlocks'));
+      if (!st.locks && !soon) box.appendChild(el('p', 'jnote', `Already available in this town: ${MODE_NAME[st.mode]} mode has no locks.`));
+      box.appendChild(unlockTiles(own));
+    }
     if (early.length) {
       box.appendChild(el('h4', '', 'Also opens here for now'));
       box.appendChild(el('p', 'jnote', `These belong to Levels ${P.LAST_ACTIVE + 1} to 20. Until those levels are switched on, they open with Level ${P.LAST_ACTIVE} so nothing in today's game is out of reach.`));
@@ -468,39 +473,50 @@
       return;
     }
     const wrap = el('div', 'jside'); wrap.style.gridColumn = '1 / -1';
-    const modeText = { campaign: 'Campaign: buildings, furniture and mechanics open as the town reaches each milestone.',
-      established: 'Established city: this town existed before the City Journey. It was placed on the pathway from what it had already built, and everything it already owned stays available.',
-      sandbox: 'Sandbox: everything is available from the start. The pathway still tracks the town, with no locks.' }[st.mode];
+    const modeText = {
+      campaign: 'Campaign mode: buildings, furniture and new ways to play open as the town reaches each milestone.' + (st.origin === 'existing' || st.freeBuild ? ' Everything this town already had stays available.' : ''),
+      legacy: 'Legacy mode: this town existed before the City Journey, so nothing is locked. It plays exactly as it always has, and it still earns XP, completes milestones and collects their rewards.',
+      sandbox: 'Sandbox mode: everything is available from the start. The pathway still tracks the town and pays its rewards, with no locks.' }[st.mode];
     wrap.innerHTML = `<div class="jdetail"><h3>How development XP works</h3>
       <p>Development XP measures how far the whole town has grown. It is separate from Pig Life levels, pig skills, art ranks and building levels, and nothing is shared between them.</p>
       <p>Each source below is counted at the <b>highest point your town has reached</b>. Removing something and building it again earns nothing, and each source pays less per step as it grows, so a balanced town levels faster than one that repeats a single thing.</p>
       <div class="boardwrap"><table class="board"><thead><tr><th>Source</th><th>Branch</th><th class="num">Best so far</th><th class="num">XP</th><th>Scale</th></tr></thead><tbody>
       ${P.XP_SOURCES.map(s => { const row = st.sources.find(x => x.key === s.key); const branch = P.BRANCHES.find(b => b.key === s.branch); return `<tr><td>${esc(s.name)}</td><td>${branch ? esc(branch.name) : 'General'}</td><td class="num">${nf(row.mark)}</td><td class="num">${nf(row.xp)}</td><td class="small" style="margin:0">${esc(scaleText(s))}</td></tr>`; }).join('')}
       <tr><td><b>Total</b></td><td></td><td></td><td class="num"><b>${nf(st.xp)}</b></td><td></td></tr></tbody></table></div>
-      <h4>This town</h4><p>${esc(modeText)}</p>
-      ${st.assessed ? `<p class="jnote">Placed at Level ${st.assessed.level} on day ${st.assessed.day} with ${nf(st.assessed.xp)} XP, from the buildings, residents, jobs, wages and badges it already had. No rewards were paid for those levels and nothing was removed.</p>` : ''}
-      <p class="jnote" id="journeyCloudNote"></p><div class="btns" id="journeyModeBtns"></div></div>`;
+      <h4>This town: ${MODE_NAME[st.mode]} mode</h4><p>${esc(modeText)}</p>
+      ${st.assessed ? `<p class="jnote">Placed at Level ${st.assessed.level} on day ${st.assessed.day} with ${nf(st.assessed.xp)} XP, from the buildings, residents, jobs, wages and badges it already had. No rewards were paid for those levels and nothing was removed.${st.assessed.backup ? ' A checkpoint of the town as it was is in Save history ("Before a game update").' : ''}</p>` : ''}
+      <div class="btns" id="journeyModeBtns"></div><p class="jnote" id="journeyModeNote"></p>
+      <p class="jnote" id="journeyCloudNote"></p></div>`;
     body.replaceChildren(wrap);
     body.style.gridTemplateColumns = '1fr'; body.style.overflowY = 'auto';
     const note = wrap.querySelector('#journeyCloudNote');
     note.textContent = cloudResult && cloudResult.status === 'ok'
       ? `Cloud record: Level ${cloudResult.city_level} recorded, Level ${cloudResult.verified_level} verified from your saved town (${nf(cloudResult.development_xp)} XP).`
       : cloud ? (cloudError ? 'Cloud record: not updated yet (' + cloudError + ').' : 'Cloud record: waiting for the next cloud save.') : 'Progress is saved with your town on this device. Sign in with Cloud save to keep a cloud record too.';
-    if (st.mode !== 'sandbox') {
-      const sandbox = el('button', 'btn ghost', 'Switch this town to Sandbox'); sandbox.type = 'button';
-      sandbox.onclick = async () => {
-        if (!(await host.askYes('Switch this town to Sandbox? Every building opens at once. A Sandbox town cannot go back to Campaign. Start a new town for that.', 'Switch to Sandbox'))) return;
-        if (P.toSandbox(state())) { host.track('city_mode_changed', { mode: 'sandbox', definition_version: P.VERSION }); host.save(); if (host.refresh) host.refresh('all'); cardSig = ''; render(); renderTop(); renderTab(); }
-      };
-      wrap.querySelector('#journeyModeBtns').appendChild(sandbox);
-    }
+    // Switching modes can always be undone.
+    const free = st.freeMode, toCampaign = st.mode !== 'campaign';
+    const button = el('button', 'btn ghost', toCampaign ? 'Switch to Campaign mode' : `Switch to ${MODE_NAME[free]} mode`); button.type = 'button'; button.id = 'journeySwitchMode';
+    wrap.querySelector('#journeyModeNote').textContent = toCampaign
+      ? `Campaign mode locks content above Level ${st.level} that this town does not already have. Everything it has stays available, and you can switch back to ${MODE_NAME[free]} mode whenever you like.`
+      : `${MODE_NAME[free]} mode removes every lock. You can switch back to Campaign mode whenever you like, and anything built meanwhile stays available.`;
+    button.onclick = async () => {
+      const question = toCampaign
+        ? `Switch this town to Campaign mode? Content above Level ${st.level} that the town does not already have will show as locked until its milestone. Nothing you have is removed, and you can switch back at any time.`
+        : `Switch this town to ${MODE_NAME[free]} mode? Every lock is removed. You can switch back to Campaign mode at any time.`;
+      if (!(await host.askYes(question, toCampaign ? 'Switch to Campaign' : 'Switch to ' + MODE_NAME[free]))) return;
+      const next = P.setMode(state(), toCampaign ? 'campaign' : 'free');
+      if (!next) return;
+      host.track('city_mode_changed', { mode: next, previous_mode: st.mode, definition_version: P.VERSION });
+      host.save(); if (host.refresh) host.refresh('all'); cardSig = ''; mapSig = ''; render(); renderTop(); renderTab();
+    };
+    wrap.querySelector('#journeyModeBtns').appendChild(button);
   }
   function renderTop() {
     const top = doc.querySelector('#journeyDialog .jtop');
     if (!top) return;
     const st = P.status(state()), level = P.levelDef(st.level);
     const span = st.target ? Math.max(1, st.target.xp - st.baseXp) : 1, pct = st.target ? Math.max(0, Math.min(100, 100 * (st.xp - st.baseXp) / span)) : 100;
-    top.querySelector('.jsum').innerHTML = `<b>Level ${st.level} · ${esc(level.name)}</b> <span class="jchip ${st.mode}">${st.mode === 'campaign' ? 'Campaign' : st.mode === 'sandbox' ? 'Sandbox' : 'Established city'}</span>`
+    top.querySelector('.jsum').innerHTML = `<b>Level ${st.level} · ${esc(level.name)}</b> <span class="jchip ${st.mode}">${MODE_NAME[st.mode]} mode</span>`
       + `<div class="jbar${st.target ? '' : ' done'}" style="max-width:420px"><i style="width:${pct}%"></i></div>`
       + `<div class="jbarlabel" style="max-width:420px"><span>${nf(st.xp)}${st.target && st.target.xp ? ' / ' + nf(st.target.xp) : ''} XP</span><span>${esc(st.stage.name)}</span></div>`;
     for (const b of top.querySelectorAll('.jtabs button')) b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false');
@@ -579,7 +595,7 @@
     const celebration = el('dialog', 'jdialog'); celebration.id = 'journeyCelebrate'; celebration.setAttribute('aria-label', 'City level up');
     const modeDialog = el('dialog', 'jdialog'); modeDialog.id = 'journeyMode'; modeDialog.setAttribute('aria-labelledby', 'journeyModeTitle');
     modeDialog.innerHTML = `<form method="dialog"><h2 id="journeyModeTitle">How would you like to play the new town?</h2>
-      <p class="jnote">You can switch a Campaign town to Sandbox later, but not back.</p>
+      <p class="jnote">You can switch between the two at any time from the City Journey.</p>
       <div class="jmodes">
         <button class="jmodecard" value="campaign">${icon('charter', 64)}<b>Campaign</b><span>Start at City Level 1 and follow the City Journey. Buildings, furniture and new ways to play open as your town grows, with rewards at every milestone.</span></button>
         <button class="jmodecard" value="sandbox">${icon('green', 64)}<b>Sandbox</b><span>Everything is available from the first day, exactly as Pig City has always played. The Journey still tracks your town, with no locks.</span></button>
@@ -616,15 +632,21 @@
     }
   }
 
-  // host: { getState, isReadOnly, save, toast, sfx, celebrate, track(kind, data), catalog: { B, F }, thumb(kind, key, canvas),
-  //         hasThumb(key), needs(), needTypes, refresh(what), pause() -> resume, askYes(text, yes) }
+  // host: { getState, isReadOnly, save, backup(reason) -> checkpoint id, toast, sfx, celebrate, track(kind, data), catalog: { B, F },
+  //         thumb(kind, key, canvas), hasThumb(key), needs(), needTypes, refresh(what), pause() -> resume, askYes(text, yes) }
   function start(h) {
     if (!P || !A || !doc) return api;
     host = h;
     if (!doc.getElementById('journeyBtn')) build();
     if (host.isReadOnly()) { started = false; render(); return api; }
     const G = state();
+    // A town from before the City Journey: keep a checkpoint of it exactly as it was before adding anything.
+    let checkpoint = null;
+    if (!P.valid(G.progression) && !(G.progression && G.progression.fresh) && host.backup) {
+      try { checkpoint = host.backup('before-migration'); } catch (e) { console.warn('City Journey: could not keep a checkpoint first:', e); }
+    }
     const made = P.ensure(G);
+    if (made.created === 'assessed') G.progression.assessed.backup = !!checkpoint;
     started = true;
     if (made.created === 'fresh' && G.progression.mode === 'campaign' && G.babiesOff !== false) G.babiesOff = false; // population objectives need piglets
     if (made.created) {
@@ -634,7 +656,7 @@
     }
     if (made.created === 'assessed') {
       const level = P.levelDef(G.progression.level);
-      setTimeout(() => host.toast(`Your city joins the City Journey at Level ${level.number}: ${level.name}. Everything you already built is still yours.`), 1800);
+      setTimeout(() => host.toast(`Your city joins the City Journey at Level ${level.number}: ${level.name}, in Legacy mode. Nothing is locked and everything you built is still yours.`), 1800);
     }
     if (host.refresh) host.refresh('all');
     cardSig = ''; render(); syncGatedButtons();

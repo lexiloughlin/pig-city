@@ -105,23 +105,40 @@ const CASES = [
     save: JSON.stringify(oldTown()),
     script: `(async () => { ${helpers}
       const G = pc.G;
-      verify(G.progression.mode === 'established', 'An existing town is not reset to a Campaign');
+      verify(G.progression.mode === 'legacy' && G.progression.origin === 'existing', 'An existing town joins in Legacy mode, not as a new Campaign');
+      verify(G.progression.assessed.backup === true && Object.keys(localStorage).some(k => /before-migration/.test(k)), 'A checkpoint of the town as it was is kept on the device first');
       verify(G.progression.level === 4, 'It is placed at the level its real state supports (4), got ' + G.progression.level);
       verify(Object.values(G.progression.done).every(d => d.src === 'assessed' && !d.claim), 'Levels reached before the Journey are marked as assessed, with no reward');
       verify(Math.abs(G.coins - 900) < 60, 'No coins are paid for assessed levels');
       verify(G.buildings.length >= 12 && G.city.some(b => b.type === 'sushi') && G.pigs.length >= 9, 'Every building and resident is still there');
       verify(G.buildings.some(b => b.type === 'bank') && G.buildings.some(b => b.type === 'park'), 'Buildings above its level are kept');
       verify(G.babiesOff === true, 'An existing town keeps its piglet setting');
-      // Owned content stays available above the town's level; content it never had follows the pathway.
-      tab('biz');
-      verify(!tool('bank').classList.contains('jlocked'), 'The bank it already owns can still be built');
-      verify(!tool('salon').classList.contains('jlocked') && tool('toys').classList.contains('jlocked'), 'Shops it never had follow the pathway from its level');
-      verify(pc.upgrade(G.buildings.find(b => b.type === 'hay')) !== false || G.coins < 30, 'A town that already upgraded keeps upgrades');
+      // Legacy mode: nothing that could be built before is locked, in any tab or map.
+      for (const c of ['home', 'biz', 'town', 'help', 'district', 'decor', 'street', 'plan', 'tool']) { tab(c); verify(!document.querySelector('#tools .tool.jlocked'), 'Nothing is locked in ' + c); }
+      document.querySelector('#viewtabs .vtab[data-v="city"]').click(); await wait(100);
+      for (const c of ['cdown', 'cbiz', 'cdecor']) { tab(c); verify(!document.querySelector('#tools .tool.jlocked'), 'Nothing is locked in Job City ' + c); }
+      document.querySelector('#viewtabs .vtab[data-v="home"]').click(); await wait(100);
+      verify(!$('growBtn').classList.contains('jgated') && !$('vacationBtn').classList.contains('jgated'), 'Big projects stay available');
+      verify(pc.upgrade(G.buildings.find(b => b.type === 'hay')) === true, 'Upgrades stay available');
       J.open(); await wait(100);
-      verify(/Established city/.test(document.querySelector('.jtop').textContent), 'The screen says this is an established city');
+      verify(/Legacy mode/.test(document.querySelector('.jtop').textContent), 'The screen says the town is in Legacy mode');
       verify(/Reached before the Journey/.test(document.querySelector('.jmap').textContent), 'Assessed levels are labelled on the pathway');
-      $('journeyClose').click();
-      verify(saved().progression.mode === 'established' && saved().buildings.length === G.buildings.length, 'The placement is saved without changing the town');
+      // It still takes part: the next milestone has live objectives and a reward.
+      verify(J.status().target.number === 5 && /\\+100 coins/.test(document.querySelector('.jdetail').textContent), 'The next milestone can be earned with its reward');
+      // Opting in to Campaign locks, and back out again.
+      document.querySelector('.jtabs button[data-tab="xp"]').click(); await wait(50);
+      $('journeySwitchMode').click(); await wait(100); $('askYes').click(); await wait(150);
+      verify(G.progression.mode === 'campaign', 'The player can opt in to Campaign mode');
+      $('journeyClose').click(); tab('biz');
+      verify(!tool('bank').classList.contains('jlocked'), 'In Campaign mode the bank it already has can still be built');
+      verify(tool('toys').classList.contains('jlocked'), 'and a shop it never had waits for its milestone');
+      J.open(); document.querySelector('.jtabs button[data-tab="xp"]').click(); await wait(50);
+      verify(/Switch to Legacy mode/.test($('journeySwitchMode').textContent), 'Switching back is offered');
+      $('journeySwitchMode').click(); await wait(100); $('askYes').click(); await wait(150);
+      verify(G.progression.mode === 'legacy', 'Switching back to Legacy mode works');
+      $('journeyClose').click(); tab('biz');
+      verify(!document.querySelector('#tools .tool.jlocked'), 'and every lock is gone again');
+      verify(saved().progression.mode === 'legacy' && saved().buildings.length === G.buildings.length, 'The placement is saved without changing the town');
       return { ok: true };
     })()`,
   },
@@ -143,7 +160,7 @@ const CASES = [
     save: JSON.stringify(oldTown()),
     navigates: true,
     script: `(async () => { ${helpers}
-      verify(pc.G.progression.mode === 'established', 'Starts from an established town');
+      verify(pc.G.progression.mode === 'legacy', 'Starts from an existing town in Legacy mode');
       $('resetBtn').click(); await wait(150);
       verify(!$('askBox').hidden, 'Starting over asks for confirmation first');
       $('askYes').click(); await wait(250);
@@ -156,7 +173,7 @@ const CASES = [
       const G = pc.G;
       verify(G.progression.mode === 'sandbox' && G.progression.level === 1, 'The new town is a Sandbox at Level 1');
       verify(G.buildings.length === 5 && !G.buildings.some(b => b.type === 'bank'), 'It is a brand new town');
-      verify(Object.keys(localStorage).some(k => /checkpoint|history|backup/i.test(k)), 'The previous town was kept as a checkpoint on this device');
+      verify(Object.keys(localStorage).some(k => /before-reset/.test(k)), 'The previous town was kept as a checkpoint on this device');
       tab('biz'); verify(!document.querySelector('#tools .tool.jlocked'), 'Nothing is locked in the Sandbox');
       return { ok: true };
     })()`,

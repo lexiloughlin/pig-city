@@ -228,16 +228,32 @@ const claimId = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
   const made = P.ensure(town);
   assert.equal(made.created, 'assessed');
   const p = town.progression;
-  assert.equal(p.mode, 'established');
+  assert.equal(p.mode, 'legacy'); assert.equal(p.origin, 'existing');
   assert.equal(p.level, 3, 'meets levels 1-3 from its real state');
   assert.deepEqual(Object.keys(p.done), ['1', '2', '3']);
   assert.ok(Object.values(p.done).every(d => d.src === 'assessed' && d.claim === undefined && d.coins === undefined));
   assert.equal(JSON.stringify({ b: town.buildings, c: town.city, p: town.pigs, coins: town.coins }), before, 'placement changes nothing in the town');
   assert.ok(p.owned.includes('building:bank') && p.owned.includes('furniture:jacuzzi') && p.owned.includes('mechanic:job_city') && p.owned.includes('mechanic:banking'));
-  assert.equal(P.unlocked(p, 'building', 'bank', B.bank), true, 'owned buildings stay buildable above the town level');
+  // Legacy mode: nothing that could be built before is locked, whatever the town's level.
+  for (const key of Object.keys(B)) assert.ok(P.unlocked(p, 'building', key, defOf(key)), key + ' must stay available in Legacy mode');
+  for (const key of Object.keys(F)) assert.ok(P.unlocked(p, 'furniture', key, F[key]), key);
+  for (const m of Object.keys(P.MECHANICS)) assert.ok(P.mechanicUnlocked(p, m), m);
+  assert.equal(P.goalAvailable(p, 'bronson', B), true);
+  // The player may opt in to Campaign locks, and back out again, as often as they like.
+  assert.equal(P.setMode(town, 'campaign'), 'campaign');
+  assert.equal(P.unlocked(p, 'building', 'bank', B.bank), true, 'what the town already has stays buildable above its level');
   assert.equal(P.unlocked(p, 'furniture', 'jacuzzi', F.jacuzzi), true);
   assert.equal(P.unlocked(p, 'building', 'sushi', B.sushi), true);
-  assert.equal(P.unlocked(p, 'building', 'fire', B.fire), false, 'content it never had follows the pathway');
+  assert.equal(P.unlocked(p, 'building', 'fire', B.fire), false, 'in Campaign mode, content it never had follows the pathway');
+  assert.equal(P.setMode(town, 'campaign'), null, 'already in that mode');
+  assert.equal(P.setMode(town, 'free'), 'legacy');
+  assert.equal(P.unlocked(p, 'building', 'fire', B.fire), true);
+  add(town, 'fire');                                   // built while in Legacy mode
+  assert.equal(P.setMode(town, 'campaign'), 'campaign');
+  assert.equal(P.unlocked(p, 'building', 'fire', B.fire), true, 'something built in Legacy mode is not taken away by switching to Campaign');
+  assert.equal(P.setMode(town, 'legacy'), 'legacy');
+  town.buildings.pop();
+  assert.equal(P.status(town).freeMode, 'legacy'); assert.equal(P.status(town).locks, false);
   // The next level is earned the normal way, with its reward.
   assert.equal(P.status(town).target.number, 4);
   // A second load does not re-assess.
@@ -276,9 +292,16 @@ const claimId = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
   assert.equal(town.progression.mode, 'sandbox');
   for (const key of Object.keys(B)) assert.ok(P.unlocked(town.progression, 'building', key, defOf(key)));
   assert.equal(P.gateOf(town.progression, 'building', 'bbb', B.bbb), null);
-  // A Campaign town can become a sandbox, and stays one.
+  // A Campaign town can switch to Sandbox and back. What it built meanwhile stays available.
   const campaign = newTown(); P.ensure(campaign);
-  assert.equal(P.toSandbox(campaign), true); assert.equal(campaign.progression.mode, 'sandbox'); assert.equal(P.toSandbox(campaign), false);
+  assert.equal(campaign.progression.origin, 'new'); assert.equal(campaign.progression.freeBuild, false);
+  assert.equal(P.setMode(campaign, 'legacy'), null, 'Legacy is for towns that existed before the pathway');
+  assert.equal(P.setMode(campaign, 'free'), 'sandbox'); assert.equal(campaign.progression.freeBuild, true);
+  add(campaign, 'bbb', 1, { map: 'city' });
+  assert.equal(P.setMode(campaign, 'campaign'), 'campaign');
+  assert.equal(P.unlocked(campaign.progression, 'building', 'bbb', B.bbb), true);
+  assert.equal(P.unlocked(campaign.progression, 'building', 'pcse', B.pcse), false);
+  assert.equal(campaign.progression.freeBuild, true, 'the save remembers that it has played without locks');
   // The pathway still tracks a sandbox town honestly.
   P.observe(town); assert.ok(P.claim(town, claimId(7)));
 }
@@ -365,8 +388,8 @@ async function migration() {
     };
 
     // The generated block in the migration is what the generator produces today.
-    const text = fs.readFileSync(path.join(dir, '20261207010000_city_development_pathway.sql'), 'utf8');
-    assert.ok(text.includes(require('./build-city-progression-sql.cjs').build()), 'run: node scripts/build-city-progression-sql.cjs --write');
+    for (const [name, sql] of Object.entries(require('./build-city-progression-sql.cjs').build()))
+      assert.equal(fs.readFileSync(path.join(dir, name), 'utf8'), sql, name + ' is out of date: run node scripts/build-city-progression-sql.cjs --write');
 
     // ---- definitions match the game ----
     await role('anon');
@@ -517,9 +540,11 @@ async function migration() {
     add(town, 'cafe'); await push(); r = await sync(); assert.equal(r.development_xp, xpBefore);
     const total = (await run('select sum(xp)::int n from public.city_xp_events where town_id = $1', [townId]))[0].n;
     assert.equal(total, r.development_xp);
-    // Sandbox is one-way.
-    town.progression.mode = 'sandbox'; await push(); assert.equal((await sync()).mode, 'sandbox');
-    town.progression.mode = 'campaign'; await push(); assert.equal((await sync()).mode, 'sandbox');
+    // The mode follows the save in both directions; the record keeps that the town has played without locks.
+    assert.equal(r.free_build_used, false); assert.equal(r.origin, 'new');
+    assert.equal(P.setMode(town, 'free'), 'sandbox'); await push(); r = await sync(); assert.equal(r.mode, 'sandbox'); assert.equal(r.free_build_used, true);
+    assert.equal(P.setMode(town, 'campaign'), 'campaign'); await push(); r = await sync(); assert.equal(r.mode, 'campaign'); assert.equal(r.free_build_used, true);
+    await assert.rejects(run("update public.city_progression set mode = 'established' where town_id = $1", [townId]));
     // Reporting views.
     const overview = (await run('select * from public.city_progression_overview where town_id = $1', [townId]))[0];
     assert.equal(overview.city_level, 3); assert.equal(overview.level_name, 'Open for Business'); assert.equal(overview.stage_name, 'Tiny Settlement');
@@ -530,7 +555,7 @@ async function migration() {
     await assert.rejects(run("insert into public.city_level_completions (town_id, level_number, source, verification, game_day, town_version) values ($1, 9, 'assessed', 'client_reported', 1, 1)", [townId]));
     await assert.rejects(run('delete from public.city_reward_claims where town_id = $1', [townId]));
 
-    // An existing town (no progression before): placed from its state, owned content recorded, no rewards.
+    // An existing town (no progression before): placed from its state in Legacy mode, owned content recorded, no rewards.
     const old = newTown(); delete old.progression;
     old.pigs.push(pig({ job: { x: 2, y: 2, map: 'city' } }), pig({ job: { x: 2, y: 2, map: 'city' } }), pig());
     add(old, 'hutch'); add(old, 'hay'); add(old, 'cafe'); add(old, 'bank'); old.goalsDone = ['a', 'b', 'c'];
@@ -540,10 +565,10 @@ async function migration() {
     P.ensure(old);
     const v2 = (await run('select public.save_town($1, 1, $2::jsonb) v', [oldId, JSON.stringify(old)]))[0].v;
     r = (await run('select public.sync_city_progression($1, $2) r', [oldId, v2]))[0].r;
-    assert.equal(r.mode, 'established'); assert.equal(r.city_level, 3); assert.equal(r.verified_level, 3);
+    assert.equal(r.mode, 'legacy'); assert.equal(r.origin, 'existing'); assert.equal(r.free_build_used, true); assert.equal(r.city_level, 3); assert.equal(r.verified_level, 3);
     assert.ok(r.completions.every(c => c.source === 'assessed' && c.verification === 'server_verified'));
     assert.deepEqual(await run('select count(*)::int n from public.city_reward_claims where town_id = $1', [oldId]), [{ n: 0 }]);
-    const kept = (await run("select unlock_key from public.city_unlock_records where town_id = $1 and source = 'owned_before_pathway' order by 1", [oldId])).map(u => u.unlock_key);
+    const kept = (await run("select unlock_key from public.city_unlock_records where town_id = $1 and source = 'owned' order by 1", [oldId])).map(u => u.unlock_key);
     assert.ok(kept.includes('building:bank') && kept.includes('furniture:jacuzzi') && kept.includes('mechanic:banking'));
 
     // Placement does not hold a momentary condition against an existing town: an unhappy, under-employed town

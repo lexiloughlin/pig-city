@@ -55,7 +55,7 @@ dialog.jdialog::backdrop { background: rgba(59,42,26,.55); }
 .jtabs button, .jclose { font: inherit; font-weight: 800; font-size: 13px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); padding: 3px 12px; cursor: pointer; }
 .jtabs button[aria-selected="true"] { background: var(--wood-dark); color: #fff; }
 .jchip { font-size: 12px; font-weight: 800; border: 2px solid var(--ink); border-radius: 999px; padding: 1px 9px; background: #fff; white-space: nowrap; }
-.jchip.campaign { background: #e8f5d6; } .jchip.sandbox { background: #e6ecfb; } .jchip.established { background: #fde9ef; }
+.jchip.campaign { background: #e8f5d6; } .jchip.sandbox { background: #e6ecfb; } .jchip.legacy { background: #fde9ef; }
 .jbody { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(320px, 420px); min-height: 0; }
 .jmap { overflow-y: auto; overflow-x: hidden; background: #f3f8e3; border-right: 3px solid var(--ink); position: relative; }
 .jmap svg.jroad { display: block; width: 100%; height: auto; }

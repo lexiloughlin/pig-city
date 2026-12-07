@@ -416,12 +416,18 @@
   function context(marks) { const xp = xpOf(marks); return { xp: xp.total, bySource: xp.bySource, byBranch: xp.byBranch, tiers: tiersOf(xp.byBranch) }; }
 
   // ---------------------------------------------------------------- town state (saved as town.progression)
-  const MODES = ['campaign', 'established', 'sandbox'];
+  // campaign: content opens with the town's level. legacy and sandbox: nothing is locked and the pathway still
+  // counts. legacy is the free mode of a town that existed before the pathway; sandbox that of a new town.
+  // origin says which of the two a town is. Switching between campaign and the town's free mode can be undone.
+  const MODES = ['campaign', 'legacy', 'sandbox'];
+  const ORIGINS = ['new', 'existing'];
+  const freeModeOf = p => (p.origin === 'existing' ? 'legacy' : 'sandbox');
   const valid = p => !!p && typeof p === 'object' && p.v === VERSION && MODES.includes(p.mode) && Number.isInteger(p.level) && p.level >= 1 && p.level <= 50
     && p.marks && typeof p.marks === 'object' && p.met && typeof p.met === 'object' && p.done && typeof p.done === 'object';
   const dayOf = state => Math.floor(num(state.clock) / GAME_DAY) + 1;
   function blank(mode) {
-    return { v: VERSION, mode, level: 1, marks: {}, met: {}, done: {}, owned: [], pin: null, branches: {}, requests: { active: [], done: 0, last: {}, day: 0, today: 0 } };
+    return { v: VERSION, mode, origin: mode === 'legacy' ? 'existing' : 'new', level: 1, marks: {}, met: {}, done: {}, owned: [], pin: null, branches: {},
+      freeBuild: mode !== 'campaign', requests: { active: [], done: 0, last: {}, day: 0, today: 0 } };
   }
   function requirementValue(state, req, ctx) { return req.metric ? metric(state, req.metric, req.params, ctx) : 0; }
   // Used only to place an existing town: its lasting achievements decide the level.
@@ -445,10 +451,10 @@
     if (list(state.city).length > 1) owned.add('mechanic:job_city');
     return [...owned].sort();
   }
-  // Places an existing town on the pathway from its verified state. Nothing is removed and no rewards are
-  // issued for levels reached before the pathway existed.
+  // Places an existing town on the pathway from its verified state, in Legacy mode: nothing it could build
+  // before becomes locked. Nothing is removed and no rewards are issued for levels reached before the pathway.
   function assess(state) {
-    const p = blank('established');
+    const p = blank('legacy');
     p.marks = readMarks(state, null);
     const ctx = context(p.marks), day = dayOf(state);
     let level = 1;
@@ -466,12 +472,15 @@
   // Called on every load. fresh: the town was just created by this version (state.progression.fresh).
   function ensure(state) {
     const current = state.progression;
+    if (current && typeof current === 'object' && current.mode === 'established') current.mode = 'legacy'; // name used before release
     if (valid(current)) {
+      if (!ORIGINS.includes(current.origin)) current.origin = current.mode === 'legacy' || current.assessed ? 'existing' : 'new';
+      if (current.mode !== 'campaign') current.freeBuild = true;
       if (!current.requests || typeof current.requests !== 'object') current.requests = blank(current.mode).requests;
       if (!Array.isArray(current.owned)) current.owned = [];
       return { progression: current, created: null };
     }
-    if (current && typeof current === 'object' && current.fresh && MODES.includes(current.mode) && current.mode !== 'established') {
+    if (current && typeof current === 'object' && current.fresh && (current.mode === 'campaign' || current.mode === 'sandbox')) {
       const p = blank(current.mode);
       p.marks = readMarks(state, null);
       p.branches = context(p.marks).tiers;
@@ -485,15 +494,15 @@
   // ---------------------------------------------------------------- unlocks
   const effectiveLevel = level => Math.min(level, LAST_ACTIVE);
   const mechanicUnlocked = (progression, mechanic) => {
-    if (!progression || progression.mode === 'sandbox') return true;
+    if (!progression || progression.mode !== 'campaign') return true;
     const gate = UNLOCK_BY_KEY.get('mechanic:' + mechanic);
     return !gate || progression.level >= effectiveLevel(gate.level) || (progression.owned || []).includes('mechanic:' + mechanic);
   };
   // The milestone that opens a piece of content for this town, or null when it is already available.
   // def: the catalog entry (build menu or furniture definition), used to tell Job City and district items apart.
   function gateOf(progression, kind, key, def) {
-    if (!progression || progression.mode === 'sandbox') return null;
-    if ((progression.owned || []).includes(kind + ':' + key)) return null; // already owned before the pathway existed
+    if (!progression || progression.mode !== 'campaign') return null;
+    if ((progression.owned || []).includes(kind + ':' + key)) return null; // the town already has it
     const direct = UNLOCK_BY_KEY.get(kind + ':' + key);
     const mechanic = MECHANIC_OF(kind, key, def);
     const directLevel = direct && progression.level < effectiveLevel(direct.level) ? effectiveLevel(direct.level) : 0;
@@ -576,8 +585,18 @@
       unlocks: opened, next: next || null, pathwayComplete: target.number === LAST_ACTIVE,
     };
   }
-  // One-way: a Sandbox town keeps every building available and stays a Sandbox town.
-  function toSandbox(state) { const p = state.progression; if (p.mode === 'sandbox') return false; p.previousMode = p.mode; p.mode = 'sandbox'; return true; }
+  // Switches between Campaign and the town's free mode (Legacy for a town that existed before the pathway,
+  // Sandbox for a new one). It can always be switched back. Going to Campaign records everything the town
+  // has as owned first, so nothing it built while free becomes restricted. Returns the new mode, or null.
+  function setMode(state, target) {
+    const p = state.progression, free = freeModeOf(p);
+    const next = target === 'campaign' ? 'campaign' : target === 'free' || target === free ? free : null;
+    if (!next || next === p.mode) return null;
+    if (next === 'campaign') p.owned = [...new Set((p.owned || []).concat(ownedContent(state)))].sort();
+    else p.freeBuild = true;
+    p.mode = next;
+    return next;
+  }
 
   // ---------------------------------------------------------------- the view the screens read
   function status(state) {
@@ -601,7 +620,7 @@
     const levels = LEVELS.map(describe);
     const nextXp = target ? target.xp : null, baseXp = levelDef(p.level).xp;
     return {
-      mode: p.mode, level: p.level, stage: STAGES[stageOf(p.level) - 1], xp: ctx.xp, nextXp, baseXp,
+      mode: p.mode, origin: p.origin, freeMode: freeModeOf(p), locks: p.mode === 'campaign', freeBuild: !!p.freeBuild, level: p.level, stage: STAGES[stageOf(p.level) - 1], xp: ctx.xp, nextXp, baseXp,
       target: target ? levels[target.number - 1] : null, ready: ready(state), levels, lastActive: LAST_ACTIVE,
       branches: BRANCHES.map(b => {
         const tier = ctx.tiers[b.key], xp = ctx.byBranch[b.key];
@@ -728,16 +747,16 @@
   const GOAL_ALL = new Set(['mall']);
   function goalAvailable(progression, goalId, defs) {
     const needs = GOAL_NEEDS[goalId];
-    if (!needs || !progression || progression.mode === 'sandbox') return true;
+    if (!needs || !progression || progression.mode !== 'campaign') return true;
     const ok = ([kind, key]) => (kind === 'mechanic' ? mechanicUnlocked(progression, key) : unlocked(progression, kind, key, defs && defs[key]));
     return GOAL_ALL.has(goalId) ? needs.every(ok) : needs.some(ok);
   }
 
   const api = {
-    VERSION, GAME_DAY, LAST_ACTIVE, STAGES, BRANCHES, BRANCH_TIERS, XP_SOURCES, LEVELS, UNLOCKS, COLLECTIONS, MECHANICS, METRICS,
+    VERSION, GAME_DAY, LAST_ACTIVE, MODES, ORIGINS, STAGES, BRANCHES, BRANCH_TIERS, XP_SOURCES, LEVELS, UNLOCKS, COLLECTIONS, MECHANICS, METRICS,
     FARM_TYPES, BUSINESS_TYPES, SERVICE_TYPES, DECOR_TYPES, REQUEST_TEMPLATES, GOAL_NEEDS,
     levelDef, stageOf, metric, sourceXp, readMarks, xpOf, tierOf, context, valid, blank, assess, ensure, ownedContent,
-    unlockOf, gateOf, unlocked, mechanicUnlocked, unlocksAt, observe, nextLevel, ready, claim, toSandbox, status, pin,
+    unlockOf, gateOf, unlocked, mechanicUnlocked, unlocksAt, observe, nextLevel, ready, claim, setMode, freeModeOf, status, pin,
     updateRequests, requestsStatus, requestReward, goalAvailable, dayOf,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
