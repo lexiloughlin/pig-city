@@ -33,6 +33,7 @@ See [the gameplay tracking documentation](docs/GAMEPLAY_TRACKING.md), [cloud sav
 | Durable history | Append-only domain events for meaningful actions. Use command IDs or stable natural observation keys to deduplicate retries. Include actor, affected entities, simulation time and relevant configuration version. |
 | Economic effects | Shared atomic coin and resource commands with exact amounts, balanced money postings and explicitly named resource sources or sinks. |
 | Configuration | Versioned economic rules identified on material events and transactions. Historical amounts remain reproducible after a rule changes. See [Economy configuration](ECONOMY_CONFIGURATION.md). |
+| City progression | Versioned level, objective, unlock, reward and XP-source definitions (`city_*` tables, `definition_version`). Per-town progression is projected from the accepted checkpoint by `sync_city_progression`, which recomputes metrics and XP and labels each completed level `server_verified` or `client_reported`. Development XP is derived from marks (highest values reached), so there is no separately writable XP balance. See [City progression](docs/CITY_PROGRESSION.md). |
 | Derived analytics | Owner-scoped SQL views for existing records. Materialize only when traffic justifies it and the owner boundary still holds. |
 | Checkpoints and visual metadata | JSONB for versioned recovery checkpoints, appearance parameters and genuinely flexible metadata. Keep camera transforms, particle effects and per-frame animation in memory. |
 

@@ -1,0 +1,143 @@
+/* City Journey: pathway screen, side card, catalog locks and the level-up celebration.
+   Uses the game's own variables (--ink, --card, --fleece ...) and fonts. */
+.jsvg { display: inline-block; vertical-align: middle; flex: none; }
+#journeyBtn { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px 3px 6px; }
+#journeyBtn .jlv { background: #fff; color: var(--ink); border: 2px solid var(--ink); border-radius: 999px; min-width: 24px; height: 24px; display: inline-grid; place-items: center; font-size: 14px; padding: 0 5px; }
+#journeyBtn.ready { animation: jpulse 1.4s ease-in-out infinite; background: #c9853a; }
+@keyframes jpulse { 0%, 100% { box-shadow: 0 3px 0 var(--ink), 0 0 0 0 rgba(233,185,59,.7); } 50% { box-shadow: 0 3px 0 var(--ink), 0 0 0 9px rgba(233,185,59,0); } }
+body.pig-life #journeyPanel, body.pig-life #journeyBtn { display: none !important; }
+
+/* ---- side card ---- */
+#journeyPanel .jhead { display: grid; grid-template-columns: 62px 1fr; gap: 10px; align-items: center; cursor: pointer; }
+#journeyPanel .jmedal { width: 62px; height: 62px; border-radius: 50%; background: #fff8f0; border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink); display: grid; place-items: center; overflow: hidden; }
+#journeyPanel .jname { font-family: var(--font-display); font-size: 19px; line-height: 1.05; }
+#journeyPanel .jstage { font-size: 12px; font-weight: 800; color: var(--muted); }
+.jbar { height: 12px; background: #f1e3dc; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; margin: 6px 0 2px; position: relative; }
+.jbar > i { display: block; height: 100%; background: linear-gradient(90deg, #a98bd9, #f4a3b8 60%, #e9b93b); border-radius: 999px; transition: width .5s; }
+.jbar.done > i { background: linear-gradient(90deg, #9cc65a, #5f8f2e); }
+.jbarlabel { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; color: var(--muted); }
+.jobj { display: grid; grid-template-columns: 22px 1fr auto; gap: 2px 6px; align-items: center; background: #fff; border: 2px solid var(--fleece-deep); border-radius: 12px; padding: 5px 8px; margin-top: 6px; font-size: 13px; }
+.jobj.met { background: #f2f9e8; border-color: #b9d98e; }
+.jobj.pinned { border-color: var(--ink); box-shadow: 0 2px 0 var(--ink); }
+.jobj .jnum { font-weight: 800; font-size: 12px; white-space: nowrap; }
+.jobj .jtrack { grid-column: 2 / -1; height: 6px; background: #f1e3dc; border-radius: 999px; overflow: hidden; border: 1.5px solid var(--ink); }
+.jobj .jtrack > i { display: block; height: 100%; background: #f4a3b8; }
+.jobj.met .jtrack > i { background: #9cc65a; }
+.jobj .jhint { grid-column: 2 / -1; font-size: 12px; color: var(--muted); line-height: 1.35; }
+.jobj button.jpin { border: 0; background: none; padding: 0; cursor: pointer; opacity: .35; line-height: 0; }
+.jobj button.jpin[aria-pressed="true"], .jobj button.jpin:hover { opacity: 1; }
+#journeyPanel h3 { font-family: var(--font-display); font-weight: 400; font-size: 16px; margin: 10px 0 0; color: var(--hay-deep); }
+.jreq { display: grid; grid-template-columns: 30px 1fr; gap: 2px 8px; align-items: center; background: #fffaf0; border: 2px dashed var(--wood); border-radius: 12px; padding: 5px 8px; margin-top: 6px; font-size: 13px; }
+.jreq .jtrack { grid-column: 2; height: 6px; background: #f1e3dc; border-radius: 999px; overflow: hidden; border: 1.5px solid var(--ink); }
+.jreq .jtrack > i { display: block; height: 100%; background: #e9b93b; }
+.jreq .jpay { font-size: 12px; font-weight: 800; color: var(--muted); display: inline-flex; align-items: center; gap: 3px; }
+.btn.jclaim { width: 100%; margin-top: 8px; background: #c9853a; font-size: 19px; animation: jpulse 1.4s ease-in-out infinite; }
+.jnote { font-size: 12px; color: var(--muted); margin: 6px 0 0; line-height: 1.4; }
+
+/* ---- catalog locks ---- */
+.tool.jlocked { position: relative; background: repeating-linear-gradient(135deg, #faf3ee 0 8px, #f3e7df 8px 16px); border-style: dashed; }
+.tool.jlocked > canvas, .tool.jlocked > .ic { filter: grayscale(.85); opacity: .55; }
+.tool.jlocked b { color: var(--muted); }
+.tool.jlocked:disabled { opacity: 1; cursor: pointer; }
+.tool .jlock { position: absolute; top: 3px; right: 3px; display: inline-flex; align-items: center; gap: 2px; background: #fff; border: 2px solid var(--ink); border-radius: 999px; padding: 0 6px 0 2px; font-size: 11px; font-weight: 800; color: var(--ink); line-height: 1.5; }
+.btn.jgated { filter: grayscale(.8); opacity: .7; }
+
+/* ---- dialogs ---- */
+dialog.jdialog { border: 3px solid var(--ink); border-radius: 22px; box-shadow: 0 8px 0 var(--ink); background: var(--card); color: var(--ink); padding: 0; font-family: var(--font-body); max-width: none; }
+dialog.jdialog::backdrop { background: rgba(59,42,26,.55); }
+#journeyDialog { width: min(1120px, 96vw); height: min(820px, 94vh); overflow: hidden; }
+#journeyDialog[open] { display: grid; grid-template-rows: auto 1fr; }
+.jtop { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 3px solid var(--ink); background: #fff3e2; flex-wrap: wrap; }
+.jtop h2 { font-family: var(--font-display); font-weight: 400; font-size: 28px; margin: 0; color: var(--wood-dark); text-shadow: 2px 2px 0 var(--ink); -webkit-text-stroke: .4px var(--ink); }
+.jtop .jsum { flex: 1; min-width: 200px; }
+.jtop .jsum b { font-family: var(--font-display); font-weight: 400; font-size: 17px; }
+.jtabs { display: flex; gap: 4px; }
+.jtabs button, .jclose { font: inherit; font-weight: 800; font-size: 13px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); padding: 3px 12px; cursor: pointer; }
+.jtabs button[aria-selected="true"] { background: var(--wood-dark); color: #fff; }
+.jchip { font-size: 12px; font-weight: 800; border: 2px solid var(--ink); border-radius: 999px; padding: 1px 9px; background: #fff; white-space: nowrap; }
+.jchip.campaign { background: #e8f5d6; } .jchip.sandbox { background: #e6ecfb; } .jchip.established { background: #fde9ef; }
+.jbody { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(320px, 420px); min-height: 0; }
+.jmap { overflow-y: auto; overflow-x: hidden; background: #f3f8e3; border-right: 3px solid var(--ink); position: relative; }
+.jmap svg.jroad { display: block; width: 100%; height: auto; }
+.jnode { cursor: pointer; }
+.jnode .jplate { transition: transform .15s; transform-box: fill-box; transform-origin: center; }
+.jnode:hover .jplate, .jnode:focus-visible .jplate { transform: scale(1.07); }
+.jnode:focus-visible { outline: none; }
+.jnode:focus-visible .jring { stroke: #7fc1ea; stroke-width: 5; }
+.jnode.locked .jart, .jnode.soon .jart { filter: grayscale(1) opacity(.55); }
+.jnode.selected .jring { stroke: var(--ink); stroke-width: 4; stroke-dasharray: 5 5; animation: jspin 9s linear infinite; transform-box: fill-box; transform-origin: center; }
+.jnode.current .jglow, .jnode.ready .jglow { animation: jglow 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes jspin { to { transform: rotate(360deg); } }
+@keyframes jglow { 0%, 100% { opacity: .9; transform: scale(1); } 50% { opacity: .25; transform: scale(1.22); } }
+.jlabel { font-family: "Chewy", "Comic Sans MS", system-ui, sans-serif; font-size: 17px; fill: #3b2a1a; paint-order: stroke; stroke: #fff8f0; stroke-width: 5px; stroke-linejoin: round; }
+.jsub { font-family: "Nunito", system-ui, sans-serif; font-weight: 800; font-size: 11px; fill: #8a6a52; paint-order: stroke; stroke: #fff8f0; stroke-width: 4px; stroke-linejoin: round; }
+.jbanner { font-family: "Chewy", "Comic Sans MS", system-ui, sans-serif; font-size: 22px; fill: #fff; paint-order: stroke; stroke: #3b2a1a; stroke-width: 5px; stroke-linejoin: round; }
+.jside { overflow-y: auto; padding: 14px; }
+.jdetail .jhero { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; }
+.jdetail .jbig { width: 96px; height: 96px; border-radius: 50%; background: #fff8f0; border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink); display: grid; place-items: center; }
+.jdetail .jbig.locked svg { filter: grayscale(1) opacity(.6); }
+.jdetail h3 { font-family: var(--font-display); font-weight: 400; font-size: 26px; margin: 0; line-height: 1; }
+.jdetail h4 { font-family: var(--font-display); font-weight: 400; font-size: 18px; margin: 14px 0 0; color: var(--hay-deep); }
+.jdetail p { margin: 6px 0 0; font-size: 14px; line-height: 1.45; }
+.jstate { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; border: 2px solid var(--ink); border-radius: 999px; padding: 1px 9px 1px 3px; background: #fff; margin-top: 4px; }
+.jstate.done { background: #e8f5d6; } .jstate.ready { background: #ffe9b8; } .jstate.current { background: #fde9ef; } .jstate.soon { background: #eee8e2; }
+.jrewards { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.jreward { display: inline-flex; align-items: center; gap: 5px; background: #fff7dc; border: 2px solid var(--ink); border-radius: 12px; padding: 3px 10px 3px 5px; font-weight: 800; font-size: 14px; }
+.junlocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; margin-top: 6px; }
+.junlock { background: #fff; border: 2px solid var(--fleece-deep); border-radius: 12px; padding: 5px 4px; text-align: center; font-size: 12px; font-weight: 800; line-height: 1.2; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.junlock canvas { width: 76px; height: auto; aspect-ratio: 7 / 5; }
+.junlock.mech { grid-column: 1 / -1; flex-direction: row; text-align: left; gap: 8px; padding: 6px 10px; background: #eef6fd; border-color: #a9cfe9; font-weight: 400; font-size: 13px; }
+.junlock.mech b { font-family: var(--font-display); font-weight: 400; font-size: 16px; display: block; }
+.junlock.flash { border-color: var(--ink); box-shadow: 0 0 0 4px #e9b93b; }
+.junlock small { color: var(--muted); font-weight: 800; font-size: 11px; }
+.jbranches { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; padding: 14px; overflow-y: auto; align-content: start; }
+.jbranch { background: #fff; border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink); padding: 12px; }
+.jbranch header { display: grid; grid-template-columns: 56px 1fr; gap: 10px; align-items: center; }
+.jbranch h3 { font-family: var(--font-display); font-weight: 400; font-size: 20px; margin: 0; line-height: 1.05; }
+.jbranch table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+.jbranch td { padding: 2px 0; border-top: 1px dashed var(--fleece-deep); }
+.jbranch td.num { text-align: right; font-weight: 800; white-space: nowrap; }
+.jfoot { padding: 0 14px 14px; grid-column: 1 / -1; }
+
+/* ---- celebration ---- */
+#journeyCelebrate { width: min(640px, 94vw); max-height: 92vh; overflow: hidden; text-align: center; background: radial-gradient(circle at 50% 0%, #fff7dc, var(--card) 60%); }
+#journeyCelebrate[open] { display: flex; flex-direction: column; }
+#journeyCelebrate .jcin { overflow-y: auto; padding: 18px 20px 16px; position: relative; }
+#journeyCelebrate canvas.jconfetti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+#journeyCelebrate .jrays { position: absolute; left: 50%; top: 96px; width: 420px; height: 420px; margin: -210px 0 0 -210px; background: repeating-conic-gradient(rgba(233,185,59,.28) 0 12deg, transparent 12deg 24deg); border-radius: 50%; animation: jspin 26s linear infinite; z-index: 0; -webkit-mask-image: radial-gradient(circle, #000 30%, transparent 70%); mask-image: radial-gradient(circle, #000 30%, transparent 70%); }
+#journeyCelebrate .jcin > *:not(.jrays):not(.jconfetti) { position: relative; z-index: 1; }
+#journeyCelebrate .jkicker { font-weight: 800; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+#journeyCelebrate h2 { font-family: var(--font-display); font-weight: 400; font-size: 40px; margin: 2px 0 0; color: var(--wood-dark); text-shadow: 3px 3px 0 var(--ink); -webkit-text-stroke: .5px var(--ink); line-height: 1; }
+#journeyCelebrate .jbadge { width: 150px; height: 150px; margin: 12px auto 4px; border-radius: 50%; background: #fff8f0; border: 4px solid var(--ink); box-shadow: 0 6px 0 var(--ink); display: grid; place-items: center; animation: jpop .7s cubic-bezier(.2, 1.6, .4, 1) both; }
+@keyframes jpop { from { transform: scale(.2) rotate(-18deg); opacity: 0; } to { transform: none; opacity: 1; } }
+#journeyCelebrate .jlevels { display: flex; justify-content: center; align-items: center; gap: 12px; font-family: var(--font-display); font-size: 24px; margin-top: 6px; }
+#journeyCelebrate .jlevels span { border: 3px solid var(--ink); border-radius: 14px; padding: 2px 14px; background: #fff; }
+#journeyCelebrate .jlevels span.new { background: #ffe9b8; box-shadow: 0 3px 0 var(--ink); animation: jpop .6s .35s cubic-bezier(.2, 1.6, .4, 1) both; }
+#journeyCelebrate .jrank { display: inline-block; margin-top: 10px; background: #e88fa5; color: #fff; border: 3px solid var(--ink); border-radius: 999px; padding: 3px 18px; font-family: var(--font-display); font-size: 22px; box-shadow: 0 3px 0 var(--ink); animation: jpop .6s .6s cubic-bezier(.2, 1.6, .4, 1) both; }
+#journeyCelebrate h4 { font-family: var(--font-display); font-weight: 400; font-size: 18px; margin: 14px 0 4px; color: var(--hay-deep); }
+#journeyCelebrate ul.jdone { list-style: none; margin: 0 auto; padding: 0; display: inline-grid; gap: 3px; text-align: left; font-size: 14px; }
+#journeyCelebrate ul.jdone li { display: flex; gap: 6px; align-items: center; }
+#journeyCelebrate .jnext { background: #fff; border: 2px dashed var(--wood); border-radius: 14px; padding: 8px 12px; margin-top: 12px; display: grid; grid-template-columns: 52px 1fr; gap: 10px; align-items: center; text-align: left; font-size: 13px; }
+#journeyCelebrate .jnext b { font-family: var(--font-display); font-weight: 400; font-size: 18px; }
+#journeyCelebrate .jactions { display: flex; gap: 8px; justify-content: center; padding: 10px 16px 14px; border-top: 3px solid var(--ink); background: #fff3e2; }
+#journeyCelebrate.major h2 { font-size: 48px; color: #c9853a; }
+#journeyCelebrate.major .jbadge { width: 176px; height: 176px; border-color: #c9853a; box-shadow: 0 6px 0 var(--ink), 0 0 0 8px rgba(233,185,59,.45); }
+
+/* ---- new town chooser ---- */
+#journeyMode { width: min(620px, 94vw); padding: 18px; }
+#journeyMode h2 { font-family: var(--font-display); font-weight: 400; font-size: 28px; margin: 0 0 4px; }
+#journeyMode .jmodes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+#journeyMode .jmodecard { font: inherit; text-align: left; color: var(--ink); background: #fff; border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink); padding: 12px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
+#journeyMode .jmodecard:hover { background: #fff7dc; }
+#journeyMode .jmodecard b { font-family: var(--font-display); font-weight: 400; font-size: 22px; }
+#journeyMode .jmodecard span { font-size: 13px; line-height: 1.4; color: var(--muted); }
+
+@media (max-width: 820px) {
+  #journeyDialog { height: 94vh; }
+  .jbody { grid-template-columns: 1fr; grid-template-rows: minmax(0, 46%) minmax(0, 1fr); }
+  .jmap { border-right: 0; border-bottom: 3px solid var(--ink); }
+  #journeyMode .jmodes { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #journeyBtn.ready, .jclaim, .jnode .jglow, .jnode .jring, #journeyCelebrate .jrays, #journeyCelebrate .jbadge, #journeyCelebrate .jlevels span.new, #journeyCelebrate .jrank { animation: none !important; }
+}

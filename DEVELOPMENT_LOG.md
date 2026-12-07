@@ -1,5 +1,19 @@
 # Development log
 
+## 2026-12-06 — City Development Pathway (city levels, objectives, unlocks, City Journey)
+
+- Branch `city-development-pathway`. **Not on `main`, and the migration is not deployed.** Full description: `docs/CITY_PROGRESSION.md`.
+- Implemented: 50 city levels in 10 stages. Levels 1–10 are playable; 11–20 are defined and 21–50 planned, visible but not completable. Development XP from 20 configurable sources, counted at the highest point the town has reached (rebuilding earns nothing, returns diminish). Four branches with tiers. Objectives from real town state that stay ticked. Claimed rewards. Unlocks for buildings, seven furniture collections and eight mechanics. Locked items stay in the catalogs with a padlock and open their milestone when clicked. Town requests generated from the town's condition, never for locked content. Goal badges that need locked content are hidden until possible. City needs do not penalise a service the town cannot build yet.
+- Screens: City Journey button and side card (level, XP bar, pinned objective, town requests, claim), a pathway screen with a hand-drawn winding road of all 50 milestones (34 SVG icons, no emoji), milestone details with requirements, progress, rewards and previews of unlocked buildings and furniture, branches, "How XP works", and a level-up celebration with confetti and two new sounds (bigger for major milestones and new ranks).
+- Existing towns: never reset. An older save is placed at the level its buildings, residents, jobs, wages and badges support (momentary conditions and town requests are not held against it), with no rewards for those levels, and everything it already owns stays available. New towns choose Campaign or Sandbox; a Campaign town can switch to Sandbox, not back.
+- Database: migration `20261207010000_city_development_pathway.sql` (9 definition tables generated from the game's definitions, 6 owner-scoped per-town tables, 2 views, `sync_city_progression`). The save stays the gameplay authority; the function recomputes everything from the accepted cloud checkpoint and labels each level `server_verified` or `client_reported`. No save schema bump.
+- Read-only checks against the hosted project (2026-12-06): schema, functions, policies and migration registry inspected. From the stored figures, the cloud town with 24 residents would be placed at Level 10 and the older 8-resident copy at Level 3 (it has 8 of the 10 residents Level 4 asks for). This was worked out from queried counts, not by running the new function there.
+- Tested and passed: `scripts/test-city-progression.cjs` (engine, and on PGlite the definitions, SQL/JS metric parity and the sync function); `scripts/test-city-journey-chrome.cjs` in headless Chrome at 1440 px and 390 px, four cases, no page errors; the 26 Node test scripts that run without Electron; `scripts/audit-sandbox.js` (29/29).
+- Pacing measured with a scripted player on the real game loop: Level 2 at 23 s, Level 3 at about 1 minute, Level 4 at about 3 minutes of game time. Levels 5–10 are a first balance pass from measured income rates and have not been played end to end.
+- Not tested: Electron (`scripts/test-city-journey-browser.cjs` was written, not run), the Mac app, Safari, touch, a signed-in browser syncing to the real cloud, a second device.
+- Not built: personal player level 1–100, business reputation, accessory rewards, branch-specific unlocks, a guided-tour step.
+- Found while auditing, not changed: the hosted registry does not list `20261203005650_validated_town_restore.sql` or `20261204010000_city_needs.sql`. `assets/cloud.js` on `main` calls `restore_town` with three arguments (`p_expected_version`), and the hosted database only has the two-argument function, so restoring an earlier version from Cloud history will fail there until that migration is applied.
+
 ## 2026-12-03 — Rotate buildings anywhere
 
 - Published first: box clear is on `main`.

@@ -69,6 +69,85 @@ erDiagram
 - `town_population_summary`, `gameplay_daily`, `gameplay_pig_snapshots` and `gameplay_latest_pigs` are invoker-security read models. They follow the underlying owner visibility policies.
 - The recovered `city_shares` migration matches the hosted source. Its owner refers to Auth. `get_shared_city` looks up a published snapshot by its share ID. [Data dictionary](DATA_DICTIONARY.md) and [migration history](DATABASE_MIGRATION_HISTORY.md).
 
+## City Development Pathway (migration 20261207010000, not deployed)
+
+```mermaid
+erDiagram
+    city_development_stages ||--|{ city_level_definitions : groups
+    city_level_definitions ||--o| city_level_definitions : next_level
+    city_level_definitions ||--o{ city_level_prerequisites : requires
+    city_level_definitions ||--|{ city_level_requirements : has
+    city_level_definitions ||--|{ city_milestone_rewards : pays
+    city_level_definitions ||--o{ city_unlockables : opens
+    city_development_branches ||--|{ city_branch_tiers : has
+    city_development_branches ||--o{ city_xp_sources : groups
+    towns ||--o| city_progression : has
+    city_progression ||--o{ city_level_completions : completed
+    city_level_definitions ||--o{ city_level_completions : level
+    city_level_completions ||--o{ city_reward_claims : paid
+    city_milestone_rewards ||--o{ city_reward_claims : reward
+    city_progression ||--o{ city_unlock_records : unlocked
+    city_unlockables ||--o{ city_unlock_records : content
+    city_progression ||--o{ city_xp_events : earned
+    city_xp_sources ||--o{ city_xp_events : source
+    city_progression ||--o{ city_branch_progress : reached
+    city_branch_tiers ||--o{ city_branch_progress : tier
+    city_level_definitions {
+        smallint level_number PK
+        integer definition_version
+        text level_key UK
+        smallint stage_number FK
+        integer xp_required
+        boolean is_major
+        text status
+        smallint next_level FK
+    }
+    city_level_requirements {
+        text requirement_key PK
+        smallint level_number FK
+        text metric
+        jsonb params
+        numeric target
+        boolean counts_for_assessment
+    }
+    city_progression {
+        uuid town_id PK
+        text mode
+        smallint city_level FK
+        smallint verified_level
+        integer development_xp
+        integer reported_xp
+        jsonb marks
+        jsonb objectives_met
+        integer town_version
+    }
+    city_level_completions {
+        uuid town_id PK
+        smallint level_number PK
+        text source
+        text verification
+        uuid claim_id
+    }
+    city_reward_claims {
+        uuid town_id PK
+        smallint level_number PK
+        text reward_kind PK
+        uuid claim_id UK
+        integer amount
+    }
+    city_xp_events {
+        uuid town_id PK
+        text source_key PK
+        numeric mark_to PK
+        integer xp
+    }
+```
+
+- Definition tables are keyed by stable codes and carry `definition_version`. They mirror `assets/js/city-progression.js`; the rows are generated from it.
+- Every per-town table hangs off `city_progression`, which hangs off `towns` with `on delete cascade`. Ownership is always resolved through `towns.player_id`.
+- Primary keys make each write idempotent: one completion per town and level, one reward claim per town, level and reward, one unlock record per town and item, one XP row per town, source and mark.
+- The sum of `city_xp_events.xp` for a town equals `city_progression.development_xp`.
+
 ## Historical account and pig schema
 
 These linked entities appear in the archived-access schema and checked-in legacy migrations. This is an inventory of SQL relationships, with no claim that all live columns match the historical scripts. See [the audit](DATABASE_COVERAGE_AUDIT.md).

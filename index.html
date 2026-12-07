@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pig City</title>
+<link rel="stylesheet" href="assets/css/city-journey.css">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src https://mrbmybiwxayhhneixdgc.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none'">
 <style>
 /* fonts ship with the game (no network needed, works inside the Mac App Store sandbox) */
@@ -672,6 +673,9 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 <script src="assets/js/warehouse-economy.js"></script>
 <script src="assets/js/mayor-dashboard.js"></script>
 <script src="assets/js/city-needs.js"></script>
+<script src="assets/js/city-progression.js"></script>
+<script src="assets/js/city-journey-art.js"></script>
+<script src="assets/js/city-journey.js"></script>
 <script src="assets/js/art-studio.js"></script>
 <script src="assets/js/simulation.js?v=7"></script>
 <script src="assets/js/save-history.js"></script>
@@ -1547,7 +1551,8 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   const pigMap = p => p.trip ? p.trip.legs[p.trip.i].map : (p.loc || 'home');
   const pigPos = p => p.trip ? { x: p.trip.x, y: p.trip.y } : { x: p.x, y: p.y };
   function newTown() {
-    const g = { coins: 80, hay: 12, water: 12, veg: 6, buildings: [], pigs: [], poops: [], time: 0, breedT: 20, born: 0, best: 5, prod: {}, goalsDone: [], stats: {} };
+    const g = { coins: 80, hay: 12, water: 12, veg: 6, buildings: [], pigs: [], poops: [], time: 0, breedT: 20, born: 0, best: 5, prod: {}, goalsDone: [], stats: {},
+      progression: { v: 1, mode: 'campaign', fresh: true } }; // a new town starts the City Journey at Level 1 (city-progression.js)
     const place = (type, x, y) => g.buildings.push({ type, x, y, t: Math.random() * 3 });
     place('hutch', 1, 1); place('hutch', 4, 1);
     place('hay', 2, 7); place('water', 12, 2); place('garden', 4, 7);
@@ -2840,7 +2845,10 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       el.innerHTML = `${furnitureThumb || bth ? '<canvas class="thumb" width="168" height="120"></canvas>' : `<span class="ic" aria-hidden="true">${b.ic}</span>`}<b>${b.name}</b>${b.cost ? `<span class="cost">${b.cost} 🪙</span>` : '<span class="cost">0 🪙</span>'}`;
       if (furnitureThumb) furnThumb(k, el.querySelector('canvas'));
       else if (bth) bldThumb(k, el.querySelector('canvas'));
-      el.addEventListener('click', () => { tool = tool === k ? null : k; furnitureMove = null; sfx('tap'); syncTools(); });
+      // City Journey: content the town has not unlocked yet stays visible, and a click shows its milestone.
+      const journeyKind = view === 'inside' ? 'furniture' : 'building';
+      const journeyLocked = window.PigCityJourney ? PigCityJourney.decorateTool(el, journeyKind, k) : 0;
+      el.addEventListener('click', () => { if (journeyLocked && PigCityJourney.gate(journeyKind, k)) { sfx('tap'); PigCityJourney.openFor(journeyKind, k); return; } tool = tool === k ? null : k; furnitureMove = null; sfx('tap'); syncTools(); });
       el.addEventListener('pointerenter', () => { hoverTool = k; syncTools(); });
       el.addEventListener('pointerleave', () => { hoverTool = null; syncTools(); });
       toolsEl.appendChild(el);
@@ -2869,7 +2877,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     [...toolsEl.children].forEach(el => {
       const k = el.dataset.k;
       el.setAttribute('aria-pressed', tool === k ? 'true' : 'false');
-      el.disabled = TD(k) ? TD(k).cost > G.coins && tool !== k : false;
+      el.disabled = TD(k) ? TD(k).cost > G.coins && tool !== k && !el.classList.contains('jlocked') : false;
     });
     if (view === 'inside' && cat === 'style') return;
     const show = (hoverTool && TD(hoverTool) ? hoverTool : null) || (tool && TD(tool) ? tool : null);
@@ -2881,7 +2889,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     $('toolHint').innerHTML = tool === 'bulldoze' && !hoverTool ? 'Click a building to remove it, or drag a box to clear a whole area. You get back half of what you spent.'
       : tool === 'upgrade' && !hoverTool ? 'Click a building to upgrade it through level 3. Homes fit 4, 6 or 8 pigs; upgraded buildings work better.'
       : show && B[show].district ? districtHint(show)
-      : show ? `<b>${B[show].ic} ${B[show].name}</b>${B[show].cost ? ` · ${B[show].cost} 🪙` : ''} · ${B[show].desc}${tool === show && B[show].cost ? (show === 'bridge' ? '. Press Esc to stop.' : ['road', 'path'].includes(show) ? '. Click and drag to paint it, or press Esc to stop.' : '. Click empty grass to place it, or press Esc to stop.') : ''}`
+      : show ? `<b>${B[show].ic} ${B[show].name}</b>${B[show].cost ? ` · ${B[show].cost} 🪙` : ''} · ${B[show].desc}${window.PigCityJourney ? PigCityJourney.lockNote('building', show) : ''}${tool === show && B[show].cost ? (show === 'bridge' ? '. Press Esc to stop.' : ['road', 'path'].includes(show) ? '. Click and drag to paint it, or press Esc to stop.' : '. Click empty grass to place it, or press Esc to stop.') : ''}`
       : tool === 'broom' && !hoverTool ? 'Drag across poop to sweep it up (1 🪙 each). Press Esc when you are done.'
       : view === 'city' ? 'Build businesses on the sidewalks (not the road). Pigs who work here drive in each morning. Click a parked car or pig to check on it.'
       : "Pick something to build, then click an empty patch of grass. Drag the map to look around and scroll (or pinch) to zoom. Click a pig to check on it, or click poop to scoop it.";
@@ -2911,6 +2919,8 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         case 'build': tone(180, .14, 0, 'triangle', .12, 90); tone(320, .1, .08, 'triangle', .07); break;
         case 'wheek': tone(1100, .12, 0, 'sine', .07, 1900); tone(1500, .16, .13, 'sine', .07, 2300); break;
         case 'goal': [523, 659, 784, 1046].forEach((f, i) => tone(f, .18, i * .09, 'triangle', .07)); break;
+        case 'levelup': [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, .2, i * .1, 'triangle', .07)); tone(1568, .45, .52, 'sine', .05); break;
+        case 'levelup-major': [392, 523, 659, 784, 1046, 1318, 1568].forEach((f, i) => tone(f, .24, i * .11, 'triangle', .075)); [1046, 1318, 1568].forEach(f => tone(f, .7, .86, 'sine', .045)); [784, 1046].forEach((f, i) => tone(f, .16, 1.5 + i * .12, 'square', .025)); break;
         case 'baby': [784, 988, 1175].forEach((f, i) => tone(f, .14, i * .08, 'sine', .06)); break;
         case 'buy': tone(740, .08, 0, 'triangle', .06); tone(990, .1, .06, 'triangle', .06); break;
         case 'sell': tone(990, .08, 0, 'triangle', .06); tone(740, .1, .06, 'triangle', .06); break;
@@ -3577,8 +3587,11 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   $('resetBtn').addEventListener('click', async () => {
     if (!(await askYes('Start a brand new town? Your current town will be gone. (Tip: 💾 Export town first to keep a copy.)', 'Start over'))) return;
     if (readOnly && !(await askYes('This town was saved by a newer version of Pig City. Starting over here REPLACES it on this device. Are you sure?', 'Replace it'))) return;
+    const journeyMode = window.PigCityJourney ? await PigCityJourney.chooseMode() : 'campaign'; // Campaign or Sandbox
+    if (!journeyMode) return;
     const previousNextId = nextId;
-    if (!useTown(JSON.stringify(newTown()), { reason: 'before-reset' })) nextId = previousNextId;
+    const freshTown = newTown(); freshTown.progression.mode = journeyMode;
+    if (!useTown(JSON.stringify(freshTown), { reason: 'before-reset' })) nextId = previousNextId;
   });
 
   // ---------- export / import a town file ----------
@@ -3761,6 +3774,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if (B[b.type] && B[b.type].unknown) { toast('This building comes from a newer version of Pig City. Update the game to upgrade it.'); return false; }
     if (DECOR[b.type]) { toast('Decorations are already perfect just the way they are. 🌷'); return false; }
     if (readOnly || saveLocked) { toast('Town is read-only or saving is locked.'); return false; }
+    if (window.PigCityJourney && !PigCityJourney.allowMechanic('upgrades', true)) return false;
     if (l >= 3) { toast(`${lvName(b)} is already fully upgraded! ⭐⭐⭐`); return false; }
     const cost = upCost(b);
     if (G.coins < cost) { toast(`You need ${cost} 🪙 to upgrade to ${lvName(b, l + 1)}.`); return false; }
@@ -4450,6 +4464,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       const b = pickBuilding(s) || at(tx, ty); if (!b) { toast('Click a building to upgrade it.'); return; }
       selBld = b; upgrade(b); renderBld(); return;
     }
+    if (tool && B[tool] && window.PigCityJourney && PigCityJourney.gate('building', tool)) { PigCityJourney.openFor('building', tool); tool = null; syncTools(); return; }
     if (tool && B[tool] && B[tool].district) { placeDistrict(B[tool].district); return; }
     if (tool) {
       if (!fits(tool, tx, ty)) { toast(isRoad(view, tx, ty) ? "You can't build on the road." : sz(tool) > 1 ? `The ${B[tool].name} needs a free 2×2 patch (it grows toward the bottom of the screen from where you click).` : 'Something is already built there.'); return; }
@@ -5278,7 +5293,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       businessName: mayorBusinessName, farms: PigFarms, warehouses: PigWarehouse, bakery: PigEconomy, supply: PigSupply
     });
     const day = `Day ${dayNum()} · ${hudClock()}${summary.happiness === null ? '' : ` · ${summary.happiness}% average happiness`}`;
-    const needs = cityNeeds || PigCityNeeds.evaluate(G.pigs.length, allB(), capacity());
+    const needs = cityNeeds || (window.PigCityJourney ? PigCityJourney.adjustNeeds(PigCityNeeds.evaluate(G.pigs.length, allB(), capacity())) : PigCityNeeds.evaluate(G.pigs.length, allB(), capacity()));
     const signature = JSON.stringify([day, summary, needs]);
     if (signature === mayorSignature) return;
     mayorSignature = signature;
@@ -5432,7 +5447,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   }
   function hudGoals() {
     const done = new Set(G.goalsDone);
-    const active = GOALS.filter(g => !done.has(g.id)).slice(0, 3);
+    const active = GOALS.filter(g => !done.has(g.id) && (!window.PigCityJourney || PigCityJourney.goalAvailable(g.id))).slice(0, 3);
     const rows = active.map(g => { const [a, b] = g.f(); return [g, Math.min(a, b), b]; });
     const sig = rows.map(([g, a]) => g.id + a).join('|') + G.goalsDone.length;
     if (sig === goalSig) return; goalSig = sig;
@@ -5790,6 +5805,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if (cityNeeds && needsT > 0) return;
     needsT = 2;
     cityNeeds = PigCityNeeds.evaluate(G.pigs.length, allB(), capacity());
+    if (window.PigCityJourney) PigCityJourney.adjustNeeds(cityNeeds); // a service the town cannot build yet is not held against it
     if (readOnly) return;
     const { memory, changed, baseline } = PigCityNeeds.changes(G.needs, cityNeeds);
     G.needs = memory;
@@ -12854,6 +12870,20 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       trackCheckpoint(); save();
       trackEvent('session_started', null, { platform: desk ? 'mac' : 'web' });
     } catch (e) { console.error('Gameplay tracking initialization:', e); $('gameplayStatus').textContent = 'Tracking could not start: ' + e.message; }
+  }
+  // City Development Pathway (assets/js/city-progression.js, city-journey.js): levels, objectives, unlocks and rewards.
+  // Progress is evaluated from this town's real state once a second; rendering never waits on it.
+  if (window.PigCityJourney) {
+    try {
+      PigCityJourney.start({
+        getState: () => G, isReadOnly: () => readOnly || saveLocked, save, toast, sfx, celebrate, askYes,
+        track: (kind, data) => trackEvent(kind, null, data),
+        catalog: { B, F }, hasThumb, thumb: (kind, key, cv) => (kind === 'furniture' ? furnThumb(key, cv) : bldThumb(key, cv)),
+        needs: () => cityNeeds, needTypes: Object.fromEntries(PigCityNeeds.NEEDS.map(n => [n.key, n.types])),
+        refresh: what => { hudRes(); if (what === 'all') { drawTools(); goalSig = ''; hudGoals(); syncBaby(); } },
+        pause: () => { const was = paused; paused = true; syncSpeed(); return () => { paused = was; syncSpeed(); }; },
+      });
+    } catch (e) { console.error('City Journey could not start:', e); }
   }
   requestAnimationFrame(loop);
 })();

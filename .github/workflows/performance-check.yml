@@ -20,6 +20,8 @@ jobs:
       - run: npm ci
       - name: Performance invariants
         run: node scripts/test-performance-optimizations.cjs
+      - name: City Development Pathway rules
+        run: node scripts/test-city-progression.cjs
       - name: Existing simulation and layout tests
         run: |
           npm run test:simulation

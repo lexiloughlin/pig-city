@@ -39,6 +39,10 @@
     "test:music": "node scripts/test-theme-music.cjs",
     "test:music:browser": "electron scripts/test-theme-music-browser.cjs",
     "test:music:desktop": "electron scripts/test-theme-music-desktop.cjs",
+    "test:progression": "node scripts/test-city-progression.cjs",
+    "test:progression:browser": "electron scripts/test-city-journey-browser.cjs",
+    "test:progression:chrome": "node scripts/test-city-journey-chrome.cjs",
+    "build:progression-sql": "node scripts/build-city-progression-sql.cjs",
     "test:economy": "node scripts/test-business-economy.cjs && node scripts/test-bakery-integration.cjs && node scripts/test-supply-logistics.cjs && node scripts/test-farm-economy.cjs && node scripts/test-warehouse-economy.cjs"
   },
   "devDependencies": {
