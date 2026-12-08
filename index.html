@@ -3204,7 +3204,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   });
 
   // ---------- family tree dialog ----------
-  const GEN_UP = ['Parents', 'Grandparents', 'Great-grandparents'], GEN_DOWN = ['Pups', 'Grandpups', 'Great-grandpups'];
+  const GEN_UP = ['Parents', 'Grandparents', 'Great-grandparents'], GEN_DOWN = ['Kids', 'Grandkids', 'Great-grandkids'];
   const genLabel = (names, g) => names[g - 1] || 'Great-' + 'great-'.repeat(g - 3) + names[1].toLowerCase();
   let famPrevPause = null;
   function openFamily(id) {
