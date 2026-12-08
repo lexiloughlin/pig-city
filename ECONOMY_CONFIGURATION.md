@@ -2,6 +2,8 @@
 
 The current economy runs in the game client. Its values below are existing gameplay defaults. They can change by feature, town options, season or game mode. SQL telemetry reports recorded activity and has incomplete coverage of income, expenses and resources. The new `town_resource_balances` projection describes accepted snapshot quantities for coins, hay, water and vegetables. It does not record where those quantities came from. See [database migration history](DATABASE_MIGRATION_HISTORY.md) for deployment status.
 
+SQL Chat can display the current projected resource quantities for an owned cloud town. This is a read-only runtime query, not an inventory movement, financial entry, transaction, or history record. Its generated reports cannot change balances or establish production, consumption, spending, or profitability.
+
 ## Current client rules
 
 | System | Configuration and source |

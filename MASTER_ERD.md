@@ -69,6 +69,37 @@ erDiagram
 - `town_population_summary`, `gameplay_daily`, `gameplay_pig_snapshots` and `gameplay_latest_pigs` are invoker-security read models. They follow the underlying owner visibility policies.
 - The recovered `city_shares` migration matches the hosted source. Its owner refers to Auth. `get_shared_city` looks up a published snapshot by its share ID. [Data dictionary](DATA_DICTIONARY.md) and [migration history](DATABASE_MIGRATION_HISTORY.md).
 
+## RAG assistant objects
+
+The following objects are defined in the assistant migration and deployed to staging only. The corpus stores curated game and database documentation for PostgreSQL full-text retrieval; no vector extension or embedding columns are configured. The RPCs have no foreign-key relationship to a conversation table because chat history is not persisted.
+
+```mermaid
+erDiagram
+    PIGCITY_KNOWLEDGE_CHUNKS {
+        text source_path PK
+        integer chunk_index PK
+        text heading
+        text content
+        tsvector search_vector
+        timestamptz indexed_at
+    }
+    PIGCITY_ASSISTANT_RATE_LIMITS {
+        text subject_hash PK
+        timestamptz window_started_at
+        integer request_count
+        timestamptz updated_at
+    }
+    TOWNS {
+        uuid id PK
+        uuid player_id FK
+        jsonb state
+    }
+```
+
+`search_pigcity_knowledge` returns only curated public text. `pigcity_assistant_town_context` checks `player_id = auth.uid()` and reads a limited current summary. `consume_pigcity_assistant_quota` is callable only by the server's service role and retains only a short-lived HMAC subject hash.
+
+`pigcity_sql_chat_report(uuid, text, integer)` is an authenticated invoker RPC with fixed report branches over `towns`, `town_citizens`, `town_resource_balances`, and `town_population_summary`. It introduces no stored entity or relationship; SQL Chat has no query-history table. The RPC checks owner identity and bounds rows; the Edge Function validates a report choice and binds parameters rather than executing model-authored SQL. Its migration is deployed to staging only.
+
 ## Historical account and pig schema
 
 These linked entities appear in the archived-access schema and checked-in legacy migrations. This is an inventory of SQL relationships, with no claim that all live columns match the historical scripts. See [the audit](DATABASE_COVERAGE_AUDIT.md).

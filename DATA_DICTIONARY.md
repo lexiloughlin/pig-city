@@ -175,6 +175,52 @@ Invoker-rights reporting view with `town_id uuid`, `resident_count bigint`, `ave
 
 The helpers in `pigcity_private` validate numeric checkpoint values, project accepted snapshots, and bridge the existing save trigger to the projection. The schema and functions are unavailable to ordinary API roles.
 
+## Assistant objects (staging only)
+
+The RAG definitions below are in [the assistant migration](supabase/migrations/20261208043100_rag_assistant.sql). The SQL Chat RPC is in [the following migration](supabase/migrations/20261208050000_sql_chat_reports.sql). Both migrations are applied to staging, not production.
+
+### `pigcity_knowledge_chunks`
+
+Curated, public gameplay and database documentation passages for full-text retrieval. It contains no player or town data. The indexer replaces a source's chunks in one transaction. Raw table access is revoked; documentation search is exposed through `search_pigcity_knowledge` to `anon` and `authenticated`.
+
+| Columns | SQL type | Nullable | Default or range |
+| --- | --- | --- | --- |
+| `source_path` | `text` | No | Curated `docs/` Markdown or root documentation/SQL path |
+| `chunk_index` | `integer` | No | Nonnegative source-local order |
+| `heading` | `text` | No | 1–160 characters |
+| `content` | `text` | No | 1–6,000 characters |
+| `search_vector` | `tsvector` | No | Generated from heading/content with English stemming |
+| `indexed_at` | `timestamptz` | No | `now()` |
+
+**Keys and indexes.** Primary key `(source_path, chunk_index)`, GIN index `pigcity_knowledge_chunks_search`.
+
+**Ownership and retention.** Public curated content, not town-owned. Replace a source when re-indexed; no player conversation history is stored.
+
+### `pigcity_assistant_rate_limits`
+
+Internal quota buckets used by the Edge Function. `subject_hash` is an HMAC of either an authenticated user ID or the request's observed client IP; the raw IP and user ID are not stored in this table.
+
+| Columns | SQL type | Nullable | Default or range |
+| --- | --- | --- | --- |
+| `subject_hash` | `text` | No | 64 lowercase hexadecimal characters; primary key |
+| `window_started_at` | `timestamptz` | No | Set by the quota RPC |
+| `request_count` | `integer` | No | Positive |
+| `updated_at` | `timestamptz` | No | `now()` |
+
+**Indexes and access.** Primary key and `pigcity_assistant_rate_limits_updated`. RLS is enabled, and direct access is revoked from `public`, `anon` and `authenticated`. Only the server-side service role can execute `consume_pigcity_assistant_quota`.
+
+**Retention.** Expired buckets are deleted after 24 hours by the quota RPC. No prompts, answers, town summaries or raw IPs are stored.
+
+### Assistant RPCs
+
+`search_pigcity_knowledge(text, integer)` is a bounded public search over curated game and database documentation chunks using English PostgreSQL full-text matching weighted by term rarity. `replace_pigcity_knowledge_chunks(text, jsonb)` atomically replaces one source and is executable only by `service_role`. `pigcity_assistant_town_context(uuid)` is an invoker-security, authenticated-owner-only read of town metadata, balances, up to 40 current resident summaries and grouped building types; it returns null for a missing or non-owned town. The follow-up grant makes `towns` readable to authenticated callers under existing owner RLS. The RPC does not expose full save JSON or change the save source of truth. No embeddings or vector extension are configured.
+
+### `pigcity_sql_chat_report(uuid, text, integer)`
+
+Defined in [the SQL Chat migration](supabase/migrations/20261208050000_sql_chat_reports.sql), deployed to staging only. This `STABLE SECURITY INVOKER` function returns JSONB containing the selected report key and bounded row array. Its inputs are a cloud `towns.id`, one of `overview`, `residents`, `resident_needs`, or `resources`, and a row limit from 1 through 25. It returns null when the authenticated caller does not own the requested cloud town and raises on invalid report names/limits.
+
+**Access and safety.** Execute is revoked from `public` and `anon`, and granted to `authenticated`. The function uses an empty search path, explicit `towns.player_id = auth.uid()` predicates and existing owner RLS. Each report is a fixed SQL branch; it accepts no SQL expression, table, column, filter, or sort supplied by a caller or model. The report uses the accepted cloud checkpoint projections. It does not save prompts, generated previews, results, or chat history.
+
 ## Retained legacy tables
 
 ### `player_games`

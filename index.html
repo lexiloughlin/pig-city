@@ -342,6 +342,30 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 #artsDialog button[aria-pressed=true] { background: #9e6f90; color: white; }
 #artsDialog input[type=number] { width: 6em; }
 #artsMessage:empty { display: none; }
+#assistantDialog { width: min(620px, calc(100% - 24px)); max-height: 88dvh; overflow: auto; border: 2px solid #bd94ad; border-radius: 18px; padding: 18px; background: #fff8eb; color: #523d49; box-shadow: 0 5px 0 var(--ink); }
+#assistantDialog::backdrop { background: #35213988; }
+#assistantDialog header { align-items: center; }
+#assistantDialog h2 { margin: 0; }
+#assistantDialog .assistant-disclosure { margin: 8px 0; line-height: 1.4; }
+#assistantMessages { min-height: 100px; max-height: 42dvh; overflow: auto; overscroll-behavior: contain; padding: 8px; border: 1px solid #e3cbd8; border-radius: 12px; background: #fffcf6; }
+#assistantMessages article { margin: 6px 0; padding: 8px 10px; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+#assistantMessages article[data-role="user"] { background: #f7e9ef; }
+#assistantMessages article[data-role="assistant"] { background: #eef4df; }
+#assistantMessages .assistant-sources { display: block; margin-top: 6px; color: var(--muted); font-size: 12px; }
+#assistantMessages .assistant-process { margin-top: 8px; padding-top: 6px; border-top: 1px solid #d5dfc2; font-size: 12px; }
+#assistantMessages .assistant-process summary { cursor: pointer; font-weight: 700; }
+#assistantMessages .assistant-process p { margin: 6px 0; }
+#assistantMessages .assistant-process ul { margin: 4px 0 6px; padding-left: 20px; }
+#assistantMode { font: inherit; margin: 4px 0 8px; padding: 5px 8px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink); }
+#assistantSqlNote { padding: 8px 10px; border: 1px solid #e3cbd8; border-radius: 10px; background: #fffcf6; }
+#assistantMessages .assistant-sql { margin-top: 8px; overflow-x: auto; }
+#assistantMessages .assistant-sql pre { padding: 8px; border-radius: 8px; background: #f2e6d6; white-space: pre; }
+#assistantMessages .assistant-results { overflow-x: auto; margin-top: 8px; }
+#assistantMessages .assistant-results table { width: 100%; border-collapse: collapse; font-size: 12px; }
+#assistantMessages .assistant-results th, #assistantMessages .assistant-results td { padding: 4px 6px; border: 1px solid #e3cbd8; text-align: left; vertical-align: top; }
+#assistantMessages .assistant-results th { background: #f7e9ef; }
+#assistantForm textarea { width: 100%; min-height: 72px; resize: vertical; font: inherit; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 12px; }
+#assistantTownLabel { display: block; margin: 8px 0; }
 </style>
 </head>
 <body>
@@ -363,6 +387,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         <button class="btn" id="pigLifeToggle" aria-pressed="false">Pig Life</button>
         <button class="btn ghost" id="playtimeCenter">Mini-Games</button>
         <button class="btn ghost" id="playtimeInventory">Playtime Inventory</button>
+        <button class="btn ghost" id="assistantBtn" title="Ask questions about Pig City">🤖 Ask</button>
         <button class="ibtn" id="helpBtn" title="How to play" aria-label="How to play">?</button>
         <button class="btn ghost" id="accountBtn" hidden title="Sign in to save your town to the cloud">👤 Sign in</button>
       </div>
@@ -656,6 +681,31 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   <p role="status"></p>
   <button type="button" class="btn ghost" data-menu>Playtime menu</button>
   <button type="button" class="btn ghost" data-pause hidden>Pause</button>
+</dialog>
+<dialog id="assistantDialog" aria-labelledby="assistantTitle">
+  <header>
+    <h2 id="assistantTitle">Pig City helper 🤖</h2>
+    <form method="dialog"><button class="btn ghost" aria-label="Close assistant">Close</button></form>
+  </header>
+  <p class="small assistant-disclosure">Guide answers use indexed Pig City documentation and Anthropic. Questions go to Anthropic; chat stays in this page session and is not saved. Guide town details are optional. Town answers use the last cloud save, which may not include local changes yet.</p>
+  <label class="small" for="assistantMode">Chat mode</label>
+  <select id="assistantMode">
+    <option value="guide">Game &amp; database guide</option>
+    <option value="sql">SQL Chat (my cloud town)</option>
+  </select>
+  <p class="small" id="assistantSqlNote" hidden>Ask in plain English, such as “How many residents do I have?” or “What resources are in my town?” SQL Chat needs sign-in and a linked cloud town. It shows a generated, fixed query template and the rows PostgreSQL returns. Only your accepted cloud-save snapshot projections are available. Your question goes to Anthropic for report selection; town data and results do not. Queries are read-only and chat is not saved.</p>
+  <label id="assistantTownLabel"><input type="checkbox" id="assistantTown"> Use my cloud town summary (sent to Anthropic)</label>
+  <p class="small" id="assistantTownStatus" role="status">Sign in and link a cloud town to include town details.</p>
+  <div id="assistantMessages" aria-live="polite" aria-relevant="additions text"></div>
+  <form id="assistantForm">
+    <label class="small" for="assistantQuestion">Ask a question</label>
+    <textarea id="assistantQuestion" maxlength="600" required placeholder="How do I keep my pigs fed?"></textarea>
+    <div class="btns">
+      <button class="btn" id="assistantSend" type="submit">Ask</button>
+      <button class="btn ghost" id="assistantClear" type="button">Clear chat</button>
+      <span class="small" id="assistantStatus" role="status"></span>
+    </div>
+  </form>
 </dialog>
 <script src="assets/js/playtime-arcade.js"></script>
 <script src="assets/js/playtime-town.js"></script>
@@ -12779,5 +12829,6 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 <script src="assets/js/cloud-auth.js"></script>
 <script src="assets/js/main-pig-ui.js"></script>
 <script src="assets/cloud.js"></script>
+<script src="assets/js/assistant-ui.js"></script>
 </body>
 </html>

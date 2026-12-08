@@ -39,7 +39,9 @@
     "test:music": "node scripts/test-theme-music.cjs",
     "test:music:browser": "electron scripts/test-theme-music-browser.cjs",
     "test:music:desktop": "electron scripts/test-theme-music-desktop.cjs",
-    "test:economy": "node scripts/test-business-economy.cjs && node scripts/test-bakery-integration.cjs && node scripts/test-supply-logistics.cjs && node scripts/test-farm-economy.cjs && node scripts/test-warehouse-economy.cjs"
+    "test:economy": "node scripts/test-business-economy.cjs && node scripts/test-bakery-integration.cjs && node scripts/test-supply-logistics.cjs && node scripts/test-farm-economy.cjs && node scripts/test-warehouse-economy.cjs",
+    "index:assistant-docs": "node scripts/index-assistant-docs.cjs",
+    "test:assistant": "node scripts/test-assistant.cjs && node scripts/test-assistant-client.cjs && electron scripts/test-assistant-browser.cjs"
   },
   "devDependencies": {
     "electron": "44.9.3",

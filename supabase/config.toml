@@ -1,0 +1,2 @@
+[functions.pig-city-assistant]
+verify_jwt = false

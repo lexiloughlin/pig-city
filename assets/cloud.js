@@ -14,6 +14,8 @@
   const sharingURL = id => location.origin + location.pathname + '?share=' + encodeURIComponent(id);
 
   let sb = null, user = null, link = null, lastSent = null, savedAt = 0, busy = false, status = '', lastError = '';
+  let resolveClientReady;
+  const clientReady = new Promise(resolve => { resolveClientReady = resolve; });
   let leaving = false; // a cloud town is loading: the old town on screen must not be saved over it
   try { link = JSON.parse(localStorage.getItem(LINK_KEY) || 'null'); } catch (e) {}
   const setLink = l => { link = l; try { if (l) localStorage.setItem(LINK_KEY, JSON.stringify(l)); else localStorage.removeItem(LINK_KEY); } catch (e) {} };
@@ -31,6 +33,46 @@
   };
   // a town saved by a newer Pig City is open read-only: never upload it from here (older games lack these hooks)
   const locked = () => !!(T.readOnly && T.readOnly());
+  T.assistantAccess = () => ({ signedIn: !!user, cloudTownLinked: !!linked() });
+  async function invokeAssistant(body) {
+    await clientReady;
+    if (!sb) throw new Error('Cloud services could not start. Please reload and try again.');
+    const { data, error } = await sb.functions.invoke('pig-city-assistant', { body });
+    if (error) {
+      let message = error.message || 'The assistant request failed.';
+      if (error.context && typeof error.context.clone === 'function') {
+        try {
+          const details = await error.context.clone().json();
+          if (details && typeof details.error === 'string') message = details.error;
+        } catch (parseError) {
+          console.warn('Could not read the assistant error response:', parseError);
+        }
+      }
+      throw new Error(message);
+    }
+    if (!data) throw new Error('The assistant returned an invalid response.');
+    if (body.mode === 'sql' && (typeof data.sql !== 'string' || !Array.isArray(data.rows))) {
+      throw new Error('The assistant returned an invalid response.');
+    }
+    if (!body.mode && typeof data.answer !== 'string') throw new Error('The assistant returned an invalid response.');
+    return data;
+  }
+  T.askAssistant = async (question, includeTown = false, history = []) => {
+    if (typeof question !== 'string' || !question.trim()) throw new Error('Enter a question first.');
+    const body = { question: question.trim(), includeTown: !!includeTown, history };
+    if (includeTown) {
+      if (!linked()) throw new Error('Sign in and link a cloud town before including town details.');
+      body.townId = link.town;
+    }
+    return invokeAssistant(body);
+  };
+  T.askSqlAssistant = async question => {
+    if (typeof question !== 'string' || !question.trim()) throw new Error('Enter a question first.');
+    await clientReady;
+    if (!sb) throw new Error('Cloud services could not start. Please reload and try again.');
+    if (!linked()) throw new Error('Sign in and link a cloud town before using SQL Chat.');
+    return invokeAssistant({ question: question.trim(), mode: 'sql', townId: link.town });
+  };
 
   function ago(t) {
     const s = (Date.now() - new Date(t).getTime()) / 1000;
@@ -309,6 +351,7 @@
   lib.src = 'assets/vendor/supabase-2.118.0.js';
   lib.onload = () => {
     sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: !desktop } });
+    resolveClientReady();
     if (T.tracking && !sharedId) T.tracking.connect(() => ({ client: sb, userId: user && user.id, canSync: !!linked() && !locked() && !leaving }));
     $('cloudBox').hidden = !!sharedId;
     if (sharedId) openSharedCity();
@@ -321,6 +364,7 @@
       const was = user && user.id;
       user = session ? session.user : null;
       render();
+      if (was !== (user && user.id) && window.dispatchEvent) window.dispatchEvent(new Event('pigcity-auth-change'));
       // Load (or offer to create) the player's Main Pig. Deferred: supabase-js asks that its own calls wait until this callback returns.
       if (window.PigAccount && !sharedId && (user && user.id) !== was) setTimeout(() => window.PigAccount.session(user, sb, () => linked() ? link.town : null), 0);
       // supabase-js asks that its own calls wait until this callback returns
@@ -333,6 +377,8 @@
   };
   // If the sign-in library cannot load (offline, blocked), still show the header button and say why.
   lib.onerror = () => {
+    console.error('Could not load the Supabase client.');
+    resolveClientReady();
     const btn = $('accountBtn'); if (!btn) return;
     btn.hidden = false;
     btn.addEventListener('click', () => T.tellBox('Cloud sign-in could not load right now. Check your internet connection and refresh. Your town keeps saving on this device meanwhile.'));

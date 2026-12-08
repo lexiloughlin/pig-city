@@ -29,6 +29,7 @@ async function main() {
     await db.exec(`
       create role anon;
       create role authenticated;
+      create role service_role;
       create schema auth;
       create table auth.users (id uuid primary key, email text);
       create function auth.uid() returns uuid language sql stable as
@@ -60,10 +61,82 @@ async function main() {
       await db.exec('set role ' + role);
     };
     await rows('insert into public.towns (id, player_id, state) values ($1, $2, $3::jsonb)', [town, alice, JSON.stringify(legacy)]);
+    await db.exec('revoke select on public.towns from authenticated');
 
     await applyMigrations(migrations.filter(file => file >= projectionMigration));
 
+    await db.exec('set role service_role');
+    assert.equal((await rows(
+      'select public.replace_pigcity_knowledge_chunks($1, $2::jsonb) as count',
+      ['docs/PLAYER_GUIDE.md', JSON.stringify([
+        {chunk_index: 0, heading: 'Controls', content: 'Use Space to pause or change simulation speed.'},
+        {chunk_index: 1, heading: 'Food', content: 'Build Hay Fields and Water Towers to keep resources flowing.'},
+      ])],
+    ))[0].count, 2);
+    assert.equal((await rows(
+      'select public.replace_pigcity_knowledge_chunks($1, $2::jsonb) as count',
+      ['DATA_DICTIONARY.md', JSON.stringify([
+        {chunk_index: 0, heading: 'Database index', content: 'The town_citizens table stores residents. town_resource_balances stores each resource quantity.'},
+      ])],
+    ))[0].count, 1);
+    assert.equal((await rows(
+      'select public.replace_pigcity_knowledge_chunks($1, $2::jsonb) as count',
+      ['DATABASE_QUERIES.sql', JSON.stringify([
+        {chunk_index: 0, heading: 'Reporting SQL', content: 'Owner scoped SQL reporting examples.'},
+      ])],
+    ))[0].count, 1);
+    await assert.rejects(rows(
+      'select public.replace_pigcity_knowledge_chunks($1, $2::jsonb)',
+      ['docs/../README.md', '[]'],
+    ), /invalid_source_path/);
+    await db.exec('reset role');
+    await setRole('anon');
+    const guideMatches = await rows(
+      "select source_path, heading from public.search_pigcity_knowledge('pause simulation speed', 5)",
+    );
+    assert.deepEqual(guideMatches, [{source_path: 'docs/PLAYER_GUIDE.md', heading: 'Controls'}]);
+    const databaseMatches = await rows(
+      "select source_path, heading from public.search_pigcity_knowledge('town resource balances', 5)",
+    );
+    assert.deepEqual(databaseMatches[0], {source_path: 'DATA_DICTIONARY.md', heading: 'Database index'});
+    assert.deepEqual(await rows("select * from public.search_pigcity_knowledge('the and', 5)"), []);
+    const naturalQuestion = await rows(
+      "select source_path, heading from public.search_pigcity_knowledge('How do I pause the town?', 5)",
+    );
+    assert.ok(naturalQuestion.some(match => match.source_path === 'docs/PLAYER_GUIDE.md' && match.heading === 'Controls'),
+      'Natural-language questions should retrieve passages matching uncommon terms even when common words differ.');
+    await assert.rejects(rows('select * from public.pigcity_knowledge_chunks'), /permission denied/);
+
     await setRole('authenticated', alice);
+    const assistantContext = (await rows('select public.pigcity_assistant_town_context($1) as context', [town]))[0].context;
+    assert.equal(assistantContext.town_name, 'Pig City');
+    assert.equal(assistantContext.coins, 8.125);
+    assert.equal(assistantContext.resident_count, 3);
+    assert.equal(assistantContext.residents.length, 3);
+    assert.deepEqual(assistantContext.buildings, [{type: 'hutch', count: 1}]);
+    const sqlReport = (report, limit = 25) => rows(
+      'select public.pigcity_sql_chat_report($1, $2, $3) as result',
+      [town, report, limit],
+    );
+    const overviewReport = (await sqlReport('overview'))[0].result;
+    assert.equal(overviewReport.report, 'overview');
+    assert.equal(overviewReport.rows[0].town_name, 'Pig City');
+    assert.equal(overviewReport.rows[0].resident_count, 3);
+    const residentReport = (await sqlReport('residents'))[0].result;
+    assert.equal(residentReport.rows.length, 3);
+    assert.equal(residentReport.rows[0].name, 'Mochi');
+    const needsReport = (await sqlReport('resident_needs', 2))[0].result;
+    assert.equal(needsReport.rows.length, 2, 'SQL Chat must apply its requested row cap.');
+    assert.equal(needsReport.rows[0].name, 'Mochi');
+    const resourceReport = (await sqlReport('resources'))[0].result;
+    assert.deepEqual(resourceReport.rows.map(row => row.resource), ['coins', 'hay', 'water']);
+    await assert.rejects(sqlReport('arbitrary_sql'), /invalid_report/);
+    await assert.rejects(rows(
+      'select public.pigcity_sql_chat_report($1, $2, $3)',
+      [town, null, 1],
+    ), /invalid_report/);
+    await assert.rejects(sqlReport('residents', 26), /invalid_limit/);
+    await assert.rejects(rows('select * from public.pigcity_knowledge_chunks'), /permission denied/);
     assert.deepEqual(await rows('select id, updated_at from public.players'), [{ id: alice, updated_at: null }]);
     assert.deepEqual(await rows(
       'update public.players set display_name = $2 where id = $1 returning id, display_name, updated_at is not null as timestamped',
@@ -80,8 +153,23 @@ async function main() {
     ]);
     assert.deepEqual((await rows('select state from public.towns where id = $1', [town]))[0].state, legacy);
     assert.equal((await rows('select resident_count::int from public.town_population_summary'))[0].resident_count, 3);
-    const reports = await db.exec(readFileSync(join(__dirname, '../DATABASE_QUERIES.sql'), 'utf8'));
-    assert.deepEqual(reports.slice(-3).map(report => report.rows.length), [1, 3, 3]);
+    const reportSql = readFileSync(join(__dirname, '../DATABASE_QUERIES.sql'), 'utf8');
+    const assistantReportMarker = '-- After deploying and indexing the RAG assistant';
+    const assistantReportAt = reportSql.indexOf(assistantReportMarker);
+    const reports = await db.exec(reportSql.slice(0, assistantReportAt));
+    assert.deepEqual(reports.slice(-4).map(report => report.rows.length), [1, 3, 3, 1]);
+    assert.deepEqual(reports[reports.length - 1].rows, [{pigcity_sql_chat_report: null}]);
+    await db.exec('reset role');
+    const assistantReports = await db.exec(reportSql.slice(assistantReportAt));
+    assert.deepEqual(
+      assistantReports[0].rows.map(({source_path, indexed_passages}) => ({source_path, indexed_passages})),
+      [
+        {source_path: 'DATABASE_QUERIES.sql', indexed_passages: 1},
+        {source_path: 'DATA_DICTIONARY.md', indexed_passages: 1},
+        {source_path: 'docs/PLAYER_GUIDE.md', indexed_passages: 2},
+      ],
+    );
+    await setRole('authenticated', alice);
 
     const share = (await rows(
       'insert into public.city_shares (owner_id, name, state) values ($1, $2, $3::jsonb) returning id',
@@ -109,7 +197,7 @@ async function main() {
 
     // The projection can sanitize an old malformed checkpoint for reports,
     // but restoring that checkpoint into the game is unsafe.
-    await assert.rejects(rows('select public.restore_town($1, 1)', [town]), /invalid_save/);
+    await assert.rejects(rows('select public.restore_town($1, 1) as version', [town]), /invalid_save/);
     assert.equal((await rows('select public.restore_town($1, 2) as version', [town]))[0].version, 4);
     assert.equal((await rows('select resident_count::int from public.town_population_summary'))[0].resident_count, 1);
     assert.deepEqual(await rows("select quantity::text from public.town_resource_balances where resource = 'coins'"), [{ quantity: '12.625' }]);
@@ -119,6 +207,8 @@ async function main() {
     assert.deepEqual(await rows("update public.players set display_name = 'Wrong owner' where id = $1 returning id", [alice]), []);
     assert.deepEqual(await rows('select id, updated_at from public.players'), [{ id: bob, updated_at: null }]);
     assert.deepEqual(await rows('select id from public.city_shares'), []);
+    assert.deepEqual(await rows('select public.pigcity_assistant_town_context($1) as context', [town]), [{context: null}]);
+    assert.deepEqual(await sqlReport('overview'), [{result: null}], 'SQL Chat must not return another owner’s town.');
     await assert.rejects(rows("insert into public.city_shares (owner_id, name, state) values ($1, 'Wrong owner', '{}')", [alice]), /row-level security/);
     assert.deepEqual(await rows('delete from public.city_shares where id = $1 returning id', [share.id]), []);
     for (const table of ['town_citizens', 'town_resource_balances', 'town_population_summary']) {
@@ -139,6 +229,12 @@ async function main() {
     for (const table of ['town_citizens', 'town_resource_balances', 'town_population_summary']) {
       await assert.rejects(rows('select * from public.' + table), /permission denied/);
     }
+    for (const table of ['pigcity_knowledge_chunks', 'pigcity_assistant_rate_limits']) {
+      await assert.rejects(rows('select * from public.' + table), /permission denied/);
+    }
+    await assert.rejects(rows('select public.pigcity_assistant_town_context($1)', [town]), /permission denied/);
+    await assert.rejects(rows('select public.pigcity_sql_chat_report($1, $2, $3)', [town, 'overview', 1]), /permission denied/);
+    await assert.rejects(rows("select public.consume_pigcity_assistant_quota(repeat('a', 64), 1, 3600)"), /permission denied/);
     await assert.rejects(rows('select id from public.city_shares'), /permission denied/);
     const getShare = id => rows('select public.get_shared_city($1) as snapshot', [id]);
     const snapshot = (await getShare(share.id))[0].snapshot;
@@ -151,8 +247,16 @@ async function main() {
     await setRole('anon');
     assert.equal((await getShare(share.id))[0].snapshot, null);
     await db.exec('reset role');
+    await db.exec('set role service_role');
+    const quota = async () => (await rows(
+      "select public.consume_pigcity_assistant_quota(repeat('a', 64), 1, 3600) as allowed",
+    ))[0].allowed;
+    assert.equal(await quota(), true);
+    assert.equal(await quota(), false);
+    await assert.rejects(rows('select * from public.pigcity_assistant_rate_limits'), /permission denied/);
+    await db.exec('reset role');
     const engine = (await rows('show server_version'))[0].server_version;
-    console.log(`PASS PostgreSQL ${engine}: profile timestamps, legacy backfill, exact balances, first save, conflicts, no-op writes, rollback, restore, cascade, owner RLS, denied client writes, and public-link sharing`);
+    console.log(`PASS PostgreSQL ${engine}: documentation search, owner-only SQL Chat reports and town context, server-only quota, profile timestamps, legacy backfill, exact balances, save conflicts, rollback, restore, cascade, RLS and sharing`);
   } finally {
     await db.close();
   }

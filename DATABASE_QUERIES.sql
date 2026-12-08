@@ -100,7 +100,24 @@ join public.towns t on t.id = r.town_id
 where t.player_id = (select auth.uid())
 order by r.town_id, r.resource;
 
+-- SQL Chat uses the same accepted checkpoint projections through a narrow RPC.
+-- It is checked in but not deployed. Replace the town UUID with an owned town;
+-- the RPC enforces its fixed report catalog and 25-row maximum.
+select public.pigcity_sql_chat_report(
+  '00000000-0000-0000-0000-000000000000'::uuid,
+  'resident_needs',
+  25
+);
+
 -- Coverage gaps. Individual wealth, spending, profitability, farm productivity,
 -- supply/demand, market prices and portfolios, property prices, and progression
 -- and mini-game performance need validated source tables and historical events
 -- before cross-device SQL reports can be treated as authoritative.
+
+-- After deploying and indexing the RAG assistant, verify that the configured
+-- game and database documentation corpus is present. Run as a database operator:
+-- ordinary clients intentionally have no direct table access. No chats are stored.
+select source_path, count(*) as indexed_passages, max(indexed_at) as last_indexed_at
+from public.pigcity_knowledge_chunks
+group by source_path
+order by source_path;

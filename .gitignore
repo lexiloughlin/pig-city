@@ -1,6 +1,7 @@
 node_modules/
 dist/
 build/generated/
+supabase/.temp/
 # Apple signing material stays on your Mac, never in the repo
 *.provisionprofile
 *.p12

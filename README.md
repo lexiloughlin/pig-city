@@ -45,6 +45,10 @@ npm run dist:dev   # build Pig City Dev.dmg for your own Mac
 
 The App Store build, signing, and the remaining Apple account steps are in [docs/MAC_APP_STORE.md](docs/MAC_APP_STORE.md). What changed for the sandbox is in [docs/SANDBOX_AUDIT.md](docs/SANDBOX_AUDIT.md).
 
+## AI helper
+
+The in-game helper uses PostgreSQL full-text search over the curated player guide and database documentation. Each answer can show its retrieved passages and generation steps. Guide questions work without signing in. Town context is optional, requires a linked cloud save, and is sent to Anthropic only when the player opts in. SQL Chat adds authenticated plain-English questions over a fixed set of owner-scoped reports; it displays the parameterized SQL template and results without executing model-written SQL. See [RAG assistant setup and privacy](docs/RAG_ASSISTANT.md) and [SQL Chat safety and data scope](docs/SQL_CHAT.md) for behavior and deployment status. The migrations and function are deployed to staging only; live model tests and production deployment remain pending.
+
 y
 ## Gameplay database
 
