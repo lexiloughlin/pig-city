@@ -47,3 +47,7 @@ See [Database migration history](DATABASE_MIGRATION_HISTORY.md) for actual imple
 | Advanced progression, player-created content, multiplayer and business analytics | Shared identity and permissions, versioned definitions, achievement and XP event IDs, content ownership, attributable actions, concurrency controls and secure reporting views. |
 
 A future dependency group describes a relationship to design when funded by an actual feature. It does not create schema ahead of gameplay.
+
+### Mayor gameplay
+
+Housing approvals, visitor tax and supply orders work in the local game. Current policy and action history have an owner-only checkpoint projection. A transactional cloud write path for these actions is future work and depends on moving the relevant town economy writes off the checkpoint in a coordinated cutover.

@@ -250,3 +250,7 @@ flowchart TD
 ```
 
 Choose table names, primary keys, foreign keys and retention when each domain is implemented. See [the roadmap](DATABASE_EXPANSION_ROADMAP.md) for prerequisites.
+
+### Mayor decisions
+
+`towns (1) → town_mayor_status (0..1)` **publishes its Mayor checkpoint status**. The read-only view exposes the source town's ID and checkpoint version and inherits its owner visibility. It omits towns without a version-1 Mayor payload.

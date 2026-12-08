@@ -10,6 +10,14 @@
 -- Gameplay: when these needs become unmet, residents show lower happiness and
 -- a toast notifies the player. The Mayor dashboard displays these like all other needs.
 
+alter table public.city_need_definitions
+  drop constraint city_need_definitions_building_types_check,
+  add constraint city_need_definitions_building_types_check
+    check (cardinality(building_types) between 1 and 40),
+  drop constraint city_need_definitions_measure_check,
+  add constraint city_need_definitions_measure_check
+    check (measure in ('buildings', 'housing_capacity', 'unique_types'));
+
 insert into public.city_need_definitions
   (need_key, definition_version, name, icon, building_types, measure, starts_at_population, residents_per_unit, happiness_penalty, build_hint)
 values

@@ -37,3 +37,4 @@ presentation PDF can be rebuilt with `npx electron academic/tools/render_present
 - No Row Level Security in MySQL. Isolation is done with views that expose `city_id`, a SELECT-only role, and application checks.
 - `ENUM` and `TINYINT` are MySQL types; production uses `text` with CHECK constraints.
 - Housing capacity (`base_housing_capacity x level`) is this schema's rule, not a statement of the game's exact formula.
+wan

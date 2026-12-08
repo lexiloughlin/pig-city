@@ -191,3 +191,6 @@ select source_path, count(*) as indexed_passages, max(indexed_at) as last_indexe
 from public.pigcity_knowledge_chunks
 group by source_path
 order by source_path;
+
+-- Owner-scoped mayor receipts and recent decisions after applying the Mayor migration.
+-- SELECT * FROM public.town_mayor_status WHERE town_id = :town_id;

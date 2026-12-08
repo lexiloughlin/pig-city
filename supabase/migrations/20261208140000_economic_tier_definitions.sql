@@ -48,7 +48,7 @@ grant select on public.economic_tier_definitions to anon, authenticated;
 create view public.town_economic_tier with (security_invoker = true) as
 select
   c.town_id,
-  c.population,
+  c.resident_count as population,
   coalesce(t.tier_level, 1) as tier_level,
   coalesce(t.tier_name, 'Settlement') as tier_name,
   coalesce(t.base_company_count, 3) as expected_company_count,
@@ -59,7 +59,7 @@ from public.town_population_summary c
 left join lateral (
   select tier_level, tier_name, base_company_count, base_jobs_per_company, wage_multiplier, population_threshold
   from public.economic_tier_definitions
-  where population_threshold <= c.population
+  where population_threshold <= c.resident_count
   order by tier_level desc
   limit 1
 ) t on true;

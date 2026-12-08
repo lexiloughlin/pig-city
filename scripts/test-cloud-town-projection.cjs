@@ -112,6 +112,25 @@ async function main() {
     await applyMigrations(migrations.filter(file => file >= projectionMigration));
 
     await setRole('authenticated', alice);
+    assert.deepEqual(await rows('select town_id from public.town_mayor_status'), [], 'Old checkpoints have no fabricated mayor history.');
+    await db.exec('reset role');
+    const policy = { version: 1, rate: 15, day: 2, taxCents: 45, previousTaxCents: 20,
+      sales: 3, declined: 1, decisions: [{ kind: 'tax', day: 2, rate: 15, previous: 0 }] };
+    await rows('update public.towns set state = state || $2::jsonb where id = $1', [town, JSON.stringify({ mayorV1: policy })]);
+    await setRole('authenticated', alice);
+    assert.deepEqual(await rows(`select town_id, visitor_tax_percent, receipt_game_day::int as day,
+      tax_coins_for_day::real as tax, visitors_declined_due_to_tax::int as declined, recent_decisions
+      from public.town_mayor_status`), [
+      { town_id: town, visitor_tax_percent: 15, day: 2, tax: .45, declined: 1, recent_decisions: policy.decisions }
+    ]);
+    await setRole('authenticated', bob);
+    assert.deepEqual(await rows('select * from public.town_mayor_status'), []);
+    await setRole('anon');
+    await assert.rejects(rows('select * from public.town_mayor_status'), /permission denied/);
+    await db.exec('reset role');
+    await rows("update public.towns set state = state - 'mayorV1' where id = $1", [town]);
+    await setRole('authenticated', alice);
+    assert.deepEqual(await rows('select town_id from public.town_mayor_status'), []);
     const activity = () => rows(`
       select player_id, town_id, pig_id, event_id, activity, service, scenario, outcome,
         map, building_id, building_type, building_name, reward_coins::text,

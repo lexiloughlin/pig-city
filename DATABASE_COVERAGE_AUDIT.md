@@ -80,3 +80,7 @@ The active reporting path is independent of the save. `gameplay-tracking.js` emi
 - The browser pushes whole-save snapshots every thirty seconds when linked and dirty. Local saves run approximately every five seconds. Telemetry sync batches up to 200 events and retries. The push and telemetry writes are separate and can succeed independently. The adoption path must define ordering, restore invalidation, deduplication and conflict contracts before clients read a relational state as current.
 
 See [Feature dependencies](FEATURE_DEPENDENCIES.md), [Migration roadmap](DATABASE_EXPANSION_ROADMAP.md), [Master architecture](MASTER_DATABASE_ARCHITECTURE.md) and [Migration history](DATABASE_MIGRATION_HISTORY.md) for rollout, live verification and acceptance status.
+
+### Mayor decisions
+
+The Mayor tab changes the playable town using the existing upgrade and market-bundle rules. Tax policy, visitor purchases and declines, and the most recent 30 mayor decisions live with the same building and wallet state in save schema 9. The checked-in owner-only `town_mayor_status` view reads accepted checkpoints. The Mayor supply action uses the game's local market path.

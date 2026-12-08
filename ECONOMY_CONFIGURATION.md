@@ -51,3 +51,7 @@ The initial source scan found 54 direct `G.coins` mutation matches in `index.htm
 - Treat profits, wealth, productivity and market totals as derived from records with a documented coverage window. Label existing stochastic prices as simulation history. Publish real supply, demand, prices and financial performance only when their underlying records exist. Use owner-scoped views for Tableau and Python.
 
 See [the expansion roadmap](DATABASE_EXPANSION_ROADMAP.md) for ledger cutover ordering and [the coverage audit](DATABASE_COVERAGE_AUDIT.md) for which sources remain in JSON.
+
+### Mayor controls
+
+The visitor sales tax is 0%, 5%, 10%, 15% or 20%. A 15% tax, for example, gives each prospective visitor purchase a 15% chance to be declined and sends 15% of each completed sale's base price to the town wallet. The shop keeps its existing base revenue. A player's own bakery purchases use their personal wallet at the regular price. Housing approvals pay the standard building upgrade cost and add two beds. Mayor supply orders pay the market bundle price and immediately add to the town supply.

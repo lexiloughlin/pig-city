@@ -744,3 +744,7 @@ Relationships in words: a player has at most one active Main Pig. A character ha
 | `gameplay_city_need_status` (view) | Latest recorded status per need per town, with the need's name and icon | — | Same owner scoping. |
 
 Save field: `G.needs = { v, status: { need_key: 'met' | 'unmet' | 'off' } }` holds only the statuses last announced, so a change is recorded once and not again after a reload. It is not a stored total; the current status is always recomputed.
+
+### town_mayor_status
+
+Owner-scoped view in the checked-in Mayor migration. `town_id` identifies the source town and `checkpoint_version` identifies the accepted save. `visitor_tax_percent` is 0, 5, 10, 15 or 20. Receipt totals use decimal coins and refer to `receipt_game_day` or its previous day. `visitor_sales` and `visitors_declined_due_to_tax` count completed purchases and tax-related declines for that receipt day. `recent_decisions` contains up to 30 dated tax changes, housing approvals, or supply purchases.

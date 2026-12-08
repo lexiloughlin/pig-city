@@ -31,3 +31,13 @@ Work through these gates in order. Link evidence from the feature change, and re
 | I. Document | Coverage audit, architecture, ERD, dictionary, dependency map, roadmap, economy, queries and migration history updated. |
 
 **Local completion status.** Gameplay and isolated-database behavior are complete locally. Hosted release remains incomplete until the migration is applied to an authorized target and cross-device restore/security checks run there.
+
+## Mayor decisions
+
+The Mayor dashboard approves housing expansions through the existing building upgrade, sets a town-wide visitor sales tax, and buys market bundles for the town stock. Housing expands capacity where the existing simulation assigns residents. Visitor sales tax adds revenue to the town wallet while reducing the chance that a prospective visitor completes a purchase. Supply bundles move coins out of the town and add stock available to resident care.
+
+The existing town checkpoint remains the write authority. Store the effective tax, today's receipts, yesterday's receipts, and the most recent 30 decisions in one optional versioned state field alongside buildings, wallet, and stock. Earlier saves default to zero tax and empty history. Cloud reports read the accepted checkpoint through an owner-scoped projection. Restoring a checkpoint restores the decisions and amounts in that checkpoint together. Housing and supply expenses in this report cover Mayor actions. The local history is a game record and does not claim to be the server-side market RPC ledger.
+
+- Local validation covers actual visitor settlements and declines, housing capacity, supply charges, no writes when saving is locked, save/reload, the full migration chain, and owner, other-account, and anonymous view access.
+- The save schema advances to 9 so older game builds do not continue a town while ignoring its tax policy. Existing checkpoints are opened through the normal old-save path.
+- Supabase hosting, cross-device restore, and deployed authorization checks remain pending.

@@ -45,15 +45,19 @@
     if(profile.economyInventory===undefined&&create)profile.economyInventory={berry_bun:0};
     const i=profile.economyInventory;return i&&integer(i.berry_bun)?i:null;
   }
-  function sell(town,b,profile=null){
-    const e=state(b);if(!e||e.stock.berry_bun<1||!Number.isFinite(town.coins)||town.coins<0||!Number.isSafeInteger(e.sold+1)||!Number.isSafeInteger(e.revenue+e.price)||!Number.isFinite(town.coins+e.price))return null;
+  function sell(town,b,profile=null,visitorTaxCents=0){
+    const e=state(b);
+    if(!e||e.stock.berry_bun<1||!Number.isFinite(town.coins)||town.coins<0||!Number.isSafeInteger(e.sold+1)||!Number.isSafeInteger(e.revenue+e.price))return null;
+    if(!integer(visitorTaxCents)||(profile&&visitorTaxCents!==0))return null;
+    const balance=town.coins+e.price+visitorTaxCents/100;
+    if(!Number.isFinite(balance))return null;
     let bag=null;if(profile){
       if(!integer(profile.coins)||profile.coins<e.price)return null;
       bag=inventory(profile,true);if(!bag||!integer(bag.berry_bun+1))return null;
     }
     const amount=e.price;
     if(profile){profile.coins-=amount;bag.berry_bun++;}
-    town.coins+=amount;e.stock.berry_bun--;e.sold++;e.revenue+=amount;
+    town.coins=balance;e.stock.berry_bun--;e.sold++;e.revenue+=amount;
     return {item:'berry_bun',quantity:1,amount,source:profile?'personal_wallet':'external_guest'};
   }
   function consume(profile){

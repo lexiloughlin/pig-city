@@ -289,6 +289,10 @@ button.famchip:hover { background: #fff3e2; }
 .bankrow b { text-align: right; font-variant-numeric: tabular-nums; }
 .banklegend { display: flex; gap: 14px; justify-content: center; } .banklegend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; }
 .board .neg { color: var(--alert); } .board .pos { color: #3c8a2e; }
+.mayor-homes { max-height: 275px; overflow: auto; }
+.mayor-action-list { display: grid; gap: 6px; padding: 0; list-style: none; }
+.mayor-action-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.mayor-low { color: var(--alert); font-weight: 800; }
 .dcard h3 { font-family: var(--font-display); font-weight: 400; font-size: 17px; margin: 0 0 6px; }
 .hbar { display: grid; grid-template-columns: 136px 1fr 40px; gap: 6px; align-items: center; font-size: 12px; font-weight: 800; margin: 4px 0; }
 .hbar .ht { height: 14px; background: #f1e3dc; border-radius: 999px; overflow: hidden; border: 1.5px solid var(--ink); }
@@ -439,6 +443,28 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         <h2>Mayor dashboard</h2>
         <p class="small" id="mayorDay"></p>
         <div class="kpis" id="mayorKpis"></div>
+        <p class="small" id="mayorDecisionStatus" role="status" tabindex="-1"></p>
+        <div class="dgrid">
+          <section class="dcard">
+            <h3>Housing upgrades</h3>
+            <p class="small" id="mayorHousingNote"></p>
+            <ul class="mayor-action-list mayor-homes" id="mayorHomes" aria-label="Homes eligible for expansion"></ul>
+          </section>
+          <section class="dcard">
+            <h3>Visitor sales tax</h3>
+            <label class="jobrow" for="mayorTaxRate">Tax rate <select id="mayorTaxRate"></select></label>
+            <p class="small">Tax adds coins to the town wallet when a visitor buys something. At higher rates, more visitors walk away.</p>
+            <p class="small" id="mayorTaxReceipts"></p>
+          </section>
+          <section class="dcard">
+            <h3>Buy town supplies</h3>
+            <ul class="mayor-action-list" id="mayorSupplies"></ul>
+          </section>
+          <section class="dcard">
+            <h3>Recent decisions</h3>
+            <ol class="small" id="mayorDecisions" reversed></ol>
+          </section>
+        </div>
         <div class="dgrid">
           <section class="dcard">
             <h3>Town finance and construction</h3>
@@ -789,6 +815,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 <script src="assets/js/farm-economy.js"></script>
 <script src="assets/js/warehouse-economy.js"></script>
 <script src="assets/js/mayor-dashboard.js"></script>
+<script src="assets/js/mayor-decisions.js"></script>
 <script src="assets/js/city-needs.js"></script>
 <script src="assets/js/art-studio.js"></script>
 <script src="assets/js/simulation.js?v=7"></script>
@@ -3938,7 +3965,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 
   // ---------- upgrades ----------
   let selBld = null;
-  function upgrade(b) {
+  function upgrade(b, { onApplied } = {}) {
     const l = L(b);
     if (B[b.type] && B[b.type].unknown) { toast('This building comes from a newer version of Pig City. Update the game to upgrade it.'); return false; }
     if (DECOR[b.type]) { toast('Decorations are already perfect just the way they are. 🌷'); return false; }
@@ -3959,6 +3986,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const SP0 = view === 'inside' ? { x: vw / 2, y: vh / 2 } : isoToScr(iso(cx, (b.y + sz(b.type) / 2) * T)); for (let i = 0; i < 34; i++) confetti.push({ x: SP0.x + (Math.random() - .5) * 20, y: SP0.y - 30, vx: (Math.random() - .5) * 150, vy: -80 - Math.random() * 110, r: Math.random() * 6, vr: (Math.random() - .5) * 12, c: ['#e9b93b', '#fff', '#f4a3b8', '#9fe0ff'][i % 4], life: 1.2 + Math.random() * .6 });
     popup(cx, b.y * T + 4, 'Upgraded! ' + '⭐'.repeat(b.lvl), '#c9a23a', view);
     toast(`${old} → ${lvName(b)}! ${perkText(b.type, b.lvl)} ✨`); sfx('goal');
+    onApplied?.(cost);
     hudRes(); syncTools(); save(); return true;
   }
   // Keep every furniture record and prefer its original room and coordinates.
@@ -5527,6 +5555,122 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       return row;
     }));
   }
+  const mayorResources = { hay: 'Hay', water: 'Water', veg: 'Vegetables' };
+  const mayorCoins = cents => mayorNumber.format(cents / 100);
+  const mayorWritable = () => !readOnly && !saveLocked
+    && !document.body.classList.contains('shared-city-view') && !!PigMayorDecisions.summary(G, dayNum());
+  let mayorHomesSignature = '';
+  let mayorHomeOptions = [];
+  function mayorHomes() {
+    return G.buildings.filter(b => (b.type === 'hutch' || b.type === 'beachhome') && L(b) < 3)
+      .map(b => ({
+        b, level: L(b), cost: upCost(b), beds: CAP[L(b)] - capOf(b),
+        name: lvName(b), where: `(${b.x + 1}, ${b.y + 1})`
+      }));
+  }
+  function mayorButton(text) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'mini';
+    button.textContent = text;
+    return button;
+  }
+  for (const rate of PigMayorDecisions.rates) $('mayorTaxRate').add(new Option(`${rate}%`, rate));
+  const mayorSupplyRows = Object.entries(PigMarketSupplies.products).map(([code, product]) => {
+    const row = document.createElement('li');
+    const stock = document.createElement('span');
+    const button = mayorButton(`Buy ${product.quantity} for ${product.price} coins`);
+    button.setAttribute('aria-label', `Buy ${product.quantity} ${mayorResources[product.resource].toLowerCase()} for ${product.price} coins`);
+    button.addEventListener('click', () => {
+      if (!mayorWritable()) return;
+      const receipt = PigMarketSupplies.purchase(G, code);
+      if (!receipt) return;
+      const { resource, quantity, amount } = receipt;
+      const item = mayorResources[resource];
+      PigMayorDecisions.record(G, dayNum(), { kind: 'supplies', resource, quantity, amount });
+      $('mayorDecisionStatus').textContent = `Bought ${quantity} ${item.toLowerCase()} for ${amount} coins.`;
+      hudRes(); syncTools(); save(); renderMayor();
+    });
+    row.append(stock, button);
+    $('mayorSupplies').append(row);
+    return { ...product, stock, button };
+  });
+  $('mayorTaxRate').addEventListener('change', event => {
+    const rate = Number(event.target.value);
+    if (!mayorWritable() || !PigMayorDecisions.setTax(G, dayNum(), rate)) {
+      event.target.value = PigMayorDecisions.summary(G, dayNum())?.rate ?? '';
+      return;
+    }
+    $('mayorDecisionStatus').textContent = `Set visitor sales tax to ${rate}%.`;
+    save(); renderMayor();
+  });
+  function renderMayorDecisions(policy, homes, writable) {
+    const tax = $('mayorTaxRate');
+    tax.value = policy?.rate ?? '';
+    tax.disabled = !writable;
+    $('mayorTaxReceipts').textContent = policy
+      ? `${mayorCoins(policy.taxCents)} coins collected today · ${mayorCoins(policy.previousTaxCents)} yesterday · ${mayorCount(policy.sales, 'visitor purchase')} today · ${mayorAmount(policy.declined)} declined due to tax`
+      : 'Mayor policy is unavailable for this save.';
+    $('mayorHousingNote').textContent = homes.length
+      ? 'Choose a home to approve an expansion. The cost comes out of town coins.'
+      : 'No homes are eligible for an upgrade. Build a cottage to add housing.';
+    mayorHomeOptions = homes;
+    const housingSignature = JSON.stringify([writable, homes.map(({ level, cost, beds, name, where }) => [level, cost, beds, name, where, G.coins >= cost])]);
+    if (housingSignature !== mayorHomesSignature) {
+      mayorHomesSignature = housingSignature;
+      $('mayorHomes').replaceChildren(...homes.map(({ name, where, beds, cost, level }, index) => {
+        const row = document.createElement('li');
+        const title = document.createElement('span');
+        title.textContent = `${name} ${where} · +${beds} beds`;
+        const button = mayorButton(`Approve for ${cost} coins`);
+        button.disabled = !writable || G.coins < cost;
+        button.setAttribute('aria-label', `Approve ${name} ${where} for ${cost} coins`);
+        button.addEventListener('click', () => {
+          const current = mayorHomeOptions[index];
+          if (!mayorWritable() || !current || !G.buildings.includes(current.b)
+            || L(current.b) !== level || upCost(current.b) !== cost) {
+            renderMayor();
+            return;
+          }
+          if (!upgrade(current.b, { onApplied(amount) {
+            PigMayorDecisions.record(G, dayNum(), { kind: 'housing', name, x: current.b.x, y: current.b.y, beds, amount });
+            needsTick(2);
+          } })) return;
+          $('mayorDecisionStatus').textContent = `Approved ${name}: ${beds} additional beds for ${cost} coins.`;
+          renderMayor();
+          $('mayorDecisionStatus').focus();
+        });
+        row.append(title, button);
+        return row;
+      }));
+    }
+    for (const { resource, quantity, price, stock, button } of mayorSupplyRows) {
+      const available = G[resource];
+      const low = available < quantity;
+      stock.classList.toggle('mayor-low', low);
+      stock.textContent = `${mayorResources[resource]} · ${mayorAmount(available)} in town${low ? ' · Low' : ''}`;
+      button.disabled = !writable || G.coins < price;
+    }
+    const entries = (policy?.decisions || []).slice().reverse().flatMap(decision => {
+      if (!decision || !Number.isSafeInteger(decision.day)) return [];
+      const row = document.createElement('li');
+      let details;
+      switch (decision.kind) {
+        case 'tax': details = `Visitor sales tax changed from ${decision.previous}% to ${decision.rate}%`; break;
+        case 'supplies': details = `Bought ${decision.quantity} ${mayorResources[decision.resource]?.toLowerCase() || 'supplies'} for ${decision.amount} coins`; break;
+        case 'housing': details = `Approved ${decision.name}: +${decision.beds} beds for ${decision.amount} coins`; break;
+        default: return [];
+      }
+      row.textContent = `Day ${decision.day} · ${details}`;
+      return [row];
+    });
+    $('mayorDecisions').replaceChildren(...entries);
+    if (!entries.length) {
+      const row = document.createElement('li');
+      row.textContent = 'No mayor decisions yet.';
+      $('mayorDecisions').append(row);
+    }
+  }
   function renderMayor() {
     if (view !== 'mayor') return;
     const summary = PigMayorDashboard.summarize(G, {
@@ -5535,9 +5679,13 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     });
     const day = `Day ${dayNum()} · ${hudClock()}${summary.happiness === null ? '' : ` · ${summary.happiness}% average happiness`}`;
     const needs = cityNeeds || PigCityNeeds.evaluate(G.pigs.length, allB(), capacity());
-    const signature = JSON.stringify([day, summary, needs]);
+    const policy = PigMayorDecisions.summary(G, dayNum());
+    const homes = mayorHomes();
+    const writable = mayorWritable();
+    const signature = JSON.stringify([day, summary, needs, policy, writable, homes.map(({ level, cost, beds, name, where }) => [level, cost, beds, name, where])]);
     if (signature === mayorSignature) return;
     mayorSignature = signature;
+    renderMayorDecisions(policy, homes, writable);
     $('mayorDay').textContent = day;
     const kpis = [
       ['Residents', mayorAmount(summary.population)],
@@ -10919,20 +11067,36 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   function payShop(m, b, x, y) {
     if (economyBakery(b)) {
       if (readOnly || saveLocked || !PigEconomy.open(hourNow()) || !bakeryStaffed(b)) return false;
-      const sale = PigEconomy.sell(G,b); if (!sale) return false;
-      bakeryRecordSale(b,sale);
-      if (view === m) popup(x,y-16,`+${sale.amount} 🪙`,'#a77c4c',m);
+      const bakery = PigEconomy.state(b);
+      if (!bakery || bakery.stock.berry_bun < 1) return false;
+      const tax = PigMayorDecisions.visitorTax(G, bakery.price);
+      if (tax === null) {
+        PigMayorDecisions.recordVisit(G, dayNum(), null);
+        return false;
+      }
+      const sale = PigEconomy.sell(G, b, null, tax); if (!sale) return false;
+      PigMayorDecisions.recordVisit(G, dayNum(), tax);
+      bakeryRecordSale(b, sale);
+      if (view === m) popup(x, y - 16, `+${mayorNumber.format(sale.amount + tax / 100)} 🪙`, '#a77c4c', m);
       return true;
     }
     const pay = Math.max(1, TownEco ? TownEco.scale(G, 'shop', Math.round(PROFILE[b.type].spend * MULT[L(b) - 1])) : Math.round(PROFILE[b.type].spend * MULT[L(b) - 1])), d = dayNum();
+    const tax = PigMayorDecisions.visitorTax(G, pay);
+    if (tax === null) {
+      PigMayorDecisions.recordVisit(G, d, null);
+      return false;
+    }
     if (b.coast) trackEvent('tourism_visit', null, {
       location: 'clover_coast', location_id: b.coast,
       amount: pay, operation_id: crypto.randomUUID()
     }, b);
     trackEvent('customer_payment', null, { amount: pay }, b);
-    G.coins += pay; b.rev = (b.rev || 0) + pay; b.cust = (b.cust || 0) + 1; if (!b.cd || b.cd[0] !== d) b.cd = [d, 0]; b.cd[1]++;
+    const total = pay + tax / 100;
+    G.coins += total;
+    PigMayorDecisions.recordVisit(G, d, tax);
+    b.rev = (b.rev || 0) + pay; b.cust = (b.cust || 0) + 1; if (!b.cd || b.cd[0] !== d) b.cd = [d, 0]; b.cd[1]++;
     G.stats.custPay = (G.stats.custPay || 0) + pay;
-    if (view === m) { popup(x, y - 16, `+${pay} 🪙`, '#a77c4c', m); if (Math.random() < .3) sfx('coin'); }
+    if (view === m) { popup(x, y - 16, `+${mayorNumber.format(total)} 🪙`, '#a77c4c', m); if (Math.random() < .3) sfx('coin'); }
     return true;
   }
   function serveCustomer(m, h, a) {
@@ -13468,7 +13632,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   if (readOnly) $('gameplayStatus').textContent = 'Tracking is paused for this newer save.';
   // test hook: only with ?debug in the URL (used by automated screenshot tests, never in normal play)
   if (/[?&]debug\b/.test(location.search)) window.__pc = {
-    get G() { return G; }, upgrade, get selectedPig() { return selected; },
+    get G() { return G; }, upgrade, payShop, get selectedPig() { return selected; },
     pigTargetPoints: () => pigTargets.map(({ id, m, sx, sy }) => ({ id, x: m.e * vw / canvas.width, y: m.f * vh / canvas.height, sx, sy })),
     lifeState: () => life ? { x: street.x, y: street.y, map: street.m, inside: view === 'inside' && insideB?.type,
       room: life.room && { ...life.room }, pig: life.pig.id } : null,

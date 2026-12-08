@@ -48,7 +48,7 @@ const byKey = result => Object.fromEntries(result.needs.map(n => [n.key, n]));
 {
   // Large town missing every service: penalty is capped.
   const r = Needs.evaluate(40, [], 40);
-  assert.deepEqual(new Set(r.unmet), new Set(['hay', 'water', 'parks', 'health', 'school', 'fire', 'police']));
+  assert.deepEqual(new Set(r.unmet), new Set(['hay', 'water', 'parks', 'health', 'school', 'fire', 'police', 'employment', 'business_diversity']));
   assert.equal(r.penalty, Needs.MAX_PENALTY);
   assert.equal(byKey(r).fire.required, 2);
   assert.equal(r.next, null);
@@ -62,7 +62,7 @@ const byKey = result => Object.fromEntries(result.needs.map(n => [n.key, n]));
   const a = Needs.changes(undefined, first);
   assert.equal(a.baseline, true);
   // Baseline records unmet needs only.
-  assert.deepEqual(a.changed.map(c => c.need).sort(), ['fire', 'health', 'parks', 'school']);
+  assert.deepEqual(a.changed.map(c => c.need).sort(), ['business_diversity', 'employment', 'fire', 'health', 'parks', 'school']);
   assert.ok(a.changed.every(c => c.previous_status === null && c.status === 'unmet' && c.definition_version === Needs.VERSION));
   // Same state again: nothing new.
   assert.deepEqual(Needs.changes(a.memory, first).changed, []);
