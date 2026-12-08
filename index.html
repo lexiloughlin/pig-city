@@ -565,7 +565,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
           <p class="small" id="bNext"></p>
           <div class="btns"><button class="btn alt" id="goInBtn" hidden>Go inside 🚪</button><button class="btn ghost" id="styleBtn" hidden title="Switch this home to the next house look">🎨 New look</button><button class="btn ghost" id="rotBtn" hidden title="Turn this building to face the other way (R)">↻ Rotate</button><button class="btn" id="upBtn">Upgrade</button><button class="btn alt" id="bPlaytime" hidden>🎮 Play</button><button class="btn ghost" id="bArts" hidden>Manage arts</button><button class="btn ghost" id="bClose">Close</button></div>
         </aside>
-        <div class="buildbar" id="buildBar"><button class="btn" id="builderBtn" aria-pressed="false" title="Builder mode: move buildings around (B)">🏗️ Builder mode</button><button class="btn" id="growBtn" title="Fill the empty land of Job City with streets and city blocks" hidden>🏙️ Grow city</button><button class="btn" id="newTownBtn" title="Raise a new island with its own starter home town: homes, farms, shops, services and a bridge">🏘️ New town</button><button class="btn" id="squeakvilleBtn">🏝️ Squeakville Island</button><button class="btn" id="vacationBtn" title="Build or visit a complete Vegas-inspired resort island">🌴 Vacation island</button><button class="btn" id="detailBtn" aria-pressed="true" title="When on, new shops, offices and homes come with a few matching props nearby (paid, removable)">✨ Auto-details: on</button><span class="buildtip" id="buildTip" hidden>Click a building to pick it up, then click where it should go. <b>Esc</b> puts it back. Whole districts move from the Neighborhoods panel.</span></div>
+        <div class="buildbar" id="buildBar"><button class="btn" id="builderBtn" aria-pressed="false" title="Builder mode: move buildings around (B)">🏗️ Builder mode</button><button class="btn" id="growBtn" title="Fill the empty land of Job City with streets and city blocks" hidden>🏙️ Grow city</button><button class="btn" id="newTownBtn" title="Raise a new island with its own starter home town: homes, farms, shops, services and a bridge">🏘️ New town</button><button class="btn" id="squeakvilleBtn">🏝️ Squeakville Island</button><button class="btn" id="cloverCoastBtn" title="Build or visit a lighthouse coast with a marina, seafood shop, beach home and harbor visitors">🌊 Clover Coast</button><button class="btn" id="vacationBtn" title="Build or visit a complete Vegas-inspired resort island">🌴 Vacation island</button><button class="btn" id="detailBtn" aria-pressed="true" title="When on, new shops, offices and homes come with a few matching props nearby (paid, removable)">✨ Auto-details: on</button><span class="buildtip" id="buildTip" hidden>Click a building to pick it up, then click where it should go. <b>Esc</b> puts it back. Whole districts move from the Neighborhoods panel.</span></div>
         <div class="zoombar" id="zoombar"><button class="ibtn" id="zStreet" title="Street view: walk around on foot (V)" aria-label="Street view" aria-pressed="false">🚶</button><button class="ibtn" id="zIn" title="Zoom in" aria-label="Zoom in">+</button><button class="ibtn" id="zOut" title="Zoom out" aria-label="Zoom out">−</button><button class="ibtn" id="zHome" title="Back to the middle" aria-label="Recenter">⌖</button><button class="ibtn" id="zBig" title="Big map: hide the side panels" aria-label="Big map">⛶</button><button class="ibtn" id="zMap" title="Planning overlays: neighborhoods, services, happiness" aria-label="Planning overlays">🗺️</button><button class="ibtn" id="zWalls" title="Walls up / cutaway / down" aria-label="Change wall view" hidden>🧱</button></div>
       </div>
       <div class="panel" id="buildPanel">
@@ -751,6 +751,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 <script src="assets/js/save-history.js"></script>
 <script src="assets/js/district-identity.js"></script>
 <script src="assets/js/vacation-island.js"></script>
+<script src="assets/js/clover-coast.js"></script>
 <script src="assets/js/theme-music.js"></script>
 <script src="assets/js/gameplay-store.js"></script>
 <script src="assets/js/gameplay-tracking.js"></script>
@@ -977,7 +978,11 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     resortpool:{name:'Palm Pool Club',ic:'🏊',cat:'cbiz',cost:110,city:true,desc:'A 2×2 pool with loungers, parasols and lifeguard jobs. Busiest in the afternoon'},
     showstage:{name:'Starlight Show Stage',ic:'🎤',cat:'cbiz',cost:180,city:true,desc:'A 2×2 open-air show stage with performer jobs. Staffed evening shows earn ticket revenue'},
     palm:{name:'Vacation Palm',ic:'🌴',cat:'cdecor',cost:12,both:true,desc:'A tall tropical palm for resort gardens and pool decks'},
-    resortsign:{name:'Wheek Vegas Welcome Sign',ic:'🌟',cat:'cdecor',cost:45,city:true,desc:'A gold-and-pink illuminated welcome sign for your vacation strip'}
+    resortsign:{name:'Wheek Vegas Welcome Sign',ic:'🌟',cat:'cdecor',cost:45,city:true,desc:'A gold-and-pink illuminated welcome sign for your vacation strip'},
+    lighthouse:{name:'Clover Lighthouse',ic:'🗼',cat:'town',cost:140,desc:'A working harbor landmark with a lighthouse keeper job. Coastal visitors stop to take photos'},
+    marina:{name:'Clover Marina',ic:'⛵',cat:'town',cost:220,desc:'A 2×2 ferry and boat harbor with dock jobs. Serviced ferries bring tourism revenue'},
+    seafoodshop:{name:'Clover Catch',ic:'🦐',cat:'town',cost:110,desc:'A harbor seafood shop with fishmonger jobs and busy visitor demand'},
+    beachhome:{name:'Clover Beach Home',ic:'🏖️',cat:'home',cost:95,desc:'A 2×2 coastal home for four pigs with full interior decorating'}
   });
   const CATS = [['home', '🏡 Homes & food'], ['biz', '💼 Shops & jobs'], ['town', '⛪ Town'], ['help', '🧑‍⚕️ Helpers'], ['district', '🏘️ Districts'], ['decor', '🌷 Decor'], ['street', '🚏 Streets'], ['plan', '📐 Planning'], ['tool', '🛠️ Tools']];
   const CITY_CATS = [['cdown', '🏙️ Downtown'], ['cbiz', '🏢 Businesses'], ['district', '🏘️ Districts'], ['cdecor', '🌳 City decor'], ['street', '🚏 Streets'], ['plan', '📐 Planning'], ['tool', '🛠️ Tools']];
@@ -992,6 +997,9 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   //   spend   coins one customer pays (times the building's level multiplier), only while the place has staff
   //   perk    extra line for the panel
   const PROFILE = {
+    lighthouse:{cls:'Harbor landmark',zone:'com',acts:['sightsee','photo'],spend:1,perk:'visitor landmark · ferry arrivals stop here'},
+    marina:{cls:'Marina',zone:'com',acts:['sail','ferry'],spend:2,perk:'ferry passengers and boat rentals'},
+    seafoodshop:{cls:'Seafood shop',zone:'com',acts:['shop','eat'],spend:3,perk:'sells harbor seafood'},
     resorthotel:{cls:'Resort hotel',zone:'com',acts:['stay'],spend:4},
     casino:{cls:'Casino arcade',zone:'com',acts:['play'],spend:3},
     resortpool:{cls:'Pool club',zone:'com',acts:['swim'],spend:1},
@@ -1198,6 +1206,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   };
   const SQUEAKVILLE = 'Squeakville Island';
   DISTRICTS.vacation = VacationIsland.preset;
+  DISTRICTS.clover_coast = CloverCoast.preset;
   DISTRICTS.squeakville = {
     name: SQUEAKVILLE, ic: '🏝️', map: 'home', zone: 'res', kind: 'cozy', islandOnly: true, crowd: 8, w: 14, h: 14,
     inspo: 'Home Town',
@@ -1442,6 +1451,9 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     casino:{title:'Casino Arcade Host',place:'Lucky Cavy Casino Arcade',emoji:'🎰',pay:3,every:6,shift:[14,23.9],slots:[3,4,5]},
     resortpool:{title:'Lifeguard',place:'Palm Pool Club',emoji:'🏊',pay:2,every:7,shift:[8.5,18.5],slots:[1,2,3]},
     showstage:{title:'Show Performer',place:'Starlight Show Stage',emoji:'🎤',pay:3,every:6,shift:[15,23.9],slots:[2,3,4]},
+    lighthouse:{title:'Lighthouse Keeper',place:'Clover Lighthouse',emoji:'🗼',pay:3,every:7,shift:[6,22],slots:[1,1,2]},
+    marina:{title:'Harbor Dockhand',place:'Clover Marina',emoji:'⛵',pay:3,every:6,shift:[7,19],slots:[2,3,4]},
+    seafoodshop:{title:'Fishmonger',place:'Clover Catch',emoji:'🦐',pay:2,every:5,shift:[8,19],slots:[2,3,4]},
     cafe:  { title: 'Barista', place: 'Hay Latte Café', emoji: '☕', pay: 2, every: 5 },
     salon: { title: 'Stylist', place: 'Fluff Salon', emoji: '✂️', pay: 3, every: 7 },
     toys:  { title: 'Toy Seller', place: 'Toy Shop', emoji: '🧸', pay: 2, every: 6 },
@@ -1505,11 +1517,11 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   // looks a pig home can have (b.v picks one)
   const HOUSE_STYLES = [{ n: ['Cavy Cottage', 'Cavy Townhouse'] }, { n: ['Craftsman Bungalow', 'Craftsman House'] }, { n: ['Farmhouse', 'Big Farmhouse'] }, { n: ['Brick Colonial', 'Grand Colonial'] }, { n: ['Victorian', 'Grand Victorian'] }];
   const houseStyle = b => (b.v || 0) % HOUSE_STYLES.length;
-  const lvName = (b, l = L(b)) => b.type === 'hutch' && l < 3 ? HOUSE_STYLES[houseStyle(b)].n[l - 1] : ((LV_NAMES[b.type] || [B[b.type].name])[l - 1] || B[b.type].name);
+  const lvName = (b, l = L(b)) => (b.type === 'hutch' || b.type === 'beachhome') && l < 3 ? (b.type === 'beachhome' ? ['Clover Beach Home', 'Clover Beach House'][l - 1] : HOUSE_STYLES[houseStyle(b)].n[l - 1]) : ((LV_NAMES[b.type] || [B[b.type].name])[l - 1] || B[b.type].name);
   function perkText(t, l) {
     const every = k => +(RATE[k] / MULT[l - 1]).toFixed(1) + 's';
     switch (t) {
-      case 'hutch': return `Room for ${CAP[l - 1]} pigs`;
+      case 'hutch': case 'beachhome': return `Room for ${CAP[l - 1]} pigs`;
       case 'hay': return `+1 🌾 every ${every('hay')}`;
       case 'warehouse': return `${24*l} units per ingredient · distribution storage`;
       case 'water': return `+1 💧 every ${every('water')}`;
@@ -1844,7 +1856,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   // it is shown, but this copy of the game never writes over it (web storage, Mac save file or cloud).
   //   1 = everything before the downtown update (saves had no schema field)   2 = downtown landmarks + districts
   //   4 = home upgrades capped at level 2; 5 = centralized scheduler residuals; 6 = resort island buildings
-  //   7 = food venues and workplace food decor
+  //   7 = food venues and workplace food decor; 8 = Clover Coast harbor buildings
   const SAVE_SCHEMA = PigSimulation.SCHEMA;
   const schemaOf = s => (s && Number.isFinite(s.schema) ? s.schema : 1);
   let readOnly = false;
@@ -2034,8 +2046,8 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     for (const b of G.city) b.map = 'city';
     G.jd = G.jd || { day: dayNum(), place: {}, pig: {}, total: 0 };
     G.jobHist = G.jobHist || [];
-    for (const b of G.buildings) if (b.type === 'hutch' && !b.room) b.room = { wall: 0, floor: 0, items: [] };
-    for (const b of G.buildings) if (b.type === 'hutch' && b.v === undefined) b.v = (((b.x * 7 + b.y * 13) % HOUSE_STYLES.length) + HOUSE_STYLES.length) % HOUSE_STYLES.length; // older towns: give each home one of the house looks
+    for (const b of G.buildings) if ((b.type === 'hutch' || b.type === 'beachhome') && !b.room) b.room = { wall: 0, floor: 0, items: [] };
+    for (const b of G.buildings) if ((b.type === 'hutch' || b.type === 'beachhome') && b.v === undefined) b.v = (((b.x * 7 + b.y * 13) % HOUSE_STYLES.length) + HOUSE_STYLES.length) % HOUSE_STYLES.length; // older towns: give each home one of the house looks
     for (const p of G.pigs) if (p.loc === 'city' && !G.city.length) p.loc = 'home';
     if (!G.goalsDone) { G.goalsDone = []; if (!fresh) { G.catchup = true; G.stats.built = Math.max(G.stats.built, G.buildings.length - 5); } }
   }
@@ -2735,10 +2747,10 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     for (const p of G.pigs) if (!p.mainPig && OLD_NAMES.has(p.name)) { const n = NAMES.find(n => !used.has(n)); if (n) { used.add(n); p.name = n; } }
   }
 
-  const SIZE = { warehouse:2, 'lantern-night-market': 2, artstudio: 2, artgallery: 2, resorthotel:2, casino:2, resortpool:2, showstage:2, police: 2, fire: 2, church: 2, school: 2, townhall: 2, hutch: 2, hospital: 2, office: 2, pcse: 2, bbb: 2, bronsonbank: 2, misomarket: 2, wheekcoffee: 2 };
+  const SIZE = { warehouse:2, 'lantern-night-market': 2, artstudio: 2, artgallery: 2, resorthotel:2, casino:2, resortpool:2, showstage:2, marina:2, beachhome:2, police: 2, fire: 2, church: 2, school: 2, townhall: 2, hutch: 2, hospital: 2, office: 2, pcse: 2, bbb: 2, bronsonbank: 2, misomarket: 2, wheekcoffee: 2 };
   const sz = t => SIZE[t] || 1;
   const PER_CASTLE = 4;
-  const capacity = () => G.buildings.filter(b => b.type === 'hutch').reduce((n, b) => n + CAP[L(b) - 1], 0);
+  const capacity = () => G.buildings.filter(b => b.type === 'hutch' || b.type === 'beachhome').reduce((n, b) => n + CAP[L(b) - 1], 0);
   const count = t => allB().filter(b => b.type === t).length;
   const covers = (b, x, y) => x >= b.x && x < b.x + sz(b.type) && y >= b.y && y < b.y + sz(b.type);
   const at = (x, y) => bl().find(b => covers(b, x, y));
@@ -4451,7 +4463,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const list = listOf(m), inBox = b => b.x < x + w && b.x + sz(b.type) > x && b.y < y + h && b.y + sz(b.type) > y;
     const hits = list.filter(b => B[b.type] && inBox(b));
     let room = capacity() - G.pigs.length, keptHomes = 0;
-    const homes = hits.filter(b => b.type === 'hutch').sort((a, b) => CAP[L(a) - 1] - CAP[L(b) - 1]);
+    const homes = hits.filter(isHome).sort((a, b) => CAP[L(a) - 1] - CAP[L(b) - 1]);
     const keep = new Set();
     for (const home of homes) { if (CAP[L(home) - 1] <= room) room -= CAP[L(home) - 1]; else { keep.add(home); keptHomes++; } }
     const buildings = hits.filter(b => !keep.has(b));
@@ -4526,7 +4538,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if (tool === 'broom' || tool === 'road' || tool === 'path' || tool === 'zone' || tool === 'bridge' || tool === 'island') return;
     if (tool === 'bulldoze') {
       const b = pickBuilding(s) || at(tx, ty); if (!b) { if (removeRoadAt(mapOfView(), tx, ty)) { popup(tx * T + T / 2, ty * T + 10, 'Cleared!', INK, view); sfx('tap'); hudRes(); save(); } return; }
-      if (b.type === 'hutch' && (capacity() - CAP[L(b) - 1]) < G.pigs.length) { toast("Can't remove that home, your pigs need the room!"); return; }
+      if (isHome(b) && (capacity() - CAP[L(b) - 1]) < G.pigs.length) { toast("Can't remove that home, your pigs need the room!"); return; }
       const refund = removeBuilding(b, bl()); G.coins += refund; dropEmptyDistricts(mapOfView()); pruneTodayEarnings();
       popup(b.x * T + T / 2, b.y * T + 10, '+' + refund + ' 🪙', INK, view); sfx('tap'); hudRes(); syncTools(); save(); return;
     }
@@ -4628,7 +4640,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     'clover-produce-stand': { wall: 1, floor: 0 },
     artstudio: {wall:0,floor:7}, artgallery: {wall:8,floor:6}, resorthotel:{wall:0,floor:6},casino:{wall:8,floor:6},resortpool:{wall:1,floor:1},showstage:{wall:8,floor:5},office: { wall: 2, floor: 1 }, factory: { wall: 6, floor: 4 }, market: { wall: 1, floor: 1 }, sushi: { wall: 3, floor: 0 }, dealer: { wall: 7, floor: 5 }, pcse: { wall: 5, floor: 6 }, bbb: { wall: 8, floor: 6 },
     bronsonbank: { wall: 8, floor: 6 }, tokiramen: { wall: 3, floor: 0 }, mochibakery: { wall: 0, floor: 7 }, misomarket: { wall: 1, floor: 1 }, wheekcoffee: { wall: 9, floor: 0 }, adamlaw: { wall: 8, floor: 6 } };
-  const isHome = b => !!b && (b.type === 'hutch' || b.type === 'townhouse');
+  const isHome = b => !!b && (b.type === 'hutch' || b.type === 'townhouse' || b.type === 'beachhome');
   const canEnter = b => !!b && (isHome(b) || Object.hasOwn(WORKPLACES, b.type) || Object.hasOwn(JOBS, b.type) ||
     Object.hasOwn(PigWorkplaceInteriors.rooms, b.type));
   const isWork = b => !!b && !isHome(b) && canEnter(b);
@@ -5798,7 +5810,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     else { p.x = tr.x; p.y = tr.y; p.tx = p.x; p.ty = p.y; p.wait = 1; popup(p.x, p.y - 20, 'Home! 🏡', '#5f8f2e'); }
   }
   function residents() {
-    const hs = G.buildings.filter(b => b.type === 'hutch');
+    const hs = G.buildings.filter(isHome);
     // each castle keeps its place in line, so moving one doesn't shuffle who lives where
     { let top = hs.reduce((mx, b) => Math.max(mx, b.ord ?? -1), -1); for (const b of hs.filter(b => b.ord === undefined).sort((a, b) => a.y - b.y || a.x - b.x)) b.ord = ++top; }
     const map = new Map(), castles = hs.sort((a, b) => a.ord - b.ord);
@@ -6908,6 +6920,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if (b.type==='warehouse') return 38+L(b)*5;
     if (sprEntry(b)?.height) return sprEntry(b).height;
     if (VacationIsland.types.includes(b.type)) return b.type==='resorthotel' ? 140+L(b)*20 : ({casino:80,resortpool:30,showstage:60,palm:55,resortsign:85})[b.type];
+    if (CloverCoast.types.includes(b.type)) return ({ lighthouse: 128, marina: 36, seafoodshop: 48, beachhome: 76 })[b.type];
     const l = L(b) - 1;
     const H = ({ hutch: [80, 84, 116], hospital: [44, 56, 68], vet: [50, 50, 50], bank: [60, 70, 120], 'popcorn-kiosk': [52, 64, 72], 'clover-produce-stand': [52, 64, 72], 'sizzle-hotpot': [52, 64, 72], 'lantern-night-market': [48, 48, 48], cafe: [52, 64, 72], salon: [50, 62, 70], toys: [52, 64, 72], sitter: [36, 40, 44], roomba: [12, 12, 12], water: [48, 52, 50], hay: [10, 18, 30], garden: [10, 10, 30], park: [40, 40, 40], tree: [46, 46, 46], citytree: [46, 46, 46], flowers: [10, 10, 10], bench: [22, 22, 22], lantern: [42, 42, 42], streetlamp: [46, 46, 46], pond: [8, 8, 8], fountain: [32, 32, 32], office: [124, 148, 172], factory: [48, 50, 52], market: [30, 34, 36], sushi: [36, 40, 44], dealer: [32, 36, 40], pcse: [80, 92, 104], bbb: [180, 206, 232],
       finoffice: [72, 94, 116], hedge: [16, 16, 16], planter: [18, 18, 18], table: [30, 30, 30], busstop: [36, 36, 36], parkedcar: [18, 18, 18], mailbox: [22, 22, 22], trash: [18, 18, 18], coffeecart: [34, 34, 34], tunnel: [16, 16, 16], statue: [46, 46, 46], ticker: [44, 44, 44],
@@ -7775,10 +7788,69 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 
   function drawVacationBuilding(c,b,o) {
     const n=sz(b.type),lv=L(b),night=lit(),gold='#d7b35d',navy='#423955',pink='#dc91bf',cream='#f5e4c7';
+    if (CloverCoast.types.includes(b.type)) return drawCoastBuilding(c, b, o);
     if(b.type==='palm'){
       const [x,y]=IP(o,.5,.5);c.strokeStyle='#98764f';c.lineWidth=5;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+5,y-20,x+1,y-39);c.stroke();
       for(let i=0;i<7;i++){const a=i*Math.PI*2/7;c.fillStyle=i%2?'#4e9875':'#78b56b';c.beginPath();c.moveTo(x+1,y-38);c.quadraticCurveTo(x+Math.cos(a)*13,y-41+Math.sin(a)*8,x+Math.cos(a)*21,y-32+Math.sin(a)*13);c.quadraticCurveTo(x+Math.cos(a)*8,y-36+Math.sin(a)*6,x+1,y-38);c.fill();c.strokeStyle='#3c785c';c.lineWidth=.6;c.stroke();}
       c.fillStyle='#ad8257';ell(c,x,y-37,2.6,2.6);ell(c,x+4,y-36,2.2,2.2);c.fill();return;
+    }
+
+    function drawCoastBuilding(c, b, o) {
+      const n = sz(b.type), lv = L(b), water = '#70b9c6', cream = '#fff0d0', coral = '#df7a69', navy = '#36586b', sand = '#e9c98e';
+      if (b.type === 'lighthouse') {
+        const [x, y] = IP(o, .5, .5);
+        c.fillStyle = 'rgba(44,80,91,.18)'; ell(c, x + 2, y + 3, 14, 4); c.fill();
+        dbox(c, o, .18, .18, .64, .64, 0, 16, cream);
+        for (let i = 0; i < 5; i++) {
+          const z = 15 + i * 16, shadeColor = i % 2 ? coral : cream;
+          dbox(c, o, .22 + i * .018, .22 + i * .018, .56 - i * .036, .56 - i * .036, z, 17, shadeColor);
+        }
+        dbox(c, o, .27, .27, .46, .46, 95, 8, navy);
+        dbox(c, o, .32, .32, .36, .36, 103, 15, '#fff3ac', { hl: false });
+        dbox(c, o, .23, .23, .54, .54, 118, 5, coral);
+        const beam = lit() ? 'rgba(255,235,138,.22)' : 'rgba(255,247,207,.10)';
+        c.fillStyle = beam; c.beginPath(); c.moveTo(x, y - 105); c.lineTo(x + 42, y - 94); c.lineTo(x, y - 86); c.closePath(); c.fill();
+        kdoor(c, o, 'L', .83, .38, .62, 14, navy); return;
+      }
+      if (b.type === 'marina') {
+        poly(c, [IP(o, .05, .05), IP(o, 1.95, .05), IP(o, 1.95, 1.8), IP(o, .05, 1.8)], water, navy, 1.2);
+        dbox(c, o, .1, .15, 1.75, .18, 0, 5, '#9d754d');
+        dbox(c, o, .15, .42, .18, 1.28, 0, 5, '#9d754d');
+        for (const x of [.55, 1.1, 1.65]) cyl(c, o, x, .2, .04, 4, 12, '#73563f');
+        dbox(c, o, .7, .65, .95, .8, 3, 22 + lv * 4, navy);
+        dbox(c, o, .63, .58, 1.09, .94, 25 + lv * 4, 4, cream);
+        kdoor(c, o, 'L', 1.66, .84, 1.28, 18, coral);
+        const [sx, sy] = IP(o, 1.68, 1.05, 20); sign(c, sx, sy, 'CLOVER MARINA', navy, cream, 4.6);
+        for (let i = 0; i < 2; i++) {
+          const [bx, by] = IP(o, .35, .92 + i * .48, 4);
+          c.fillStyle = '#fffaf0'; c.beginPath(); c.moveTo(bx - 8, by); c.lineTo(bx + 8, by); c.lineTo(bx + 2, by + 5); c.lineTo(bx - 5, by + 5); c.closePath(); c.fill();
+          c.strokeStyle = navy; c.lineWidth = 1; c.stroke();
+        }
+        return;
+      }
+      if (b.type === 'seafoodshop') {
+        dbox(c, o, .08, .1, .84, .78, 0, 30 + lv * 4, cream);
+        kdoor(c, o, 'L', .87, .32, .68, 16, navy);
+        for (let i = 0; i < 6; i++) poly(c, [IP(o, .1 + i * .13, .91, 20), IP(o, .23 + i * .13, .91, 20), IP(o, .23 + i * .13, 1.04, 16), IP(o, .1 + i * .13, 1.04, 16)], i % 2 ? cream : coral, null);
+        dbox(c, o, .12, .12, .76, .72, 30 + lv * 4, 4, '#77a9ae');
+        const [x, y] = IP(o, .5, .95, 31 + lv * 4); sign(c, x, y, 'CLOVER CATCH', navy, cream, 5); return;
+      }
+      if (b.type === 'beachhome') {
+        dshadow(c, o, .1, .1, 1.8, 1.8, 52 + lv * 8);
+        dbox(c, o, .16, .2, 1.68, 1.52, 0, 24 + lv * 6, '#a8d7cf');
+        poly(c, [
+          IP(o, .05, .08, 25 + lv * 6),
+          IP(o, 1.0, .08, 44 + lv * 6),
+          IP(o, 1.95, .08, 25 + lv * 6),
+          IP(o, 1.95, 1.82, 25 + lv * 6),
+          IP(o, .05, 1.82, 25 + lv * 6)
+        ], '#f4c9ac', '#7e6a5f', 1.1);
+        kdoor(c, o, 'L', 1.76, .72, 1.15, 18, coral);
+        kwin(c, o, 'L', 1.77, .2, .58, 4, 18, 2, false);
+        windowsR(c, o, 1.78, .26, 1.46, 4, 18, 2, 1);
+        dbox(c, o, .28, 1.63, 1.34, .2, 15, 4, '#d6a66f');
+        dpot(c, o, .28, 1.78, 0, '#ef8fa2'); dpot(c, o, 1.55, 1.78, 0, '#ef8fa2');
+      }
     }
     if(b.type==='resortsign'){
       cyl(c,o,.5,.5,.035,0,30,gold);dbox(c,o,.25,.35,.5,.3,0,4,cream);
@@ -7845,6 +7917,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       sign(c, x, y, 'WHEEK ARCADE', '#644874', '#fff0ce', 5.2);
     } else if (isArts(b)) drawArtFacade(c, b, o);
     else if (VacationIsland.types.includes(b.type)) { drawVacationBuilding(c,b,o); }
+    else if (CloverCoast.types.includes(b.type)) { drawVacationBuilding(c,b,o); }
     else if (districtFacade(c, b, o)) { /* themed architecture already drawn */ }
     else if (b.plain) {
       const wall = ['#e8c4a2', '#b7d5c6', '#d6c7e8', '#edc3c7'][b.v || 0];
@@ -9883,7 +9956,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     crowds.delete(h.id); markGround(); hoodSig = ''; zoneT = 0; save(); return true;
   }
   async function demolishDistrict(m, h) {
-    const mem = districtMembers(m, h), homes = mem.filter(b => b.type === 'hutch').reduce((n, b) => n + CAP[L(b) - 1], 0);
+    const mem = districtMembers(m, h), homes = mem.filter(isHome).reduce((n, b) => n + CAP[L(b) - 1], 0);
     if (homes && capacity() - homes < G.pigs.length) { toast(`Can't demolish ${h.name}: pigs live in its homes. Build more cottages first.`); return; }
     const refund = Math.floor(mem.reduce((s, b) => s + B[b.type].cost * [1, 2, 4][L(b) - 1], 0) / 2);
     if (!await askYes(`Demolish ${h.name}? Its ${mem.length} pieces, streets and sidewalks go away and you get ${refund} 🪙 back.`, 'Demolish')) return;
@@ -10580,6 +10653,10 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       return true;
     }
     const pay = Math.max(1, Math.round(PROFILE[b.type].spend * MULT[L(b) - 1])), d = dayNum();
+    if (b.coast) trackEvent('tourism_visit', null, {
+      location: 'clover_coast', location_id: b.coast,
+      amount: pay, operation_id: crypto.randomUUID()
+    }, b);
     trackEvent('customer_payment', null, { amount: pay }, b);
     G.coins += pay; b.rev = (b.rev || 0) + pay; b.cust = (b.cust || 0) + 1; if (!b.cd || b.cd[0] !== d) b.cd = [d, 0]; b.cd[1]++;
     G.stats.custPay = (G.stats.custPay || 0) + pay;
@@ -11049,6 +11126,106 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     catch(e){toast(e.message);}
   });
 
+  function cloverCoastSites() {
+    return CloverCoast.candidates(COLS, ROWS, WORLD, (x, y) => isRoad('home', x, y)).filter(site => {
+      if (landRects('home').some(r => rectsHit(r, site, 1)) || rectsHit(commuteZone('home'), site, 1)) return false;
+      if (listOf('home').some(b => rectsHit(site, { x: b.x, y: b.y, w: sz(b.type), h: sz(b.type) }))) return false;
+      for (let x = site.x; x < site.x + site.w; x++) {
+        for (let y = site.y; y < site.y + site.h; y++) if (isRoad('home', x, y) || isPath('home', x, y)) return false;
+      }
+      return site.bridge.every(([x, y]) => isWater('home', x, y));
+    });
+  }
+  const planCloverCoast = () => cloverCoastSites()[0] || null;
+  const cloverCoastSiteOK = site => cloverCoastSites().some(candidate => sameIslandSite(candidate, site));
+  function cloverCoastCost(site) {
+    const layout = presetLayout('clover_coast', site ? site.rot : 0);
+    return B.island.cost
+      + layout.items.reduce((sum, building) => sum + B[building.type].cost, 0)
+      + layout.roads.length * B.road.cost
+      + layout.paths.length * B.path.cost
+      + 2 * B.bridge.cost;
+  }
+  function buildCloverCoast(site, name = 'Clover Coast') {
+    if (readOnly || saveLocked) throw Error('Save recovery or an update is needed before building Clover Coast.');
+    if (G.islands.home.some(r => r.kind === 'coast')) throw Error('Clover Coast already exists. Use its tab to visit it.');
+    if (!cloverCoastSiteOK(site)) throw Error('That sea space is no longer clear. Your town has not been changed.');
+    const cost = cloverCoastCost(site);
+    if (G.coins < cost) throw Error(`You need ${cost} 🪙 to build Clover Coast.`);
+    const layout = presetLayout('clover_coast', site.rot);
+    archiveCurrent('before-construction');
+    const used = new Set([...hoodsOf('home'), ...hoodsOf('city'), ...islandsOf('home'), ...islandsOf('city')].map(row => row.id));
+    let id = Date.now() % 1e9; while (used.has(id) || used.has(id + 1)) id += 2;
+    name = String(name).trim().slice(0, 22) || 'Clover Coast';
+    const island = {
+      id, trackingId: crypto.randomUUID(), kind: 'coast', name,
+      x: site.x, y: site.y, w: site.w, h: site.h
+    };
+    const hood = {
+      id: id + 1, island: id, name, x: site.x, y: site.y, w: site.w, h: site.h,
+      zone: 'com', preset: 'clover_coast', character: 'coastal', rot: site.rot,
+      roads: [], paths: [], xw: [],
+      spots: layout.spots.map(spot => ({ ...spot, x: spot.x + site.x, y: spot.y + site.y })),
+      conns: layout.conns.map(conn => ({ ...conn, x: conn.x + site.x, y: conn.y + site.y }))
+    };
+    G.coins -= cost;
+    G.islands.home.push(island);
+    for (const [x, y] of site.bridge) {
+      const key = x + ',' + y;
+      bridgeSets.home.add(key);
+      G.bridges.home.push(key);
+    }
+    const at = tiles => tiles.map(([x, y]) => (x + site.x) + ',' + (y + site.y));
+    layStreets('home', hood, at(layout.roads), at(layout.paths), at(layout.xw),
+      [...layout.covered].map(key => {
+        const [x, y] = key.split(',').map(Number);
+        return (x + site.x) + ',' + (y + site.y);
+      }));
+    for (const item of layout.items) {
+      const building = {
+        type: item.type, x: item.x + site.x, y: item.y + site.y, map: 'home',
+        did: hood.id, trackingId: crypto.randomUUID(), coast: island.trackingId, t: 0,
+        ...(item.v === undefined ? {} : { v: item.v })
+      };
+      if (item.type === 'beachhome') {
+        building.room = { wall: 0, floor: 0, items: [] };
+        building.v = 0;
+      }
+      G.buildings.push(building);
+    }
+    G.hoods.home.push(hood);
+    G.stats.islands = (G.stats.islands || 0) + 1;
+    G.stats.built += layout.items.length;
+    G.stats.hoods = (G.stats.hoods || 0) + 1;
+    G.stats.districts = (G.stats.districts || 0) + 1;
+    G.coast = { builtDay: dayNum(), locationId: island.trackingId, name };
+    trackEvent('location_built', null, {
+      location: 'clover_coast', location_id: island.trackingId,
+      numeric_location_id: island.id, cost, operation_id: crypto.randomUUID()
+    });
+    markGround(); zoneT = 0; hoodSig = ''; isleSig = ''; walkCache.clear();
+    save(); hudRes(); renderIsleTabs();
+    return island;
+  }
+  $('cloverCoastBtn').addEventListener('click', async () => {
+    const existing = islandsOf('home').find(island => island.kind === 'coast');
+    if (existing) { goIsland('home', existing); return; }
+    const site = planCloverCoast();
+    if (!site) { toast('Clover Coast needs a clear 12×12 water site beside a Home Town shoreline road.'); return; }
+    const cost = cloverCoastCost(site);
+    if (G.coins < cost) { toast(`Clover Coast costs ${cost} 🪙, including its lighthouse, marina, homes, shops, paths and bridge.`); return; }
+    const name = await ask({
+      title: `Build Clover Coast · ${cost} 🪙`,
+      text: 'Clover Coast', max: 22, yes: 'Build Clover Coast', no: 'Cancel'
+    });
+    if (name === null) return;
+    try {
+      const island = buildCloverCoast(site, name);
+      goIsland('home', island); sfx('goal'); celebrate();
+      toast(`🌊 ${island.name} is open! Visitors arrive through the marina while residents can live, shop and work by the harbor.`);
+    } catch (error) { toast(error.message); }
+  });
+
   const isSqueakville = (map, island) => island.kind === 'squeakville' ||
     /^squeakville(?: island)?$/i.test(isleName(map, island).trim());
 
@@ -11191,7 +11368,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const before = $('mayorTab');
     for (const a of all) {
       const b = document.createElement('button'); b.className = 'vtab isle'; b.setAttribute('role', 'tab');
-      b.textContent = (a.isl.kind==='vacation'?'🌴 ':'🏝️ ') + a.name; b.title = `${a.name}, an island town off ${a.m === 'city' ? 'Job City' : 'Home Town'}`;
+      b.textContent = (a.isl.kind==='vacation'?'🌴 ':a.isl.kind==='coast'?'🌊 ':'🏝️ ') + a.name; b.title = `${a.name}, an island town off ${a.m === 'city' ? 'Job City' : 'Home Town'}`;
       b.setAttribute('aria-selected', view === a.m && isleFocus === a.isl.id ? 'true' : 'false');
       b.addEventListener('click', () => { goIsland(a.m, a.isl); sfx('tap'); });
       $('viewtabs').insertBefore(b, before);
@@ -12905,7 +13082,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     lifeState: () => life ? { x: street.x, y: street.y, map: street.m, inside: view === 'inside' && insideB?.type,
       room: life.room && { ...life.room }, pig: life.pig.id } : null,
     stepLife(dt) { streetTick(dt); if (life) { lifeTick(dt, dt); renderLife(); } },
-    themeMusic, artTick, artAt, artWallet, artBuy, openArts, enterRoom, planVacationIsland, vacationSiteOK, vacationCost, buildVacationIsland, planSqueakville, squeakvilleCost, buildSqueakville, residents, hire, parkSpot, roadRoute, goIsland, VacationIsland, characterOf, buildingCharacter, districtProfile, activitySpots, actWeight, busyness, walkerLook, cityPlan, growTown, drawSprite, isoBuilding, markGround, renderHoods, lockSave() { saveLocked = true; }, pause(value = true) { paused = value; }, simulation, productionTick, useTown, get saveProblem() { return saveProblem; }, get streetState() { return street ? { map: street.m, x: street.x, y: street.y, facing: street.face } : null; }, selectPig(id) { selected = id; renderPig(); }, B, DISTRICTS, setView, cams, cam, iso, T, save, crowds, presetLayout, checkLayout, sprites, kinds, chunkBuildings, districtStep, districtNear, draw, startStreet, stopStreet, streetTick, goInside, setBuilder, growCity,
+    themeMusic, artTick, artAt, artWallet, artBuy, openArts, enterRoom, planVacationIsland, vacationSiteOK, vacationCost, buildVacationIsland, planCloverCoast, cloverCoastSiteOK, cloverCoastCost, buildCloverCoast, planSqueakville, squeakvilleCost, buildSqueakville, residents, hire, parkSpot, roadRoute, goIsland, VacationIsland, CloverCoast, characterOf, buildingCharacter, districtProfile, activitySpots, actWeight, busyness, walkerLook, cityPlan, growTown, drawSprite, isoBuilding, markGround, renderHoods, lockSave() { saveLocked = true; }, pause(value = true) { paused = value; }, simulation, productionTick, useTown, get saveProblem() { return saveProblem; }, get streetState() { return street ? { map: street.m, x: street.x, y: street.y, facing: street.face } : null; }, selectPig(id) { selected = id; renderPig(); }, B, DISTRICTS, setView, cams, cam, iso, T, save, crowds, presetLayout, checkLayout, sprites, kinds, chunkBuildings, districtStep, districtNear, draw, startStreet, stopStreet, streetTick, goInside, setBuilder, growCity,
     boxClearPlan, boxClear, pruneTodayEarnings, rotateBuilding, canRotate,
     setHover(x, y) { hover = { x, y }; }, setTool(t) { tool = t; }, place(key) { placeDistrict(key); }, select(b) { selBld = b; renderBld(); },
     hoods: m => hoodsOf(m), at: (m, x, y) => listOf(m).find(b => covers(b, x, y)), walk: (m, h) => walkGrid(m, h), DECOR, sz, toScr: (tx, ty) => { const r = canvas.getBoundingClientRect(), p = isoToScr(iso(tx * T, ty * T)); return { x: p.x + r.left, y: p.y + r.top }; }, tick: (dt, n = 1) => { for (let i = 0; i < n; i++) simulation.advance(dt, 1, false, tick); }

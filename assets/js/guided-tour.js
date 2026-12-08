@@ -29,7 +29,7 @@
     { target: '#buildPanel', icon: '🏗️', title: 'Build',
       body: 'Pick a tab, pick a building, then click empty land to place it. <b>📐 Planning</b> paves roads and sidewalks and draws neighborhoods.' },
     { target: '#buildBar', icon: '🏘️', title: 'Big projects',
-      body: '<b>🏗️ Builder mode</b> (B) moves buildings. <b>Grow town</b> fills empty land with streets and blocks. <b>🏘️ New town</b>, <b>🏝️ Squeakville</b> and <b>🌴 Vacation island</b> raise whole new islands.' },
+      body: '<b>🏗️ Builder mode</b> (B) moves buildings. <b>Grow town</b> fills empty land with streets and blocks. <b>🏘️ New town</b>, <b>🏝️ Squeakville</b>, <b>🌊 Clover Coast</b> and <b>🌴 Vacation island</b> raise whole new islands.' },
     { target: '#bldPanel, #c', place: 'inside', icon: '🚪', title: 'Go inside',
       body: 'Click any building, then <b>Go inside 🚪</b> to visit. Decorate homes so the pigs who live there stay cozy, and see who is working at shops and offices.' },
     { target: '#pigLifeToggle', icon: '🎮', title: 'Play as a pig',

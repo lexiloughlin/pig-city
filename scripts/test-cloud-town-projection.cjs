@@ -157,7 +157,7 @@ async function main() {
     const assistantReportMarker = '-- After deploying and indexing the RAG assistant';
     const assistantReportAt = reportSql.indexOf(assistantReportMarker);
     const reports = await db.exec(reportSql.slice(0, assistantReportAt));
-    assert.deepEqual(reports.slice(-4).map(report => report.rows.length), [1, 3, 3, 1]);
+    assert.deepEqual(reports.slice(-4).map(report => report.rows.length), [3, 0, 0, 1]);
     assert.deepEqual(reports[reports.length - 1].rows, [{pigcity_sql_chat_report: null}]);
     await db.exec('reset role');
     const assistantReports = await db.exec(reportSql.slice(assistantReportAt));
@@ -211,12 +211,49 @@ async function main() {
     assert.deepEqual(await sqlReport('overview'), [{result: null}], 'SQL Chat must not return another owner’s town.');
     await assert.rejects(rows("insert into public.city_shares (owner_id, name, state) values ($1, 'Wrong owner', '{}')", [alice]), /row-level security/);
     assert.deepEqual(await rows('delete from public.city_shares where id = $1 returning id', [share.id]), []);
-    for (const table of ['town_citizens', 'town_resource_balances', 'town_population_summary']) {
+    for (const table of ['town_citizens', 'town_resource_balances', 'town_population_summary', 'town_locations', 'town_location_buildings', 'town_location_tourism_events', 'town_location_tourism_history']) {
       assert.deepEqual(await rows('select * from public.' + table), []);
     }
     await assert.rejects(save(4, accepted), /not_found/);
-    await rows('insert into public.towns (id, player_id, state) values ($1, $2, $3::jsonb)', [secondTown, bob, JSON.stringify(accepted)]);
+    const coastTracking = '40000000-0000-0000-0000-000000000001';
+    const marinaTracking = '40000000-0000-0000-0000-000000000002';
+    const bobCoast = {
+      ...accepted,
+      tracking: { town_id: secondTown },
+      islands: { home: [{ id: 9101, trackingId: coastTracking, kind: 'coast', name: 'Clover Coast', x: 42, y: 4, w: 12, h: 12 }] },
+      buildings: [
+        { type: 'marina', trackingId: marinaTracking, x: 50, y: 5, lvl: 2, rev: 27, cust: 9 },
+        { type: 'hutch', x: 1, y: 1 },
+      ],
+    };
+    const coastEvent = '50000000-0000-0000-0000-000000000001';
+    await rows('select public.ingest_gameplay($1, $2::jsonb, $3)', [
+      secondTown,
+      JSON.stringify([{
+        id: coastEvent, town_id: secondTown, kind: 'customer_payment',
+        entity_id: null, game_day: 1, game_time: 10, occurred_at: '2026-12-08T00:00:00Z',
+        data: { building_id: marinaTracking, amount: 2 },
+      }]),
+      bob,
+    ]);
+    await rows('insert into public.towns (id, player_id, state) values ($1, $2, $3::jsonb)', [secondTown, bob, JSON.stringify(bobCoast)]);
+    await db.exec('reset role');
+    const replayed = await rows('select pigcity_private.replay_coast_tourism_events($1) as n', [secondTown]);
+    if (!replayed[0].n) console.error('replay inputs', await rows(`select e.event_id, e.player_id, e.town_id, e.data, b.tracking_id, l.tracking_id, t.player_id as town_player, t.state->'tracking' as tracking from public.gameplay_events e left join public.towns t on t.id=$1 left join public.town_location_buildings b on b.town_id=t.id and b.tracking_id::text=e.data->>'building_id' left join public.town_locations l on l.town_id=b.town_id and l.map=b.map and l.location_id=b.location_id`, [secondTown]));
+    assert.equal(replayed[0].n, 0, 'A second replay must be idempotent after the insert trigger.');
+    await setRole('authenticated', bob);
     assert.deepEqual(await rows('select town_id, citizen_id::int from public.town_citizens'), [{ town_id: secondTown, citizen_id: 1 }]);
+    assert.deepEqual(await rows('select location_id::int, tracking_id, definition_code, name from public.town_locations'), [{
+      location_id: 9101, tracking_id: coastTracking, definition_code: 'clover_coast', name: 'Clover Coast',
+    }]);
+    assert.deepEqual(await rows('select building_type, tracking_id, level, revenue_coins::int as revenue, customer_count from public.town_location_buildings'), [{
+      building_type: 'marina', tracking_id: marinaTracking, level: 2, revenue: 27, customer_count: 9,
+    }]);
+    const tourismHistory = await rows(
+      'select event_id, kind, amount_coins::int as amount from public.town_location_tourism_history'
+    );
+    if (!tourismHistory.length) console.error('replay diagnostic', await rows('select * from public.town_location_tourism_events'));
+    assert.deepEqual(tourismHistory, [{ event_id: coastEvent, kind: 'customer_payment', amount: 2 }]);
     const malformed = { pigs: {}, coins: -1, hay: '7', water: null, veg: 0 };
     await rows('select public.save_town($1, 1, $2::jsonb)', [secondTown, JSON.stringify(malformed)]);
     assert.deepEqual(await rows('select citizen_id from public.town_citizens'), []);
@@ -226,7 +263,7 @@ async function main() {
     assert.deepEqual(await rows('select town_id from public.town_resource_balances where town_id = $1', [secondTown]), []);
 
     await setRole('anon');
-    for (const table of ['town_citizens', 'town_resource_balances', 'town_population_summary']) {
+    for (const table of ['town_citizens', 'town_resource_balances', 'town_population_summary', 'town_locations', 'town_location_buildings', 'town_location_tourism_events', 'town_location_tourism_history']) {
       await assert.rejects(rows('select * from public.' + table), /permission denied/);
     }
     for (const table of ['pigcity_knowledge_chunks', 'pigcity_assistant_rate_limits']) {

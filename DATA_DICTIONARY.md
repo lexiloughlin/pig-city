@@ -173,6 +173,16 @@ Observed town-wide stock from the checkpoint. Numeric quantities preserve the fr
 
 Invoker-rights reporting view with `town_id uuid`, `resident_count bigint`, `average_happiness numeric` and `average_health numeric`. A town with no projected residents has no row. Averages omit invalid or unknown measurements and are null when none are valid. Authenticated callers see only the underlying citizen rows allowed by RLS.
 
+### Clover Coast projection tables (`20261208062000`, checked in only)
+
+- `location_definitions`: versioned shared location definitions. Columns are `code text PRIMARY KEY`, `name text NOT NULL`, `category text NOT NULL`, `version integer NOT NULL`, `required_building_types text[] NOT NULL`, `is_active boolean NOT NULL`, plus creation/update timestamps.
+- `town_locations`: one accepted island instance per `(town_id, map, location_id)`. It stores a stable optional `tracking_id uuid`, `definition_code`, name, coordinates and dimensions. The cloud `town_id` is a foreign key; RLS exposes only owned towns. `location_id` remains town-local for compatibility with existing saves.
+- `town_location_buildings`: current Clover Coast buildings keyed by `(town_id, map, location_id, building_key)`. It stores stable tracking UUID, type, coordinates, level 1–3, projected cumulative revenue and customer count. A foreign key scopes the row to its projected location; ordinary clients cannot write.
+- `town_location_tourism_events`: idempotent derived history keyed by `(player_id, event_id)`. A trigger on the existing `gameplay_events` append path records `location_built`, `tourism_visit` and `customer_payment` rows with game time, wall-clock time, location UUID and observed amount. It references `auth.users` and optionally the cloud town.
+- `town_location_tourism_history`: invoker-rights read view over the owner-scoped tourism event table.
+
+The accepted `towns.state` checkpoint remains the only gameplay write authority. The projection never manufactures an opening sale or a financial posting.
+
 The helpers in `pigcity_private` validate numeric checkpoint values, project accepted snapshots, and bridge the existing save trigger to the projection. The schema and functions are unavailable to ordinary API roles.
 
 ## Assistant objects (staging only)

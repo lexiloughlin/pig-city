@@ -11,6 +11,9 @@ erDiagram
     TOWNS ||--o{ TOWN_VERSIONS : "has checkpoints"
     TOWNS ||--o{ TOWN_CITIZENS : "has current citizens"
     TOWNS ||--o{ TOWN_RESOURCE_BALANCES : "has current resource quantities"
+    TOWNS ||--o{ TOWN_LOCATIONS : "has location projections"
+    TOWN_LOCATIONS }o--|| LOCATION_DEFINITIONS : "uses definition"
+    TOWN_LOCATIONS ||--o{ TOWN_LOCATION_BUILDINGS : "contains current buildings"
     AUTH_USERS ||--o{ CITY_SHARES : "owns published snapshots"
     AUTH_USERS ||--o{ GAMEPLAY_TOWNS : "owns tracking histories"
     GAMEPLAY_TOWNS ||--o{ GAMEPLAY_EVENTS : "has observations and actions"
@@ -44,6 +47,34 @@ erDiagram
         text resource PK
         numeric quantity
     }
+    LOCATION_DEFINITIONS {
+        text code PK
+        text name
+        integer version
+    }
+    TOWN_LOCATIONS {
+        uuid town_id PK,FK
+        text map PK
+        bigint location_id PK
+        uuid tracking_id UK
+        text definition_code FK
+    }
+    TOWN_LOCATION_BUILDINGS {
+        uuid town_id PK,FK
+        text map PK,FK
+        bigint location_id PK,FK
+        text building_key PK
+        uuid tracking_id
+        text building_type
+        numeric revenue_coins
+    }
+    TOWN_LOCATION_TOURISM_EVENTS {
+        uuid player_id PK,FK
+        text event_id PK
+        uuid location_tracking_id
+        text kind
+        numeric amount_coins
+    }
     CITY_SHARES {
         uuid id PK
         uuid owner_id FK
@@ -66,6 +97,7 @@ erDiagram
 - The `players` trigger sets `updated_at` when an owner updates their profile. The field is nullable for profiles whose first recorded update is still pending.
 - The citizen and resource tables describe the current accepted checkpoint. They are relational projections, and data from prior versions remains in the checkpoint history. The numeric citizen ID is scoped to the town. Tracking ID, when present, helps reconcile the citizen with observed history.
 - `gameplay_events` uses `(player_id, town_id)` as a composite foreign key and deduplicates by `(player_id, event_id)`. Entity IDs within events are optional references in the record payload. They do not enforce a foreign key to current citizens or buildings.
+- Clover Coast migration `20261208062000` leaves `towns.state` authoritative. `town_locations` carries the cloud-town-scoped numeric island ID and stable UUID; `town_location_buildings` carries stable building UUIDs when present. The tourism event table is trigger-derived from the existing idempotent gameplay event path and cannot award currency by itself.
 - `town_population_summary`, `gameplay_daily`, `gameplay_pig_snapshots` and `gameplay_latest_pigs` are invoker-security read models. They follow the underlying owner visibility policies.
 - The recovered `city_shares` migration matches the hosted source. Its owner refers to Auth. `get_shared_city` looks up a published snapshot by its share ID. [Data dictionary](DATA_DICTIONARY.md) and [migration history](DATABASE_MIGRATION_HISTORY.md).
 

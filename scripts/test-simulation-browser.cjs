@@ -52,7 +52,7 @@ app.whenReady().then(async()=>{let code=0;try {
   `);
   assert.deepEqual(await run(`__pc.G.party.ids`), [neighbor.id], 'A neighbor sharing his birthday still celebrates');
   // Seed versions from the actual full game format, retaining routines and identities.
-  for (const schema of [1,2,3,4,5,6]) {
+  for (const schema of [1,2,3,4,5,6,7]) {
     await run(`__pc.lockSave();localStorage.clear();var old=JSON.parse(${JSON.stringify(town)});old.schema=${schema};old.clock=123;localStorage.setItem('pigcity-v1',JSON.stringify(old));localStorage.setItem('pigcity-seen','1');`);
     await reload();
     const result=await run(`({schema:__pc.G.schema, clock:__pc.G.clock, backup: (() => { const h = PigSaveHistory.browser(localStorage); return h.read(h.list().find(entry => entry.reason === 'before-migration').id); })(), problem:__pc.saveProblem})`);
@@ -123,6 +123,6 @@ app.whenReady().then(async()=>{let code=0;try {
       hoodRendered:document.getElementById('hoods').textContent.includes(${JSON.stringify(hostile)})};
   })()`), {executed:0, images:0, pigText:hostile, hoodRendered:true});
   assert.deepEqual(errors,[]);
-  console.log('PASS: full-game versions 1–6/reloads, pre-migration backup, malformed-primary recovery, future-version protection, failed-load write lock, scheduler residual reload, manual backup, quota error, hostile save labels, real-time autosave');
+  console.log('PASS: full-game versions 1–7/reloads, pre-migration backup, malformed-primary recovery, future-version protection, failed-load write lock, scheduler residual reload, manual backup, quota error, hostile save labels, real-time autosave');
   w.destroy();
 }catch(e){console.error(e);code=1;}finally{app.exit(code);}});

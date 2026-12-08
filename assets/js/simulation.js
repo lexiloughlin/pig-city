@@ -1,7 +1,7 @@
 /* Shared browser/Node simulation timing and save policy. No rendering or wall-clock catch-up. */
 (function (root) {
   'use strict';
-  const SCHEMA = 7;
+  const SCHEMA = 8;
   const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
   const buildings = list => Array.isArray(list) && list.every(b => record(b) && typeof b.type === 'string');
   const optionalArrays = ['poops', 'items', 'jobHist', 'goalsDone'];
@@ -28,7 +28,7 @@
   function migrate(s) {
     if (!valid(s)) throw Error('Invalid Pig City town');
     if ((s.schema || 1) > SCHEMA) return s;
-    // Versions 1–6 are deliberately additive: initExtras retains the existing
+    // Versions 1–7 are deliberately additive: initExtras retains the existing
     // building/room/job migrations. Preserve unknown fields and tracking IDs.
     // Retired Adam event data lives only in the playable checkpoint.
     delete s.bash;
