@@ -12,14 +12,18 @@ const elements = Object.fromEntries(['cloudBtn', 'cloudStatus', 'cloudBox'].map(
   textContent: '', hidden: true, addEventListener() {}
 }]));
 let authCallback;
+let pendingReply;
 const calls = [];
+const events = [];
+let returnedReport = 'overview';
 const client = {
   auth: {onAuthStateChange(callback) { authCallback = callback; }},
   functions: {async invoke(name, options) {
     calls.push({name, body: options.body});
+    if (pendingReply) await pendingReply;
     return {
       data: options.body.mode === 'sql'
-        ? {report: 'overview', title: 'Town overview', sql: 'select $1', columns: [], rows: []}
+        ? {report: returnedReport, title: 'Town overview', sql: 'select $1', columns: [], rows: []}
         : {answer: 'Grounded answer', sources: []},
       error: null
     };
@@ -30,7 +34,7 @@ const client = {
 };
 const town = {text: () => '{}', summary: () => ({name: 'Town', pigs: 0, buildings: 0, coins: 0})};
 const context = {
-  window: {pigTown: town, supabase: {createClient: () => client}},
+  window: {pigTown: town, supabase: {createClient: () => client}, dispatchEvent(event) { events.push(event.type); }},
   document: {
     getElementById: id => elements[id],
     createElement: () => ({}),
@@ -43,6 +47,7 @@ const context = {
     removeItem: key => values.delete(key)
   },
   navigator: {onLine: true},
+  Event,
   URLSearchParams,
   location: {origin: 'https://example.test', pathname: '/', search: ''},
   console: {warn() {}, error() {}},
@@ -63,6 +68,7 @@ async function main() {
 
   await assert.rejects(town.askAssistant('How is my town?', true), /Sign in and link a cloud town/);
   await assert.rejects(town.askSqlAssistant('How many residents?'), /Sign in and link a cloud town/);
+  await assert.rejects(town.askSqlAssistant('Show resident needs', 'resident_needs'), /Sign in and link a cloud town/);
   assert.equal(calls.length, 1, 'Town context must not be sent before sign-in.');
 
   authCallback('SIGNED_IN', {user: {id: 'player-a', email: 'player@example.test'}});
@@ -77,7 +83,27 @@ async function main() {
   assert.equal(calls[2].body.mode, 'sql');
   assert.equal(calls[2].body.townId, 'town-a');
   assert.equal(calls[2].body.includeTown, undefined);
-  console.log('PASS assistant client: guide consent and authenticated SQL Chat town scope');
+  assert.equal(Object.hasOwn(calls[2].body, 'report'), false);
+
+  await assert.rejects(town.askSqlAssistant('Show resident needs', 'resident_needs'), /requested report was unavailable/);
+  returnedReport = 'resident_needs';
+  assert.equal((await town.askSqlAssistant('Show resident needs', 'resident_needs')).report, 'resident_needs');
+
+  let resolveReport;
+  pendingReply = new Promise(resolve => { resolveReport = resolve; });
+  const report = town.askSqlAssistant('Show resident needs', 'resident_needs');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[5].body)), {
+    question: 'Show resident needs', mode: 'sql', townId: 'town-a', report: 'resident_needs'
+  });
+  assert.deepEqual(events, ['pigcity-auth-change']);
+  context.window.pigCloud.detach();
+  assert.deepEqual(events, ['pigcity-auth-change', 'pigcity-assistant-town-change']);
+  resolveReport();
+  await assert.rejects(report, /cloud town changed/);
+  await assert.rejects(town.askSqlAssistant('Show resident needs', 'resident_needs'), /Sign in and link a cloud town/);
+  assert.equal(calls.length, 6);
+  console.log('PASS assistant client: guide consent, quick reports, and authenticated SQL Chat town scope');
 }
 
 main().catch(error => {

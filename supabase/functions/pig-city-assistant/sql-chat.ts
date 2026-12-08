@@ -1,6 +1,9 @@
+export const SQL_CHAT_MAX_ROWS = 25;
+
 export const SQL_CHAT_REPORTS = {
   overview: {
     title: "Town overview",
+    description: "Town name, latest cloud save time, total resident count, and average health and happiness.",
     columns: ["town_name", "saved_at", "resident_count", "average_happiness", "average_health"],
     sql: `select t.name as town_name, t.updated_at as saved_at,
        s.resident_count, s.average_happiness, s.average_health
@@ -11,6 +14,7 @@ limit $2;`
   },
   residents: {
     title: "Residents",
+    description: "Resident ID, name, trait, health, happiness, food, water, and map, in resident ID order.",
     columns: ["citizen_id", "name", "trait", "health", "happiness", "food", "water", "map"],
     sql: `select c.citizen_id, left(c.name, 120) as name, left(c.trait, 80) as trait,
        c.health, c.happiness, c.food, c.water, c.map
@@ -22,6 +26,7 @@ limit $2;`
   },
   resident_needs: {
     title: "Resident needs",
+    description: "Resident ID, name, current health, happiness, food, water, and map, in resident ID order.",
     columns: ["citizen_id", "name", "health", "happiness", "food", "water", "map"],
     sql: `select c.citizen_id, left(c.name, 120) as name,
        c.health, c.happiness, c.food, c.water, c.map
@@ -33,6 +38,7 @@ limit $2;`
   },
   resources: {
     title: "Resource balances",
+    description: "Current coin, hay, water, and vegetable balances and their update timestamps, in resource name order.",
     columns: ["resource", "quantity", "updated_at"],
     sql: `select r.resource, r.quantity, r.updated_at
 from public.town_resource_balances as r
@@ -49,6 +55,6 @@ export function validatedSqlChatPlan(value: unknown): { report: SqlChatReport; l
   if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
   const plan = value as Record<string, unknown>;
   if (typeof plan.report !== "string" || !Object.hasOwn(SQL_CHAT_REPORTS, plan.report)) return null;
-  if (typeof plan.limit !== "number" || !Number.isInteger(plan.limit) || plan.limit < 1 || plan.limit > 25) return null;
+  if (typeof plan.limit !== "number" || !Number.isInteger(plan.limit) || plan.limit < 1 || plan.limit > SQL_CHAT_MAX_ROWS) return null;
   return { report: plan.report as SqlChatReport, limit: plan.limit };
 }
