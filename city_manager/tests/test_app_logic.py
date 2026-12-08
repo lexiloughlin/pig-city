@@ -301,3 +301,17 @@ def test_product_crud_keeps_sales_history(fresh, users):
     crud.delete_product(admin, SAMPLE, before["business_id"], sold["product_id"])
     after = next(b for b in crud.list_businesses(admin, SAMPLE) if b["business_id"] == before["business_id"])
     assert (after["revenue_coins"], after["customer_visits"]) == (before["revenue_coins"], before["customer_visits"])
+
+
+def test_selected_day_report_matches_mysql_views_and_city_permissions(fresh, users):
+    from core import business_review
+
+    data = business_review.for_city(users["admin"], SAMPLE, (1, 14))
+    expected = {b["business_id"]: b for b in crud.list_businesses(users["admin"], SAMPLE)}
+    assert len(expected) == len(data) == 12
+    for row in data:
+        source = expected[row["business_id"]]
+        assert (row["sales"], row["expenses"], row["profit"], row["visits"]) == (
+            source["revenue_coins"], source["expense_coins"], source["profit_coins"], source["customer_visits"])
+    with pytest.raises(auth.NotAllowed):
+        business_review.for_city(users["player"], SAMPLE, (1, 14))
