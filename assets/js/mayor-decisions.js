@@ -5,18 +5,24 @@
   const rates = Object.freeze([0, 5, 10, 15, 20]);
   const historyLimit = 30;
   const empty = () => ({
-    version: 1, rate: 0, day: 0, taxCents: 0, previousTaxCents: 0,
-    sales: 0, declined: 0, decisions: []
+    version: 2, rate: 0, day: 0, taxCents: 0, previousTaxCents: 0,
+    sales: 0, declined: 0, decisions: [],
+    housingApprovals: 0, supplyOrders: 0, housingCoins: 0, supplyCoins: 0
   });
-  const counters = ['day', 'taxCents', 'previousTaxCents', 'sales', 'declined'];
+  const counters = ['day', 'taxCents', 'previousTaxCents', 'sales', 'declined', 'housingApprovals', 'supplyOrders', 'housingCoins', 'supplyCoins'];
   const positiveInt = n => Number.isSafeInteger(n) && n > 0;
 
   function read(town) {
     const s = town.mayorV1;
     if (s === undefined) return empty();
-    if (!s || s.version !== 1 || !rates.includes(s.rate)
+    // Support both v1 and v2 schemas
+    if (!s || !([1, 2].includes(s.version)) || !rates.includes(s.rate)
       || !counters.every(key => Number.isSafeInteger(s[key]) && s[key] >= 0)
       || !Array.isArray(s.decisions) || s.decisions.length > historyLimit) return null;
+    // Migrate v1 to v2
+    if (s.version === 1) {
+      return { ...s, version: 2, housingApprovals: 0, supplyOrders: 0, housingCoins: 0, supplyCoins: 0 };
+    }
     return s;
   }
 
@@ -46,10 +52,67 @@
     return true;
   }
 
+  function approveHousingUpgrade(town, day, buildingId, buildingName, cost) {
+    const s = summary(town, day);
+    if (!s || !positiveInt(day) || typeof buildingId !== 'string' || !positiveInt(cost)) return false;
+    if (town.coins < cost) return false;
+    
+    if (!record(town, day, { 
+      kind: 'housing', 
+      buildingId, 
+      buildingName: String(buildingName || 'Home'),
+      cost 
+    })) return false;
+    
+    town.coins -= cost;
+    town.mayorV1.housingApprovals += 1;
+    town.mayorV1.housingCoins += cost;
+    return true;
+  }
+
+  function orderSupplies(town, day, product, quantity, cost) {
+    const s = summary(town, day);
+    if (!s || !positiveInt(day) || !['hay', 'water', 'garden'].includes(product) || !positiveInt(quantity) || !positiveInt(cost)) return false;
+    if (town.coins < cost) return false;
+    
+    if (!record(town, day, { 
+      kind: 'supply', 
+      product, 
+      quantity, 
+      cost 
+    })) return false;
+    
+    town.coins -= cost;
+    // Map product to town resource
+    const resourceKey = product === 'garden' ? 'vegetables' : product;
+    if (typeof town[resourceKey] === 'number') {
+      town[resourceKey] += quantity;
+    }
+    town.mayorV1.supplyOrders += 1;
+    town.mayorV1.supplyCoins += cost;
+    return true;
+  }
+
+  function getHousingStats(town, day) {
+    const s = summary(town, day);
+    return s ? { approvals: s.housingApprovals, totalSpent: s.housingCoins } : null;
+  }
+
+  function getSupplyStats(town, day) {
+    const s = summary(town, day);
+    return s ? { orders: s.supplyOrders, totalSpent: s.supplyCoins } : null;
+  }
+
+  function getDailyRevenue(town, day) {
+    const s = summary(town, day);
+    if (!s) return 0;
+    return Math.floor(s.taxCents / 100);
+  }
+
   function visitorTax(town, price, random = Math.random) {
     const rate = town.mayorV1 === undefined ? 0 : read(town)?.rate || 0;
     if (rate && random() < rate / 100) return null;
-    return Math.round(price * rate);
+    return Math.round(price * rate / 100);
   }
 
   function recordVisit(town, day, cents) {
@@ -61,10 +124,14 @@
     } else if (Number.isSafeInteger(cents) && cents >= 0 && Number.isSafeInteger(s.taxCents + cents)
       && Number.isSafeInteger(s.sales + 1)) {
       town.mayorV1 = { ...s, sales: s.sales + 1, taxCents: s.taxCents + cents };
+      town.coins += Math.floor(cents / 100);
     }
   }
 
-  const api = { rates, summary, record, setTax, visitorTax, recordVisit };
+  const api = { 
+    rates, summary, record, setTax, visitorTax, recordVisit,
+    approveHousingUpgrade, orderSupplies, getHousingStats, getSupplyStats, getDailyRevenue
+  };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PigMayorDecisions = api;
 })(globalThis);
