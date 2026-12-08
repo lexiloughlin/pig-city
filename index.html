@@ -740,6 +740,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 <script src="assets/js/interior-actions.js"></script>
 <script src="assets/js/workplace-interiors.js"></script>
 <script src="assets/js/workplace-props.js"></script>
+<script src="assets/js/market-supplies.js"></script>
 <script src="assets/js/business-economy.js"></script>
 <script src="assets/js/supply-logistics.js"></script>
 <script src="assets/js/farm-economy.js"></script>
@@ -3599,10 +3600,10 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     rollerState.gameCtx = rollerState.gameCanvas.getContext('2d');
   }
 
-  const buy = (cost, k, n) => () => { if (G.coins < cost) return; G.coins -= cost; G[k] += n; hudRes(); syncTools(); };
-  $('buyHay').addEventListener('click', buy(10, 'hay', 5));
-  $('buyWater').addEventListener('click', buy(6, 'water', 5));
-  $('buyVeg').addEventListener('click', buy(12, 'veg', 3));
+  const buy = productCode => () => { if (!PigMarketSupplies.purchase(G, productCode)) return; hudRes(); syncTools(); };
+  $('buyHay').addEventListener('click', buy('hay_bundle'));
+  $('buyWater').addEventListener('click', buy('water_bundle'));
+  $('buyVeg').addEventListener('click', buy('veg_bundle'));
   $('resetBtn').addEventListener('click', async () => {
     if (!(await askYes('Start a brand new town? Your current town will be gone. (Tip: 💾 Export town first to keep a copy.)', 'Start over'))) return;
     if (readOnly && !(await askYes('This town was saved by a newer version of Pig City. Starting over here REPLACES it on this device. Are you sure?', 'Replace it'))) return;
@@ -6142,8 +6143,8 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       if (G.shopT <= 0) {
         G.shopT = 3;
         let bought = [];
-        if (G.hay < 3 && G.coins >= 10) { G.coins -= 10; G.hay += 5; bought.push('5 🌾'); }
-        if (G.water < 3 && G.coins >= 6) { G.coins -= 6; G.water += 5; bought.push('5 💧'); }
+        if (G.hay < 3 && PigMarketSupplies.purchase(G, 'hay_bundle')) bought.push('5 🌾');
+        if (G.water < 3 && PigMarketSupplies.purchase(G, 'water_bundle')) bought.push('5 💧');
         if (bought.length && homes[0]) popup(homes[0].x * T + T / 2, homes[0].y * T + 4, 'Bought ' + bought.join(' + '), '#3c7ab8');
       }
     }
