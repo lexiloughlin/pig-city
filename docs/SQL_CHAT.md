@@ -18,6 +18,12 @@ Reports reflect the last accepted cloud save. Local changes appear after they sy
 
 Chat content lives in page memory. Report execution is read-only, and the existing assistant quota retains short-lived request counts. This change needs no additions to save formats, the database schema, gameplay history, or the economy.
 
+Ask “Who are the three hungriest pigs in Home Town?” and then “What about Job City?” The second question keeps the food ranking and its three-row limit and changes the map. The same follow-up works with a resident count, roster, or full-name lookup. A complete new question can start a different report within the same conversation.
+
+SQL Chat keeps the last six successful report choices in the current chat. A short follow-up such as “What about Job City?” uses the most recent answer. To return to an earlier one, name its topic or number. For example, ask for a hunger ranking, ask about the treasury, and then say “Go back to the hunger ranking, but for Job City.” Report numbers count successful replies in order. If more than one earlier report fits, the chat asks you to choose.
+
+The Edge Function signs the report choices for the active account and town. Typed questions and quick reports can extend that history. Starting a new chat, reloading, switching modes, or changing accounts or towns clears it. Unanswered messages leave the earlier answers available. For other dependent follow-ups, the model may receive the retained report choices, including names already supplied in a question. New standalone questions need only the current message. It receives no earlier questions, result rows, account ID, or town ID.
+
 ## Query generation and execution
 
 Quick report buttons select a fixed report directly in the Edge Function. For a typed question, Anthropic receives the question and returns a structured report selection or a reason the data cannot answer it. The prompt includes Pig City vocabulary, examples for each report, and the supported filters and rankings. Server code validates the selection and uses the signed-in user's JWT and linked town ID. It runs preset reports through `pigcity_sql_chat_report` and advanced resident reports through fixed queries over the owner-scoped resident projection. The Edge Function reads requested facts from the results and places a short answer above the table. Town records and query results stay between Supabase and the game client.
@@ -51,7 +57,7 @@ Answers appear as chat messages. **View report** shows the rows and the requeste
 
 ## Verification and release status
 
-Quick reports are live on the [public game](https://lexiloughlin.github.io/pig-city/) as of December 8, 2026. GitHub Pages published the initial quick reports from `91e2604` and the typed-answer display from `519ddc7`. Production `pig-city-assistant` version 8 adds resident rankings, exact name searches, saved-map rosters, and exact map counts. It uses the existing owner-scoped read projection and report RPC. Staging still serves the previous question-planning release.
+Quick reports are live on the [public game](https://lexiloughlin.github.io/pig-city/) as of December 8, 2026. GitHub Pages published the initial quick reports from `91e2604` and the typed-answer display from `519ddc7`. Production `pig-city-assistant` version 8 added resident rankings, exact name searches, saved-map rosters, and exact map counts. Versions 9 and 10 added SQL Chat follow-ups using the last successful report. Versions 11 and 12 let players refer to any of the six most recent answered reports. These versions use the existing owner-scoped read projection and report RPC. Staging still serves the previous question-planning release.
 
 The production v4 planner matched 13 of 14 expected report routes or declines on a disposable town. Version 5 matched all 14 and passed all four quick report checks. Version 6 passed the two targeted follow-up checks for a direct treasury balance and the reason given for declining a farm-production question. The published web game also passed four typed checks for treasury, combined hay and water balances, per-pig health and food, and a historical balance comparison.
 

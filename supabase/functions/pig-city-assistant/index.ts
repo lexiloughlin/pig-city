@@ -7,6 +7,8 @@ import {
   type SqlChatSelection, sqlChatSelectionFromResponse, summarizeSqlChat,
 } from "./sql-chat-planner.ts";
 import { isResidentQuery, readResidentReport, requestedRankingLimit } from "./sql-chat-residents.ts";
+import { type RememberedSqlReport, readSqlChatHistory, sealSqlChatHistory } from "./sql-chat-context.ts";
+import { mayReferToPreviousReports, resolveSqlChatReference } from "./sql-chat-reference.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL");
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
@@ -37,17 +39,17 @@ const json = (origin: string, status: number, body: Record<string, unknown>) =>
   });
 
 const encoder = new TextEncoder();
+let hmacKey: Promise<CryptoKey> | undefined;
+
+function assistantHmacKey(): Promise<CryptoKey> {
+  if (!serviceRoleKey) throw new Error("Missing Supabase service role key");
+  return hmacKey ??= crypto.subtle.importKey(
+    "raw", encoder.encode(serviceRoleKey), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]
+  );
+}
 
 async function subjectHash(subject: string): Promise<string> {
-  if (!serviceRoleKey) throw new Error("Missing Supabase service role key");
-  const key = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(serviceRoleKey),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"]
-  );
-  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(subject));
+  const signature = await crypto.subtle.sign("HMAC", await assistantHmacKey(), encoder.encode(subject));
   return Array.from(new Uint8Array(signature), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
@@ -73,7 +75,7 @@ function normalizedHistory(value: unknown): Array<{ role: "user" | "assistant"; 
   });
 }
 
-async function planSqlChat(question: string, apiKey: string): Promise<SqlChatSelection> {
+async function planSqlChat(question: string, apiKey: string, previousReports: RememberedSqlReport[]): Promise<SqlChatSelection> {
   const reply = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
@@ -87,7 +89,7 @@ async function planSqlChat(question: string, apiKey: string): Promise<SqlChatSel
       system: SQL_CHAT_PLANNER_INSTRUCTIONS,
       tools: [SQL_CHAT_PLAN_TOOL],
       tool_choice: { type: "auto", disable_parallel_tool_use: true },
-      messages: [{ role: "user", content: question }]
+      messages: [{ role: "user", content: previousReports.length ? JSON.stringify({ question, previousReports }) : question }]
     }),
     signal: AbortSignal.timeout(15000)
   });
@@ -135,6 +137,9 @@ Deno.serve(async request => {
     if (question.length < 1 || question.length > 600) {
       return json(origin, 400, { error: "Questions must be between 1 and 600 characters." });
     }
+    if (body.context !== undefined && mode !== "sql") {
+      return json(origin, 400, { error: "Only town chat can use report history." });
+    }
     const includeTown = body.includeTown === true;
     const townId = body.townId;
     const validTownId = typeof townId === "string"
@@ -169,9 +174,6 @@ Deno.serve(async request => {
     if (mode === "guide" && !anthropicApiKey) {
       return json(origin, 503, { error: "The assistant is not configured yet." });
     }
-    if (mode === "sql" && !preset && !anthropicApiKey) {
-      return json(origin, 503, { error: "Plain-English questions are unavailable. Choose a quick report." });
-    }
 
     const ipAddress = trustedClientIp(request.headers);
     if (!userId && !ipAddress) {
@@ -193,12 +195,33 @@ Deno.serve(async request => {
     if (!allowed) return json(origin, 429, { error: "You’ve reached the assistant’s hourly limit. Try again later." });
 
     if (mode === "sql" && validTownId) {
+      if (!userClient || !userId) return json(origin, 401, { error: "Sign in before querying your cloud town." });
+      const scope = { userId, townId: validTownId };
+      const key = await assistantHmacKey();
+      const history = body.context === undefined ? [] : await readSqlChatHistory(key, scope, body.context);
+      if (!history) return json(origin, 400, { error: "This chat history is unavailable. Start a new chat to continue." });
+
       let selection: SqlChatSelection | undefined;
+      let recalledReports: RememberedSqlReport[] = [];
       if (!preset) {
-        try { selection = await planSqlChat(question, anthropicApiKey); }
-        catch (error) {
-          console.error("Pig City SQL Chat planning failed:", error instanceof Error ? error.name : "unknown error");
-          return json(origin, 502, { error: "SQL Chat could not prepare this question. Choose a quick report or try again shortly." });
+        const reference = resolveSqlChatReference(question, history);
+        if (reference.kind === "clarify") {
+          const error = history.length
+            ? "Which earlier report should I use? Try naming its topic or saying “my first report.”"
+            : "What would you like to know about your town? Ask a full question first.";
+          return json(origin, 422, { error, reason: "clarification" });
+        }
+        if (reference.kind === "plan") {
+          selection = reference.plan;
+          recalledReports = history;
+        } else {
+          if (!anthropicApiKey) return json(origin, 503, { error: "Plain-English questions are unavailable. Choose a quick report." });
+          if (mayReferToPreviousReports(question)) recalledReports = history;
+          try { selection = await planSqlChat(question, anthropicApiKey, recalledReports); }
+          catch (error) {
+            console.error("Pig City SQL Chat planning failed:", error instanceof Error ? error.name : "unknown error");
+            return json(origin, 502, { error: "SQL Chat could not prepare this question. Choose a quick report or try again shortly." });
+          }
         }
       }
       if (selection?.report === "unsupported") {
@@ -207,10 +230,12 @@ Deno.serve(async request => {
           reason: selection.reason,
         });
       }
-      if (!userClient || !userId) return json(origin, 401, { error: "Sign in before querying your cloud town." });
       if (selection && isResidentQuery(selection)) {
-        if (selection.report === "resident_search" && selection.name && !question.toLowerCase().includes(selection.name.toLowerCase())) {
-          return json(origin, 422, { error: SQL_CHAT_UNSUPPORTED.filtering, reason: "filtering" });
+        if (selection.report === "resident_search" && selection.name) {
+          const name = selection.name;
+          const mentioned = question.toLowerCase().includes(name.toLowerCase());
+          const remembered = recalledReports.some(({ plan }) => plan.report === "resident_search" && plan.name === name);
+          if (!mentioned && !remembered) return json(origin, 422, { error: SQL_CHAT_UNSUPPORTED.filtering, reason: "filtering" });
         }
         const plan = selection.report === "resident_rankings"
           ? { ...selection, limit: requestedRankingLimit(question) ?? selection.limit }
@@ -218,7 +243,7 @@ Deno.serve(async request => {
         try {
           const result = await readResidentReport(userClient, validTownId, userId, plan);
           if (!result) return json(origin, 404, { error: "That cloud town is unavailable to this account." });
-          return json(origin, 200, result);
+          return json(origin, 200, { ...result, context: await sealSqlChatHistory(key, scope, history, plan) });
         } catch {
           console.error("Pig City SQL Chat resident report could not be run.");
           return json(origin, 503, { error: "The resident report could not be run. Try again shortly." });
@@ -254,7 +279,8 @@ Deno.serve(async request => {
         sql: definition.sql,
         rowLimit: plan.limit,
         rows: report.rows,
-        execution: "Executed by the authenticated, owner-scoped PostgreSQL report RPC."
+        execution: "Executed by the authenticated, owner-scoped PostgreSQL report RPC.",
+        context: await sealSqlChatHistory(key, scope, history, selection ?? { ...plan, fields: [] }),
       });
     }
 

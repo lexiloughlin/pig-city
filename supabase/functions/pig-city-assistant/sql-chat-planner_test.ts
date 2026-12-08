@@ -13,6 +13,9 @@ Deno.test("SQL Chat validates report fields, list caps, and explicit unsupported
   assertEquals(validateSqlChatSelection({ report: "unsupported", reason: "history" }), { report: "unsupported", reason: "history" });
   assertEquals(validateSqlChatSelection({ report: "unsupported", reason: "invalid" }), null);
   assertEquals(validateSqlChatSelection({ report: "resident_needs" }), { report: "resident_needs", limit: 25, fields: [] });
+  assertEquals(validateSqlChatSelection({ report: "residents", map: "home", limit: 2 }),
+    { report: "resident_search", map: "home", limit: 2 });
+  assertEquals(validateSqlChatSelection({ report: "residents", map: "another-town", limit: 2 }), null);
   assertEquals(validateSqlChatSelection({ report: "residents", limit: 26 }), null);
   assertEquals(validateSqlChatSelection({ report: "residents", limit: 2.5 }), null);
   assertEquals(validateSqlChatSelection({ report: "overview", fields: ["coins"] }), null);

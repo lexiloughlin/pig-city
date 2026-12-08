@@ -84,16 +84,33 @@ async function main() {
   assert.equal(calls[2].body.townId, 'town-a');
   assert.equal(calls[2].body.includeTown, undefined);
   assert.equal(Object.hasOwn(calls[2].body, 'report'), false);
+  assert.equal(Object.hasOwn(calls[2].body, 'context'), false);
+
+  const lastContext = {
+    reports: [
+      {turn: 1, plan: {report: 'resident_rankings', metric: 'food', direction: 'asc', limit: 3, map: 'home'}},
+      {turn: 2, plan: {report: 'overview', limit: 1, fields: []}}
+    ],
+    signature: 'test-signature'
+  };
+  const followUp = 'Back to the hunger list, but in Job City?';
+  await town.askSqlAssistant(followUp, undefined, lastContext);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1).body)), {
+    question: followUp, mode: 'sql', townId: 'town-a', context: lastContext
+  });
 
   await assert.rejects(town.askSqlAssistant('Show resident needs', 'resident_needs'), /requested report was unavailable/);
   returnedReport = 'resident_needs';
-  assert.equal((await town.askSqlAssistant('Show resident needs', 'resident_needs')).report, 'resident_needs');
+  assert.equal((await town.askSqlAssistant('Show resident needs', 'resident_needs', lastContext)).report, 'resident_needs');
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1).body)), {
+    question: 'Show resident needs', mode: 'sql', townId: 'town-a', report: 'resident_needs', context: lastContext
+  });
 
   let resolveReport;
   pendingReply = new Promise(resolve => { resolveReport = resolve; });
   const report = town.askSqlAssistant('Show resident needs', 'resident_needs');
   await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(JSON.parse(JSON.stringify(calls[5].body)), {
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1).body)), {
     question: 'Show resident needs', mode: 'sql', townId: 'town-a', report: 'resident_needs'
   });
   assert.deepEqual(events, ['pigcity-auth-change']);
@@ -102,8 +119,8 @@ async function main() {
   resolveReport();
   await assert.rejects(report, /cloud town changed/);
   await assert.rejects(town.askSqlAssistant('Show resident needs', 'resident_needs'), /Sign in and link a cloud town/);
-  assert.equal(calls.length, 6);
-  console.log('PASS assistant client: guide consent, quick reports, and authenticated SQL Chat town scope');
+  assert.equal(calls.length, 7);
+  console.log('PASS assistant client: guide consent, opaque context for typed and quick reports, and authenticated town scope');
 }
 
 main().catch(error => {

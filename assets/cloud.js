@@ -47,9 +47,12 @@
   // a town saved by a newer Pig City is open read-only: never upload it from here (older games lack these hooks)
   const locked = () => !!(T.readOnly && T.readOnly());
   T.assistantAccess = () => ({ signedIn: !!user, cloudTownLinked: !!linked() && !leaving });
-  async function invokeAssistant(body) {
+  async function invokeAssistant(body, scopeVersion) {
     await clientReady;
     if (!sb) throw new Error('Cloud services could not start. Please reload and try again.');
+    if (scopeVersion !== undefined && scopeVersion !== assistantScopeVersion) {
+      throw new Error('Your cloud town changed. Run the report again for your current town.');
+    }
     const { data, error } = await sb.functions.invoke('pig-city-assistant', { body });
     if (error) {
       let message = error.message || 'The assistant request failed.';
@@ -79,15 +82,16 @@
     }
     return invokeAssistant(body);
   };
-  T.askSqlAssistant = async (question, report) => {
+  T.askSqlAssistant = async (question, report, context) => {
     if (typeof question !== 'string' || !question.trim()) throw new Error('Enter a question first.');
+    const scopeVersion = assistantScopeVersion;
     await clientReady;
     if (!sb) throw new Error('Cloud services could not start. Please reload and try again.');
     if (!linked() || leaving) throw new Error('Sign in and link a cloud town before using SQL Chat.');
-    const scopeVersion = assistantScopeVersion;
     const body = { question: question.trim(), mode: 'sql', townId: link.town };
     if (report !== undefined) body.report = report;
-    const result = await invokeAssistant(body);
+    if (context && typeof context === 'object' && !Array.isArray(context)) body.context = context;
+    const result = await invokeAssistant(body, scopeVersion);
     if (scopeVersion !== assistantScopeVersion) throw new Error('Your cloud town changed. Run the report again for your current town.');
     if (report !== undefined && result.report !== report) throw new Error('The requested report was unavailable. Try asking a question instead.');
     return result;

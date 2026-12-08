@@ -23,6 +23,7 @@
   const number = new Intl.NumberFormat(undefined, {maximumFractionDigits: 2});
   let mode = 'guide';
   let history = [];
+  let sqlContext = null;
   let activeRequest = null;
 
   function appendMessage(article) {
@@ -251,6 +252,7 @@
 
   function resetConversation() {
     history = [];
+    sqlContext = null;
     status.textContent = '';
     messages.replaceChildren(status);
     question.value = '';
@@ -274,13 +276,18 @@
     if (!reportButton) question.value = '';
     else reports.open = false;
     try {
+      const sqlArgs = [text];
+      if (sqlContext) sqlArgs.push(reportButton?.dataset.report, sqlContext);
+      else if (reportButton) sqlArgs.push(reportButton.dataset.report);
       const response = sqlMode
-        ? await (reportButton ? town.askSqlAssistant(text, reportButton.dataset.report) : town.askSqlAssistant(text))
+        ? await town.askSqlAssistant(...sqlArgs)
         : await town.askAssistant(text, includeTown.checked, history.map(message => ({...message})));
       if (activeRequest !== request) return;
       status.textContent = '';
       if (sqlMode) {
         addSqlResponse(response);
+        const context = response.context;
+        if (context && typeof context === 'object' && !Array.isArray(context)) sqlContext = context;
       } else {
         addMessage('assistant', response.answer, Array.isArray(response.sources) ? response.sources : [], response);
         history.push({role: 'user', content: text}, {role: 'assistant', content: response.answer});
