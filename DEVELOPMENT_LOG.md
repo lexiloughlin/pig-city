@@ -10,6 +10,14 @@
 - Checked: Main Pig, district, simulation tests and a headless browser load with no page errors. Not checked: a real browser sign-in, other devices, the Mac app, or the capacity change against a town that is full of babies.
 - Not changed: Adam's party (no party code remains, only a flag that skips it in old saves), the family label ("Pups") which is waiting for a decision, and revenue clearing, which already runs `pruneTodayEarnings()` on clears and needs a play-test on every island.
 
+## 2026-12-08 — Wheek Beach Resort
+
+- Added a 14×14 beach vacation island beside Job City with a Wheek Beach Hotel, Sunset Beach Club, Cocoa Cabana Pool, palms, cabanas, paths and beach activities.
+- Hotel, club and pool buildings have stable tracking identities and beach-specific concierge, host and lifeguard jobs.
+- The island, hotel, club and pool are currently checkpoint-authoritative: existing island/building state saves in `towns.state` and recreates on reload. Gameplay visitors and frame poses remain runtime-only.
+- Database draft: `docs/drafts/beach_resort_draft.sql` defines owner-scoped resort and venue projections plus idempotent activity history; it is not a migration and has not been applied.
+- Verified: beach preset overlap/orientation tests, existing vacation unit tests, Electron beach build/cost/activities/duplicate/reload test, and inline script syntax.
+
 ## 2026-12-08 — Adaptive visual performance
 
 - Added quality-aware render pacing: 30 FPS for Performance and reduced-motion devices, 60 FPS for Balanced and High detail, while simulation and UI updates continue independently.

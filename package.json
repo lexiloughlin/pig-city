@@ -37,6 +37,8 @@
     "test:districts:browser": "electron scripts/test-district-browser.cjs",
     "test:vacation": "node scripts/test-vacation-island.cjs && node scripts/test-simulation.cjs",
     "test:vacation:browser": "electron scripts/test-vacation-browser.cjs",
+    "test:beach": "node scripts/test-beach-resort.cjs && node scripts/test-vacation-island.cjs",
+    "test:beach:browser": "electron scripts/test-beach-resort-browser.cjs",
     "test:coast": "node scripts/test-clover-coast.cjs && node scripts/test-simulation.cjs",
     "test:coast:browser": "electron scripts/test-clover-coast-browser.cjs",
     "test:market:browser": "electron scripts/test-market-supplies-browser.cjs",

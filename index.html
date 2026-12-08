@@ -342,6 +342,22 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 #playtimeDialog .playtime-cards canvas { width: 72px; }
 #playtimeDialog .playtime-cards small { display: block; }
 #playtimeDialog .playtime-grid:not([hidden]) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#pigActivityDialog { width: min(600px, calc(100% - 24px)); max-height: 86dvh; overflow: auto; overscroll-behavior: contain; border: 2px solid var(--ink); border-radius: 20px; padding: clamp(12px, 4vw, 22px); background: #fffaf2; color: var(--ink); box-shadow: 0 5px 0 var(--ink); }
+#pigActivityDialog::backdrop { background: rgba(46, 33, 49, .56); }
+#pigActivityDialog header { align-items: center; }
+#pigActivityDialog h2 { margin: 0; font: 26px var(--font-display); overflow-wrap: anywhere; }
+#pigActivityDialog .mini { min-height: 32px; }
+#pigActivityDialog .small { color: #71533f; }
+#pigActivityDialog .kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)); }
+#pigActivityDialog .kv { font-size: 22px; overflow-wrap: anywhere; }
+#pigActivityDialog .kl { color: #71533f; }
+.pig-activity-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.pig-activity-filters button[aria-pressed="true"] { background: #e4edd2; }
+#pigActivityList { padding: 0; margin: 0; list-style: none; }
+#pigActivityList li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 7px 0; border-bottom: 1px solid #eadacf; overflow-wrap: anywhere; }
+#pigActivityList li > small { grid-column: 1 / -1; color: #71533f; }
+#pigActivityList li > span { text-align: right; }
+#pigActivityDialog footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
 .art-profile { white-space: pre-line; line-height: 1.5; }
 #artsDialog { width: min(680px, 92vw); max-height: 85vh; box-sizing: border-box; border: 2px solid #bd94ad; border-radius: 18px; background: #fff8eb; color: #523d49; padding: 20px; }
 #artsDialog::backdrop { background: #35213988; }
@@ -565,7 +581,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
           <p class="small" id="bNext"></p>
           <div class="btns"><button class="btn alt" id="goInBtn" hidden>Go inside 🚪</button><button class="btn ghost" id="styleBtn" hidden title="Switch this home to the next house look">🎨 New look</button><button class="btn ghost" id="rotBtn" hidden title="Turn this building to face the other way (R)">↻ Rotate</button><button class="btn" id="upBtn">Upgrade</button><button class="btn alt" id="bPlaytime" hidden>🎮 Play</button><button class="btn ghost" id="bArts" hidden>Manage arts</button><button class="btn ghost" id="bClose">Close</button></div>
         </aside>
-        <div class="buildbar" id="buildBar"><button class="btn" id="builderBtn" aria-pressed="false" title="Builder mode: move buildings around (B)">🏗️ Builder mode</button><button class="btn" id="growBtn" title="Fill the empty land of Job City with streets and city blocks" hidden>🏙️ Grow city</button><button class="btn" id="newTownBtn" title="Raise a new island with its own starter home town: homes, farms, shops, services and a bridge">🏘️ New town</button><button class="btn" id="squeakvilleBtn">🏝️ Squeakville Island</button><button class="btn" id="cloverCoastBtn" title="Build or visit a lighthouse coast with a marina, seafood shop, beach home and harbor visitors">🌊 Clover Coast</button><button class="btn" id="vacationBtn" title="Build or visit a complete Vegas-inspired resort island">🌴 Vacation island</button><button class="btn" id="detailBtn" aria-pressed="true" title="When on, new shops, offices and homes come with a few matching props nearby (paid, removable)">✨ Auto-details: on</button><span class="buildtip" id="buildTip" hidden>Click a building to pick it up, then click where it should go. <b>Esc</b> puts it back. Whole districts move from the Neighborhoods panel.</span></div>
+        <div class="buildbar" id="buildBar"><button class="btn" id="builderBtn" aria-pressed="false" title="Builder mode: move buildings around (B)">🏗️ Builder mode</button><button class="btn" id="growBtn" title="Fill the empty land of Job City with streets and city blocks" hidden>🏙️ Grow city</button><button class="btn" id="newTownBtn" title="Raise a new island with its own starter home town: homes, farms, shops, services and a bridge">🏘️ New town</button><button class="btn" id="squeakvilleBtn">🏝️ Squeakville Island</button><button class="btn" id="cloverCoastBtn" title="Build or visit a lighthouse coast with a marina, seafood shop, beach home and harbor visitors">🌊 Clover Coast</button><button class="btn" id="vacationBtn" title="Build or visit a complete Vegas-inspired resort island">🌴 Vacation island</button><button class="btn" id="beachResortBtn" title="Build or visit a beach hotel and club island">🏖️ Beach resort</button><button class="btn" id="detailBtn" aria-pressed="true" title="When on, new shops, offices and homes come with a few matching props nearby (paid, removable)">✨ Auto-details: on</button><span class="buildtip" id="buildTip" hidden>Click a building to pick it up, then click where it should go. <b>Esc</b> puts it back. Whole districts move from the Neighborhoods panel.</span></div>
         <div class="zoombar" id="zoombar"><button class="ibtn" id="zStreet" title="Street view: walk around on foot (V)" aria-label="Street view" aria-pressed="false">🚶</button><button class="ibtn" id="zIn" title="Zoom in" aria-label="Zoom in">+</button><button class="ibtn" id="zOut" title="Zoom out" aria-label="Zoom out">−</button><button class="ibtn" id="zHome" title="Back to the middle" aria-label="Recenter">⌖</button><button class="ibtn" id="zBig" title="Big map: hide the side panels" aria-label="Big map">⛶</button><button class="ibtn" id="zMap" title="Planning overlays: neighborhoods, services, happiness" aria-label="Planning overlays">🗺️</button><button class="ibtn" id="zWalls" title="Walls up / cutaway / down" aria-label="Change wall view" hidden>🧱</button></div>
       </div>
       <div class="panel" id="buildPanel">
@@ -601,6 +617,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
             <button class="btn ghost" id="renameBtn">Rename</button>
             <button class="btn ghost" id="carBtn" hidden>New car</button>
             <button class="btn ghost" id="pigPlaytime" hidden>Ask about a mini-game</button>
+            <button class="btn ghost" id="pigActivity" type="button" aria-haspopup="dialog" hidden>Lifetime Activity</button>
           </div>
         </div>
       </div>
@@ -708,6 +725,30 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   <button type="button" class="btn ghost" data-menu>Playtime menu</button>
   <button type="button" class="btn ghost" data-pause hidden>Pause</button>
 </dialog>
+<dialog id="pigActivityDialog" aria-labelledby="pigActivityTitle" aria-describedby="pigActivityStatus">
+  <header>
+    <h2 id="pigActivityTitle">Lifetime Activity</h2>
+    <form method="dialog"><button class="mini" aria-label="Close lifetime activity" autofocus>Close</button></form>
+  </header>
+  <p class="small" id="pigActivityStatus" role="status"></p>
+  <div class="kpis" id="pigActivitySummary" hidden></div>
+  <div id="pigActivityHistory" hidden>
+    <div class="pig-activity-filters" role="group" aria-label="Filter activity">
+      <button class="mini" type="button" data-activity="all" aria-pressed="true">All</button>
+      <button class="mini" type="button" data-activity="police" aria-pressed="false">Police</button>
+      <button class="mini" type="button" data-activity="fire" aria-pressed="false">Fire &amp; rescue</button>
+      <button class="mini" type="button" data-activity="purchase" aria-pressed="false">Shopping</button>
+    </div>
+    <ol id="pigActivityList" aria-label="Recorded activity, newest first" role="list"></ol>
+    <footer>
+      <span class="small" id="pigActivityPage" role="status"></span>
+      <div>
+        <button class="mini" type="button" id="pigActivityPrevious" aria-label="Previous activity page">Previous</button>
+        <button class="mini" type="button" id="pigActivityNext" aria-label="Next activity page">Next</button>
+      </div>
+    </footer>
+  </div>
+</dialog>
 <dialog id="assistantDialog" aria-labelledby="assistantTitle">
   <header>
     <h2 id="assistantTitle">Pig City helper 🤖</h2>
@@ -754,10 +795,12 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 <script src="assets/js/save-history.js"></script>
 <script src="assets/js/district-identity.js"></script>
 <script src="assets/js/vacation-island.js"></script>
+<script src="assets/js/beach-resort.js"></script>
 <script src="assets/js/clover-coast.js"></script>
 <script src="assets/js/theme-music.js"></script>
 <script src="assets/js/gameplay-store.js"></script>
 <script src="assets/js/gameplay-tracking.js"></script>
+<script src="assets/js/pig-activity-ui.js"></script>
 <script src="assets/js/game-systems.js?v=2"></script>
 <script src="assets/js/game-systems-integration.js?v=2"></script>
 <script src="assets/js/guided-tour.js"></script>
@@ -992,6 +1035,10 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     casino:{name:'Lucky Cavy Casino Arcade',ic:'🎰',cat:'cbiz',cost:280,city:true,desc:'A 2×2 neon casino arcade with host jobs. Visitors buy a fixed-price admission ticket to play'},
     resortpool:{name:'Palm Pool Club',ic:'🏊',cat:'cbiz',cost:110,city:true,desc:'A 2×2 pool with loungers, parasols and lifeguard jobs. Busiest in the afternoon'},
     showstage:{name:'Starlight Show Stage',ic:'🎤',cat:'cbiz',cost:180,city:true,desc:'A 2×2 open-air show stage with performer jobs. Staffed evening shows earn ticket revenue'},
+    beachhotel:{name:'Wheek Beach Hotel',ic:'🏨',cat:'cbiz',cost:390,city:true,desc:'A 2×2 beachfront hotel with concierge and hospitality jobs'},
+    beachclub:{name:'Sunset Beach Club',ic:'🍹',cat:'cbiz',cost:260,city:true,desc:'A 2×2 ocean-front beach club with hosts, DJs and sunset dancing'},
+    beachpool:{name:'Cocoa Cabana Pool',ic:'🏖️',cat:'cbiz',cost:100,city:true,desc:'A 2×2 cabana pool with lifeguard and pool-attendant jobs'},
+    beachsign:{name:'Wheek Beach Sign',ic:'🌴',cat:'cdecor',cost:40,city:true,desc:'A colorful welcome sign for Wheek Beach Resort'},
     palm:{name:'Vacation Palm',ic:'🌴',cat:'cdecor',cost:12,both:true,desc:'A tall tropical palm for resort gardens and pool decks'},
     resortsign:{name:'Wheek Vegas Welcome Sign',ic:'🌟',cat:'cdecor',cost:45,city:true,desc:'A gold-and-pink illuminated welcome sign for your vacation strip'},
     lighthouse:{name:'Clover Lighthouse',ic:'🗼',cat:'town',cost:140,desc:'A working harbor landmark with a lighthouse keeper job. Coastal visitors stop to take photos'},
@@ -1020,6 +1067,9 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     casino:{cls:'Casino arcade',zone:'com',acts:['play'],spend:3},
     resortpool:{cls:'Pool club',zone:'com',acts:['swim'],spend:1},
     showstage:{cls:'Show venue',zone:'com',acts:['music','dance'],spend:3},
+    beachhotel:{cls:'Beach hotel',zone:'com',acts:['stay','sunbathe'],spend:4},
+    beachclub:{cls:'Beach club',zone:'com',acts:['dance','music','shop'],spend:3},
+    beachpool:{cls:'Beach pool',zone:'com',acts:['swim','play'],spend:1},
     bronsonbank: { cls: 'Bank', zone: 'down', acts: ['work', 'shop'], spend: 3, perk: 'customers bank here · best service downtown' },
     adamlaw:     { cls: 'Law firm', zone: 'down', acts: ['work', 'shop'], spend: 3, perk: 'pigs drop in for legal advice' },
     tokiramen:   { cls: 'Restaurant', zone: 'com', acts: ['eat'], spend: 2, perk: 'serves ramen to passers-by' },
@@ -1222,6 +1272,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   };
   const SQUEAKVILLE = 'Squeakville Island';
   DISTRICTS.vacation = VacationIsland.preset;
+  DISTRICTS.beach_resort = BeachResort.preset;
   DISTRICTS.clover_coast = CloverCoast.preset;
   DISTRICTS.squeakville = {
     name: SQUEAKVILLE, ic: '🏝️', map: 'home', zone: 'res', kind: 'cozy', islandOnly: true, crowd: 8, w: 14, h: 14,
@@ -1467,6 +1518,9 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     casino:{title:'Casino Arcade Host',place:'Lucky Cavy Casino Arcade',emoji:'🎰',pay:3,every:6,shift:[14,23.9],slots:[3,4,5]},
     resortpool:{title:'Lifeguard',place:'Palm Pool Club',emoji:'🏊',pay:2,every:7,shift:[8.5,18.5],slots:[1,2,3]},
     showstage:{title:'Show Performer',place:'Starlight Show Stage',emoji:'🎤',pay:3,every:6,shift:[15,23.9],slots:[2,3,4]},
+    beachhotel:{title:'Beach Concierge',place:'Wheek Beach Hotel',emoji:'🏨',pay:3,every:6,shift:[7.5,20.5],slots:[3,4,5]},
+    beachclub:{title:'Beach Club Host',place:'Sunset Beach Club',emoji:'🍹',pay:3,every:6,shift:[14,23.9],slots:[3,4,5]},
+    beachpool:{title:'Beach Lifeguard',place:'Cocoa Cabana Pool',emoji:'🏊',pay:2,every:7,shift:[8.5,18.5],slots:[1,2,3]},
     lighthouse:{title:'Lighthouse Keeper',place:'Clover Lighthouse',emoji:'🗼',pay:3,every:7,shift:[6,22],slots:[1,1,2]},
     marina:{title:'Harbor Dockhand',place:'Clover Marina',emoji:'⛵',pay:3,every:6,shift:[7,19],slots:[2,3,4]},
     seafoodshop:{title:'Fishmonger',place:'Clover Catch',emoji:'🦐',pay:2,every:5,shift:[8,19],slots:[2,3,4]},
@@ -1801,7 +1855,16 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       // spare money moves to savings: the better the savings rate, the more pigs put away
       if (a.chk > 20) { const mv = r2((a.chk - 20) * Math.min(.9, .3 + K.rate.sav * .07)); a.chk = r2(a.chk - mv); a.sav = r2(a.sav + mv); bankLog(p, 'Moved to savings', mv); }
       // a big nest egg gets spent on something nice now and then
-      if (a.wage && a.sav > a.wage * 10 && Math.random() < .2) { const sp = r2(a.sav * (.3 + Math.random() * .2)); a.sav = r2(a.sav - sp); p.joy = Math.min(100, p.joy + 8); G.coins += Math.round(sp * .1); bankLog(p, 'Treated themselves', -sp); }
+      if (a.wage && a.sav > a.wage * 10 && Math.random() < .2) {
+        const sp = r2(a.sav * (.3 + Math.random() * .2));
+        a.sav = r2(a.sav - sp);
+        p.joy = Math.min(100, p.joy + 8);
+        G.coins += Math.round(sp * .1);
+        bankLog(p, 'Treated themselves', -sp);
+        if (!readOnly && !saveLocked && sp > 0) {
+          trackEvent('resident_purchase', p, { source: 'discretionary', item: null, quantity: null, amount: sp });
+        }
+      }
     }
     // loan applications: pigs with a job and no loan sometimes ask for one
     const want = Math.max(.2, Math.min(1.5, 1.7 - K.rate.loan / 10)); let asked = 0;
@@ -2225,8 +2288,18 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const event = activeArtEvent();
     if (auctionPrice === undefined && event?.lot === work.id && !event.closed) return false;
     artIndexValid = false;
-    return PigArts.buy(work, customer, artWallet(customer), artWallet(work.owner), artAt(b), dayNum(),
+    const bought = PigArts.buy(work, customer, artWallet(customer), artWallet(work.owner), artAt(b), dayNum(),
       auctionPrice === undefined ? null : arts().charity, auctionPrice);
+    if (bought && !readOnly && !saveLocked && typeof customer === 'number') {
+      const buyer = G.pigs.find(p => p.id === customer);
+      const amount = work.history.at(-1).price;
+      if (buyer && amount > 0) {
+        trackEvent('resident_purchase', buyer, {
+          source: 'art_gallery', item: work.title, quantity: 1, amount, building_name: lvName(b)
+        }, b);
+      }
+    }
+    return bought;
   }
   function artReady(p) { return !lifeControls(p) && !p.state && !p.trip && ['home', 'city'].includes(pigMap(p)) && p.health > 60 && p.food > 35 && p.water > 35; }
   function artTick() {
@@ -2801,7 +2874,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     for (const p of G.pigs) if (!p.mainPig && OLD_NAMES.has(p.name)) { const n = NAMES.find(n => !used.has(n)); if (n) { used.add(n); p.name = n; } }
   }
 
-  const SIZE = { warehouse:2, 'lantern-night-market': 2, artstudio: 2, artgallery: 2, resorthotel:2, casino:2, resortpool:2, showstage:2, marina:2, beachhome:2, pigmansion:3, police: 2, fire: 2, church: 2, school: 2, townhall: 2, hutch: 2, hospital: 2, office: 2, pcse: 2, bbb: 2, bronsonbank: 2, misomarket: 2, wheekcoffee: 2 };
+  const SIZE = { warehouse:2, 'lantern-night-market': 2, artstudio: 2, artgallery: 2, resorthotel:2, casino:2, resortpool:2, showstage:2, beachhotel:2, beachclub:2, beachpool:2, marina:2, beachhome:2, pigmansion:3, police: 2, fire: 2, church: 2, school: 2, townhall: 2, hutch: 2, hospital: 2, office: 2, pcse: 2, bbb: 2, bronsonbank: 2, misomarket: 2, wheekcoffee: 2 };
   const sz = t => SIZE[t] || 1;
   const PER_CASTLE = 4;
   const capacity = () => G.buildings.filter(b => b.type === 'hutch' || b.type === 'beachhome' || b.type === 'pigmansion').reduce((n, b) => n + capOf(b), 0) + (G.pigs.some(p => p.mainPig) ? 1 : 0); // +1: a reserved bed for the player's Main Pig
@@ -3096,6 +3169,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const visitor = selectedGuest?.id === selected ? selectedGuest : null;
     const p = visitor ? { name: visitor.guest.name, skin: visitor.skin, id: visitor.id } : G.pigs.find(q => q.id === selected);
     $('pigDismiss').hidden = !p;
+    $('pigActivity').hidden = !p?.trackingId || !!visitor || readOnly || !tracking?.pigActivity;
     $('pigPanel').classList.toggle('profile-open', !!p);
     $('pigEmpty').hidden = !!p; $('pigInfo').hidden = !p;
     if (!p) return;
@@ -3153,6 +3227,11 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     $('petBtn').disabled = p.petCd > 0; $('treatBtn').disabled = G.veg < 1;
     renderJobSel(p);
   }
+  $('pigActivity').addEventListener('click', () => {
+    if ($('pigActivity').hidden || readOnly || selectedGuest?.id === selected) return;
+    const pig = G.pigs.find(p => p.id === selected);
+    if (pig?.trackingId) PigActivityUI.open(pig.name, () => tracking.pigActivity(pig.trackingId));
+  });
   let jobSig = '';
   function renderJobSel(p) {
     const sel = $('jobSel');
@@ -3724,6 +3803,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const town = typeof raw === 'string' ? JSON.parse(raw) : raw;
     if (!validTown(town)) throw Error('This shared city is not valid.');
     if (schemaOf(town) > SAVE_SCHEMA) throw Error('This city needs a newer version of Pig City.');
+    PigActivityUI.close();
     readOnly = true; saveLocked = true; paused = true;
     G = PigSimulation.migrate(JSON.parse(JSON.stringify(town)));
     nextId = Math.max(0, ...G.pigs.map(p => p.id)) + 1;
@@ -7049,6 +7129,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if (b.type==='warehouse') return 38+L(b)*5;
     if (sprEntry(b)?.height) return sprEntry(b).height;
     if (VacationIsland.types.includes(b.type)) return b.type==='resorthotel' ? 140+L(b)*20 : ({casino:80,resortpool:30,showstage:60,palm:55,resortsign:85})[b.type];
+    if (BeachResort.types.includes(b.type)) return ({ beachhotel: 138+L(b)*18, beachclub: 74, beachpool: 32, palm: 55, beachsign: 70 })[b.type];
     if (CloverCoast.types.includes(b.type)) return ({ lighthouse: 128, marina: 36, seafoodshop: 48, beachhome: 76 })[b.type];
     if (b.type === 'pigmansion') return 128;
     const l = L(b) - 1;
@@ -7919,6 +8000,57 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   function drawVacationBuilding(c,b,o) {
     const n=sz(b.type),lv=L(b),night=lit(),gold='#d7b35d',navy='#423955',pink='#dc91bf',cream='#f5e4c7';
     if (CloverCoast.types.includes(b.type)) return drawCoastBuilding(c, b, o);
+    if (BeachResort.types.includes(b.type)) {
+      const sand = '#e9c98e', aqua = '#78ced6', coral = '#e98b79';
+      if (b.type === 'beachsign') {
+        cyl(c, o, .5, .5, .04, 0, 28, sand);
+        dbox(c, o, .22, .34, .56, .32, 0, 4, cream);
+        const [sx, sy] = IP(o, .5, .5, 43);
+        c.save(); c.translate(sx, sy); c.fillStyle = cream; c.strokeStyle = coral;
+        c.lineWidth = 3; c.beginPath(); c.moveTo(-25, 0); c.lineTo(-12, -14); c.lineTo(18, -14); c.lineTo(28, 0); c.lineTo(18, 14); c.lineTo(-12, 14); c.closePath(); c.fill(); c.stroke();
+        c.fillStyle = navy; c.font = 'bold 6px sans-serif'; c.textAlign = 'center'; c.fillText('WHEEK BEACH', 2, 2); c.restore();
+        return;
+      }
+      if (b.type === 'beachhotel') {
+        const h = 118 + lv * 18;
+        dshadow(c, o, .12, .12, 1.76, 1.76, h);
+        dbox(c, o, .12, .12, 1.76, 1.76, 0, 20, cream);
+        dbox(c, o, .28, .22, 1.44, 1.38, 20, h - 20, '#a7d5cf');
+        for (const face of ['L', 'R']) dwinGrid(c, o, face, face === 'L' ? 1.6 : 1.7, .34, 1.6, 26, h - 8, 5, 6 + lv, { frame: cream, sky: aqua, sky2: '#65aabd', seed: 5, litP: .72, padA: .16, padZ: .28 });
+        dbox(c, o, .63, 1.7, .75, .25, 16, 5, coral, { hl: false });
+        kdoor(c, o, 'L', 1.885, .8, 1.2, 17, navy);
+        dtext(c, o, 'L', 1.97, 1, 18, 'WHEEK BEACH', navy, 4.8);
+        dbox(c, o, .5, .38, 1, .98, h + 3, 8, navy);
+        dtext(c, o, 'L', 1.37, 1, h + 7, 'HOTEL', night ? '#ffe9b1' : cream, 5.5);
+        dpot(c, o, .3, 1.86, 0, coral); dpot(c, o, 1.7, 1.86, 0, coral);
+        return;
+      }
+      if (b.type === 'beachclub') {
+        const h = 70 + lv * 8;
+        dshadow(c, o, .1, .1, 1.8, 1.8, h);
+        dbox(c, o, .1, .1, 1.8, 1.8, 0, h, '#4e5f77');
+        dbox(c, o, .18, .18, 1.64, 1.64, h - 12, 12, coral);
+        dbox(c, o, .32, 1.72, 1.36, .18, 20, 5, cream, { hl: false });
+        dtext(c, o, 'L', 1.96, 1, 18, 'SUNSET CLUB', cream, 5.5);
+        kdoor(c, o, 'L', 1.915, .8, 1.2, 21, gold);
+        for (let i = 0; i < 8; i++) {
+          const [x, y] = IP(o, .25 + i * .21, 1.88, 24);
+          c.fillStyle = night ? ['#ffb7df', '#b2efff', '#ffe89a'][i % 3] : coral;
+          ell(c, x, y, 1.7, 1.7); c.fill();
+        }
+        return;
+      }
+      if (b.type === 'beachpool') {
+        dbox(c, o, .06, .06, 1.88, 1.88, 0, 3, sand);
+        poly(c, [IP(o, .22, .22, 3), IP(o, 1.78, .22, 3), IP(o, 1.78, 1.55, 3), IP(o, .22, 1.55, 3)], aqua, cream, 2);
+        for (let i = 0; i < 4; i++) {
+          const a = IP(o, .32, .4 + i * .28, 3), z = IP(o, 1.66, .4 + i * .28, 3);
+          c.strokeStyle = 'rgba(239,255,255,.65)'; c.lineWidth = 1; c.beginPath(); c.moveTo(a[0], a[1]); c.quadraticCurveTo((a[0] + z[0]) / 2, (a[1] + z[1]) / 2 - 2, z[0], z[1]); c.stroke();
+        }
+        for (const u of [.4, 1.2]) dbox(c, o, u, 1.62, .35, .2, 3, 2, coral);
+        return;
+      }
+    }
     if(b.type==='palm'){
       const [x,y]=IP(o,.5,.5);c.strokeStyle='#98764f';c.lineWidth=5;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+5,y-20,x+1,y-39);c.stroke();
       for(let i=0;i<7;i++){const a=i*Math.PI*2/7;c.fillStyle=i%2?'#4e9875':'#78b56b';c.beginPath();c.moveTo(x+1,y-38);c.quadraticCurveTo(x+Math.cos(a)*13,y-41+Math.sin(a)*8,x+Math.cos(a)*21,y-32+Math.sin(a)*13);c.quadraticCurveTo(x+Math.cos(a)*8,y-36+Math.sin(a)*6,x+1,y-38);c.fill();c.strokeStyle='#3c785c';c.lineWidth=.6;c.stroke();}
@@ -8046,7 +8178,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       const [x, y] = IP(o, .5, .94, 29);
       sign(c, x, y, 'WHEEK ARCADE', '#644874', '#fff0ce', 5.2);
     } else if (isArts(b)) drawArtFacade(c, b, o);
-    else if (VacationIsland.types.includes(b.type)) { drawVacationBuilding(c,b,o); }
+    else if (VacationIsland.types.includes(b.type) || BeachResort.types.includes(b.type)) { drawVacationBuilding(c,b,o); }
     else if (CloverCoast.types.includes(b.type)) { drawVacationBuilding(c,b,o); }
     else if (districtFacade(c, b, o)) { /* themed architecture already drawn */ }
     else if (b.plain) {
@@ -9561,7 +9693,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   function districtProfile(h) {
     const original = DISTRICTS[h.preset], character = characterOf(h);
     if (!character) return original;
-    return {kind: original && original.kind === 'vacation' ? 'vacation' : character === 'downtown' && original && original.kind === 'finance' ? 'finance' : character,
+    return {kind: original && ['vacation', 'beach_resort', 'coast'].includes(original.kind) ? original.kind : character === 'downtown' && original && original.kind === 'finance' ? 'finance' : character,
       crowd: (original && original.crowd) || 5};
   }
   function activitySpots(m, h) {
@@ -10935,12 +11067,20 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     rc.v = roadVer; rc.list = list; return list;
   }
   const DIRS4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-  // ---------- emergency calls (never saved): now and then something happens at a building, and the staffed station's
-  // vehicle drives there with its lights going. The pig gets out, sorts it out, and the town pays a small reward. ----------
+  // ---------- emergency calls: vehicles and active routes live in memory; terminal outcomes go to gameplay history. ----------
   const calls = { home: [], city: [] }, callT = { police: 18, fire: 32 };
   const CALLS = {
-    fire: [{ e: '🔥', s: 'Smoke at', r: 'put out the fire at', fire: true }, { e: '🍳', s: 'A burnt hay pie at', r: 'put out the kitchen fire at', fire: true }, { e: '🐱', s: 'A cat is stuck on the roof of', r: 'rescued the cat from the roof of' }],
-    police: [{ e: '🥕', s: 'A carrot thief at', r: 'chased off the carrot thief at' }, { e: '🐹', s: 'A lost piglet near', r: 'walked the lost piglet home from' }, { e: '📢', s: 'A noise complaint at', r: 'settled the noise complaint at' }, { e: '🛒', s: 'A runaway shopping cart at', r: 'caught the runaway cart at' }]
+    fire: [
+      { code: 'building_fire', e: '🔥', s: 'Smoke at', r: 'put out the fire at', fire: true },
+      { code: 'kitchen_fire', e: '🍳', s: 'A burnt hay pie at', r: 'put out the kitchen fire at', fire: true },
+      { code: 'cat_rescue', e: '🐱', s: 'A cat is stuck on the roof of', r: 'rescued the cat from the roof of' }
+    ],
+    police: [
+      { code: 'carrot_theft', e: '🥕', s: 'A carrot thief at', r: 'chased off the carrot thief at' },
+      { code: 'lost_piglet', e: '🐹', s: 'A lost piglet near', r: 'walked the lost piglet home from' },
+      { code: 'noise_complaint', e: '📢', s: 'A noise complaint at', r: 'settled the noise complaint at' },
+      { code: 'runaway_cart', e: '🛒', s: 'A runaway shopping cart at', r: 'caught the runaway cart at' }
+    ]
   };
   // shortest way along the roads from one tile to the road tile nearest a building
   function callRoute(m, sx, sy, b) {
@@ -10964,15 +11104,35 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const hx = Math.floor(car.cx / T), hy = Math.floor(car.cy / T); let b = null, route = null;
     for (let i = 0; i < 6 && !route; i++) { b = pick(pool); route = callRoute(m, hx, hy, b); if (route && route.length < 3) route = null; }
     if (!route) return;
-    const sc = pick(CALLS[kind]), dr = G.pigs.find(q => q.id === car.driver), call = { kind, b, sc, state: 'enroute', t: 80, car, who: dr ? dr.name : 'The crew' };
+    const sc = pick(CALLS[kind]);
+    const responder = G.pigs.find(p => p.id === car.driver);
+    const call = {
+      id: crypto.randomUUID(), kind, b, sc, state: 'enroute', t: 80, car,
+      responder, who: responder?.name || 'The crew'
+    };
     const [nx, ny] = route[1].split(',').map(Number);
     car.cx = (hx + .5) * T; car.cy = (hy + .5) * T; car.dx = nx - hx; car.dy = ny - hy; car.tile = route[0]; car.route = route; car.call = call; car.gone = false; car.life = 999; car.max = kind === 'fire' ? 58 : 66;
     calls[m].push(call); toast(`${sc.e} ${sc.s} ${lvName(b)}! ${call.who} is on the way.`); sfx('tap');
   }
   function endCall(m, call, ok) {
+    const index = calls[m].indexOf(call);
+    if (index < 0) return;
+    calls[m].splice(index, 1);
     const car = call.car; if (car) { car.call = null; car.route = null; car.parked = false; car.life = 60 + Math.random() * 40; car.max = call.kind === 'fire' ? 34 : 40; }
-    calls[m].splice(calls[m].indexOf(call), 1);
-    if (ok) { const pay = call.kind === 'fire' ? 10 : 6; G.coins += pay; toast(`${call.kind === 'fire' ? '🚒' : '🚓'} ${call.who} ${call.sc.r} ${lvName(call.b)}. +${pay} 🪙`); sfx('goal'); for (const p of G.pigs) p.joy = Math.min(100, p.joy + 1); }
+    const pay = ok ? (call.kind === 'fire' ? 10 : 6) : 0;
+    const buildingName = lvName(call.b);
+    if (ok) {
+      G.coins += pay;
+      toast(`${call.kind === 'fire' ? '🚒' : '🚓'} ${call.who} ${call.sc.r} ${buildingName}. +${pay} 🪙`);
+      sfx('goal');
+      for (const p of G.pigs) p.joy = Math.min(100, p.joy + 1);
+    }
+    if (!readOnly && !saveLocked) {
+      trackEvent('emergency_response', call.responder, {
+        service: call.kind, scenario: call.sc.code, outcome: ok ? 'resolved' : 'unresolved',
+        map: m, building_name: buildingName, reward_coins: pay
+      }, call.b, call.id);
+    }
   }
   function callsTick(m, dt, list, tiles, night) {
     for (const call of calls[m].slice()) {
@@ -11263,6 +11423,91 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if(name===null)return;
     try{const island=buildVacationIsland(site,name);goIsland('city',island);sfx('goal');celebrate();toast(`🌴 ${island.name} is open! Hotels, casino arcades, poolside afternoons and Starlight Shows. Assign staff from the pig cards to open the venues.`);}
     catch(e){toast(e.message);}
+  });
+
+  function beachResortSites() {
+    return BeachResort.candidates(COLS, ROWS, WORLD, (x, y) => isRoad('city', x, y)).filter(site => {
+      if (landRects('city').some(r => rectsHit(r, site, 1)) || rectsHit(commuteZone('city'), site, 1)) return false;
+      if (listOf('city').some(b => rectsHit(site, { x: b.x, y: b.y, w: sz(b.type), h: sz(b.type) }))) return false;
+      for (let x = site.x; x < site.x + site.w; x++) {
+        for (let y = site.y; y < site.y + site.h; y++) if (isRoad('city', x, y) || isPath('city', x, y)) return false;
+      }
+      return site.bridge.every(([x, y]) => isWater('city', x, y));
+    });
+  }
+  const planBeachResort = () => beachResortSites()[0] || null;
+  const beachResortSiteOK = site => beachResortSites().some(candidate => sameIslandSite(candidate, site));
+  function beachResortCost(site) {
+    const layout = presetLayout('beach_resort', site ? site.rot : 0);
+    return B.island.cost
+      + layout.items.reduce((sum, building) => sum + B[building.type].cost, 0)
+      + layout.roads.length * B.road.cost
+      + layout.paths.length * B.path.cost
+      + 2 * B.bridge.cost;
+  }
+  function buildBeachResort(site, name = 'Wheek Beach') {
+    if (readOnly || saveLocked) throw Error('Save recovery or an update is needed before building the beach resort.');
+    if (G.islands.city.some(r => r.kind === 'beach_resort')) throw Error('Your beach resort already exists. Use its tab to visit it.');
+    if (!beachResortSiteOK(site)) throw Error('That sea space is no longer clear. Your town has not been changed.');
+    const cost = beachResortCost(site);
+    if (G.coins < cost) throw Error(`You need ${cost} 🪙 to build the whole beach resort.`);
+    const layout = presetLayout('beach_resort', site.rot);
+    archiveCurrent('before-construction');
+    const used = new Set([...hoodsOf('home'), ...hoodsOf('city'), ...islandsOf('home'), ...islandsOf('city')].map(r => r.id));
+    let id = Date.now() % 1e9; while (used.has(id) || used.has(id + 1)) id += 2;
+    name = String(name).trim().slice(0, 22) || 'Wheek Beach';
+    const island = { id, trackingId: crypto.randomUUID(), name, x: site.x, y: site.y, w: 14, h: 14, kind: 'beach_resort' };
+    const h = {
+      id: id + 1, island: id, name, x: site.x, y: site.y, w: 14, h: 14,
+      zone: 'com', preset: 'beach_resort', character: 'beach', rot: site.rot,
+      roads: [], paths: [], xw: [],
+      spots: layout.spots.map(s => ({ ...s, x: s.x + site.x, y: s.y + site.y })),
+      conns: layout.conns.map(q => ({ ...q, x: q.x + site.x, y: q.y + site.y }))
+    };
+    G.coins -= cost;
+    G.islands.city.push(island);
+    for (const [x, y] of site.bridge) {
+      const key = x + ',' + y;
+      bridgeSets.city.add(key);
+      G.bridges.city.push(key);
+    }
+    const at = tiles => tiles.map(([x, y]) => (x + site.x) + ',' + (y + site.y));
+    layStreets('city', h, at(layout.roads), at(layout.paths), at(layout.xw), [...layout.covered].map(k => {
+      const [x, y] = k.split(',').map(Number);
+      return (x + site.x) + ',' + (y + site.y);
+    }));
+    for (const it of layout.items) G.city.push({ type: it.type, x: it.x + site.x, y: it.y + site.y, map: 'city', did: h.id, t: 0, ...(BeachResort.types.includes(it.type) ? { trackingId: crypto.randomUUID() } : {}), ...(it.v === undefined ? {} : { v: it.v }) });
+    G.hoods.city.push(h);
+    G.stats.islands = (G.stats.islands || 0) + 1;
+    G.stats.built += layout.items.length;
+    G.stats.hoods = (G.stats.hoods || 0) + 1;
+    G.stats.districts = (G.stats.districts || 0) + 1;
+    markGround();
+    zoneT = 0;
+    hoodSig = '';
+    isleSig = '';
+    walkCache.clear();
+    save();
+    hudRes();
+    renderIsleTabs();
+    return island;
+  }
+  $('beachResortBtn').addEventListener('click', async () => {
+    const existing = islandsOf('city').find(r => r.kind === 'beach_resort');
+    if (existing) { goIsland('city', existing); return; }
+    const site = planBeachResort();
+    if (!site) { toast('No clear sea space with a road connection is available. Keep a 14×14 patch beside Job City open for the beach resort.'); return; }
+    const cost = beachResortCost(site);
+    if (G.coins < cost) { toast(`The beach resort costs ${cost} 🪙, including the hotel, beach club, pool, landscaping and bridge.`); return; }
+    const name = await ask({ title: `Name your beach resort · ${cost} 🪙 includes the beach club and hotel`, text: 'Wheek Beach', max: 22, yes: 'Build beach resort', no: 'Cancel' });
+    if (name === null) return;
+    try {
+      const island = buildBeachResort(site, name);
+      goIsland('city', island);
+      sfx('goal');
+      celebrate();
+      toast(`🏖️ ${island.name} is open! Stay at the hotel, swim, sunbathe and visit the Sunset Beach Club.`);
+    } catch (error) { toast(error.message); }
   });
 
   function cloverCoastSites() {
@@ -13227,7 +13472,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     lifeState: () => life ? { x: street.x, y: street.y, map: street.m, inside: view === 'inside' && insideB?.type,
       room: life.room && { ...life.room }, pig: life.pig.id } : null,
     stepLife(dt) { streetTick(dt); if (life) { lifeTick(dt, dt); renderLife(); } },
-    themeMusic, artTick, artAt, artWallet, artBuy, openArts, enterRoom, planVacationIsland, vacationSiteOK, vacationCost, buildVacationIsland, planCloverCoast, cloverCoastSiteOK, cloverCoastCost, buildCloverCoast, planSqueakville, squeakvilleCost, buildSqueakville, residents, hire, parkSpot, roadRoute, goIsland, VacationIsland, CloverCoast, characterOf, buildingCharacter, districtProfile, activitySpots, actWeight, busyness, walkerLook, cityPlan, growTown, drawSprite, isoBuilding, markGround, renderHoods, lockSave() { saveLocked = true; }, pause(value = true) { paused = value; }, simulation, productionTick, useTown, get saveProblem() { return saveProblem; }, get streetState() { return street ? { map: street.m, x: street.x, y: street.y, facing: street.face } : null; }, selectPig(id) { selected = id; renderPig(); }, B, DISTRICTS, setView, cams, cam, iso, T, save, crowds, presetLayout, checkLayout, sprites, kinds, chunkBuildings, districtStep, districtNear, draw, startStreet, stopStreet, streetTick, goInside, setBuilder, growCity,
+    themeMusic, artTick, artAt, artWallet, artBuy, openArts, enterRoom, planVacationIsland, vacationSiteOK, vacationCost, buildVacationIsland, planBeachResort, beachResortSiteOK, beachResortCost, buildBeachResort, planCloverCoast, cloverCoastSiteOK, cloverCoastCost, buildCloverCoast, planSqueakville, squeakvilleCost, buildSqueakville, residents, hire, parkSpot, roadRoute, goIsland, VacationIsland, BeachResort, CloverCoast, characterOf, buildingCharacter, districtProfile, activitySpots, actWeight, busyness, walkerLook, cityPlan, growTown, drawSprite, isoBuilding, markGround, renderHoods, lockSave() { saveLocked = true; }, pause(value = true) { paused = value; }, simulation, productionTick, useTown, get saveProblem() { return saveProblem; }, get streetState() { return street ? { map: street.m, x: street.x, y: street.y, facing: street.face } : null; }, selectPig(id) { selected = id; renderPig(); }, B, DISTRICTS, setView, cams, cam, iso, T, save, crowds, presetLayout, checkLayout, sprites, kinds, chunkBuildings, districtStep, districtNear, draw, startStreet, stopStreet, streetTick, goInside, setBuilder, growCity,
     boxClearPlan, boxClear, pruneTodayEarnings, rotateBuilding, canRotate,
     setHover(x, y) { hover = { x, y }; }, setTool(t) { tool = t; }, place(key) { placeDistrict(key); }, select(b) { selBld = b; renderBld(); },
     hoods: m => hoodsOf(m), at: (m, x, y) => listOf(m).find(b => covers(b, x, y)), walk: (m, h) => walkGrid(m, h), DECOR, sz, toScr: (tx, ty) => { const r = canvas.getBoundingClientRect(), p = isoToScr(iso(tx * T, ty * T)); return { x: p.x + r.left, y: p.y + r.top }; }, tick: (dt, n = 1) => { for (let i = 0; i < n; i++) simulation.advance(dt, 1, false, tick); }
@@ -13268,6 +13513,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       }
       const store = desk && desk.gameplayPut ? {
         put: events => desk.gameplayPut(events), rows: (town, user, limit) => desk.gameplayRows(town, user, limit),
+        activityRows: desk.gameplayActivityRows,
         claim: (town, user) => desk.gameplayClaim(town, user), ack: (ids, user) => desk.gameplayAck(ids, user),
       } : new GameplayStore.BrowserStore();
       tracking = new GameplayTracking.Recorder({ store, getState: () => G, isReadOnly: () => readOnly,
