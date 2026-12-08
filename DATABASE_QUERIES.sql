@@ -191,3 +191,19 @@ select source_path, count(*) as indexed_passages, max(indexed_at) as last_indexe
 from public.pigcity_knowledge_chunks
 group by source_path
 order by source_path;
+
+-- Daily Wheek: the top eight headline candidates for one town and day.
+select game_day, rank, kind, headline_template, data
+from public.v_daily_headlines
+where town_id = :town_id and game_day = :game_day and rank <= 8
+order by rank;
+
+-- Events per category per day (uses the headline templates).
+select e.game_day, t.category, count(*) as events
+from public.gameplay_events e join public.event_types t on t.code = e.kind
+group by e.game_day, t.category order by e.game_day, t.category;
+
+-- Busiest day and most active pig.
+select game_day, count(*) as events from public.gameplay_events group by game_day order by events desc limit 1;
+select entity_id, count(*) as events from public.gameplay_events where entity_id is not null and kind in ('birth','pig_created','pig_changed','job_left')
+group by entity_id order by events desc limit 1;

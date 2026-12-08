@@ -31,3 +31,13 @@ Work through these gates in order. Link evidence from the feature change, and re
 | I. Document | Coverage audit, architecture, ERD, dictionary, dependency map, roadmap, economy, queries and migration history updated. |
 
 **Local completion status.** Gameplay and isolated-database behavior are complete locally. Hosted release remains incomplete until the migration is applied to an authorized target and cross-device restore/security checks run there.
+
+## Daily Wheek (events log reuse)
+
+| Step | Result |
+|---|---|
+| Inspect | Existing append-only log, idempotent ingestion and RLS found; extended, not duplicated |
+| Design and migration | `event_types`, `v_daily_headlines`; rollback noted; hosted apply pending approval |
+| Backend and frontend | `daily-wheek.js` writer, "📰 Wheek" panel with archive by day, classifieds, pig of the week |
+| Tests | `test-daily-wheek.cjs`, `test-daily-wheek-db.cjs`, headless screenshot |
+| Not done | Hosted migration, two-device cloud check, weather box, stored issues (derived instead) |

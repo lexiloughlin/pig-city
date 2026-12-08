@@ -103,3 +103,11 @@ The migration was verified against a disposable PostgreSQL database. Hosted roll
 - Local test: `scripts/test-city-needs.cjs` applies every migration to a disposable PGlite database, checks that the definitions match `assets/js/city-needs.js`, ingests two changes twice (idempotent), and checks that a second account sees no history.
 - Rollback: `drop view public.gameplay_city_need_status, public.gameplay_city_need_history; drop table public.city_need_definitions;` (no other object depends on them; recorded events stay in `gameplay_events`).
 - Hosted status: the production migration version is registered; the recovered SQL was replayed on staging. Live event sync remains a separate verification.
+
+### 20261208080000: event types and the Daily Wheek
+
+`20261208080000_event_types_daily_wheek.sql` adds `event_types` (reference data: headline template and importance per event kind, readable by signed-in players, no client writes) and the view `v_daily_headlines`, which ranks headline candidates per town and game day over the existing append-only `gameplay_events` log. It reuses the log; no second event table exists. Newspaper issues are derived on demand and are not stored, so nothing is duplicated.
+
+- Local test: `scripts/test-daily-wheek-db.cjs` (PGlite, idempotent re-run, ranking, per-account isolation, read-only event types, signed-out denied) and `scripts/test-daily-wheek.cjs` (writer module and seed-versus-template match).
+- Rollback: `drop view public.v_daily_headlines; drop table public.event_types;`.
+- Hosted status: NOT applied to the hosted project. Apply only after approval and a backup.

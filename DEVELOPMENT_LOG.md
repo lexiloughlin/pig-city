@@ -152,3 +152,8 @@ Removed the TCB gathering, banner, hats, confetti and debug trigger. Adam no lon
 ## Pig Mansion
 - "👑 Build the Pig Mansion" (settings panel) places a free giant 3×3 palace-style home, building type `pigmansion` (always level 3, 4 beds). It is a red-walled, three-tier hall with curved jade and gold roofs, lanterns and a stone terrace. `residents()` seats Toki, Mochi, Poke and Miso Soup there first; the player's Main Pig is excluded. +12 coziness. Hidden from the build menu (`prize`).
 - Counts as a home for housing capacity, interiors and saves. Not yet counted by the SQL city-needs and progression rules, which list only `hutch`/`townhouse`. No migration. Tested headless: all four pigs live there, interior opens, type is in the saved town. Not tested: reload from a cloud save, demolishing it.
+
+## The Daily Wheek (events log reuse)
+- New "📰 Wheek" header button opens a newspaper for any game day: up to 8 headlines (births, new buildings and islands, new residents, new jobs, city needs), a quiet-day line from real numbers, Pig of the week, and classifieds (open jobs, free beds). A red dot shows when today's issue is unread (device-local).
+- Reuses the existing event log; adds migration `20261208080000_event_types_daily_wheek.sql` (not applied to hosted). Issues are derived on demand, never stored. No backfill: towns start with whatever the log already holds.
+- Tests: `node scripts/test-daily-wheek.cjs`; `PIGCITY_PGLITE=<path> node scripts/test-daily-wheek-db.cjs`. Not tested: cloud sync of events to a hosted project, two devices, a long play-through.

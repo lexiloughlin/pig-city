@@ -399,6 +399,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         <button class="btn" id="pigLifeToggle" aria-pressed="false">Pig Life</button>
         <button class="btn ghost" id="playtimeCenter">Mini-Games</button>
         <button class="btn ghost" id="playtimeInventory">Playtime Inventory</button>
+        <button class="btn ghost" id="wheekBtn" title="The Daily Wheek: your town's newspaper">📰 Wheek<span id="wheekDot" hidden style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#e0483f;margin-left:5px"></span></button>
         <button class="btn ghost" id="assistantBtn" title="Ask questions about Pig City">🤖 Ask</button>
         <button class="ibtn" id="helpBtn" title="How to play" aria-label="How to play">?</button>
         <button class="btn ghost" id="accountBtn" hidden title="Sign in to save your town to the cloud">👤 Sign in</button>
@@ -652,6 +653,16 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     <div class="btns" style="margin-top:14px;justify-content:flex-end"><button type="button" class="btn ghost" id="askNo">Cancel</button><button type="submit" class="btn" id="askYes">OK</button></div>
   </form>
 </div>
+<div class="overlay" id="wheekBox" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="wheekTitle" style="max-width:560px">
+    <div style="text-align:center;border-bottom:3px double var(--ink);padding-bottom:8px">
+      <h2 id="wheekTitle" style="margin:0;font-size:30px">📰 The Daily Wheek</h2>
+      <div class="small" id="wheekDate"></div>
+    </div>
+    <div id="wheekBody" style="margin-top:12px"></div>
+    <div class="btns" style="margin-top:14px;justify-content:space-between"><span><button type="button" class="btn ghost" id="wheekPrev">← Earlier</button> <button type="button" class="btn ghost" id="wheekNext">Later →</button></span><button type="button" class="btn" id="wheekClose">Close</button></div>
+  </div>
+</div>
 <div class="overlay" id="famBox" hidden>
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="famTitle">
     <h2 id="famTitle" style="margin-top:0"></h2>
@@ -761,6 +772,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 <script src="assets/js/game-systems.js?v=2"></script>
 <script src="assets/js/game-systems-integration.js?v=2"></script>
 <script src="assets/js/guided-tour.js"></script>
+<script src="assets/js/daily-wheek.js"></script>
 <script src="assets/js/real-towns.js"></script>
 <script src="assets/js/real-town-economy.js"></script>
 <script src="assets/js/opening-scene.js"></script>
@@ -3251,6 +3263,43 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       : 'No family records for this pig. Records are kept for every baby born from now on.';
     setTimeout(() => $('famClose').focus(), 30);
   }
+  // The Daily Wheek (assets/js/daily-wheek.js): headlines come only from events that were really recorded.
+  const Wheek = (() => {
+    const DW = window.DailyWheek; let day = 0, wasPaused = null, latest = 1;
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const seenKey = () => 'pigcity-wheek-seen/' + (G.tracking && G.tracking.town_id);
+    const today = () => window.GameplayTracking.gameDay(G);
+    async function events() { if (!tracking) return []; trackCheckpoint(); await tracking.flush(); return tracking.store.rows(G.tracking.town_id); }
+    function classifieds() {
+      const jobs = [], all = G.buildings.concat(G.city || []);
+      for (const b of all) { const J = JOBS[b.type]; if (!J) continue; const open = slotsOf(b) - workersAt(b).length; if (open > 0) jobs.push(`${B[b.type].name} (${open})`); }
+      const rooms = capacity() - G.pigs.length;
+      return { jobs: jobs.slice(0, 6), rooms };
+    }
+    async function render() {
+      const ev = await events(), issue = DW.buildIssue({ events: ev, day, townName: G.townName || 'Pig City', buildingName: t => (B[t] && B[t].name) || t, summary: { population: G.pigs.length, buildings: G.buildings.length + (G.city || []).length, coins: G.coins } });
+      $('wheekDate').textContent = `${issue.townName} · Day ${day}` + (day === today() ? ' · today' : '');
+      const c = classifieds(), h = issue.headlines;
+      $('wheekBody').innerHTML = (h.length ? `<h3 style="margin:0 0 6px">${esc(h[0].headline)}</h3>` + (h.length > 1 ? '<ul style="margin:0;padding-left:20px">' + h.slice(1).map(x => `<li>${esc(x.headline)}</li>`).join('') + '</ul>' : '') : '')
+        + (issue.quiet ? `<p style="margin:8px 0"><i>${esc(issue.quiet)}</i></p>` : '')
+        + (!h.length && !issue.quiet ? '<p>No news recorded for this day yet.</p>' : '')
+        + `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"><div class="small" style="border:2px solid var(--ink);border-radius:10px;padding:8px"><b>⭐ Pig of the week</b><br>${issue.pigOfWeek ? esc(issue.pigOfWeek.name) + ` was in the news ${issue.pigOfWeek.events} time${issue.pigOfWeek.events === 1 ? '' : 's'} this week.` : 'No pig has made the news yet.'}</div>`
+        + `<div class="small" style="border:2px solid var(--ink);border-radius:10px;padding:8px"><b>📌 Classifieds</b><br>${c.jobs.length ? 'Open jobs: ' + esc(c.jobs.join(', ')) : 'No open jobs.'}<br>${c.rooms > 0 ? `Homes with room: ${c.rooms} bed${c.rooms === 1 ? '' : 's'}.` : 'All beds are taken.'}</div></div>`;
+      $('wheekPrev').disabled = day <= 1; $('wheekNext').disabled = day >= latest;
+    }
+    async function open() {
+      if (!DW) return; latest = day = today(); wasPaused = paused; paused = true; $('wheekBox').hidden = false;
+      try { localStorage.setItem(seenKey(), String(latest)); } catch (e) {} $('wheekDot').hidden = true; await render(); $('wheekClose').focus();
+    }
+    function close() { if ($('wheekBox').hidden) return; $('wheekBox').hidden = true; if (wasPaused !== null) paused = wasPaused; wasPaused = null; }
+    function refreshDot() { try { $('wheekDot').hidden = !G.tracking || localStorage.getItem(seenKey()) === String(today()); } catch (e) {} }
+    $('wheekBtn').addEventListener('click', open); $('wheekClose').addEventListener('click', close);
+    $('wheekPrev').addEventListener('click', () => { day = Math.max(1, day - 1); render(); }); $('wheekNext').addEventListener('click', () => { day = Math.min(latest, day + 1); render(); });
+    $('wheekBox').addEventListener('click', e => { if (e.target === $('wheekBox')) close(); });
+    $('wheekBox').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
+    setInterval(refreshDot, 5000);
+    return { open, close, render, refreshDot };
+  })();
   function closeFamily() { if ($('famBox').hidden) return; $('famBox').hidden = true; paused = famPrevPause; famPrevPause = null; }
   $('famClose').addEventListener('click', closeFamily);
   $('famBox').addEventListener('click', e => { if (e.target === $('famBox')) closeFamily(); });

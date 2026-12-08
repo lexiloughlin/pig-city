@@ -744,3 +744,12 @@ Relationships in words: a player has at most one active Main Pig. A character ha
 | `gameplay_city_need_status` (view) | Latest recorded status per need per town, with the need's name and icon | — | Same owner scoping. |
 
 Save field: `G.needs = { v, status: { need_key: 'met' | 'unmet' | 'off' } }` holds only the statuses last announced, so a change is recorded once and not again after a reload. It is not a stored total; the current status is always recomputed.
+
+### `event_types` and `v_daily_headlines` (Daily Wheek)
+
+| Object | Purpose | Notes |
+|---|---|---|
+| `event_types` | One row per event kind: `code` (matches `gameplay_events.kind`), `category`, `headline_template`, `importance` (1-5), `is_public` | Reference data. Kinds with a null template (wages, payments, snapshots) never make headlines. Seed mirrors `TEMPLATES` in `assets/js/daily-wheek.js`. |
+| `v_daily_headlines` (view) | Headline candidates per `(player_id, town_id, game_day)` with `rank` by importance then recency | Security invoker over `gameplay_events`, so each player sees only their own rows. |
+
+The in-game paper names pigs and buildings from the event history itself (never from live state), so a renamed or removed pig keeps the name recorded at the time. Retention: events are never deleted by this feature.
