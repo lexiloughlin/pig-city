@@ -1,5 +1,18 @@
 # Development log
 
+## 2026-12-08 — App shell redesign
+
+- **Look and layout.** One compact top bar (time and speed, Pig Life, a Games menu, Wheek, Ask, sound, help, account), a single navigation row (places on the left, town supplies on the right), the map filling the window, a collapsible build menu under the map and a tabbed side panel (Pigs, Goals, Town, Settings). On a desktop-sized window the page no longer scrolls: at 1440×900 the header went from about 240px to 109px and the page from about 3,700px tall to one screen. With the build menu open the map is 559px tall at that size (it was 680px, with the build menu below the fold); collapsing the build menu gives it about 750px. Thick ink outlines and hard drop shadows are replaced by hairline borders and soft shadows. Every element id is unchanged.
+- **Files.** Styles: the "App shell" section at the end of the stylesheet in `index.html`, replacing the old header, tab, button, panel and build-menu rules. Behavior: new `assets/js/app-shell.js`. Markup: the header, navigation row, build menu head and side panel groups in `index.html`.
+- **Game script changes (three, all layout-related).** `resize()` frames the current room again when the map area changes size; `roomLabels()` calls `resize()` because showing or hiding the build menu now changes the map's height; two inline card styles use the shared border and shadow tokens.
+- **Guided tour.** A step whose target is inside a side tab that is not showing brings that tab forward first.
+- **Database review.** Presentation only. No tables, migrations, save fields or sync payloads changed. The open side tab and the collapsed build menu are device-only display preferences in `localStorage['pigcity-shell']`, deliberately outside town saves and the cloud schema. Existing saves load unchanged.
+- **Code cleanup, prepared but not applied.** `scripts/split-index.cjs` moves the 376-line inline stylesheet and the 12,700-line inline game script out of `index.html` byte for byte (1.15 MB → about 36 KB of markup). It is not run on this branch because other sessions are editing the inline script; `scripts/port-index-patch.cjs` brings such a branch over afterwards. The text-based tests now read the page through `scripts/lib/game-source.cjs`, which works for both layouts. The split result is on branch `claude/modernize-pig-city-split`.
+- **Speed, measured.** No gain is claimed. Load time is unchanged (about 0.5 s locally before and after) and a 253-building city still draws in about 6 ms per frame in the Electron benchmark. At the same map size, frame cost is the same as before.
+- **Tests.** New `scripts/test-app-shell-browser.cjs` (fits 1280×800, map height stable across build categories and when stepping into a room, canvas re-measured on build-menu changes, side tabs, Games menu, tour reveal, big map, narrow layout). `test-playtime-browser.cjs` now stops the first-visit intro, which selects a new pig every few seconds and raced its selection check.
+- **Checked:** full `npm test`, the sandbox audit, the Electron benchmark, and every `*-browser`/`*-desktop` script compared against `main`. Screens checked by screenshot at 1440×900, 1280×800 and 1180×760: both towns, a grown city, park, dashboards, interiors, Street View, builder mode, big map, Pig Life, dialogs and the tour.
+- **Not checked:** a real Mac window, the packaged Mac app, trackpad gestures, Safari, a signed-in account, a town with many island tabs, and phones beyond a 390px screenshot (the phone layout was tidied, not redesigned).
+
 ## 2026-12-08 — Clean-up fixes
 
 - Shopping district paving changed from tan with brown plank-style lines to light stone with neutral joints, so Home Town no longer reads as wooden.

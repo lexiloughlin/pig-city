@@ -8,13 +8,13 @@ test('Pig-need boosts depend on game time, not frame rate',()=>{
  const p={food:90,water:90,room:{},lastRoomTime:1,needs:{hunger:10,energy:10,happiness:10,social:10}};g.updatePigNeeds(p,0);assert.equal(p.needs.hunger,10);
 });
 test('Save-controlled names are encoded before HTML rendering',()=>{
- const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+ const html=require('./lib/game-source.cjs').readGameHtml();
  for(const expression of ['${escH(p.name)}','${escH(fr.name)}','${escH(h.name)}']) assert.ok(html.includes(expression),expression+' is missing');
  assert.ok(html.includes('escH(relsHTML).replace(/\\n/g, \'<br>\')'),'relationship names must be encoded');
  assert.ok(html.includes("${escH(relsHTML).replace(/\\n/g, '<br>')}"));
 });
 test('Product header stays Pig City at every progression tier',()=>{
- const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+ const html=require('./lib/game-source.cjs').readGameHtml();
  assert.ok(html.includes('<div class="title" id="townTitle">Pig City</div>'));
  assert.ok(html.includes("setT('townTitle', `Pig City · ${G.pigs.length} pig${G.pigs.length === 1 ? '' : 's'}`)"));
  assert.ok(!html.includes("setT('townTitle', townTitle("));

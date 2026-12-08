@@ -28,6 +28,9 @@ app.whenReady().then(async () => {
     const report = console.error.bind(console);
     console.error = (...args) => report(...args.map(arg => arg instanceof Error ? arg.stack : arg));
     document.querySelector('#tutorial').hidden = true;
+    // The first-visit "Meet the pigs" intro selects a new pig every few seconds. Keep it from starting
+    // (or end it) so the selection checks below do not depend on how long the input events take.
+    window.PigOpening.run = () => false; window.PigOpening.stop();
     const dialog = document.querySelector('#playtimeDialog');
     const find = (text, scope = dialog) => [...scope.querySelectorAll('button')].find(b => b.textContent === text);
     const click = (text, scope) => {

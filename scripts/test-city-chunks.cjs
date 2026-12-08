@@ -1,5 +1,5 @@
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
-const html = fs.readFileSync(require('node:path').join(__dirname, '../index.html'), 'utf8');
+const html = require('./lib/game-source.cjs').readGameHtml();
 new vm.Script(html.match(/<script>([\s\S]*?)<\/script>/)[1]);
 const source = html.slice(html.indexOf('  const cityChunks ='), html.indexOf('  function camHome(v)'));
 const context = vm.createContext({T:40,HW:32,HH:16,cityChunkRevision:0,roadVer:0,view:'city',sz:b=>b==='big'?4:1,htOf:b=>b.height||100,iso:(x,y)=>({x:(x-y)*.8,y:(x+y)*.4}),viewRect:()=>({x0:-200,x1:200,y0:-200,y1:200})});

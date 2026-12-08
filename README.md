@@ -59,6 +59,7 @@ The active offline database, automatic Supabase syncing, exports and query examp
 ## Repository guide
 
 - Start with [the feature checklist](FEATURE_IMPLEMENTATION_CHECKLIST.md) before implementing or releasing a feature.
+- Screen layout: [app shell rules](AGENTS.md#page-layout-app-shell). Tests read the page through `scripts/lib/game-source.cjs`.
 - Current database truth: [coverage audit](DATABASE_COVERAGE_AUDIT.md), [architecture](MASTER_DATABASE_ARCHITECTURE.md), [ERD](MASTER_ERD.md), [data dictionary](DATA_DICTIONARY.md), and [migration history](DATABASE_MIGRATION_HISTORY.md).
 - Gameplay and platform guides: [documentation index](docs/README.md).
 - Current development evidence: [development log](DEVELOPMENT_LOG.md).
