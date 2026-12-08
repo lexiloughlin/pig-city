@@ -47,6 +47,8 @@ Hosted Supabase stores `public.town_citizens` and `public.town_resource_balances
 
 A private trigger refreshes the projections in the cloud save transaction, and the migration backfills existing checkpoints. The save and restore RPCs remain the browser interface. Browser gameplay uses the same local runtime. This is a relational read model derived from an accepted checkpoint. The client-authoritative resource balances are suitable for snapshot reporting, while audited accounting and command authority are separate roadmap items. Existing telemetry and share flows stay independent.
 
+Resident lifetime activity uses the existing append-only event log. The game records terminal police and fire responses and attributable spending after the existing gameplay outcome. One action ID survives journal delivery and cloud retries. The owner-scoped `gameplay_pig_activity` view validates the shape of existing and new events at read time, using an index on owner, telemetry town, resident and event order. Checkpoint restore preserves previously recorded history. The pig profile merges local and available cloud activity by event ID, keeping offline play and the separate tracking-history export and import. Active calls, vehicle routes and effects stay in memory. [Resident activity schema](DATA_DICTIONARY.md#gameplay_pig_activity).
+
 ## Save and command contracts
 
 1. Load a known checkpoint and, once a domain is authoritative, its relational state at a recorded version. Hydrate a local runtime model for rendering, motion and UI.

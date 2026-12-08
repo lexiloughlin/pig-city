@@ -15,5 +15,14 @@ db.ack([event.id],'user-a');assert.equal(db.rows('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaa
 assert.throws(()=>db.put([{...event,id:'22222222-2222-4222-8222-222222222222'},{...event,id:'bad',game_day:0}]),/Invalid/);
 assert.equal(db.rows('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa').length,2); // whole invalid batch rolled back
 assert.equal(db.db.prepare('select earnings from gameplay_earnings').get().earnings,0);
-db.close();db=new GameplayDB(filename);assert.equal(db.rows('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa').length,2);assert.equal(db.rows('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','user-a').length,1);db.close();
+const purchase = {...event, id: '33333333-3333-4333-8333-333333333333', kind: 'resident_purchase', data: {source: 'discretionary', amount: 3.25}};
+db.put([purchase]);
+db.close();
+db = new GameplayDB(filename);
+assert.equal(db.rows(event.town_id).length, 3);
+assert.equal(db.rows(event.town_id, 'user-a').length, 2);
+assert.deepEqual(db.activityRows(event.town_id, event.entity_id), [purchase]);
+assert.deepEqual(db.activityRows(event.entity_id, event.entity_id), []);
+assert.deepEqual(db.activityRows(event.town_id, event.town_id), []);
+db.close();
 console.log('PASS SQLite: durable reopen, retry deduplication, daily snapshot deduplication, zero values, owner isolation, acknowledgments, atomic rollback and earnings view');

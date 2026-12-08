@@ -4,15 +4,21 @@
   class BrowserStore {
     constructor(indexedDB = root.indexedDB) {
       this.ready = new Promise((resolve, reject) => {
-        const req = indexedDB.open('pigcity-gameplay', 1);
+        const req = indexedDB.open('pigcity-gameplay', 2);
         req.onupgradeneeded = () => {
           const db = req.result;
-          db.createObjectStore('events', { keyPath: 'id' }).createIndex('town', 'town_id');
-          db.createObjectStore('owners', { keyPath: 'town_id' });
+          if (!db.objectStoreNames.contains('events')) {
+            db.createObjectStore('events', {keyPath: 'id'}).createIndex('town', 'town_id');
+            db.createObjectStore('owners', {keyPath: 'town_id'});
+          }
+          req.transaction.objectStore('events').createIndex('pigActivity', ['town_id', 'entity_id', 'kind']);
         };
         req.onerror = () => reject(req.error);
         req.onblocked = () => reject(new Error('Close other Pig City tabs to open the gameplay database.'));
-        req.onsuccess = () => resolve(req.result);
+        req.onsuccess = () => {
+          req.result.onversionchange = () => req.result.close();
+          resolve(req.result);
+        };
       });
     }
     async transaction(stores, mode, run) {
@@ -54,6 +60,19 @@
           if (!pendingFor || cur.value.synced_to !== pendingFor) result.push(cur.value);
           cur.continue();
         };
+      });
+    }
+    activityRows(townId, pigId) {
+      return this.transaction(['events'], 'readonly', (tx, done) => {
+        const index = tx.objectStore('events').index('pigActivity');
+        const rows = [];
+        for (const kind of root.GameplayTracking.pigActivityKinds) {
+          const request = index.getAll([townId, pigId, kind]);
+          request.onsuccess = () => {
+            for (const event of request.result) rows.push(event);
+            done(rows);
+          };
+        }
       });
     }
     ack(ids, user_id) {

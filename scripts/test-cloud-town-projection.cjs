@@ -74,10 +74,105 @@ async function main() {
       await rows("select set_config('request.jwt.claim.sub', $1, false)", [player]);
       await db.exec('set role ' + role);
     };
+    const activityTown = '60000000-0000-0000-0000-000000000001';
+    const activityEvent = (sequence, kind, data, pig = trackingId) => ({
+      id: `60000000-0000-0000-0001-${String(sequence).padStart(12, '0')}`,
+      town_id: activityTown,
+      kind,
+      entity_id: pig,
+      game_day: 2,
+      game_time: 240 + sequence,
+      occurred_at: '2026-12-08T16:00:00Z',
+      data,
+    });
+    const ingestActivity = (events, owner = alice) => rows(
+      'select public.ingest_gameplay($1, $2::jsonb, $3) as result',
+      [activityTown, JSON.stringify(events), owner],
+    );
+    const bakery = {
+      source: 'personal_wallet', item: 'berry_bun', quantity: 1, amount: 4,
+      building_id: cityBuildingTrackingId, workplace_type: 'mochibakery',
+    };
+    const firstPurchase = activityEvent(1, 'economy_sale', bakery);
     await rows('insert into public.towns (id, player_id, state) values ($1, $2, $3::jsonb)', [town, alice, JSON.stringify(legacy)]);
     await db.exec('revoke select on public.towns from authenticated');
 
+    // A pre-migration purchase survives as historical activity even when its
+    // tracking town has no corresponding current cloud save.
+    await setRole('authenticated', alice);
+    await ingestActivity([
+      firstPurchase,
+      activityEvent(2, 'customer_payment', { amount: 4, building_id: cityBuildingTrackingId }),
+      activityEvent(3, 'economy_sale', { ...bakery, source: 'external_guest' }),
+      activityEvent(4, 'economy_sale', bakery, null),
+      activityEvent(5, 'economy_sale', { ...bakery, quantity: '1', amount: '4' }),
+      activityEvent(6, 'economy_sale', { ...bakery, quantity: 1.5 }),
+    ]);
+    await db.exec('reset role');
     await applyMigrations(migrations.filter(file => file >= projectionMigration));
+
+    await setRole('authenticated', alice);
+    const activity = () => rows(`
+      select player_id, town_id, pig_id, event_id, activity, service, scenario, outcome,
+        map, building_id, building_type, building_name, reward_coins::text,
+        purchase_source, item, quantity::int, amount::text, game_day, game_time,
+        extract(epoch from occurred_at)::bigint::text as occurred_at_epoch
+      from public.gameplay_pig_activity where town_id = $1 and pig_id = $2
+      order by game_time desc, occurred_at desc, event_id desc
+    `, [activityTown, trackingId]);
+    const initial = await activity();
+    assert.equal(initial.length, 1);
+    assert.deepEqual(initial[0], {
+      player_id: alice, town_id: activityTown, pig_id: trackingId, event_id: firstPurchase.id,
+      activity: 'purchase', service: null, scenario: null, outcome: null, map: null,
+      building_id: cityBuildingTrackingId, building_type: 'mochibakery', building_name: null,
+      reward_coins: null, purchase_source: 'bakery', item: 'berry_bun', quantity: 1, amount: '4',
+      game_day: 2, game_time: 241, occurred_at_epoch: '1796745600',
+    });
+    const response = {
+      service: 'fire', scenario: 'building_fire', outcome: 'resolved', map: 'home',
+      building_id: buildingTrackingId, workplace_type: 'hutch', building_name: 'Cavy Cottage', reward_coins: 10,
+    };
+    const trackedEvents = [
+      activityEvent(7, 'emergency_response', response),
+      activityEvent(8, 'emergency_response', {
+        ...response, service: 'police', scenario: 'carrot_theft', outcome: 'unresolved', reward_coins: 0,
+      }),
+      activityEvent(9, 'resident_purchase', { source: 'art_gallery', item: 'Sunset', quantity: 1, amount: 15 }),
+      activityEvent(10, 'resident_purchase', { source: 'discretionary', item: null, quantity: null, amount: 1.25 }),
+      activityEvent(11, 'emergency_response', { ...response, service: 'police' }),
+      activityEvent(12, 'emergency_response', { ...response, building_id: 'invalid', reward_coins: '10' }),
+      activityEvent(13, 'resident_purchase', { source: 'discretionary', item: {}, quantity: null, amount: 1.25 }),
+      activityEvent(14, 'resident_purchase', { source: 'art_gallery', item: 'Sunset', quantity: 1, amount: -1 }),
+      activityEvent(15, 'emergency_response', { ...response, outcome: 'unresolved' }),
+      activityEvent(16, 'economy_sale', { ...bakery, amount: 1e100 }),
+      activityEvent(17, 'economy_sale', { ...bakery, quantity: 1e100 }),
+    ];
+    const acceptedActivity = await ingestActivity(trackedEvents);
+    assert.deepEqual(await ingestActivity(trackedEvents), acceptedActivity);
+    await assert.rejects(ingestActivity([{ ...trackedEvents[0], data: { ...response, reward_coins: 12 } }]), /Gameplay event ID collision/);
+    assert.deepEqual((await activity()).map(entry => [
+      entry.event_id, entry.activity, entry.scenario, entry.outcome, entry.building_name,
+      entry.reward_coins, entry.purchase_source, entry.item, entry.quantity, entry.amount,
+    ]), [
+      [trackedEvents[3].id, 'purchase', null, null, null, null, 'discretionary', null, null, '1.25'],
+      [trackedEvents[2].id, 'purchase', null, null, null, null, 'art_gallery', 'Sunset', 1, '15'],
+      [trackedEvents[1].id, 'emergency_response', 'carrot_theft', 'unresolved', 'Cavy Cottage', '0', null, null, null, null],
+      [trackedEvents[0].id, 'emergency_response', 'building_fire', 'resolved', 'Cavy Cottage', '10', null, null, null, null],
+      [firstPurchase.id, 'purchase', null, null, null, null, 'bakery', 'berry_bun', 1, '4'],
+    ]);
+    assert.deepEqual(await rows("select has_table_privilege('public.gameplay_pig_activity', 'DELETE') as writable"), [{ writable: false }]);
+    await assert.rejects(rows('delete from public.gameplay_pig_activity'), /cannot delete from view|permission denied/);
+    await setRole('authenticated', bob);
+    assert.deepEqual(await activity(), []);
+    const bobPurchase = activityEvent(18, 'economy_sale', { ...bakery, amount: 6 });
+    await ingestActivity([bobPurchase], bob);
+    assert.deepEqual((await activity()).map(entry => [entry.player_id, entry.event_id]), [[bob, bobPurchase.id]]);
+    await setRole('authenticated', alice);
+    assert.equal((await activity()).length, 5);
+    await setRole('anon');
+    await assert.rejects(activity(), /permission denied/);
+    await db.exec('reset role');
 
     await db.exec('set role service_role');
     assert.equal((await rows(
@@ -496,7 +591,7 @@ async function main() {
     assert.deepEqual(await rows('select town_id from public.town_accounts where town_id = $1', [marketTown]), []);
     assert.deepEqual(await rows('select town_id from public.town_ledger_entries where town_id = $1', [marketTown]), []);
     const engine = (await rows('show server_version'))[0].server_version;
-    console.log(`PASS PostgreSQL ${engine}: documentation search, owner-only SQL Chat reports and town context, citizen/resource/building projections, account identity registry, idempotent market purchase, balanced ledger and inventory movement, restore adjustments, range checks, owner isolation, retries, rollback and sharing`);
+    console.log(`PASS PostgreSQL ${engine}: documentation search, owner-only SQL Chat reports and town context, citizen/resource/building projections, observed resident activity, account identity registry, idempotent market purchase, balanced ledger and inventory movement, restore adjustments, range checks, owner isolation, retries, rollback and sharing`);
   } finally {
     await db.close();
   }
