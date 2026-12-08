@@ -1,5 +1,11 @@
 # Development log
 
+## 2026-12-08 — On-screen Street View controls
+
+Street View in Home Town and Job City now has on-screen walking arrows and an **Exit Street View** button. The nearby-building prompt offers **Go inside** when the building has an interior. The controls use the existing walking, collision, and building-entry paths alongside WASD, arrow keys, Shift to run, Enter, and Esc.
+
+Directional input, the Street View walker, and its camera are runtime-only. The database review covered checked-in cloud town and version migrations and the local gameplay telemetry schema, accounting for their separate identities. With no new persistent gameplay or economy effects, the change requires no schema migration, checkpoint update, sync change, or history event. The review used repository files only.
+
 ## 2026-12-03 — Rotate buildings anywhere
 
 - Published first: box clear is on `main`.

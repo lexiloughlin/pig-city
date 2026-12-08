@@ -97,8 +97,10 @@ body.builder .stage { outline: 4px dashed #e9b93b; outline-offset: 3px; } /* out
 .street-controls { position: absolute; left: 10px; bottom: 76px; z-index: 3; display: flex; align-items: end; gap: 8px; max-width: calc(100% - 62px); user-select: none; }
 .street-directions { display: grid; grid-template-columns: repeat(3, 44px); gap: 4px; }
 .street-directions button { width: 44px; height: 44px; padding: 0; border-radius: 12px; background: #fffaf2; font-size: 22px; touch-action: none; }
-.street-directions [data-street-key="arrowup"] { grid-column: 2; }
+.street-directions [data-street-key="arrowup"] { grid-column: 2; grid-row: 1; }
 .street-directions [data-street-key="arrowleft"] { grid-column: 1; grid-row: 2; }
+.street-directions [data-street-key="arrowdown"] { grid-column: 2; grid-row: 2; }
+.street-directions [data-street-key="arrowright"] { grid-column: 3; grid-row: 2; }
 .street-directions button.held { background: #ffe3a1; transform: translateY(2px); box-shadow: none; }
 .street-actions { display: grid; gap: 4px; }
 .street-actions .btn { min-height: 44px; padding: 4px 10px; font-size: 14px; }
@@ -3676,6 +3678,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     document.addEventListener('keydown', e => {
       if (!document.body.classList.contains('shared-city-view')) return;
       if (['Escape', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', '+', '-', '='].includes(e.key)) return;
+      if (e.key === 'Enter' && e.target.closest?.('#streetControls')) return;
       if (e.target && ['INPUT','TEXTAREA'].includes(e.target.tagName)) return;
       if (![' ', 'v', 'V'].includes(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); }
     }, true);
@@ -3687,7 +3690,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       if (!document.body.classList.contains('shared-city-view')) return;
       const target = e.target.closest('button, input, select');
       if (!target) return;
-      if (target.closest('#viewtabs, #zoombar') || ['soundBtn','musicBtn','sfxToggle','musicVolume','helpBtn','helpBtn2','famClose','askYes','askNo','bClose','leaveBuilding','roomBack'].includes(target.id)) return;
+      if (target.closest('#viewtabs, #zoombar, #streetControls') || ['soundBtn','musicBtn','sfxToggle','musicVolume','helpBtn','helpBtn2','famClose','askYes','askNo','bClose','leaveBuilding','roomBack'].includes(target.id)) return;
       e.preventDefault(); e.stopImmediatePropagation(); toast('👀 This is a read-only city tour. Your own town is untouched.');
     }, true);
   }
@@ -4233,6 +4236,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if (island && !island.main) goIsland(map, island);
     selBld = b;
     renderBld();
+    if (!streetControls.hidden) canvas.focus({ preventScroll: true });
   });
   function setBig(on) { document.body.classList.toggle('bigmap', on); try { localStorage.setItem('pigcity-big', on ? '1' : '0'); } catch (e) {} setTimeout(() => { resize(); if (curRoom()) houseCamRoom(); }, 30); }
   $('zBig').addEventListener('click', () => { setBig(!document.body.classList.contains('bigmap')); sfx('tap'); });
@@ -4240,7 +4244,6 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   $('zWalls').addEventListener('click', () => { wallMode = (wallMode + 1) % 3; toast(`🧱 ${WALL_MODES[wallMode]}`); sfx('tap'); });
   const keysDown = new Set();
   window.addEventListener('keyup', e => keysDown.delete(e.key.toLowerCase()));
-  window.addEventListener('blur', () => keysDown.clear()); // don't keep walking after switching windows
   function panKeys(dt) {
     if (street && view === street.m) return; // in street view the keys walk the pig instead
     if (view !== 'home' && view !== 'city' && view !== 'park' && !isHouse()) return;
@@ -4253,12 +4256,33 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   }
   // ================= STREET VIEW: explore on foot =================
   // Press 🚶 (or V) on the town or Job City map: the camera drops down to street level and follows a guinea pig you
-  // walk with WASD / arrow keys (screen directions). Buildings, water and the map edge block the way; sidewalks,
+  // walk with on-screen buttons, WASD or arrow keys. Buildings, water and the map edge block the way; sidewalks,
   // roads, plazas and grass are open. Walk up to a door and press Enter to go inside: castles open their house,
   // workplaces open their interior. Leaving the interior puts you back on the street where you were. Esc or V exits.
   // Walking speed, reach and zoom live in STREET; the walker is never saved.
   const STREET = { speed: 70, run: 1.8, reach: .7, zoom: 2.2, r: 6 };
   let street = null;
+  const streetControls = $('streetControls'), streetAction = $('streetAction'), streetTip = $('streetTip');
+  const streetPointers = new Map();
+  function clearStreetInput() {
+    keysDown.clear();
+    for (const [id, { button }] of streetPointers) {
+      button.classList.remove('held');
+      if (button.hasPointerCapture(id)) button.releasePointerCapture(id);
+    }
+    streetPointers.clear();
+  }
+  window.addEventListener('blur', clearStreetInput);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clearStreetInput(); });
+  function syncStreetControls() {
+    const active = !!street && view === street.m && !life;
+    if (!active && !streetControls.hidden) clearStreetInput();
+    streetControls.hidden = !active;
+    $('zStreet').setAttribute('aria-pressed', String(active));
+    streetAction.hidden = document.body.classList.contains('shared-city-view');
+    if (active) renderStreetDoor();
+    else streetTip.hidden = true;
+  }
   const streetSkin = () => { const p = G.pigs.find(q => q.id === selected) || G.pigs.find(q => q.age >= 999) || G.pigs[0]; return p ? { id: p.id, skin: p.skin, name: p.name } : { skin: COATS[0] ? { base: COATS[0].c, ear: '#e0a08a' } : { base: '#c98a5a', ear: '#e0a08a' }, name: 'You' }; };
   function blocksWalk(m, wx, wy) {
     const tx = Math.floor(wx / T), ty = Math.floor(wy / T);
@@ -4278,15 +4302,22 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     }
     if (!best) { toast('No open ground here to walk on. Scroll to a street and try again.'); return; }
     const look = streetSkin();
-    street = { m, x: best.x, y: best.y, face: 1, step: 0, moving: false, skin: look.skin, name: look.name, id: look.id, zoom0: cm.z, door: null };
+    street = { m, x: best.x, y: best.y, face: 1, step: 0, moving: false, skin: look.skin, name: look.name, id: look.id, zoom0: cm.z };
     if (builder) setBuilder(false); tool = null; selBld = null; renderBld(); syncTools();
-    $('zStreet').setAttribute('aria-pressed', 'true'); sfx('tap');
-    toast('🚶 Street view: walk with WASD or the arrow keys, hold Shift to run, press Enter at a door to go inside, Esc to stop.');
+    syncStreetControls(); sfx('tap');
+    canvas.focus({ preventScroll: true });
+    toast('Walk with the buttons, WASD or arrow keys. Hold Shift to run.');
   }
   function stopStreet() {
     if (!street) return; const m = street.m;
+    const returnFocus = view === m && (document.activeElement === canvas || streetControls.contains(document.activeElement));
     if (cams[m]) { cams[m].z = street.zoom0; clampCam(cams[m]); }
-    street = null; $('zStreet').setAttribute('aria-pressed', 'false'); $('streetTip').hidden = true; sfx('tap');
+    street = null; syncStreetControls(); sfx('tap');
+    if (returnFocus) $('zStreet').focus({ preventScroll: true });
+  }
+  function toggleStreet() {
+    if (street?.m === view) stopStreet();
+    else { if (street) stopStreet(); startStreet(); }
   }
   // the building whose door you're standing at (closest one within reach)
   function streetDoor() {
@@ -4294,10 +4325,16 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     for (const b of listOf(m)) { if (DECOR[b.type]) continue; const n = sz(b.type), dx = Math.max(b.x - ux, 0, ux - (b.x + n)), dy = Math.max(b.y - uy, 0, uy - (b.y + n)), d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = b; } }
     return best;
   }
-  function streetTick(dt) {
-    const tip = $('streetTip');
-    if (!street || view !== street.m) { tip.hidden = true; return; }
-    const k = keysDown, up = k.has('arrowup') || k.has('w'), dn = k.has('arrowdown') || k.has('s'), lf = k.has('arrowleft') || k.has('a'), rt = k.has('arrowright') || k.has('d');
+  function streetTick(dt, tapKey) {
+    if (!street || view !== street.m) return;
+    const held = new Set();
+    for (const press of streetPointers.values()) {
+      held.add(press.key);
+      if (dt > 0 && !tapKey) press.ticked = true;
+    }
+    const k = keysDown;
+    const pressed = (arrow, letter) => tapKey ? tapKey === arrow : held.has(arrow) || k.has(arrow) || k.has(letter);
+    const up = pressed('arrowup', 'w'), dn = pressed('arrowdown', 's'), lf = pressed('arrowleft', 'a'), rt = pressed('arrowright', 'd');
     // screen directions -> world: up = (-1,-1), right = (+1,-1), down = (+1,+1), left = (-1,+1)
     let vx = (rt ? 1 : 0) - (lf ? 1 : 0) + (dn ? 1 : 0) - (up ? 1 : 0), vy = (dn ? 1 : 0) - (up ? 1 : 0) + (lf ? 1 : 0) - (rt ? 1 : 0);
     const len = Math.hypot(vx, vy); street.moving = len > 0;
@@ -4314,7 +4351,6 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         street.m = home ? 'city' : 'home';
         street.x = (home ? .5 : COLS - .5) * T;
         street.y = ((home ? ROAD[0] : HOME_ROAD) + .5) * T;
-        street.door = null;
         setView(street.m);
         const next = cam(), arrival = iso(street.x, street.y);
         street.zoom0 = next.z;
@@ -4324,12 +4360,23 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     }
     const cm = cam(), p = iso(street.x, street.y), f = Math.min(1, dt * 6);
     cm.z += (STREET.zoom - cm.z) * f; cm.x += (p.x - cm.x) * f; cm.y += (p.y - 20 - cm.y) * f; clampCam(cm);
-    if (life) { tip.hidden = true; return; }
-    const b = streetDoor(); street.door = b;
-    const txt = !b ? '' : canEnter(b) ? `${B[b.type].ic} ${lvName(b)} · <kbd>Enter</kbd> go inside` : `${B[b.type].ic} ${lvName(b)} · no inside to visit yet`;
-    if (tip.dataset.t !== txt) { tip.dataset.t = txt; tip.innerHTML = txt; } tip.hidden = !txt;
+    if (!life) renderStreetDoor();
   }
-  function streetEnter() { const b = street && street.door; if (!b || !canEnter(b)) return; $('streetTip').hidden = true; goInside(b); }
+  function renderStreetDoor() {
+    const b = streetDoor(), enterable = canEnter(b);
+    const text = b ? `${B[b.type].ic} ${lvName(b)}${enterable || streetAction.hidden ? '' : ' · No interior to visit'}`
+      : streetAction.hidden ? '' : 'Walk up to a building to go inside.';
+    if (streetTip.textContent !== text) streetTip.textContent = text;
+    streetTip.hidden = !text;
+    streetAction.disabled = !enterable;
+  }
+  function streetEnter() {
+    if (streetControls.hidden || streetAction.hidden) return;
+    const b = streetDoor();
+    if (!canEnter(b)) return;
+    goInside(b);
+    $('leaveBuilding').focus({ preventScroll: true });
+  }
   function drawStreetPig(c) {
     const P = iso(street.x, street.y), bob = street.moving ? Math.abs(Math.sin(street.step)) * 2 : 0;
     c.save(); c.translate(P.x, P.y); c.fillStyle = 'rgba(0,0,0,.18)'; ell(c, 1, 7, 11, 3); c.fill();
@@ -4337,7 +4384,30 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     c.translate(0, -bob); c.scale(street.face * .3, .3); pigSprite(c, street.id, street.skin, {}, street.skin.beret ? -30 : -24); c.restore();
     c.font = 'bold 8px Nunito, sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#fff'; c.strokeText(street.name, P.x, P.y - 15 - bob); c.fillStyle = INK; c.fillText(street.name, P.x, P.y - 15 - bob);
   }
-  $('zStreet').addEventListener('click', () => { if (street) stopStreet(); else startStreet(); });
+  for (const button of streetControls.querySelectorAll('[data-street-key]')) {
+    const key = button.dataset.streetKey;
+    button.addEventListener('pointerdown', e => {
+      if (streetControls.hidden || e.button !== 0) return;
+      e.preventDefault();
+      streetPointers.set(e.pointerId, { button, key, ticked: false });
+      button.classList.add('held');
+      button.setPointerCapture(e.pointerId);
+    });
+    const release = e => {
+      const press = streetPointers.get(e.pointerId);
+      if (!press) return;
+      streetPointers.delete(e.pointerId);
+      if (![...streetPointers.values()].some(p => p.button === button)) button.classList.remove('held');
+      if (e.type === 'pointerup' && !press.ticked) streetTick(.08, key);
+    };
+    button.addEventListener('pointerup', release);
+    button.addEventListener('pointercancel', release);
+    button.addEventListener('lostpointercapture', release);
+    button.addEventListener('click', e => { if (e.detail === 0 && !streetControls.hidden) streetTick(.08, key); });
+  }
+  streetAction.addEventListener('click', streetEnter);
+  $('streetExit').addEventListener('click', stopStreet);
+  $('zStreet').addEventListener('click', toggleStreet);
   // ---------- removing buildings (single bulldoze and box clear) ----------
   const refundOf = b => Math.floor(B[b.type].cost * [1, 2, 4][L(b) - 1] / 2);
   // Takes one building out of its list. Workers lose that job and art on display goes back to its owner.
@@ -5221,6 +5291,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if (v === 'city' && G.cityNew) { G.cityNew = false; setTimeout(() => toast('🏙️ Welcome to Job City! Pigs with jobs here drive in around 8am and home after 5pm.'), 200); }
     if (v === 'dash') renderDash(); if (v === 'mayor') renderMayor(); if (v === 'pcse') { stockSig = ''; renderStocks(); } if (v === 'bank') renderBank();
     renderIsleTabs();
+    syncStreetControls();
   }
   const insideName = b => lvName(b);
   function goInside(b) {
@@ -12828,7 +12899,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     lifeState: () => life ? { x: street.x, y: street.y, map: street.m, inside: view === 'inside' && insideB?.type,
       room: life.room && { ...life.room }, pig: life.pig.id } : null,
     stepLife(dt) { streetTick(dt); if (life) { lifeTick(dt, dt); renderLife(); } },
-    themeMusic, artTick, artAt, artWallet, artBuy, openArts, enterRoom, planVacationIsland, vacationSiteOK, vacationCost, buildVacationIsland, planSqueakville, squeakvilleCost, buildSqueakville, residents, hire, parkSpot, roadRoute, goIsland, VacationIsland, characterOf, buildingCharacter, districtProfile, activitySpots, actWeight, busyness, walkerLook, cityPlan, growTown, drawSprite, isoBuilding, markGround, renderHoods, lockSave() { saveLocked = true; }, pause(value = true) { paused = value; }, simulation, productionTick, useTown, get saveProblem() { return saveProblem; }, selectPig(id) { selected = id; renderPig(); }, B, DISTRICTS, setView, cams, cam, iso, T, save, crowds, presetLayout, checkLayout, sprites, kinds, chunkBuildings, districtStep, districtNear, draw, startStreet, stopStreet, streetTick, goInside, setBuilder, growCity,
+    themeMusic, artTick, artAt, artWallet, artBuy, openArts, enterRoom, planVacationIsland, vacationSiteOK, vacationCost, buildVacationIsland, planSqueakville, squeakvilleCost, buildSqueakville, residents, hire, parkSpot, roadRoute, goIsland, VacationIsland, characterOf, buildingCharacter, districtProfile, activitySpots, actWeight, busyness, walkerLook, cityPlan, growTown, drawSprite, isoBuilding, markGround, renderHoods, lockSave() { saveLocked = true; }, pause(value = true) { paused = value; }, simulation, productionTick, useTown, get saveProblem() { return saveProblem; }, get streetState() { return street ? { map: street.m, x: street.x, y: street.y, facing: street.facing } : null; }, selectPig(id) { selected = id; renderPig(); }, B, DISTRICTS, setView, cams, cam, iso, T, save, crowds, presetLayout, checkLayout, sprites, kinds, chunkBuildings, districtStep, districtNear, draw, startStreet, stopStreet, streetTick, goInside, setBuilder, growCity,
     boxClearPlan, boxClear, pruneTodayEarnings, rotateBuilding, canRotate,
     setHover(x, y) { hover = { x, y }; }, setTool(t) { tool = t; }, place(key) { placeDistrict(key); }, select(b) { selBld = b; renderBld(); },
     hoods: m => hoodsOf(m), at: (m, x, y) => listOf(m).find(b => covers(b, x, y)), walk: (m, h) => walkGrid(m, h), DECOR, sz, toScr: (tx, ty) => { const r = canvas.getBoundingClientRect(), p = isoToScr(iso(tx * T, ty * T)); return { x: p.x + r.left, y: p.y + r.top }; }, tick: (dt, n = 1) => { for (let i = 0; i < n; i++) simulation.advance(dt, 1, false, tick); }
