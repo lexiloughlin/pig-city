@@ -175,9 +175,9 @@ Invoker-rights reporting view with `town_id uuid`, `resident_count bigint`, `ave
 
 The helpers in `pigcity_private` validate numeric checkpoint values, project accepted snapshots, and bridge the existing save trigger to the projection. The schema and functions are unavailable to ordinary API roles.
 
-## Assistant objects (staging only)
+## Assistant objects
 
-The RAG definitions below are in [the assistant migration](supabase/migrations/20261208043100_rag_assistant.sql). The SQL Chat RPC is in [the following migration](supabase/migrations/20261208050000_sql_chat_reports.sql). Both migrations are applied to staging, not production.
+The RAG definitions below are in [the assistant migration](supabase/migrations/20261208043100_rag_assistant.sql). The SQL Chat RPC is in [the following migration](supabase/migrations/20261208050000_sql_chat_reports.sql). Both migrations are applied to staging and production. Production currently has 0 indexed documentation passages; the schema and function are deployed, but the assistant is not ready for player use.
 
 ### `pigcity_knowledge_chunks`
 
@@ -195,6 +195,8 @@ Curated, public gameplay and database documentation passages for full-text retri
 **Keys and indexes.** Primary key `(source_path, chunk_index)`, GIN index `pigcity_knowledge_chunks_search`.
 
 **Ownership and retention.** Public curated content, not town-owned. Replace a source when re-indexed; no player conversation history is stored.
+
+**Deployment status.** Production schema and RPCs are installed, but the passage count is 0. Populate the allowlisted documentation sources and verify live retrieval and owner-scoped town context before enabling the feature.
 
 ### `pigcity_assistant_rate_limits`
 
@@ -217,7 +219,7 @@ Internal quota buckets used by the Edge Function. `subject_hash` is an HMAC of e
 
 ### `pigcity_sql_chat_report(uuid, text, integer)`
 
-Defined in [the SQL Chat migration](supabase/migrations/20261208050000_sql_chat_reports.sql), deployed to staging only. This `STABLE SECURITY INVOKER` function returns JSONB containing the selected report key and bounded row array. Its inputs are a cloud `towns.id`, one of `overview`, `residents`, `resident_needs`, or `resources`, and a row limit from 1 through 25. It returns null when the authenticated caller does not own the requested cloud town and raises on invalid report names/limits.
+Defined in [the SQL Chat migration](supabase/migrations/20261208050000_sql_chat_reports.sql), deployed to staging and production. This `STABLE SECURITY INVOKER` function returns JSONB containing the selected report key and bounded row array. Its inputs are a cloud `towns.id`, one of `overview`, `residents`, `resident_needs`, or `resources`, and a row limit from 1 through 25. It returns null when the authenticated caller does not own the requested cloud town and raises on invalid report names/limits.
 
 **Access and safety.** Execute is revoked from `public` and `anon`, and granted to `authenticated`. The function uses an empty search path, explicit `towns.player_id = auth.uid()` predicates and existing owner RLS. Each report is a fixed SQL branch; it accepts no SQL expression, table, column, filter, or sort supplied by a caller or model. The report uses the accepted cloud checkpoint projections. It does not save prompts, generated previews, results, or chat history.
 

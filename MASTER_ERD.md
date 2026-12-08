@@ -71,7 +71,7 @@ erDiagram
 
 ## RAG assistant objects
 
-The following objects are defined in the assistant migration and deployed to staging only. The corpus stores curated game and database documentation for PostgreSQL full-text retrieval; no vector extension or embedding columns are configured. The RPCs have no foreign-key relationship to a conversation table because chat history is not persisted.
+The following objects are defined in the assistant migration and deployed to staging and production. The production corpus has 0 indexed passages. It stores curated game and database documentation for PostgreSQL full-text retrieval; no vector extension or embedding columns are configured. The RPCs have no foreign-key relationship to a conversation table because chat history is not persisted.
 
 ```mermaid
 erDiagram
@@ -98,7 +98,7 @@ erDiagram
 
 `search_pigcity_knowledge` returns only curated public text. `pigcity_assistant_town_context` checks `player_id = auth.uid()` and reads a limited current summary. `consume_pigcity_assistant_quota` is callable only by the server's service role and retains only a short-lived HMAC subject hash.
 
-`pigcity_sql_chat_report(uuid, text, integer)` is an authenticated invoker RPC with fixed report branches over `towns`, `town_citizens`, `town_resource_balances`, and `town_population_summary`. It introduces no stored entity or relationship; SQL Chat has no query-history table. The RPC checks owner identity and bounds rows; the Edge Function validates a report choice and binds parameters rather than executing model-authored SQL. Its migration is deployed to staging only.
+`pigcity_sql_chat_report(uuid, text, integer)` is an authenticated invoker RPC with fixed report branches over `towns`, `town_citizens`, `town_resource_balances`, and `town_population_summary`. It introduces no stored entity or relationship; SQL Chat has no query-history table. The RPC checks owner identity and bounds rows; the Edge Function validates a report choice and binds parameters rather than executing model-authored SQL. Its migration is deployed to staging and production.
 
 ## Historical account and pig schema
 
