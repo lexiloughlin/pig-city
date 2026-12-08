@@ -745,6 +745,32 @@ Relationships in words: a player has at most one active Main Pig. A character ha
 
 Save field: `G.needs = { v, status: { need_key: 'met' | 'unmet' | 'off' } }` holds only the statuses last announced, so a change is recorded once and not again after a reload. It is not a stored total; the current status is always recomputed.
 
-### town_mayor_status
+### `event_types` and `v_daily_headlines` (Daily Wheek)
 
-Owner-scoped view in the checked-in Mayor migration. `town_id` identifies the source town and `checkpoint_version` identifies the accepted save. `visitor_tax_percent` is 0, 5, 10, 15 or 20. Receipt totals use decimal coins and refer to `receipt_game_day` or its previous day. `visitor_sales` and `visitors_declined_due_to_tax` count completed purchases and tax-related declines for that receipt day. `recent_decisions` contains up to 30 dated tax changes, housing approvals, or supply purchases.
+| Object | Purpose | Notes |
+|---|---|---|
+| `event_types` | One row per event kind: `code` (matches `gameplay_events.kind`), `category`, `headline_template`, `importance` (1-5), `is_public` | Reference data. Kinds with a null template (wages, payments, snapshots) never make headlines. Seed mirrors `TEMPLATES` in `assets/js/daily-wheek.js`. |
+| `v_daily_headlines` (view) | Headline candidates per `(player_id, town_id, game_day)` with `rank` by importance then recency | Security invoker over `gameplay_events`, so each player sees only their own rows. |
+
+The in-game paper names pigs and buildings from the event history itself (never from live state), so a renamed or removed pig keeps the name recorded at the time. Retention: events are never deleted by this feature.
+
+### Power grid (`energy_sources`, `v_grid_daily`, `v_utility_bills`, `v_grid_summary`)
+
+| Object | Purpose | Notes |
+|---|---|---|
+| `energy_sources` | Plant types: `building_type`, `build_cost`, `capacity_kw`, `storage_kwh`, `daily_cost`, `pollution`, `pattern` (steady, day, weather, storage) | Configuration. Mirrors `CONFIG.sources` in `assets/js/power-grid.js`. |
+| `v_grid_daily` | One row per game day: average supply and demand kW, peak shortfall, reserve margin, pollution score, plant cost paid and owed (cents) | From `gameplay_events` kind `grid_day`. |
+| `v_utility_bills` | One row per building per billing period: kWh, `amount_cents`, `paid_cents`, `in_grace` | From kind `utility_bill`. |
+| `v_grid_summary` | Daily grid figures plus the average bill that day | Joins the two views above. |
+
+Save field: `G.grid` (opt-in, absent for old towns) holds the battery charge, utility and supplier balances in whole cents, late and owed amounts, a small recent-readings list and open outages. Money rule: treasury + utility + supplier is constant; owed and late are promises, not money. The first three game days are free, then a bill is charged every three game days (the game year is 12 days).
+
+### Pig hospital (`hospital_levels`, `v_hospital_visits`, `v_hospital_summary`)
+
+| Object | Purpose | Notes |
+|---|---|---|
+| `hospital_levels` | Per level: `beds`, `coverage_tiles`, `heal_multiplier` | Configuration. Mirrors `CONFIG` in `assets/js/pig-hospital.js`. |
+| `v_hospital_visits` | One row per admission, wait or discharge: pig, arrival mode (walk or ambulance), health before and after, stay seconds | From kinds `hospital_admitted`, `hospital_waiting`, `hospital_discharged`. |
+| `v_hospital_summary` | Per game day: admissions, ambulance trips, waits, discharges, average stay, average health gained | Aggregates the view above. |
+
+Save field: `G.hospital` (absent for old towns) holds up to 60 patient records, who is waiting, and running totals. Pig fields `hosp`, `hospStay`, `hospIn`, `hospMode`, `amb` track the current stay.

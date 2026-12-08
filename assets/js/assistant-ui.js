@@ -13,14 +13,23 @@
   const includeTown = $('assistantTown');
   const townStatus = $('assistantTownStatus');
   const status = $('assistantStatus');
-  const mode = $('assistantMode');
+  const modeButtons = $('assistantMode').querySelectorAll('[data-mode]');
   const guideNote = $('assistantGuideNote');
   const sqlNote = $('assistantSqlNote');
   const reports = $('assistantReports');
   const reportButtons = reports.querySelectorAll('[data-report]');
   const sqlStatus = $('assistantSqlStatus');
+  const about = $('assistantAbout');
+  const number = new Intl.NumberFormat(undefined, {maximumFractionDigits: 2});
+  let mode = 'guide';
   let history = [];
   let activeRequest = null;
+
+  function appendMessage(article) {
+    article.setAttribute('aria-label', article.dataset.role === 'user' ? 'You' : 'Pig City');
+    messages.insertBefore(article, status);
+    messages.scrollTop = messages.scrollHeight;
+  }
 
   function addMessage(role, text, sources = [], process = null) {
     const article = document.createElement('article');
@@ -71,24 +80,68 @@
       details.appendChild(generationStep);
       article.appendChild(details);
     }
-    messages.appendChild(article);
-    messages.scrollTop = messages.scrollHeight;
+    appendMessage(article);
+    return article;
+  }
+
+  function replyPreview(response, rows) {
+    const provided = typeof response.answer === 'string' ? response.answer.trim() : '';
+    if (!rows.length) return {text: provided || 'I couldn’t find any results in your last cloud save.'};
+
+    if (!provided && Number.isFinite(rows[0]?.resident_count)) {
+      const count = rows[0].resident_count;
+      return {text: `Your last cloud save has ${number.format(count)} ${count === 1 ? 'resident' : 'residents'}.`};
+    }
+    if (!provided && response.report === 'resources') {
+      const labels = {coins: 'Coins', hay: 'Hay', water: 'Water', veg: 'Vegetables'};
+      const lines = rows.filter(row => Object.hasOwn(labels, row?.resource) && Number.isFinite(row.quantity))
+        .map(row => `${labels[row.resource]}: ${number.format(row.quantity)}`);
+      if (lines.length) return {text: 'Here’s what you have in your last cloud save.', lines};
+    }
+    if (!provided || response.report === 'resident_rankings' || response.report === 'resident_search') {
+      const residents = rows.filter(row => typeof row?.name === 'string' && row.name.trim());
+      if (residents.length) {
+        const stats = {health: 'Health', happiness: 'Happiness', food: 'Food', water: 'Water'};
+        const lines = residents.slice(0, 5).map(row => {
+          const scores = Object.entries(stats).filter(([key]) => Number.isFinite(row[key]))
+            .map(([key, label]) => `${label} ${number.format(row[key])}/100`);
+          return scores.length ? `${row.name} — ${scores.join(', ')}` : row.name;
+        });
+        return {text: provided || 'Here’s what I found in your last cloud save.', lines, more: rows.length - lines.length};
+      }
+    }
+    return {text: provided || 'I found results in your last cloud save. Open the report to see them.'};
   }
 
   function addSqlResponse(response) {
     const article = document.createElement('article');
     article.dataset.role = 'assistant';
     const rows = Array.isArray(response.rows) ? response.rows : [];
-    const title = document.createElement('h3');
+    const preview = replyPreview(response, rows);
+    const answer = document.createElement('p');
+    answer.className = 'assistant-answer';
+    answer.textContent = preview.text;
+    article.appendChild(answer);
+    if (preview.lines?.length) {
+      const list = document.createElement('ul');
+      list.className = 'assistant-preview';
+      for (const line of preview.lines) {
+        const item = document.createElement('li');
+        item.textContent = line;
+        list.appendChild(item);
+      }
+      article.appendChild(list);
+    }
+
+    const report = document.createElement('details');
+    report.className = 'assistant-report-details';
+    const reportSummary = document.createElement('summary');
+    reportSummary.textContent = preview.more > 0 ? `View report (${preview.more} more)` : 'View report';
+    report.appendChild(reportSummary);
+    const title = document.createElement('p');
     title.className = 'assistant-report-title';
     title.textContent = response.title || 'SQL report';
-    article.appendChild(title);
-
-    if (typeof response.answer === 'string' && response.answer.trim()) {
-      const answer = document.createElement('p');
-      answer.textContent = response.answer;
-      article.appendChild(answer);
-    }
+    report.appendChild(title);
 
     const resultSummary = document.createElement('p');
     resultSummary.className = 'small';
@@ -102,7 +155,7 @@
         ? ` Showing the requested maximum of ${limit} ${unit}.`
         : ` Requested maximum: ${limit} ${unit}.`;
     }
-    article.appendChild(resultSummary);
+    report.appendChild(resultSummary);
 
     const columns = Array.isArray(response.columns) ? response.columns.filter(column => typeof column === 'string') : [];
     if (columns.length && rows.length) {
@@ -138,85 +191,94 @@
       });
       table.appendChild(body);
       wrapper.appendChild(table);
-      article.appendChild(wrapper);
+      report.appendChild(wrapper);
     }
 
     const queryDetails = document.createElement('details');
     queryDetails.className = 'assistant-sql';
     const querySummary = document.createElement('summary');
-    querySummary.textContent = 'Generated SQL (fixed, parameterized template)';
+    querySummary.textContent = 'View SQL';
     const query = document.createElement('pre');
     query.textContent = typeof response.sql === 'string' ? response.sql : '';
     queryDetails.append(querySummary, query);
-    article.appendChild(queryDetails);
+    report.appendChild(queryDetails);
 
     const execution = document.createElement('span');
     execution.className = 'assistant-sources';
     execution.textContent = response.execution || 'Executed as a read-only PostgreSQL report.';
-    article.appendChild(execution);
-    messages.appendChild(article);
-    messages.scrollTop = messages.scrollHeight;
+    report.appendChild(execution);
+    article.appendChild(report);
+    appendMessage(article);
   }
 
   function refreshAccess() {
     const available = town.assistantAccess?.()?.cloudTownLinked === true;
     const busy = activeRequest !== null;
+    const sqlMode = mode === 'sql';
     includeTown.disabled = !available || busy;
     if (!available) {
       includeTown.checked = false;
-      townStatus.textContent = 'Sign in and link a cloud town to include town details. Game and database documentation questions work without signing in.';
+      townStatus.textContent = 'Sign in and link a cloud town to share a town summary.';
     } else {
-      townStatus.textContent = 'Only a limited summary of your linked cloud town will be sent with questions while this is checked.';
+      townStatus.textContent = '';
     }
-    sqlStatus.hidden = available;
-    sqlStatus.textContent = available ? '' : 'Sign in and link a cloud town to use SQL Chat.';
-    send.disabled = busy || (mode.value === 'sql' && !available);
+    sqlStatus.hidden = !sqlMode || available;
+    sqlStatus.textContent = sqlStatus.hidden ? '' : 'Sign in and link a cloud town to chat about your town.';
+    question.disabled = sqlMode && !available;
+    send.disabled = busy || question.disabled;
     clear.disabled = busy;
-    mode.disabled = busy;
-    reportButtons.forEach(button => { button.disabled = busy || !available || mode.value !== 'sql'; });
+    modeButtons.forEach(button => { button.disabled = busy; });
+    reportButtons.forEach(button => { button.disabled = busy || !available || !sqlMode; });
   }
 
   function refreshMode() {
-    const sqlMode = mode.value === 'sql';
+    const sqlMode = mode === 'sql';
+    modeButtons.forEach(button => { button.setAttribute('aria-pressed', String(button.dataset.mode === mode)); });
     guideNote.hidden = sqlMode;
     sqlNote.hidden = !sqlMode;
     reports.hidden = !sqlMode;
     includeTown.closest('label').hidden = sqlMode;
     townStatus.hidden = sqlMode;
-    question.placeholder = sqlMode
-      ? 'How many residents do I have?'
-      : 'How do I keep my pigs fed?';
+    question.placeholder = sqlMode ? 'Ask about your town…' : 'Ask about Pig City…';
     refreshAccess();
   }
 
   function open() {
     refreshMode();
     if (!dialog.open) dialog.showModal();
-    question.focus();
+    if (!question.disabled) question.focus();
   }
 
   function resetConversation() {
     history = [];
-    messages.replaceChildren();
     status.textContent = '';
+    messages.replaceChildren(status);
+    question.value = '';
+    reports.open = false;
+    about.open = false;
     refreshMode();
-    if (mode.value !== 'sql') addMessage('assistant', 'Ask about Pig City gameplay or its database tables, migrations, and reports.');
+    const greeting = mode === 'sql'
+      ? 'Ask me about your saved town. Try “Who are the three hungriest pigs in Home Town?”'
+      : 'Hi! Ask me how to build, explore, or take care of your pigs.';
+    addMessage('assistant', greeting).classList.add('assistant-welcome');
   }
 
   async function ask(text, reportButton) {
     if (!text || send.disabled) return;
     const request = {};
-    const sqlMode = mode.value === 'sql';
+    const sqlMode = mode === 'sql';
     activeRequest = request;
     refreshAccess();
-    status.textContent = sqlMode ? 'Loading report…' : 'Thinking…';
+    status.textContent = 'Thinking…';
     addMessage('user', reportButton ? reportButton.textContent : text);
     if (!reportButton) question.value = '';
+    else reports.open = false;
     try {
       const response = sqlMode
         ? await (reportButton ? town.askSqlAssistant(text, reportButton.dataset.report) : town.askSqlAssistant(text))
         : await town.askAssistant(text, includeTown.checked, history.map(message => ({...message})));
       if (activeRequest !== request) return;
+      status.textContent = '';
       if (sqlMode) {
         addSqlResponse(response);
       } else {
@@ -224,35 +286,43 @@
         history.push({role: 'user', content: text}, {role: 'assistant', content: response.answer});
         history = history.slice(-8);
       }
-      status.textContent = '';
     } catch (error) {
       if (activeRequest !== request) return;
-      status.textContent = error && error.message ? error.message : 'The assistant request failed.';
-      addMessage('assistant', status.textContent);
+      status.textContent = '';
+      addMessage('assistant', error && error.message ? error.message : 'The chat couldn’t load a reply. Try again.');
     } finally {
       if (activeRequest === request) {
         activeRequest = null;
         refreshAccess();
-        if (dialog.open) (reportButton || question).focus();
+        const focused = document.activeElement;
+        if (dialog.open && (focused === question || focused === send || focused === reportButton || focused === document.body)) {
+          question.focus({preventScroll: true});
+        }
       }
     }
   }
 
   $('assistantBtn').addEventListener('click', open);
-  mode.addEventListener('change', () => {
-    if (activeRequest) return;
-    includeTown.checked = false;
-    resetConversation();
+  modeButtons.forEach(button => {
+    button.addEventListener('click', () => {
+      if (activeRequest || mode === button.dataset.mode) return;
+      mode = button.dataset.mode;
+      includeTown.checked = false;
+      resetConversation();
+      if (!question.disabled) question.focus();
+    });
   });
   clear.addEventListener('click', () => {
-    if (!activeRequest) resetConversation();
+    if (!activeRequest) {
+      resetConversation();
+      if (!question.disabled) question.focus();
+    }
   });
   dialog.addEventListener('keydown', event => event.stopPropagation());
   includeTown.addEventListener('change', refreshAccess);
   function changeTown() {
     activeRequest = null;
     includeTown.checked = false;
-    question.value = '';
     resetConversation();
   }
   window.addEventListener('pigcity-auth-change', changeTown);
@@ -267,6 +337,11 @@
     event.preventDefault();
     refreshAccess();
     ask(question.value.trim());
+  });
+  question.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || event.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    if (!event.repeat && !send.disabled) form.requestSubmit();
   });
   resetConversation();
 })();

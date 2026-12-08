@@ -35,8 +35,6 @@ The current runtime has multiple synchronous writers. They update the in-memory 
 | Financial and business accounts | Bank interest, loans, dividends, PCSE trades, bakery sales and other business activity affect town or feature-specific balances in [index.html](index.html), [assets/js/business-economy.js](assets/js/business-economy.js), and [assets/js/game-systems.js](assets/js/game-systems.js). | Keep town, resident and business wallets distinct; use balanced postings, inventory movements and explicit account ownership. Do not equate revenue counters or simulated stock prices with profit. |
 | Resident wallets | Pig Life pays individual residents through [assets/js/pig-life.js](assets/js/pig-life.js); this is separate from `G.coins`. | Link each wallet to a stable town resident and settle wages/rewards atomically without merging personal funds into the town balance. |
 
-Resident lifetime activity reports observed personal bakery spending, resident art gallery payments and item-unknown discretionary savings spending. The report preserves the existing prices, wallets, inventory and settlement paths. It excludes mixed bills, guest payments and the bakery's duplicate revenue observation. Police and fire response rewards remain town coin effects under the existing rule of 6 and 10 coins respectively for resolution. The recorded amount describes the town reward. [Resident activity schema](DATA_DICTIONARY.md#gameplay_pig_activity).
-
 The initial source scan found 54 direct `G.coins` mutation matches in `index.html` alone, plus direct core-resource writes and mutations in supporting modules. Manual Market purchases and sitter auto-restocking now share one local helper; the other writer groups are intentionally not redirected to the shop RPC because it cannot yet account for them, ordinary checkpoint saves can still replace snapshot balances, and offline purchase intents have no cloud outbox. Migrate by writer group behind shared contracts, then enable the Market UI only after offline retries, serialization against autosaves, stale-version recovery, and legacy save reconciliation are tested.
 
 ## Relational transaction and configuration contract
@@ -52,6 +50,10 @@ The initial source scan found 54 direct `G.coins` mutation matches in `index.htm
 
 See [the expansion roadmap](DATABASE_EXPANSION_ROADMAP.md) for ledger cutover ordering and [the coverage audit](DATABASE_COVERAGE_AUDIT.md) for which sources remain in JSON.
 
-### Mayor controls
+## Power grid (opt-in)
 
-The visitor sales tax is 0%, 5%, 10%, 15% or 20%. A 15% tax, for example, gives each prospective visitor purchase a 15% chance to be declined and sends 15% of each completed sale's base price to the town wallet. The shop keeps its existing base revenue. A player's own bakery purchases use their personal wallet at the regular price. Housing approvals pay the standard building upgrade cost and add two beds. Mayor supply orders pay the market bundle price and immediately add to the town supply.
+Plant build cost, capacity, daily cost, pollution and pattern: `energy_sources` and `CONFIG.sources` in `assets/js/power-grid.js`. Other knobs: `town_connection_kw` 30, `bill_rate_cents_per_kwh` 1 (rises up to 5x when the utility owes its plants), `billing_days` 3, `grace_days` 3. These are first guesses.
+
+## Pig hospital
+
+Beds 3/4/6, coverage 10/14/20 tiles, healing 1x/1.5x/2x by level: `hospital_levels` and `CONFIG` in `assets/js/pig-hospital.js`. Ambulance speed 6 tiles per second plus 4 seconds dispatch. A pig goes in below 60 health and leaves at 98 (and fed and watered over 85). Stays are free; no money is created or moved. First-guess values, not yet tuned by play.

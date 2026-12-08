@@ -170,6 +170,33 @@ from public.town_location_tourism_history
 where player_id = (select auth.uid())
 order by occurred_at, event_id;
 
+-- Daily Wheek: the top eight headline candidates for each of your towns and days, newest day first.
+-- Add `and town_id = '<your town uuid>' and game_day = 5` to look at one issue.
+select town_id, game_day, rank, kind, headline_template, data
+from public.v_daily_headlines
+where rank <= 8
+order by game_day desc, town_id, rank;
+
+-- Events per category per day (uses the headline templates).
+select e.game_day, t.category, count(*) as events
+from public.gameplay_events e join public.event_types t on t.code = e.kind
+group by e.game_day, t.category order by e.game_day, t.category;
+
+-- Busiest day and most active pig.
+select game_day, count(*) as events from public.gameplay_events group by game_day order by events desc limit 1;
+select entity_id, count(*) as events from public.gameplay_events where entity_id is not null and kind in ('birth','pig_created','pig_changed','job_left')
+group by entity_id order by events desc limit 1;
+
+-- Power grid: average reserve margin by day.
+select game_day, avg(reserve_margin) as avg_reserve_margin from public.v_grid_daily group by game_day order by game_day;
+-- Power grid: total pollution score by day (a proxy for energy mix).
+select game_day, sum(pollution) as pollution from public.v_grid_daily group by game_day order by game_day;
+
+-- Pig hospital: admissions, ambulance trips, average stay and health gained by day.
+select game_day, admissions, ambulance_trips, waited, discharges, avg_stay_seconds, avg_health_gained from public.v_hospital_summary order by game_day;
+-- Pig hospital: pigs that had to wait for a bed.
+select game_day, pig_id from public.v_hospital_visits where kind = 'hospital_waiting' order by game_day;
+
 -- SQL Chat uses the same accepted checkpoint projections through a narrow RPC.
 -- It is checked in but not deployed. Replace the town UUID with an owned town;
 -- the RPC enforces its fixed report catalog and 25-row maximum.

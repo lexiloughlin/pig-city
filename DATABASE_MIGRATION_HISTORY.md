@@ -104,6 +104,26 @@ The migration was verified against a disposable PostgreSQL database. Hosted roll
 - Rollback: `drop view public.gameplay_city_need_status, public.gameplay_city_need_history; drop table public.city_need_definitions;` (no other object depends on them; recorded events stay in `gameplay_events`).
 - Hosted status: the production migration version is registered; the recovered SQL was replayed on staging. Live event sync remains a separate verification.
 
-### Mayor decisions migration
+### 20261208080000: event types and the Daily Wheek
 
-`20261208173948_mayor_decisions.sql` adds an owner-only read projection from accepted save schema 9 checkpoints. The full migration chain was verified with PGlite. The local economic tier migration now uses the population summary's existing `resident_count` column, and the economic needs migration accepts its new measure and longer building-type lists. Hosted deployment and verification are pending.
+`20261208080000_event_types_daily_wheek.sql` adds `event_types` (reference data: headline template and importance per event kind, readable by signed-in players, no client writes) and the view `v_daily_headlines`, which ranks headline candidates per town and game day over the existing append-only `gameplay_events` log. It reuses the log; no second event table exists. Newspaper issues are derived on demand and are not stored, so nothing is duplicated.
+
+- Local test: `scripts/test-daily-wheek-db.cjs` (PGlite, idempotent re-run, ranking, per-account isolation, read-only event types, signed-out denied) and `scripts/test-daily-wheek.cjs` (writer module and seed-versus-template match).
+- Rollback: `drop view public.v_daily_headlines; drop table public.event_types;`.
+- Hosted status: NOT applied to the hosted project. Apply only after approval and a backup.
+
+### 20261208090000: power grid and utility bills
+
+`20261208090000_power_grid.sql` adds `energy_sources` (plant configuration, read-only to players, seed equals `CONFIG` in `assets/js/power-grid.js`), four `event_types` rows, and three security-invoker views over the existing `gameplay_events` log: `v_grid_daily`, `v_utility_bills`, `v_grid_summary`. History is written through the existing ingestion path (event kinds `grid_day`, `utility_bill`, `power_outage`, `power_restored`), so there is no new write path.
+
+- Local test: `scripts/test-power-grid-db.cjs` (PGlite) and `scripts/test-power-grid.cjs` (engine).
+- Rollback: `drop view public.v_grid_summary, public.v_utility_bills, public.v_grid_daily; drop table public.energy_sources; delete from public.event_types where code in ('grid_day','utility_bill','power_outage','power_restored');`
+- Hosted status: NOT applied. Apply only after approval and a backup. Depends on the Daily Wheek migration (`event_types`).
+
+### 20261208100000: pig hospital
+
+`20261208100000_pig_hospital.sql` adds `hospital_levels` (beds, coverage radius, healing multiplier; read-only to players, seed equals `CONFIG` in `assets/js/pig-hospital.js`), four `event_types` rows, and two security-invoker views over `gameplay_events`: `v_hospital_visits`, `v_hospital_summary`.
+
+- Local test: `scripts/test-pig-hospital-db.cjs` (PGlite) and `scripts/test-pig-hospital.cjs` (engine).
+- Rollback: `drop view public.v_hospital_summary, public.v_hospital_visits; drop table public.hospital_levels; delete from public.event_types where code in ('hospital_admitted','hospital_discharged','hospital_waiting','hospital_ambulance');`
+- Hosted status: NOT applied. Apply only after approval and a backup. Depends on the Daily Wheek migration (`event_types`).

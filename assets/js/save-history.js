@@ -5,7 +5,7 @@
   const prefix = 'pigcity-history-v1:';
   const idPattern = /^(\d{13})-([a-f0-9]{16})-(auto|manual|before-[a-z-]+)$/;
   const reasons = new Set(['auto', 'manual', 'before-import', 'before-restore', 'before-cloud',
-    'before-reset', 'before-migration', 'before-construction', 'before-economy']);
+    'before-reset', 'before-migration', 'before-construction', 'before-economy', 'before-grid']);
   const autoLimit = 4;
   const maxBrowserAutoChars = 500000;
 

@@ -6,6 +6,7 @@ import {
   SQL_CHAT_PLANNER_INSTRUCTIONS, SQL_CHAT_PLAN_TOOL, SQL_CHAT_UNSUPPORTED,
   type SqlChatSelection, sqlChatSelectionFromResponse, summarizeSqlChat,
 } from "./sql-chat-planner.ts";
+import { isResidentQuery, readResidentReport, requestedRankingLimit } from "./sql-chat-residents.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL");
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
@@ -137,7 +138,7 @@ Deno.serve(async request => {
     const includeTown = body.includeTown === true;
     const townId = body.townId;
     const validTownId = typeof townId === "string"
-      && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(townId);
+      && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(townId) ? townId : null;
     if (mode === "sql" && (!validTownId || includeTown)) {
       return json(origin, 400, { error: "Choose a linked cloud town for SQL Chat." });
     }
@@ -191,7 +192,7 @@ Deno.serve(async request => {
     }
     if (!allowed) return json(origin, 429, { error: "You’ve reached the assistant’s hourly limit. Try again later." });
 
-    if (mode === "sql") {
+    if (mode === "sql" && validTownId) {
       let selection: SqlChatSelection | undefined;
       if (!preset) {
         try { selection = await planSqlChat(question, anthropicApiKey); }
@@ -206,12 +207,28 @@ Deno.serve(async request => {
           reason: selection.reason,
         });
       }
+      if (!userClient || !userId) return json(origin, 401, { error: "Sign in before querying your cloud town." });
+      if (selection && isResidentQuery(selection)) {
+        if (selection.report === "resident_search" && selection.name && !question.toLowerCase().includes(selection.name.toLowerCase())) {
+          return json(origin, 422, { error: SQL_CHAT_UNSUPPORTED.filtering, reason: "filtering" });
+        }
+        const plan = selection.report === "resident_rankings"
+          ? { ...selection, limit: requestedRankingLimit(question) ?? selection.limit }
+          : selection;
+        try {
+          const result = await readResidentReport(userClient, validTownId, userId, plan);
+          if (!result) return json(origin, 404, { error: "That cloud town is unavailable to this account." });
+          return json(origin, 200, result);
+        } catch {
+          console.error("Pig City SQL Chat resident report could not be run.");
+          return json(origin, 503, { error: "The resident report could not be run. Try again shortly." });
+        }
+      }
       const plan = selection ?? preset;
       if (!plan) return json(origin, 502, { error: "SQL Chat could not prepare this question. Try a quick report." });
 
-      if (!userClient) return json(origin, 401, { error: "Sign in before querying your cloud town." });
       const { data: report, error: reportError } = await userClient.rpc("pigcity_sql_chat_report", {
-        p_town_id: townId,
+        p_town_id: validTownId,
         p_report: plan.report,
         p_limit: plan.limit
       });

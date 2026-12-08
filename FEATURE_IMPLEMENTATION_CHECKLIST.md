@@ -32,22 +32,33 @@ Work through these gates in order. Link evidence from the feature change, and re
 
 **Local completion status.** Gameplay and isolated-database behavior are complete locally. Hosted release remains incomplete until the migration is applied to an authorized target and cross-device restore/security checks run there.
 
-## Mayor decisions
+## Daily Wheek (events log reuse)
 
-The Mayor dashboard approves housing expansions through the existing building upgrade, sets a town-wide visitor sales tax, and buys market bundles for the town stock. Housing expands capacity where the existing simulation assigns residents. Visitor sales tax adds revenue to the town wallet while reducing the chance that a prospective visitor completes a purchase. Supply bundles move coins out of the town and add stock available to resident care.
+| Step | Result |
+|---|---|
+| Inspect | Existing append-only log, idempotent ingestion and RLS found; extended, not duplicated |
+| Design and migration | `event_types`, `v_daily_headlines`; rollback noted; hosted apply pending approval |
+| Backend and frontend | `daily-wheek.js` writer, "📰 Wheek" panel with archive by day, classifieds, pig of the week |
+| Tests | `test-daily-wheek.cjs`, `test-daily-wheek-db.cjs`, headless screenshot |
+| Not done | Hosted migration, two-device cloud check, weather box, stored issues (derived instead) |
 
-The existing town checkpoint remains the write authority. Store the effective tax, today's receipts, yesterday's receipts, and the most recent 30 decisions in one optional versioned state field alongside buildings, wallet, and stock. Earlier saves default to zero tax and empty history. Cloud reports read the accepted checkpoint through an owner-scoped projection. Restoring a checkpoint restores the decisions and amounts in that checkpoint together. Housing and supply expenses in this report cover Mayor actions. The local history is a game record and does not claim to be the server-side market RPC ledger.
+## Power grid
 
-| Gate | Evidence |
-| --- | --- |
-| A. Design | Mayor dashboard with housing approvals (cost, capacity impact), visitor sales tax (0%-20%, affects revenue and visitor conversion), and supply orders (hay/water/vegetables, prevents shortages). Economic effects: housing → more capacity for residents, tax → coins but fewer visitors, supplies → running cost and resource availability. |
-| B. Inspect | Reuses `G.coins`, `G.hay`, `G.water`, `G.vegetables` from checkpoint; decision history stored in `town.mayorV1`; existing building upgrade system; existing city needs simulation. No second save writer introduced. |
-| C. Model | `mayorV1` v2 schema: `{version: 2, rate, day, taxCents, previousTaxCents, sales, declined, decisions, housingApprovals, supplyOrders, housingCoins, supplyCoins}`. Decisions array stores `{kind: 'tax'|'housing'|'supply', day, ...details}`. Town schema advanced to 9. |
-| D. Migrate | No new SQL migration required; checkpoint schema upgrade. Backfill existing saves: v1 format (no housing/supply) migrates to v2. Local PGlite test covers schema version change and decision recording. |
-| E. Backend | `PigMayorDecisions` module: `setTax()`, `approveHousingUpgrade()`, `orderSupplies()`, `visitorTax()`, `recordVisit()`, `getHousingStats()`, `getSupplyStats()`, `getDailyRevenue()`. Validation covers coin availability, rate range, housing level cap, supply validity. No external RPC dependency. |
-| F. Frontend | Mayor dashboard UI integrated: housing list with approve buttons (cost/beds display), tax rate select (0%-20%), supply buttons (hay/water/veg), decision history list. UI shows economic KPIs: residents, housing usage, employed pigs, town coins. Decision status messages confirm approvals. |
-| G. History | Decision records include day, kind, details (cost/product/quantity). Housing approvals and supply orders tracked separately with cumulative spending per day. Visitor sales tracked per day with tax cents and declined count. Full 30-decision history maintained in checkpoint. |
-| H. Verify | Node.js test suite (`test-mayor-decisions.cjs`) passes all 20 tests: initialization, tax changes, housing/supply approvals, economic impacts, day-to-day tracking, schema migration, revenue calculation. Local save/load cycles preserve decisions and balances. UI rendering tested with mocked mayor state. |
-| I. Document | FEATURE_IMPLEMENTATION_CHECKLIST.md, MASTER_DATABASE_ARCHITECTURE.md (checkpoint projection), ECONOMY_CONFIGURATION.md (mayor rules), and test suite fully document feature. |
+| Step | Result |
+|---|---|
+| Design and database | `energy_sources`, views, rollback noted; hosted apply pending approval |
+| Logic | `power-grid.js`: supply, demand, priority shedding, battery, daily plant costs, billing with grace, late and owed amounts |
+| Frontend | Power tab (5 plants), grid panel with 24-hour chart, enable and turn-off |
+| Tests | `test-power-grid.cjs` (30-day conservation), `test-power-grid-db.cjs`, headless 30-day run and screenshots |
+| Not done | Building power-status chip and map overlay, darkened windows, Mayor Energy card, hosted migration, two-device check |
 
-**Local completion status.** Mayor decisions gameplay, validation, UI, and isolated-database behavior are complete and tested locally. The full Node.js test suite (`scripts/test-mayor-decisions.cjs`) runs and validates economic impacts: housing approvals increase town capacity, tax rates generate visitor revenue at the cost of visitor conversion, supply orders replenish resources and maintain town operations. Save schema advanced to 9 for checkpoint compatibility. Hosted release remains incomplete until: Supabase deployment, cross-device restore verification, and production owner-isolation validation.
+## Pig hospital
+
+| Step | Result |
+|---|---|
+| Design and database | `hospital_levels`, event types, two views, rollback noted; hosted apply pending approval |
+| Logic | `pig-hospital.js`: dispatch (walk inside coverage, ambulance outside), nearest free bed, waiting line, sickest-first, patient records |
+| Frontend | Hospital panel shows beds, coverage, town records and latest patients; popups for waiting, ambulance, check-in |
+| Daily Wheek | "leaves the hospital healthy", "waits for a free hospital bed", "An ambulance fetches {pig}" |
+| Tests | `test-pig-hospital.cjs`, `test-pig-hospital-db.cjs`, Daily Wheek tests, headless run with 5 sick pigs and 3 beds |
+| Not done | Staff effect on healing, hospital fees, hosted migration, two-device check |
