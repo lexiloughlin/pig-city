@@ -11924,15 +11924,53 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   const isleName = (m, isl) => (hoodsOf(m).find(h => h.island === isl.id) || isl).name; // follows renames in the Neighborhoods list
   function renderIsleTabs() {
     const all = ['home', 'city'].flatMap(m => islandsOf(m).map(isl => ({ m, isl, name: isleName(m, isl) })));
-    const sig = all.map(a => a.m + a.isl.id + a.name).join('|') + '|' + view + '|' + isleFocus;
+    const currentTier = G && G.currentTier ? G.currentTier.tier : 1;
+    const sig = all.map(a => a.m + a.isl.id + a.name).join('|') + '|' + view + '|' + isleFocus + '|' + currentTier;
     if (sig === isleSig) return; isleSig = sig;
     document.querySelectorAll('.vtab.isle').forEach(b => b.remove());
     const before = $('mayorTab');
     for (const a of all) {
+      const lockStatus = GameSystems.getIslandLockStatus(a.isl.kind, currentTier);
+      const isLocked = !lockStatus.unlocked;
       const b = document.createElement('button'); b.className = 'vtab isle'; b.setAttribute('role', 'tab');
-      b.textContent = (a.isl.kind==='vacation'?'🌴 ':a.isl.kind==='coast'?'🌊 ':'🏝️ ') + a.name; b.title = `${a.name}, an island town off ${a.m === 'city' ? 'Job City' : 'Home Town'}`;
+      
+      // Show lock icon if not unlocked, otherwise show emoji
+      let emoji = '🏝️ ';
+      if (a.isl.kind === 'vacation') emoji = isLocked ? '🔒 ' : '🌴 ';
+      else if (a.isl.kind === 'coast') emoji = isLocked ? '🔒 ' : '🌊 ';
+      else if (a.isl.kind === 'beach_resort') emoji = isLocked ? '🔒 ' : '🏖️ ';
+      else if (a.isl.kind === 'city') emoji = isLocked ? '🔒 ' : '🏙️ ';
+      
+      b.textContent = emoji + a.name;
+      
+      // Update tooltip with lock status
+      if (isLocked) {
+        b.title = `🔒 ${a.name} (Locked)\n\nUnlock at ${lockStatus.tierName} tier (${lockStatus.tier === 2 ? '10+ pigs' : lockStatus.tier === 3 ? '50+ pigs' : lockStatus.tier === 4 ? '100+ pigs' : '?'})`;
+      } else {
+        b.title = `${a.name}, an island town off ${a.m === 'city' ? 'Job City' : 'Home Town'}`;
+      }
+      
+      // Disable locked islands
+      if (isLocked) {
+        b.disabled = true;
+        b.style.opacity = '0.5';
+        b.style.cursor = 'not-allowed';
+      } else {
+        b.disabled = false;
+        b.style.opacity = '1';
+        b.style.cursor = 'pointer';
+      }
+      
       b.setAttribute('aria-selected', view === a.m && isleFocus === a.isl.id ? 'true' : 'false');
-      b.addEventListener('click', () => { goIsland(a.m, a.isl); sfx('tap'); });
+      b.addEventListener('click', (e) => { 
+        if (!isLocked) {
+          goIsland(a.m, a.isl); 
+          sfx('tap');
+        } else {
+          e.preventDefault();
+          toast(`🔒 ${a.name} unlocks at ${lockStatus.tierName} tier (${lockStatus.tier === 2 ? '10+ pigs' : lockStatus.tier === 3 ? '50+ pigs' : lockStatus.tier === 4 ? '100+ pigs' : '?'})`);
+        }
+      });
       $('viewtabs').insertBefore(b, before);
     }
     const active = all.find(a => a.m === view && a.isl.id === isleFocus);

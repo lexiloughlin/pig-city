@@ -19,7 +19,15 @@ Chat content lives in page memory. Report execution is read-only, and the existi
 
 ## Query generation and execution
 
-Quick report buttons select a fixed report directly in the Edge Function, without sending a request to Anthropic. For a typed question, Anthropic receives the question and selects a report and row cap from the same catalog. Town records and results stay between Supabase and the game client. Server code validates the selection and uses the signed-in user's JWT to call `pigcity_sql_chat_report` with the linked town ID, report name, and cap. PostgreSQL executes the fixed branch and returns JSON rows.
+Quick report buttons select a fixed report directly in the Edge Function. For a typed question, Anthropic receives the question and returns a structured report selection or a reason the data cannot answer it. The prompt includes Pig City vocabulary, examples for each report, and the limits on ranking, filters, and history. Server code validates the selection and calls `pigcity_sql_chat_report` with the signed-in user's JWT, linked town ID, report name, and cap. PostgreSQL returns the rows. When a question asks for a count, average, last save time, or resource balance, the Edge Function reads the requested values from those rows and places a short answer above the table. Town records and query results stay between Supabase and the game client.
+
+| Example question | Result |
+|---|---|
+| How many piggies live here? | Town-wide resident count from the overview |
+| List the first three pigs and their personality traits. | Up to three residents in resident ID order |
+| Show my pigs’ health and food. | Resident needs table |
+| How much hay and water do I have? | Hay and water balances from the resource report |
+| Which five pigs are hungriest? | Explains that the resident report uses resident ID order |
 
 For example, “Show my residents and their needs” can select the `resident_needs` report. The preview is equivalent to:
 
@@ -38,7 +46,9 @@ Results show the rows and the requested cap. An empty result explains that the c
 
 ## Verification and release status
 
-Quick reports are live on the [public game](https://lexiloughlin.github.io/pig-city/) as of December 8, 2026. GitHub Pages published the SQL Chat changes from `91e2604`, and production serves `pig-city-assistant` version 4. This release uses the existing report RPC and required no SQL migration. Staging still serves the previous question-planning release.
+Quick reports are live on the [public game](https://lexiloughlin.github.io/pig-city/) as of December 8, 2026. GitHub Pages published the initial quick reports from `91e2604` and the typed-answer display from `519ddc7`. Production `pig-city-assistant` version 6 uses structured question planning and answers from the returned rows. These releases use the existing report RPC. Staging still serves the previous question-planning release.
+
+The production v4 planner matched 13 of 14 expected report routes or declines on a disposable town. Version 5 matched all 14 and passed all four quick report checks. Version 6 passed the two targeted follow-up checks for a direct treasury balance and the reason given for declining a farm-production question. The published web game also passed four typed checks for treasury, combined hay and water balances, per-pig health and food, and a historical balance comparison.
 
 An isolated browser clicked each button in the public game against production Supabase. Town overview returned one row, Residents two, Resident needs two, and Resource balances four, all with HTTP 200 and the expected synthetic values, including zero. Direct production requests confirmed that explicit quick reports select the fixed report even when the accompanying question is unsupported. A different account received HTTP 404, anonymous access received HTTP 401, and an unknown report received HTTP 400. The two disposable accounts and their town records were removed. This verification covers the web game.
 

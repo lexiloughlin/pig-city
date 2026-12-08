@@ -24,6 +24,7 @@ app.whenReady().then(async () => {
       document.getElementById('tutorial').hidden = true;
       const calls = [];
       const sqlCalls = [];
+      const typedAnswer = 'The saved resident <strong>Mochi</strong> has 0 food.';
       let linked = true;
       let finishPendingReport;
       pigTown.assistantAccess = () => ({signedIn: true, cloudTownLinked: linked});
@@ -56,6 +57,7 @@ app.whenReady().then(async () => {
         }
         return {
           title: 'Residents',
+          ...(report == null ? {answer: typedAnswer} : {}),
           columns: ['name', 'food', 'water'],
           sql: 'select c.name, c.food from public.town_citizens c where c.town_id = $1 limit $2;',
           rows: [{name: '<img src=x>', food: 0, water: null}],
@@ -127,6 +129,10 @@ app.whenReady().then(async () => {
       await afterResponse();
       check(sqlCalls.length === 1 && sqlCalls[0].text === sqlQuestion && sqlCalls[0].report == null, 'SQL Chat did not send the plain-English question without a report override.');
       const sqlMessage = lastResponse();
+      const answer = sqlMessage.querySelector('h3 + p');
+      const table = sqlMessage.querySelector('table');
+      check(answer && answer.textContent === typedAnswer && answer.childElementCount === 0, 'The typed SQL answer was missing or was interpreted as HTML.');
+      check(table && (answer.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING), 'The typed SQL answer should appear above the rows.');
       const details = sqlMessage.querySelector('details.assistant-sql');
       check(details && !details.open && details.textContent.includes('select c.name'), 'The SQL preview should be available in collapsed details.');
       check(sqlMessage.textContent.includes('owner-scoped PostgreSQL report RPC'), 'Query execution was not demonstrated.');
@@ -152,7 +158,9 @@ app.whenReady().then(async () => {
 
       reportButton('overview').click();
       await afterResponse();
-      check(transcript.querySelector('table'), 'A fresh report did not run after a town change.');
+      const quickReport = lastResponse();
+      check(quickReport.querySelector('table'), 'A fresh report did not run after a town change.');
+      check(quickReport.querySelector('h3 + p.small') && !quickReport.textContent.includes(typedAnswer), 'The quick report displayed a separate answer.');
       document.getElementById('assistantClear').click();
       check(!transcript.querySelector('article'), 'Clear chat did not remove the in-memory SQL conversation.');
       return 'passed';

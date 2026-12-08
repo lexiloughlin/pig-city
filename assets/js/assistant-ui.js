@@ -84,6 +84,12 @@
     title.textContent = response.title || 'SQL report';
     article.appendChild(title);
 
+    if (typeof response.answer === 'string' && response.answer.trim()) {
+      const answer = document.createElement('p');
+      answer.textContent = response.answer;
+      article.appendChild(answer);
+    }
+
     const resultSummary = document.createElement('p');
     resultSummary.className = 'small';
     resultSummary.textContent = rows.length

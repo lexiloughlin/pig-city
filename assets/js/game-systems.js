@@ -370,6 +370,74 @@ const GameSystems = {
     return null;
   },
 
+  // ============= ISLAND UNLOCK SYSTEM =============
+
+  // Island unlock requirements by tier
+  ISLAND_UNLOCKS: {
+    'home': { tier: 1, name: 'Home', desc: 'Your starter island - available from the beginning' },
+    'coast': { tier: 2, name: 'Clover Coast', desc: 'Unlock at Village tier (10+ pigs) - build a lighthouse, marina & seaside charm' },
+    'city': { tier: 3, name: 'Job City', desc: 'Unlock at Town tier (50+ pigs) - expand employment & economic opportunities' },
+    'vacation': { tier: 4, name: 'Wheek Vegas', desc: 'Unlock at City tier (100+ pigs) - a luxury vacation island for relaxation' },
+    'beach_resort': { tier: 4, name: 'Beach Resort', desc: 'Unlock at City tier (100+ pigs) - build resorts, casinos & entertainment venues' }
+  },
+
+  // Island category mapping (kind → unlock category)
+  getIslandUnlockRequirement(islandKind) {
+    return this.ISLAND_UNLOCKS[islandKind] || { tier: 1, name: 'Unknown', desc: 'Unknown island' };
+  },
+
+  isIslandUnlocked(islandKind, currentTier) {
+    const requirement = this.getIslandUnlockRequirement(islandKind);
+    return currentTier >= requirement.tier;
+  },
+
+  getIslandLockStatus(islandKind, currentTier) {
+    const requirement = this.getIslandUnlockRequirement(islandKind);
+    const unlocked = this.isIslandUnlocked(islandKind, currentTier);
+    return {
+      kind: islandKind,
+      name: requirement.name,
+      desc: requirement.desc,
+      requiredTier: requirement.tier,
+      unlocked,
+      tierName: ['', 'Hamlet', 'Village', 'Town', 'City'][requirement.tier] || 'Unknown'
+    };
+  },
+
+  // Get all available/visible islands for the current tier
+  getAvailableIslands(town, islands) {
+    const currentTier = town.currentTier?.tier || 1;
+    return islands.map(island => ({
+      ...island,
+      lockStatus: this.getIslandLockStatus(island.kind, currentTier),
+      canAccess: this.isIslandUnlocked(island.kind, currentTier)
+    }));
+  },
+
+  // Get unlock progression (what tier unlocks next island)
+  getIslandUnlockProgression(currentTier, maxTier = 4) {
+    const tiers = ['', 'Hamlet', 'Village', 'Town', 'City'];
+    const islandsByTier = {};
+    
+    for (const [kind, requirement] of Object.entries(this.ISLAND_UNLOCKS)) {
+      if (!islandsByTier[requirement.tier]) {
+        islandsByTier[requirement.tier] = [];
+      }
+      islandsByTier[requirement.tier].push({ kind, ...requirement });
+    }
+    
+    const progression = [];
+    for (let tier = 1; tier <= maxTier; tier++) {
+      progression.push({
+        tier,
+        tierName: tiers[tier],
+        unlocked: tier <= currentTier,
+        islands: islandsByTier[tier] || []
+      });
+    }
+    return progression;
+  },
+
   // ============= ECONOMIC TIERS & WAGE SCALING =============
   
   // Economic tier definitions: mirror public.economic_tier_definitions (supabase/migrations/20261208140000_economic_tier_definitions.sql)
