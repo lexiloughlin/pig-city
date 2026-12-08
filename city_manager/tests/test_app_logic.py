@@ -252,6 +252,12 @@ def test_chat_rate_limit_uses_a_bound_datetime_cutoff(monkeypatch):
     assert (after - captured["params"]["cutoff"]).total_seconds() == pytest.approx(60, abs=1)
 
 
+def test_chat_rejects_a_conversation_for_another_city_or_player(fresh, users):
+    visitor_conversation = sql_chat.start_conversation(users["player"], VISITOR)
+    with pytest.raises(auth.NotAllowed):
+        sql_chat.ask(users["admin"], SAMPLE, visitor_conversation, "How many pigs live here?")
+
+
 def test_read_only_account_is_a_second_wall(fresh):
     """Even if the checker were bypassed, the SQL Chat account cannot read tables or change anything."""
     assert sql_chat.run_readonly("SELECT COUNT(*) FROM v_citizens")[1] == [[21]]

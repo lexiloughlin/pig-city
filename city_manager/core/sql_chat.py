@@ -18,7 +18,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import text
 
 from . import db, llm, sql_guard
-from .auth import User, require
+from .auth import NotAllowed, User, require
 from .config import settings
 
 SUGGESTED = [
@@ -87,9 +87,20 @@ def _clean(sql: str) -> str:
 
 def _recent_count(player_id: int, seconds: int) -> int:
     cutoff = datetime.now() - timedelta(seconds=seconds)
-    row = db.required_one("""SELECT COUNT(*) AS n FROM ai_messages m JOIN ai_conversations c ON c.conversation_id = m.conversation_id
+    row = db.one("""SELECT COUNT(*) AS n FROM ai_messages m JOIN ai_conversations c ON c.conversation_id = m.conversation_id
                     WHERE c.player_id = :p AND m.role = 'user' AND m.created_at > :cutoff""", {"p": player_id, "cutoff": cutoff})
-    return int(row["n"])
+    if row is None:
+        return 0
+    value = row.get("n")
+    return int(value) if value is not None else 0
+
+
+def _conversation_belongs(player_id: int, city_id: int, conversation_id: int) -> bool:
+    return bool(db.one(
+        """SELECT conversation_id FROM ai_conversations
+           WHERE conversation_id = :conversation_id AND player_id = :player_id AND city_id = :city_id""",
+        {"conversation_id": conversation_id, "player_id": player_id, "city_id": city_id},
+    ))
 
 
 def run_readonly(safe_sql: str) -> tuple[list, list, bool]:
@@ -127,6 +138,8 @@ def start_conversation(user: User, city_id: int, assistant: str = "sql_chat") ->
 
 def ask(user: User, city_id: int, conversation_id: int, question: str) -> ChatResult:
     require(user, "read", city_id)                      # city isolation is decided here, from the session
+    if not _conversation_belongs(user.player_id, city_id, conversation_id):
+        raise NotAllowed("That conversation is not available.")
     res, started, tokens_in, tokens_out = ChatResult(question=question.strip()), time.perf_counter(), 0, 0
     try:
         if not res.question:
