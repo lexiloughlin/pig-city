@@ -1,5 +1,15 @@
 # Development log
 
+## 2026-12-08 — Clean-up fixes
+
+- Shopping district paving changed from tan with brown plank-style lines to light stone with neutral joints, so Home Town no longer reads as wooden.
+- Baby names never fall back to "Pig 12"; when every base name is used, a suffixed real name (for example "Sakura II") is chosen.
+- The Main Pig now has a reserved bed in the town capacity count, so a full town no longer shows one pig over capacity.
+- Renaming the Main Pig from the pig panel is kept at the next sign-in. A changed account name still applies.
+- Database review: runtime and presentation changes only. No new tables or migrations. `mainPigName` is a small field on the existing pig record in the town save.
+- Checked: Main Pig, district, simulation tests and a headless browser load with no page errors. Not checked: a real browser sign-in, other devices, the Mac app, or the capacity change against a town that is full of babies.
+- Not changed: Adam's party (no party code remains, only a flag that skips it in old saves), the family label ("Pups") which is waiting for a decision, and revenue clearing, which already runs `pruneTodayEarnings()` on clears and needs a play-test on every island.
+
 ## 2026-12-08 — Adaptive visual performance
 
 - Added quality-aware render pacing: 30 FPS for Performance and reduced-motion devices, 60 FPS for Balanced and High detail, while simulation and UI updates continue independently.

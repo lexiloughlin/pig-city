@@ -883,6 +883,14 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if (Math.random() < .18 || (a.fluffy && b.fluffy)) s.fluffy = true;
     return s;
   }
+  // Used only when every name in NAMES is taken: a real name with a suffix, never a number like "Pig 12".
+  function uniqueFallbackName(used) {
+    for (const suffix of ['II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']) {
+      const n = NAMES.find(base => !used.has(base + ' ' + suffix));
+      if (n) return n + ' ' + suffix;
+    }
+    return NAMES[Math.floor(Math.random() * NAMES.length)] + ' ' + (used.size + 1);
+  }
   const NAMES = ['Sakura', 'Hana', 'Yuki', 'Momo', 'Kiko', 'Sora', 'Haru', 'Natsu', 'Aki', 'Fuyu', 'Hoshi', 'Tsuki', 'Kumo', 'Ume', 'Yuzu', 'Kinako', 'Daifuku', 'Dango', 'Onigiri', 'Udon', 'Soba', 'Ramen', 'Tofu', 'Natto', 'Nori', 'Wasabi', 'Matcha', 'Azuki', 'Kuri', 'Shiro', 'Kuro', 'Chibi', 'Pochi', 'Hachi', 'Kotaro', 'Kenta', 'Haruto', 'Riku', 'Ren', 'Sota', 'Yuna', 'Aoi', 'Mei', 'Rin', 'Koharu', 'Hinata', 'Mikan', 'Ichigo', 'Taiyaki', 'Senbei', 'Mochiko', 'Kabocha', 'Tamago', 'Ebi', 'Gyoza', 'Takoyaki', 'Sushi', 'Kitsune', 'Tanuki', 'Usagi'];
   // older towns used English baby names: give those pigs Japanese names
   const OLD_NAMES = new Set(['Biscuit', 'Nugget', 'Pudding', 'Dumpling', 'Boba', 'Peanut', 'Clover', 'Waffles', 'Pepper', 'Ginger', 'Sesame', 'Maple', 'Pickle', 'Daisy', 'Cocoa', 'Mango', 'Bean', 'Noodle', 'Pumpkin', 'Hazel', 'Oreo', 'Fig', 'Kiwi', 'Pancake', 'Sprout', 'Bao', 'Latte', 'Marshmallow', 'Truffle', 'Juniper', 'Gnocchi', 'Pistachio']);
@@ -2783,7 +2791,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   const SIZE = { warehouse:2, 'lantern-night-market': 2, artstudio: 2, artgallery: 2, resorthotel:2, casino:2, resortpool:2, showstage:2, marina:2, beachhome:2, police: 2, fire: 2, church: 2, school: 2, townhall: 2, hutch: 2, hospital: 2, office: 2, pcse: 2, bbb: 2, bronsonbank: 2, misomarket: 2, wheekcoffee: 2 };
   const sz = t => SIZE[t] || 1;
   const PER_CASTLE = 4;
-  const capacity = () => G.buildings.filter(b => b.type === 'hutch' || b.type === 'beachhome').reduce((n, b) => n + CAP[L(b) - 1], 0);
+  const capacity = () => G.buildings.filter(b => b.type === 'hutch' || b.type === 'beachhome').reduce((n, b) => n + CAP[L(b) - 1], 0) + (G.pigs.some(p => p.mainPig) ? 1 : 0); // +1: a reserved bed for the player's Main Pig
   const count = t => allB().filter(b => b.type === t).length;
   const covers = (b, x, y) => x >= b.x && x < b.x + sz(b.type) && y >= b.y && y < b.y + sz(b.type);
   const at = (x, y) => bl().find(b => covers(b, x, y));
@@ -6227,7 +6235,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       else if (avgJoy > 55) {
         const a = pick(adults), b = pick(adults.filter(p => p !== a));
         const used = new Set(G.pigs.map(p => p.name));
-        const name = NAMES.find(n => !used.has(n) && Math.random() < .5) || NAMES.find(n => !used.has(n)) || 'Pig ' + nextId;
+        const name = NAMES.find(n => !used.has(n) && Math.random() < .5) || NAMES.find(n => !used.has(n)) || uniqueFallbackName(used);
         const baby = makePig(name, babySkin(a.skin, b.skin), (a.x + b.x) / 2, (a.y + b.y) / 2, false);
         baby.food = baby.water = 90; baby.joy = 90; baby.bday = yearDay(dayNum()); baby.friend = a.id;
         baby.trait = Math.random() < .5 ? pick([a.trait, b.trait]) : pick(TRAIT_KEYS);
@@ -9669,7 +9677,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       const character = characterOf(zoneAt(mapName,x,y)), theme = DistrictIdentity.themes[character];
       if (theme) {
         poly(c,q4(x,y,x+1,y+1),theme.paving[(x+y)&1],null);
-        if (character === 'shopping') for(const f of [.25,.5,.75])seg(IP(O,x,y+f),IP(O,x+1,y+f),'rgba(120,70,45,.2)',.6);
+        if (character === 'shopping') for(const f of [.25,.5,.75])seg(IP(O,x,y+f),IP(O,x+1,y+f),'rgba(110,105,115,.16)',.5);
         else {seg(IP(O,x+.5,y),IP(O,x+.5,y+1),'rgba(90,90,100,.18)',.6);seg(IP(O,x,y+.5),IP(O,x+1,y+.5),'rgba(90,90,100,.18)',.6);}
         if(character==='entertainment' && (x+y)%3===0){const [px,py]=IP(O,x+.5,y+.5);c.save();c.translate(px,py);c.scale(1,.5);c.fillStyle='#e6bd70';star(c,0,0,4);c.restore();}
         if(has(x,y+1))seg(IP(O,x,y+1),IP(O,x+1,y+1),theme.accent,1.8);

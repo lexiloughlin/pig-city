@@ -93,4 +93,19 @@ assert.strictEqual(M.firstName('', 'piglover@example.com'), 'piglover');
 // random pigs are always valid
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 for (let i = 0; i < 200; i++) { const r = M.random(rnd); assert.deepStrictEqual(M.normalize(r), r); }
+// a rename made in the town survives the next sign-in; a changed account name still wins
+{
+  const town = { pigs: [] };
+  const mk = (name, skin) => ({ name, skin });
+  const cfg = M.normalize({ name: 'Biscuit' });
+  const id = { id: 'char-1' };
+  const first = M.place(town, cfg, id, mk);
+  assert.strictEqual(first.created, true);
+  first.pig.name = 'Pip';                       // renamed from the pig panel
+  M.place(town, cfg, id, mk);                    // sign in again, account name unchanged
+  assert.strictEqual(town.pigs[0].name, 'Pip', 'a local rename is kept');
+  M.place(town, M.normalize({ name: 'Waffles' }), id, mk); // the account name changed
+  assert.strictEqual(town.pigs[0].name, 'Waffles', 'a changed account name still applies');
+  assert.strictEqual(town.pigs.length, 1, 'still one pig');
+}
 console.log('PASS Main Pig: customization and database round trip, isolated account citizens, stable offline and legacy identity');
