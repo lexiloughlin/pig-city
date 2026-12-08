@@ -24,14 +24,14 @@ const GameSystemsIntegration = {
       GameSystems.initPigRelationships(pig);
     }
 
-    // Reset challenges if new day
+    // Reset challenges if new day (pass pigs for tier-aware rewards)
     if (!town.challenges.lastDailyReset) {
-      GameSystems.resetDailyChallenges(town);
+      GameSystems.resetDailyChallenges(town, town.pigs);
     } else {
       const lastReset = new Date(town.challenges.lastDailyReset);
       const today = new Date();
       if (lastReset.toDateString() !== today.toDateString()) {
-        GameSystems.resetDailyChallenges(town);
+        GameSystems.resetDailyChallenges(town, town.pigs);
       }
     }
   },
@@ -64,6 +64,9 @@ const GameSystemsIntegration = {
     const achievement = GameSystems.checkAchievements(town, pigs);
     if (achievement) {
       this.notify(`🏆 Achievement Unlocked: ${achievement.achievement.name}`);
+      if (achievement.coinMessage) {
+        this.notify(achievement.coinMessage);
+      }
     }
   },
 
@@ -141,10 +144,10 @@ const GameSystemsIntegration = {
 
   // Progress a challenge and award coins if complete
   progressChallenge(town, challengeId) {
-    const reward = GameSystems.progressChallenge(town, challengeId, 1);
-    if (reward > 0) {
-      town.coins = (town.coins || 0) + reward;
-      return reward;
+    const result = GameSystems.progressChallenge(town, town.pigs, challengeId, 1);
+    if (result && result.coins > 0) {
+      if (result.message) this.notify(result.message);
+      return result.coins;
     }
     return 0;
   },

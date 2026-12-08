@@ -138,24 +138,32 @@ const GameSystems = {
     }
   },
 
-  resetDailyChallenges(town) {
-    const dailyChallenges = [
-      { id: 'feed-5', title: 'Feed 5 pigs', target: 5, progress: 0, reward: 25 },
-      { id: 'max-happiness', title: 'Get a pig to max happiness', target: 1, progress: 0, reward: 15 },
-      { id: 'play-minigame', title: 'Play 2 mini-games', target: 2, progress: 0, reward: 20 },
-      { id: 'earn-coins', title: 'Earn 200 coins from businesses', target: 200, progress: 0, reward: 30 }
-    ];
+  resetDailyChallenges(town, pigs = []) {
+    const tasksConfig = this.getTaskCoinRewards().daily;
+    const pigCount = pigs.length || 1;
+    
+    const dailyChallenges = Object.entries(tasksConfig).map(([id, config]) => ({
+      id,
+      title: config.title,
+      target: config.target,
+      progress: 0,
+      baseCoinReward: config.baseCoins,
+      coinReward: this.calculateCoinReward(config.baseCoins, pigCount)
+    }));
     
     town.challenges.daily = dailyChallenges;
     town.challenges.lastDailyReset = Date.now();
   },
 
-  progressChallenge(town, challengeId, amount = 1) {
+  progressChallenge(town, pigs, challengeId, amount = 1) {
     const challenge = town.challenges.daily.find(c => c.id === challengeId);
     if (challenge && challenge.progress < challenge.target) {
       challenge.progress += amount;
       if (challenge.progress >= challenge.target) {
-        return challenge.reward; // Return reward when completed
+        // Recalculate reward based on current tier
+        const scaledReward = this.calculateCoinReward(challenge.baseCoinReward, pigs.length);
+        const result = this.awardCoins(town, scaledReward, `Task: ${challenge.title}`);
+        return result; // Return award result object
       }
     }
     return 0;
@@ -236,7 +244,17 @@ const GameSystems = {
       const current = metrics[achievement.progress] || 0;
       if (current >= achievement.target) {
         town.achievements.unlocked.push(id);
-        return { id, achievement, milestone: true };
+        
+        // Award coins for achievement
+        const achievementResult = this.completeAchievementWithReward(town, pigs, id);
+        
+        return { 
+          id, 
+          achievement, 
+          milestone: true,
+          coinReward: achievementResult.coins,
+          coinMessage: achievementResult.message
+        };
       }
     }
     return null;
@@ -462,6 +480,193 @@ const GameSystems = {
 
   getWageMultiplier(population) {
     return this.getEconomicTier(population).wage_multiplier;
+  },
+
+  // ============= COIN REWARD SYSTEM =============
+
+  /**
+   * Get coin reward multiplier based on game progression tier
+   * Higher tiers earn more coins from the same task
+   */
+  getCoinMultiplier(pigCount) {
+    const tier = this.getTier(pigCount);
+    return {
+      1: 1.0,   // Hamlet: 1.0x multiplier (baseline)
+      2: 1.3,   // Village: 1.3x multiplier (+30%)
+      3: 1.6,   // Town: 1.6x multiplier (+60%)
+      4: 2.0    // City: 2.0x multiplier (+100%)
+    }[tier.tier] || 1.0;
+  },
+
+  /**
+   * Calculate scaled coin reward based on base amount and player progression
+   * @param {number} baseCoins - The base coin amount (at Hamlet tier)
+   * @param {number} pigCount - Current pig population
+   * @returns {number} Scaled coin amount for current tier
+   */
+  calculateCoinReward(baseCoins, pigCount) {
+    return Math.round(baseCoins * this.getCoinMultiplier(pigCount));
+  },
+
+  /**
+   * Task/Challenge coin rewards (tier-aware)
+   * Updated tasks with better coin rewards
+   */
+  getTaskCoinRewards() {
+    return {
+      'daily': {
+        'feed-5': { baseCoins: 25, title: '🍖 Feed 5 pigs', target: 5 },
+        'max-happiness': { baseCoins: 20, title: '😊 Get a pig to max happiness', target: 1 },
+        'play-minigame': { baseCoins: 30, title: '🎮 Play 2 mini-games', target: 2 },
+        'earn-coins': { baseCoins: 50, title: '💰 Earn 200 coins from businesses', target: 200 },
+        'build-1': { baseCoins: 35, title: '🏗️ Build or expand 1 building', target: 1 },
+        'make-friends': { baseCoins: 40, title: '👫 Create a friendship', target: 1 }
+      },
+      'weekly': {
+        'marriages': { baseCoins: 100, title: '💒 Get 1 pig married', target: 1 },
+        'business-profit': { baseCoins: 150, title: '📊 Earn 1000 coins total', target: 1000 },
+        'population': { baseCoins: 80, title: '🐷 Grow to next population tier', target: 1 },
+        'build-5': { baseCoins: 120, title: '🏗️ Build or expand 5 buildings', target: 5 }
+      }
+    };
+  },
+
+  /**
+   * Achievement coin bonuses (one-time rewards for unlocking achievements)
+   */
+  getAchievementCoinBonus() {
+    return {
+      'love-birds': 100,           // First marriage: 100 coins
+      'population-boom': 200,      // 50 pigs: 200 coins
+      'decorator': 150,            // 100 furniture: 150 coins
+      'workaholic': 300,           // 10,000 coins earned: 300 bonus coins
+      'social-butterfly': 120,     // 5 friendships: 120 coins
+      'matchmaker': 180,           // 3 marriages: 180 coins
+      'builder': 250               // 50 buildings: 250 coins
+    };
+  },
+
+  /**
+   * Mini-game coin payouts (difficulty and score based)
+   * @param {string} gameType - Type of mini-game ('puzzle', 'racing', 'rhythm')
+   * @param {number} score - Player's score in the game
+   * @param {number} difficulty - Game difficulty (1-5)
+   * @param {number} pigCount - Current pig population (for multiplier)
+   * @returns {number} Coins earned
+   */
+  calculateMiniGameReward(gameType, score, difficulty, pigCount) {
+    let baseReward = 10; // Start with 10 coins base
+    
+    // Difficulty multiplier (1 = 1x, 5 = 2.5x)
+    const difficultyMult = 1 + (difficulty * 0.3);
+    
+    // Score bonus (more points = more coins, up to 2x for perfect)
+    const scoreBonus = Math.min(2, 1 + (score / 100));
+    
+    // Game type base rewards
+    const gameMultipliers = {
+      'puzzle': 1.0,     // Standard difficulty
+      'racing': 1.3,     // Higher skill needed
+      'rhythm': 1.1,     // Medium difficulty
+      'strategy': 1.4    // High complexity
+    };
+    
+    const gameMultiplier = gameMultipliers[gameType] || 1.0;
+    const tierMultiplier = this.getCoinMultiplier(pigCount);
+    
+    return Math.round(baseReward * difficultyMult * scoreBonus * gameMultiplier * tierMultiplier);
+  },
+
+  /**
+   * Job-based coin earnings per work session
+   * @param {string} jobType - Type of job ('shop', 'farm', 'factory', 'office', etc.)
+   * @param {number} workDuration - Hours worked
+   * @param {number} pigCount - Current pig population (for tier multiplier)
+   * @returns {number} Coins earned from work
+   */
+  calculateJobEarnings(jobType, workDuration, pigCount) {
+    // Base hourly rates by job type
+    const jobRates = {
+      'shop': 25,          // Shop attendant: 25 coins/hour
+      'farm': 20,          // Farmer: 20 coins/hour
+      'factory': 30,       // Factory worker: 30 coins/hour
+      'office': 40,        // Office worker: 40 coins/hour (high skill)
+      'bakery': 35,        // Baker: 35 coins/hour
+      'restaurant': 32,    // Chef: 32 coins/hour
+      'doctor': 50,        // Doctor: 50 coins/hour (highest)
+      'teacher': 28,       // Teacher: 28 coins/hour
+      'artist': 25,        // Artist: 25 coins/hour
+      'miner': 35,         // Miner: 35 coins/hour (dangerous)
+      'default': 20        // Default job: 20 coins/hour
+    };
+    
+    const hourlyRate = jobRates[jobType] || jobRates['default'];
+    const tierMultiplier = this.getCoinMultiplier(pigCount);
+    const basePay = hourlyRate * workDuration;
+    
+    return Math.round(basePay * tierMultiplier);
+  },
+
+  /**
+   * Award coins to town treasury with optional notification
+   * @param {Object} town - Town object
+   * @param {number} coins - Number of coins to award
+   * @param {string} reason - Reason for the award (displayed in notification)
+   * @returns {Object} Award result with final amount and notification text
+   */
+  awardCoins(town, coins, reason = 'Reward') {
+    if (!Number.isFinite(coins) || coins < 1) {
+      return { coins: 0, message: null };
+    }
+
+    const finalCoins = Math.round(coins);
+    town.coins = (town.coins || 0) + finalCoins;
+    town.totalCoinsEarned = (town.totalCoinsEarned || 0) + finalCoins;
+
+    // Build notification message
+    let message = `💰 +${finalCoins} 🪙 ${reason}`;
+    
+    // Add milestone messages for large rewards
+    if (finalCoins >= 500) message = `🎉 ${message}`;
+    else if (finalCoins >= 200) message = `✨ ${message}`;
+
+    return { coins: finalCoins, message };
+  },
+
+  /**
+   * Process task completion with coin rewards
+   * @param {Object} town - Town object
+   * @param {Object} pigs - Array of pigs
+   * @param {string} taskId - ID of completed task
+   * @returns {Object} Reward result with coins and message
+   */
+  completeTaskWithReward(town, pigs, taskId) {
+    const tasks = this.getTaskCoinRewards();
+    
+    // Find the task in daily or weekly
+    let taskConfig = tasks.daily[taskId] || tasks.weekly[taskId];
+    if (!taskConfig) return { coins: 0, message: null };
+
+    const scaledReward = this.calculateCoinReward(taskConfig.baseCoins, pigs.length);
+    return this.awardCoins(town, scaledReward, `Task: ${taskConfig.title}`);
+  },
+
+  /**
+   * Process achievement unlock with coin bonus
+   * @param {Object} town - Town object
+   * @param {Object} pigs - Array of pigs
+   * @param {string} achievementId - ID of unlocked achievement
+   * @returns {Object} Reward result with coins and message
+   */
+  completeAchievementWithReward(town, pigs, achievementId) {
+    const bonuses = this.getAchievementCoinBonus();
+    const baseBonus = bonuses[achievementId];
+    
+    if (!baseBonus) return { coins: 0, message: null };
+
+    const achievement = this.ACHIEVEMENTS[achievementId];
+    const scaledReward = this.calculateCoinReward(baseBonus, pigs.length);
+    return this.awardCoins(town, scaledReward, `Achievement: ${achievement.name}`);
   },
 
   // ============= SOCIAL INTERACTION SYSTEM =============
