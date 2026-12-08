@@ -12769,7 +12769,7 @@ const PigHospital = window.PigHospital || null;
       for (const st of sitters) items.push({ d: dw(st.x, st.y), f: (c) => drawSitter(c, st) });
       for (const rb of roombas) items.push({ d: dw(rb.x, rb.y), f: (c) => drawRoomba(c, rb) });
     }
-    if (!builder) for (const p of G.pigs) if (p.state !== 'admitted' && !lifeControls(p) && !p.trip && pigMap(p) === view && onS(p.x, p.y)) items.push({ d: dw(p.x, p.y), f: (c) => drawPigAt(c, p) });
+    if (!builder) for (const p of G.pigs) if (p.state !== 'admitted' && !lifeControls(p) && !p.trip && pigMap(p) === view && onS(p.x, p.y)) items.push({ d: dw(p.x, p.y), f: (c) => { drawPigAt(c, p); if (p.state === 'ambulance') { const q = iso(p.x, p.y); c.save(); c.font = '26px serif'; c.textAlign = 'center'; c.fillText('🚑', q.x, q.y - 34); c.restore(); } } });
     if (street && view === street.m) items.push({ d: dw(street.x, street.y) + .001, f: (c) => drawStreetPig(c) });
     drawPigLayers(c, items, 'd');
     if (selBld && bl().includes(selBld)) footprint(c, selBld.x, selBld.y, sz(selBld.type), null, '#e9b93b', true);

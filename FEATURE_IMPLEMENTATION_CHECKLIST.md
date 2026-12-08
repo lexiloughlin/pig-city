@@ -61,4 +61,4 @@ Work through these gates in order. Link evidence from the feature change, and re
 | Frontend | Hospital panel shows beds, coverage, town records and latest patients; popups for waiting, ambulance, check-in |
 | Daily Wheek | "leaves the hospital healthy", "waits for a free hospital bed", "An ambulance fetches {pig}" |
 | Tests | `test-pig-hospital.cjs`, `test-pig-hospital-db.cjs`, Daily Wheek tests, headless run with 5 sick pigs and 3 beds |
-| Not done | Ambulance art on the map, staff effect on healing, hospital fees, hosted migration, two-device check |
+| Not done | Staff effect on healing, hospital fees, hosted migration, two-device check |
