@@ -10,10 +10,12 @@ erDiagram
     PLAYERS ||--o{ TOWNS : "owns save"
     TOWNS ||--o{ TOWN_VERSIONS : "has checkpoints"
     TOWNS ||--o{ TOWN_CITIZENS : "has current citizens"
+    TOWNS ||--o{ TOWN_BUILDINGS : "has tracked current buildings"
     TOWNS ||--o{ TOWN_RESOURCE_BALANCES : "has current resource quantities"
-    TOWNS ||--o{ TOWN_LOCATIONS : "has location projections"
-    TOWN_LOCATIONS }o--|| LOCATION_DEFINITIONS : "uses definition"
-    TOWN_LOCATIONS ||--o{ TOWN_LOCATION_BUILDINGS : "contains current buildings"
+    TOWNS ||--o{ TOWN_LEDGER_TRANSACTIONS : "has local-only purchase history"
+    AUTH_USERS o|--o{ TOWN_LEDGER_TRANSACTIONS : "may act"
+    TOWN_LEDGER_TRANSACTIONS ||--|{ TOWN_LEDGER_ENTRIES : "has coin postings"
+    TOWN_LEDGER_TRANSACTIONS ||--o{ TOWN_RESOURCE_MOVEMENTS : "has stock movements"
     AUTH_USERS ||--o{ CITY_SHARES : "owns published snapshots"
     AUTH_USERS ||--o{ GAMEPLAY_TOWNS : "owns tracking histories"
     GAMEPLAY_TOWNS ||--o{ GAMEPLAY_EVENTS : "has observations and actions"
@@ -42,38 +44,47 @@ erDiagram
         bigint citizen_id PK
         uuid tracking_id
     }
+    TOWN_BUILDINGS {
+        uuid town_id PK,FK
+        uuid tracking_id PK
+        text building_type
+        text map
+        numeric x
+        numeric y
+        integer level
+        smallint rotation
+        bigint district_id
+    }
     TOWN_RESOURCE_BALANCES {
         uuid town_id PK,FK
         text resource PK
         numeric quantity
     }
-    LOCATION_DEFINITIONS {
-        text code PK
-        text name
-        integer version
-    }
-    TOWN_LOCATIONS {
+    TOWN_LEDGER_TRANSACTIONS {
         uuid town_id PK,FK
-        text map PK
-        bigint location_id PK
-        uuid tracking_id UK
-        text definition_code FK
-    }
-    TOWN_LOCATION_BUILDINGS {
-        uuid town_id PK,FK
-        text map PK,FK
-        bigint location_id PK,FK
-        text building_key PK
-        uuid tracking_id
-        text building_type
-        numeric revenue_coins
-    }
-    TOWN_LOCATION_TOURISM_EVENTS {
-        uuid player_id PK,FK
-        text event_id PK
-        uuid location_tracking_id
+        uuid transaction_id PK
+        uuid operation_id
+        uuid actor_id FK
         text kind
-        numeric amount_coins
+        integer expected_version
+        integer result_version
+        jsonb receipt
+    }
+    TOWN_LEDGER_ENTRIES {
+        uuid town_id PK,FK
+        uuid transaction_id PK,FK
+        smallint line_number PK
+        text account_code
+        numeric amount
+    }
+    TOWN_RESOURCE_MOVEMENTS {
+        uuid town_id PK,FK
+        uuid transaction_id PK,FK
+        smallint line_number PK
+        text resource
+        numeric quantity
+        text source
+        text destination
     }
     CITY_SHARES {
         uuid id PK
@@ -96,14 +107,15 @@ erDiagram
 - `town_versions` uniquely identifies each checkpoint by `(town_id, version)`. Its history retention is part of the save RPC.
 - The `players` trigger sets `updated_at` when an owner updates their profile. The field is nullable for profiles whose first recorded update is still pending.
 - The citizen and resource tables describe the current accepted checkpoint. They are relational projections, and data from prior versions remains in the checkpoint history. The numeric citizen ID is scoped to the town. Tracking ID, when present, helps reconcile the citizen with observed history.
+- `town_buildings` is a checked-in, locally tested projection migration, not a deployed object. It uses existing building tracking UUIDs and current checkpoint fields; missing IDs are not fabricated. `district_id` is not a foreign key because relational district and island entities do not yet exist.
+- The market ledger tables are in a checked-in, locally tested migration only. Composite town/transaction keys scope receipts, postings, and movements; authenticated owners have read access and ordinary clients have no direct writes. They currently record only the proposed market RPC and explicit restore adjustments; they are not yet deployed or integrated with the game, and existing checkpoint writes remain active.
 - `gameplay_events` uses `(player_id, town_id)` as a composite foreign key and deduplicates by `(player_id, event_id)`. Entity IDs within events are optional references in the record payload. They do not enforce a foreign key to current citizens or buildings.
-- Clover Coast migration `20261208062000` leaves `towns.state` authoritative. `town_locations` carries the cloud-town-scoped numeric island ID and stable UUID; `town_location_buildings` carries stable building UUIDs when present. The tourism event table is trigger-derived from the existing idempotent gameplay event path and cannot award currency by itself.
 - `town_population_summary`, `gameplay_daily`, `gameplay_pig_snapshots` and `gameplay_latest_pigs` are invoker-security read models. They follow the underlying owner visibility policies.
 - The recovered `city_shares` migration matches the hosted source. Its owner refers to Auth. `get_shared_city` looks up a published snapshot by its share ID. [Data dictionary](DATA_DICTIONARY.md) and [migration history](DATABASE_MIGRATION_HISTORY.md).
 
 ## RAG assistant objects
 
-The following objects are defined in the assistant migration and deployed to staging only. The corpus stores curated game and database documentation for PostgreSQL full-text retrieval; no vector extension or embedding columns are configured. The RPCs have no foreign-key relationship to a conversation table because chat history is not persisted.
+The following objects are defined in the assistant migration and deployed to staging and production. The production corpus is indexed from the 13-source allowlist. It stores curated game and database documentation for PostgreSQL full-text retrieval; no vector extension or embedding columns are configured. The RPCs have no foreign-key relationship to a conversation table because chat history is not persisted.
 
 ```mermaid
 erDiagram
@@ -130,7 +142,7 @@ erDiagram
 
 `search_pigcity_knowledge` returns only curated public text. `pigcity_assistant_town_context` checks `player_id = auth.uid()` and reads a limited current summary. `consume_pigcity_assistant_quota` is callable only by the server's service role and retains only a short-lived HMAC subject hash.
 
-`pigcity_sql_chat_report(uuid, text, integer)` is an authenticated invoker RPC with fixed report branches over `towns`, `town_citizens`, `town_resource_balances`, and `town_population_summary`. It introduces no stored entity or relationship; SQL Chat has no query-history table. The RPC checks owner identity and bounds rows; the Edge Function validates a report choice and binds parameters rather than executing model-authored SQL. Its migration is deployed to staging only.
+`pigcity_sql_chat_report(uuid, text, integer)` is an authenticated invoker RPC with fixed report branches over `towns`, `town_citizens`, `town_resource_balances`, and `town_population_summary`. It introduces no stored entity or relationship; SQL Chat has no query-history table. The RPC checks owner identity and bounds rows; the Edge Function validates a report choice and binds parameters rather than executing model-authored SQL. Its migration is deployed to staging and production.
 
 ## Historical account and pig schema
 

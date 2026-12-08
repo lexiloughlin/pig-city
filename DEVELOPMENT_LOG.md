@@ -1,13 +1,5 @@
 # Development log
 
-## 2026-12-08 — Clover Coast
-
-- Implemented a 12×12 Clover Coast island blueprint with a lighthouse, marina, seafood shop, beach home, café, harbor paths, bridge/ferry access, and four site orientations.
-- Added coastal jobs, staffed tourism payments, full beach-home interiors, stable island/building tracking UUIDs, duplicate-build protection, pre-construction backup, save schema 8 and island-tab restore.
-- Database: checked-in migration `20261208062000_clover_coast.sql` projects location definitions/current buildings from accepted checkpoints and derives owner-scoped tourism history from the existing idempotent gameplay event stream. `towns.state` remains the only gameplay write authority; this is not a second ledger.
-- Verified locally: blueprint overlap/site tests, complete PGlite migration chain with RLS and event projection, full Node suite, and Electron build/render/staffed revenue/reload test.
-- Not verified: authorized staging/production deployment, live sign-out/sign-in, and another-device restore.
-
 ## 2026-12-08 — On-screen Street View controls
 
 Street View in Home Town and Job City now has on-screen walking arrows and an **Exit Street View** button. The nearby-building prompt offers **Go inside** when the building has an interior. The controls use the existing walking, collision, and building-entry paths alongside WASD, arrow keys, Shift to run, Enter, and Esc.

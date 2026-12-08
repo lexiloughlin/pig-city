@@ -154,6 +154,26 @@ Current resident directory, projected from the `pigs` array. The town-scoped `ci
 
 **Retention.** Current rows are removed when the resident is absent from the accepted checkpoint or the owning town is deleted. Save history remains in `town_versions` and separate historical observations remain in `gameplay_events`. This projection does not record birth or departure events.
 
+### `town_buildings`
+
+Current tracked building instances projected from the accepted `towns.state` checkpoint. The migration is checked in and tested on disposable PostgreSQL through PGlite; it has not been applied to staging or production. It is a read model, not an authoritative property registry, construction ledger, or source for historic costs.
+
+| Columns | SQL type | Nullable | Default or range |
+| --- | --- | --- | --- |
+| `town_id` | `uuid` | No | FK to `public.towns(id)` with cascade delete |
+| `tracking_id` | `uuid` | No | Existing checkpoint identity; no database identity is fabricated |
+| `building_type` | `text` | No | 1–100 characters |
+| `map` | `text` | No | `home`, `city` or `park` |
+| `x`, `y` | `numeric` | No | Within JavaScript's safe integer magnitude |
+| `level` | `integer` | No | 1–1000; missing or invalid values project as level 1 |
+| `rotation` | `smallint` | Yes | 0–3 |
+| `district_id` | `bigint` | Yes | Checkpoint reference only; no relational district FK |
+| `created_at`, `updated_at` | `timestamptz` | No | `now()`; update only when projected values change |
+
+**Keys and access.** Primary key `(town_id, tracking_id)` and index `(town_id, map, building_type)`. RLS scopes authenticated SELECT to the owner of the parent cloud town. Anonymous access and direct client writes are revoked. Duplicate tracking UUIDs in a checkpoint use the first valid occurrence in home/city/park order.
+
+**Projection and retention.** The trigger and initial backfill read `buildings`, `city` and `park.rides` from accepted checkpoints in the same transaction. Rows without a valid existing tracking UUID or usable type and coordinates are omitted; loading an old cloud checkpoint through the game may assign its existing deterministic tracking ID, which is projected after a later accepted save. Rows absent from the latest usable checkpoint are removed. Checkpoint history remains in `town_versions`; existing observations remain in `gameplay_events`. No construction date, cost, ownership, island relation, or demolition event is inferred.
+
 ### `town_resource_balances`
 
 Observed town-wide stock from the checkpoint. Numeric quantities preserve the fractional precision submitted with the save. Missing, invalid and negative resource values do not produce rows. This is neither an independently writable inventory nor a balanced ledger.
@@ -185,9 +205,74 @@ The accepted `towns.state` checkpoint remains the only gameplay write authority.
 
 The helpers in `pigcity_private` validate numeric checkpoint values, project accepted snapshots, and bridge the existing save trigger to the projection. The schema and functions are unavailable to ordinary API roles.
 
-## Assistant objects (staging only)
+## Market purchase ledger (local migration only)
 
-The RAG definitions below are in [the assistant migration](supabase/migrations/20261208043100_rag_assistant.sql). The SQL Chat RPC is in [the following migration](supabase/migrations/20261208050000_sql_chat_reports.sql). Both migrations are applied to staging, not production.
+The following objects are defined by the checked-in [`20261208063000_market_purchase_ledger.sql`](supabase/migrations/20261208063000_market_purchase_ledger.sql). The migration passed the disposable PGlite suite but is not deployed. The RPC is not connected to the Market UI, offline purchase intents are not synchronized, and the legacy whole-checkpoint save still accepts client balance changes. This is the first narrow economic operation, not a complete or authoritative town ledger.
+
+### `town_ledger_transactions`
+
+Idempotent receipts for the first validated market purchase operation and explicit balance adjustments made when restoring a checkpoint after at least one ledger transaction. No historic purchases or missing checkpoint deltas are inferred.
+
+| Columns | SQL type | Nullable | Default or range |
+| --- | --- | --- | --- |
+| `town_id`, `transaction_id` | `uuid` | No | Town-scoped composite primary key; transaction ID defaults to `gen_random_uuid()` |
+| `operation_id` | `uuid` | No | Unique within a town; retry identity |
+| `actor_id` | `uuid` | Yes | FK to `auth.users(id)` with `ON DELETE SET NULL`; required for market purchases |
+| `kind` | `text` | No | `market_purchase` or `checkpoint_restore_adjustment` |
+| `product_code` | `text` | Yes | Required only for market purchases |
+| `resource` | `text` | Yes | `hay`, `water` or `veg`; required only for purchases |
+| `quantity`, `amount` | `numeric` | Yes | Positive finite resource quantity and coin price; required only for purchases |
+| `ruleset_version` | `integer` | No | Positive |
+| `expected_version`, `result_version` | `integer` | No | Expected revision positive; result must be greater |
+| `simulation_time` | `numeric` | Yes | Nonnegative and less than 10^15 |
+| `occurred_at`, `recorded_at` | `timestamptz` | No | `clock_timestamp()` |
+| `receipt` | `jsonb` | No | Object containing the operation result and applicable restore deltas |
+
+**Keys and access.** Primary key `(town_id, transaction_id)`, unique `(town_id, operation_id)`, FK to `towns(id)` with cascade delete, and index `(town_id, occurred_at DESC)`. Authenticated owners can read through RLS; ordinary clients cannot insert, update or delete.
+
+### `town_ledger_entries`
+
+Exact coin postings attached to a ledger transaction. The purchase and restore RPC paths insert offsetting entries; there is no cross-row constraint enforcing balance for privileged direct writes.
+
+| Columns | SQL type | Nullable | Default or range |
+| --- | --- | --- | --- |
+| `town_id`, `transaction_id` | `uuid` | No | Composite FK to `town_ledger_transactions`; cascade delete |
+| `line_number` | `smallint` | No | Positive |
+| `account_code` | `text` | No | `town_wallet`, `market_supplier` or `checkpoint_restore_adjustment` |
+| `amount` | `numeric` | No | Finite and nonzero; debit/credit sign is preserved |
+| `created_at` | `timestamptz` | No | `clock_timestamp()` |
+
+**Keys and access.** Primary key `(town_id, transaction_id, line_number)`, index `(town_id, account_code, created_at)`, owner-only authenticated SELECT, no ordinary client writes.
+
+### `town_resource_movements`
+
+Resource quantity changes tied to a ledger transaction. Sources and destinations identify market supply, town stock, or a checkpoint restore adjustment.
+
+| Columns | SQL type | Nullable | Default or range |
+| --- | --- | --- | --- |
+| `town_id`, `transaction_id` | `uuid` | No | Composite FK to `town_ledger_transactions`; cascade delete |
+| `line_number` | `smallint` | No | Positive |
+| `resource` | `text` | No | `hay`, `water` or `veg` |
+| `quantity` | `numeric` | No | Positive finite amount |
+| `source`, `destination` | `text` | No | `market_supply`, `town_stock` or `checkpoint_restore_adjustment`; must differ |
+| `simulation_time` | `numeric` | Yes | Nonnegative and less than 10^15 |
+| `occurred_at` | `timestamptz` | No | `clock_timestamp()` |
+
+**Keys and access.** Primary key `(town_id, transaction_id, line_number)`, index `(town_id, resource, occurred_at DESC)`, owner-only authenticated SELECT, no ordinary client writes.
+
+### `pigcity_private.market_supply_catalog`
+
+Server-owned, non-public price catalog seeded with the current Market button bundles: 5 hay for 10 coins, 5 water for 6, and 3 vegetables for 12. Each row has a stable `product_code`, resource, positive whole-number quantity and price, positive `ruleset_version`, and `active` flag. Direct access is revoked from `public`, `anon`, and `authenticated`; pricing is read only by the purchase RPC.
+
+### `purchase_town_market_supply`
+
+Authenticated-only `SECURITY DEFINER` RPC with a fixed empty search path. It validates the caller-owned cloud town, expected save revision, idempotency key, server catalog product, available projected coins and supported numeric bounds. One transaction updates the versioned checkpoint and writes a receipt, balanced coin entries, and a resource movement. Identical retries return the saved receipt; altered payloads, stale versions, insufficient funds, invalid products, and non-owner access fail explicitly. Local gameplay remains unchanged until client/offline synchronization and all legacy balance writers have a safe transition.
+
+The private restore trigger compares only the immediate pre-restore checkpoint with the restored version and records nonzero coin/resource deltas if ledger history already exists. It does not fabricate earlier purchase history. The checked-in restore routine validates checkpoint shape; omitted or nonnumeric values are not interpreted as zero-flow evidence.
+
+## Assistant objects
+
+The RAG definitions below are in [the assistant migration](supabase/migrations/20261208043100_rag_assistant.sql). The SQL Chat RPC is in [the following migration](supabase/migrations/20261208050000_sql_chat_reports.sql). Both migrations are applied to staging and production. The production corpus is indexed from the 13-source allowlist; live retrieval and signed-in ownership checks remain to be verified.
 
 ### `pigcity_knowledge_chunks`
 
@@ -205,6 +290,8 @@ Curated, public gameplay and database documentation passages for full-text retri
 **Keys and indexes.** Primary key `(source_path, chunk_index)`, GIN index `pigcity_knowledge_chunks_search`.
 
 **Ownership and retention.** Public curated content, not town-owned. Replace a source when re-indexed; no player conversation history is stored.
+
+**Deployment status.** Production schema and RPCs are installed, and the 13-source allowlist has been indexed. Verify live retrieval and owner-scoped town context before enabling the feature.
 
 ### `pigcity_assistant_rate_limits`
 
@@ -227,7 +314,7 @@ Internal quota buckets used by the Edge Function. `subject_hash` is an HMAC of e
 
 ### `pigcity_sql_chat_report(uuid, text, integer)`
 
-Defined in [the SQL Chat migration](supabase/migrations/20261208050000_sql_chat_reports.sql), deployed to staging only. This `STABLE SECURITY INVOKER` function returns JSONB containing the selected report key and bounded row array. Its inputs are a cloud `towns.id`, one of `overview`, `residents`, `resident_needs`, or `resources`, and a row limit from 1 through 25. It returns null when the authenticated caller does not own the requested cloud town and raises on invalid report names/limits.
+Defined in [the SQL Chat migration](supabase/migrations/20261208050000_sql_chat_reports.sql), deployed to staging and production. This `STABLE SECURITY INVOKER` function returns JSONB containing the selected report key and bounded row array. Its inputs are a cloud `towns.id`, one of `overview`, `residents`, `resident_needs`, or `resources`, and a row limit from 1 through 25. It returns null when the authenticated caller does not own the requested cloud town and raises on invalid report names/limits.
 
 **Access and safety.** Execute is revoked from `public` and `anon`, and granted to `authenticated`. The function uses an empty search path, explicit `towns.player_id = auth.uid()` predicates and existing owner RLS. Each report is a fixed SQL branch; it accepts no SQL expression, table, column, filter, or sort supplied by a caller or model. The report uses the accepted cloud checkpoint projections. It does not save prompts, generated previews, results, or chat history.
 
