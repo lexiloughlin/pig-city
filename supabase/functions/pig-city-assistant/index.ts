@@ -1,10 +1,14 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { isAnonymousBearer } from "./auth.ts";
+import { isAnonymousBearer, trustedClientIp } from "./auth.ts";
+import { consumeAssistantQuota, resolveServiceApiKey } from "./quota.ts";
 import { SQL_CHAT_REPORTS, validatedSqlChatPlan } from "./sql-chat.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL");
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+const serviceRoleKey = resolveServiceApiKey(
+  Deno.env.get("SUPABASE_SECRET_KEYS"),
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
+);
 const anthropicApiKey = Deno.env.get("ANTHROPIC_API_KEY");
 const model = Deno.env.get("ANTHROPIC_MODEL") || "claude-haiku-5-5";
 const allowedOrigins = new Set([
@@ -128,26 +132,24 @@ Deno.serve(async request => {
       return json(origin, 401, { error: "Sign in before querying your cloud town." });
     }
 
-    const ipAddress = request.headers.get("cf-connecting-ip")
-      || request.headers.get("x-real-ip")
-      || request.headers.get("x-forwarded-for")?.split(",")[0].trim();
+    const ipAddress = trustedClientIp(request.headers);
     if (!userId && !ipAddress) {
       return json(origin, 503, { error: "A request limit could not be applied. Try again later." });
     }
     const subject = userId ? `user:${userId}` : `ip:${ipAddress}`;
-    const limiter = createClient(supabaseUrl, serviceRoleKey, {
-      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
-    });
-    const { data: allowed, error: limitError } = await limiter.rpc("consume_pigcity_assistant_quota", {
-      p_subject_hash: await subjectHash(subject),
-      p_request_limit: userId ? 40 : 10,
-      p_window_seconds: 3600
-    });
-    if (limitError) {
-      console.error("Pig City assistant quota check failed:", limitError.message);
+    let allowed: boolean;
+    try {
+      allowed = await consumeAssistantQuota(
+        supabaseUrl,
+        serviceRoleKey,
+        await subjectHash(subject),
+        userId ? 40 : 10
+      );
+    } catch (error) {
+      console.error("Pig City assistant quota check failed:", error instanceof Error ? error.message : "unknown error");
       return json(origin, 503, { error: "The assistant is temporarily unavailable. Try again shortly." });
     }
-    if (allowed !== true) return json(origin, 429, { error: "You’ve reached the assistant’s hourly limit. Try again later." });
+    if (!allowed) return json(origin, 429, { error: "You’ve reached the assistant’s hourly limit. Try again later." });
 
     if (mode === "sql") {
       const plannerResponse = await fetch("https://api.anthropic.com/v1/messages", {

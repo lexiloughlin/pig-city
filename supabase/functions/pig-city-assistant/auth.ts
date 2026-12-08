@@ -10,3 +10,8 @@ export function isAnonymousBearer(bearer: string, anonymousKey: string): boolean
     return false;
   }
 }
+
+export function trustedClientIp(headers: Headers): string | null {
+  const clientIp = headers.get("cf-connecting-ip")?.trim();
+  return clientIp || null;
+}

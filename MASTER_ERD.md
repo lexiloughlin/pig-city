@@ -12,9 +12,11 @@ erDiagram
     TOWNS ||--o{ TOWN_CITIZENS : "has current citizens"
     TOWNS ||--o{ TOWN_BUILDINGS : "has tracked current buildings"
     TOWNS ||--o{ TOWN_RESOURCE_BALANCES : "has current resource quantities"
+    TOWNS ||--o{ TOWN_ACCOUNTS : "has account identities"
     TOWNS ||--o{ TOWN_LEDGER_TRANSACTIONS : "has local-only purchase history"
     AUTH_USERS o|--o{ TOWN_LEDGER_TRANSACTIONS : "may act"
     TOWN_LEDGER_TRANSACTIONS ||--|{ TOWN_LEDGER_ENTRIES : "has coin postings"
+    TOWN_ACCOUNTS ||--o{ TOWN_LEDGER_ENTRIES : "is posted to"
     TOWN_LEDGER_TRANSACTIONS ||--o{ TOWN_RESOURCE_MOVEMENTS : "has stock movements"
     AUTH_USERS ||--o{ CITY_SHARES : "owns published snapshots"
     AUTH_USERS ||--o{ GAMEPLAY_TOWNS : "owns tracking histories"
@@ -59,6 +61,14 @@ erDiagram
         uuid town_id PK,FK
         text resource PK
         numeric quantity
+    }
+    TOWN_ACCOUNTS {
+        uuid town_id PK,FK
+        text account_code PK,FK
+        text owner_kind
+        text owner_key
+        text currency_code
+        timestamptz created_at
     }
     TOWN_LEDGER_TRANSACTIONS {
         uuid town_id PK,FK
@@ -109,6 +119,7 @@ erDiagram
 - The citizen and resource tables describe the current accepted checkpoint. They are relational projections, and data from prior versions remains in the checkpoint history. The numeric citizen ID is scoped to the town. Tracking ID, when present, helps reconcile the citizen with observed history.
 - `town_buildings` is a checked-in, locally tested projection migration, not a deployed object. It uses existing building tracking UUIDs and current checkpoint fields; missing IDs are not fabricated. `district_id` is not a foreign key because relational district and island entities do not yet exist.
 - The market ledger tables are in a checked-in, locally tested migration only. Composite town/transaction keys scope receipts, postings, and movements; authenticated owners have read access and ordinary clients have no direct writes. They currently record only the proposed market RPC and explicit restore adjustments; they are not yet deployed or integrated with the game, and existing checkpoint writes remain active.
+- `town_accounts` is a checked-in, locally tested registry of town-scoped account identities, not account balances. `(town_id, account_code)` is its primary key; the private account-definition catalog constrains owner kind and currency, and the ledger-entry composite foreign key prevents postings to undefined accounts. Its owner-scoped read policy is not deployed.
 - `gameplay_events` uses `(player_id, town_id)` as a composite foreign key and deduplicates by `(player_id, event_id)`. Entity IDs within events are optional references in the record payload. They do not enforce a foreign key to current citizens or buildings.
 - `town_population_summary`, `gameplay_daily`, `gameplay_pig_snapshots` and `gameplay_latest_pigs` are invoker-security read models. They follow the underlying owner visibility policies.
 - The recovered `city_shares` migration matches the hosted source. Its owner refers to Auth. `get_shared_city` looks up a published snapshot by its share ID. [Data dictionary](DATA_DICTIONARY.md) and [migration history](DATABASE_MIGRATION_HISTORY.md).
