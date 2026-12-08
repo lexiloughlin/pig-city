@@ -127,3 +127,11 @@ The migration was verified against a disposable PostgreSQL database. Hosted roll
 - Local test: `scripts/test-pig-hospital-db.cjs` (PGlite) and `scripts/test-pig-hospital.cjs` (engine).
 - Rollback: `drop view public.v_hospital_summary, public.v_hospital_visits; drop table public.hospital_levels; delete from public.event_types where code in ('hospital_admitted','hospital_discharged','hospital_waiting','hospital_ambulance');`
 - Hosted status: NOT applied. Apply only after approval and a backup. Depends on the Daily Wheek migration (`event_types`).
+
+### 20261208110000: pig school
+
+`20261208110000_pig_school.sql` adds `school_levels` (seats, teacher slots, coverage radius, learning multiplier; read-only to players, seed equals `CONFIG` in `assets/js/pig-school.js`), three `event_types` rows, and two security-invoker views over `gameplay_events`: `v_school_days`, `v_school_summary`.
+
+- Local test: `scripts/test-pig-school-db.cjs` (PGlite) and `scripts/test-pig-school.cjs` (engine).
+- Rollback: `drop view public.v_school_summary, public.v_school_days; drop table public.school_levels; delete from public.event_types where code in ('school_day','school_graduated','school_full');`
+- Hosted status: NOT applied. Apply only after approval and a backup. Depends on the Daily Wheek migration (`event_types`).

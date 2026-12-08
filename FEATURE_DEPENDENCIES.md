@@ -54,3 +54,7 @@ Opt-in per town (`G.grid`). Reads buildings and their jobs/shops to size demand,
 ## Pig hospital
 
 Always on (no opt-in). Reads hospital buildings, pig health and position; writes `G.hospital` and three event kinds to the gameplay log. The power grid already protects hospitals during shortages. The Daily Wheek reads the events for health stories. City needs still count hospital and vet buildings for the health need.
+
+## Pig school
+
+Always on (no opt-in). Reads school buildings, teachers (pigs with a school job), pig age, job and health; writes `G.school` and three event kinds to the gameplay log. Pupils are piglets and adult pigs without a job. A pupil in class is hidden from the map like a hospital patient; sick pigs go to the hospital first. The Daily Wheek reads the events. City needs still count the school building for the School need.

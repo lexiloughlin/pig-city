@@ -783,6 +783,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 <script src="assets/js/daily-wheek.js"></script>
 <script src="assets/js/power-grid.js"></script>
 <script src="assets/js/pig-hospital.js"></script>
+<script src="assets/js/pig-school.js"></script>
 <script src="assets/js/real-towns.js"></script>
 <script src="assets/js/real-town-economy.js"></script>
 <script src="assets/js/opening-scene.js"></script>
@@ -914,6 +915,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   const TownEco = window.PigTownEconomy || null;
   const PigPowerGrid = window.PigPowerGrid || null;
 const PigHospital = window.PigHospital || null;
+const PigSchool = window.PigSchool || null;
   function uniqueFallbackName(used) {
     for (const suffix of ['II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']) {
       const n = NAMES.find(base => !used.has(base + ' ' + suffix));
@@ -2257,7 +2259,7 @@ const PigHospital = window.PigHospital || null;
     return PigArts.buy(work, customer, artWallet(customer), artWallet(work.owner), artAt(b), dayNum(),
       auctionPrice === undefined ? null : arts().charity, auctionPrice);
   }
-  function artReady(p) { return !lifeControls(p) && !p.state && !p.trip && ['home', 'city'].includes(pigMap(p)) && p.health > 60 && p.food > 35 && p.water > 35; }
+  function artReady(p) { return !lifeControls(p) && !p.state && !p.sch && !p.trip && ['home', 'city'].includes(pigMap(p)) && p.health > 60 && p.food > 35 && p.water > 35; }
   function artTick() {
     const s = arts(), day = dayNum(), h = hourNow(), clock = G.clock, places = artBuildings();
     const studios = places.filter(b => b.type === PigArts.studio), galleries = places.filter(b => b.type === PigArts.gallery);
@@ -3103,6 +3105,7 @@ const PigHospital = window.PigHospital || null;
   }
   function moodOf(p) {
     if (p.state) return '🏥';
+    if (p.sch) return '🏫';
     if (p.health < 50) return '🤒';
     const m = Math.min(p.food, p.water, p.joy);
     return m > 60 ? '😊' : m > 30 ? '😐' : '😟';
@@ -3175,6 +3178,7 @@ const PigHospital = window.PigHospital || null;
     const visibleHere = view === 'inside' && insideB && pigTargets.some(hit => hit.id === p.id);
     $('pTag').append(document.createTextNode(` · ${pigStatus(p)}${visibleHere && !p.artVisit ? ' · ' + insideName(insideB) : ''}`));
     renderArtProfile(p);
+    { const pu = PigSchool && G.school?.pupils?.[p.id]; if (pu && (pu.points > 0 || pu.graduated)) $('pTag').append(document.createTextNode(' · ' + (pu.graduated ? '🎓 Graduate' : '🏫 ' + PigSchool.gradeName(PigSchool.gradeOf(pu.points))))); }
     const skills = G.playtime?.skills?.[p.id];
     if (skills) $('pTag').append(document.createTextNode(' · ' + Object.entries(skills).map(([skill, xp]) => skill + ' Lv. ' + (1 + Math.floor(xp / 25))).join(' · ')));
     $('pigPlaytime').hidden = false;
@@ -4140,6 +4144,14 @@ const PigHospital = window.PigHospital || null;
         if (servedByDistrict(m, b)) lines.push('Customers come from the district crowds walking past.');
         else if (shopFrontage(m, b)) lines.push(`Standalone shop: about ${Math.round(60 / STAND_EVERY * (1 + STAND_DECOR * Math.min(4, decorNear(m, b))) * 10) / 10} customers a minute while staffed. Decorations nearby bring a few more, and shops in designed districts get the most.`);
         else lines.push('No road or sidewalk next to it, so customers can\'t reach it. Pave a sidewalk beside its door.');
+      }
+      if (b.type === 'school' && PigSchool) {
+        const S = PigSchool.norm(G.school), sm = PigSchool.summary(S), inC = G.pigs.filter(q => q.sch && q.sch.in && q.sch.x === b.x && q.sch.y === b.y).length, tc = workersAt(b).filter(q => q.working).length;
+        lines.push(`🪑 ${inC}/${PigSchool.seats(l)} seats in use · ${tc}/${PigSchool.teacherSlots(l)} teachers on duty (${Math.round(PigSchool.quality(tc, l) * 100)}% teaching quality) · learns ${PigSchool.CONFIG.learn_multiplier[l - 1]}× fast`);
+        lines.push(`Open weekdays ${PigSchool.CONFIG.open_hour}:00–${PigSchool.CONFIG.close_hour}:00 · covers ${PigSchool.coverage(l)} tiles (farther pupils get a 🚌 bus) · piglets and pigs without a job can attend`);
+        lines.push(`Town records: ${sm.pupils} pupil${sm.pupils === 1 ? '' : 's'} · ${sm.graduates} graduate${sm.graduates === 1 ? '' : 's'} 🎓 · ${sm.bus_trips} bus trip${sm.bus_trips === 1 ? '' : 's'}${sm.pupils ? ` · average ${sm.avg_points}/${PigSchool.CONFIG.graduate_at} points` : ''}`);
+        const top = Object.values(S.pupils).sort((a, c) => c.points - a.points).slice(0, 3).map(q => `${q.name} ${q.graduated ? '🎓' : Math.round(q.points)}`);
+        if (top.length) lines.push('Top pupils: ' + top.join(' · '));
       }
       if (b.type === 'hospital' && PigHospital) {
         for (const id of Object.keys(G.hospital?.waiting || {})) if (!G.pigs.some(q => q.id === id && !q.state && q.health < 60)) delete G.hospital.waiting[id]; // drop stale entries
@@ -5637,6 +5649,7 @@ const PigHospital = window.PigHospital || null;
   // ---------- jobs dashboard ----------
   function pigStatus(p) {
     if (p.state) return '🏥 At the hospital';
+    if (p.sch) return p.sch.in ? '🏫 In class' : p.sch.mode === 'bus' ? '🚌 School bus' : '🏫 Heading to school';
     const visit = p.artVisit && artDestinations.get(p.artVisit.place);
     if (visit) return p.artVisit.inside ? p.artVisit.kind + ' · ' + lvName(visit) : 'Heading to ' + lvName(visit);
     if (p.loc === 'park') { const a = parkAgents.find(q => q.p === p); return a && a.work ? (a.state === 'staff' ? `🎟️ Running a ride at ${PARK_NAME}` : `🚗 Heading to work at ${PARK_NAME}`) : `🎢 Having fun at ${PARK_NAME}`; }
@@ -6127,6 +6140,48 @@ const PigHospital = window.PigHospital || null;
       mayorSignature = '';
     }
   }
+  // ---------- school (assets/js/pig-school.js) ----------
+  function schoolsHome() { return G.buildings.filter(b => b.type === 'school'); }
+  function schoolEligible(p) { return !p.emma && !p.trip && (p.age < 90 || !jobOf(p)); }
+  function schoolEnd(p, sc, S, why) {
+    const run = p.sch; p.sch = null; if (!run || !run.in) return;
+    const gained = Math.round(run.gain * 10) / 10, pu = PigSchool.norm(S).pupils[p.id];
+    PigSchool.endDay(S, p.id);
+    if (sc) { p.x = sc.x * T + T; p.y = sc.y * T + 2 * T + 4; p.tx = p.x; p.ty = p.y + 30; p.hop = .5; }
+    trackEvent('school_day', p, { mode: run.mode0, points_gained: gained, points: pu ? pu.points : 0, grade: pu ? PigSchool.gradeOf(pu.points) : 0, stay_seconds: Math.round(run.t), teachers: run.teachers, ended: why }, sc);
+  }
+  function schoolTick(p, dt, hourH) {
+    const S = G.school = PigSchool.norm(G.school), open = PigSchool.isOpen(hourH, isWeekend());
+    if (p.sch) {
+      const sc = G.buildings.find(b => b.type === 'school' && b.x === p.sch.x && b.y === p.sch.y);
+      if (!sc || !open || p.health < 60 || p.food < 20 || p.water < 20) { schoolEnd(p, sc, S, !sc ? 'closed' : !open ? 'bell' : 'unwell'); return false; }
+      const dx = sc.x * T + T, dy = sc.y * T + 2 * T - 4;
+      if (p.sch.mode === 'bus') { // the school bus fetches a pupil who lives outside the school's coverage
+        p.sch.bt += dt; const f = Math.min(1, p.sch.bt / p.sch.total);
+        p.x = p.sch.x0 + (dx - p.sch.x0) * f; p.y = p.sch.y0 + (dy - p.sch.y0) * f; p.tx = p.x; p.ty = p.y;
+        if (f >= 1) p.sch.mode = 'walk'; return true;
+      }
+      if (!p.sch.in) { p.tx = dx; p.ty = dy; if (Math.hypot(dx - p.x, dy - p.y) < 5) { p.sch.in = true; p.sch.t = 0; p.sch.gain = 0; popup(p.x, p.y - 22, 'Class time 🏫', '#3c7ab8'); } return false; }
+      const teachers = workersAt(sc).filter(q => q.working).length, rate = PigSchool.learnRate(teachers, L(sc)) * dt;
+      p.sch.t += dt; p.sch.gain += rate; p.sch.teachers = teachers; p.joy = Math.min(100, p.joy + 2 * dt);
+      p.food = Math.max(0, p.food - .35 * dt); p.water = Math.max(0, p.water - .35 * dt);
+      const r = PigSchool.learn(S, { pig_id: p.id, name: p.name, points: rate });
+      if (r.graduated_now) {
+        p.joy = Math.min(100, p.joy + 20); popup(p.x, p.y - 22, 'Graduated! 🎓', '#d9455a'); G.stats.graduated = (G.stats.graduated || 0) + 1;
+        toast(`${p.name} graduated from school! 🎓`); trackEvent('school_graduated', p, { points: r.points }, sc);
+      }
+      return true;
+    }
+    if (!open || p.health < 60 || p.food < 30 || p.water < 30 || pigMap(p) !== 'home' || !schoolEligible(p) || Math.random() > dt * .4) return false;
+    const pu = S.pupils[p.id]; if (pu && pu.graduated) return false;
+    const list = schoolsHome().map(b => ({ id: b.trackingId || (b.x + ',' + b.y), x: b.x, y: b.y, lvl: L(b), b, occupied: G.pigs.filter(q => q.sch && q.sch.x === b.x && q.sch.y === b.y).length }));
+    const d = PigSchool.dispatch({ x: p.x / T, y: p.y / T }, list);
+    if (!d) return false;
+    if (d.queue) { if (PigSchool.markFull(S, d.school.id, dayNum())) { trackEvent('school_full', null, { workplace_type: 'school' }, d.school.b); toast('The schoolhouse is full today. A bigger school has more seats. 🏫'); } return false; }
+    const b = d.school.b; p.sch = { x: b.x, y: b.y, mode: d.mode, mode0: d.mode, in: false, t: 0, gain: 0, teachers: 0 };
+    if (d.mode === 'bus') { Object.assign(p.sch, { bt: 0, total: d.eta_s, x0: p.x, y0: p.y }); S.bus_trips++; popup(p.x, p.y - 22, 'School bus on the way 🚌', '#d9a000'); }
+    return false;
+  }
   function tick(dt) {
     refreshZones(dt);
     worldTick(dt); insideTick(dt); houseTick(dt); parkTick(dt); districtTick(dt); trafficTick(dt); standaloneTick(dt);
@@ -6152,6 +6207,7 @@ const PigHospital = window.PigHospital || null;
       pose.x = p.x; pose.y = p.y; pose.map = pigMap(p);
       p.age += dt; p.petCd = Math.max(0, p.petCd - dt); p.hop = Math.max(0, p.hop - dt);
       if (!p.leaveH) { p.leaveH = 7.3 + Math.random() * .9; p.backH = 16.8 + Math.random() * .9; }
+      if (p.sch && (p.trip || pigMap(p) !== 'home')) p.sch = null; // left for a trip or the park: class is over for them
       if (p.trip) { driveTick(p, dt); p.food = Math.max(0, p.food - .3 * dt); p.water = Math.max(0, p.water - .3 * dt); continue; }
       if (parkPigTick(p, dt)) continue; // at the amusement park (or just leaving for it)
       // hospital: check in when sick, get treated, come out healthy
@@ -6199,6 +6255,7 @@ const PigHospital = window.PigHospital || null;
           if (PigHospital) { PigHospital.admit(HS, { pig_id: p.id, name: p.name, day: dayNum(), health: p.health, hospital_id: hosp.trackingId || (hosp.x + ',' + hosp.y), mode: p.hospMode, hospital_lvl: L(hosp) }); trackEvent('hospital_admitted', p, { mode: p.hospMode || 'walk', health_before: Math.round(p.health) }, hosp); }
           continue;
         } }
+      if (PigSchool && !p.state && schoolTick(p, dt, hourH)) continue;
       p.food -= (has(p, 'foodie') ? .75 : .6) * dt; p.water -= (sn === 'Summer' ? .85 : .75) * dt;
       const inCity = pigMap(p) === 'city', dBase = inCity ? cityDecor : decor;
       const pk = inCity ? 0 : has(p, 'zoomies') ? parks * 2 : parks, dc = has(p, 'fancy') ? dBase * 2 : dBase;
@@ -6742,7 +6799,7 @@ const PigHospital = window.PigHospital || null;
   }
   const IS = 1.6, RW = OW / IS, RH = OH / IS, IC = 10, WALL_R = 2;
   const insidePigs = new Map();
-  function insideResidents(all) { if (!insideB) return []; const r = residents(); return G.pigs.filter(p => r.get(p.id) === insideB && (all || (!p.trip && pigMap(p) === 'home' && p.state !== 'admitted'))); }
+  function insideResidents(all) { if (!insideB) return []; const r = residents(); return G.pigs.filter(p => r.get(p.id) === insideB && (all || (!p.trip && pigMap(p) === 'home' && p.state !== 'admitted' && !(p.sch && p.sch.in)))); }
   function insideTick(dt) {
     if (view !== 'inside' || !insideB || isWork(insideB)) return;
     const dk = darkness(), spots = [];
@@ -9307,7 +9364,7 @@ const PigHospital = window.PigHospital || null;
   }
   // ---------- pigs moving through the house ----------
   const housePigs = new Map();
-  function houseResidents(all) { if (!insideB) return []; const r = residents(); return G.pigs.filter(p => r.get(p.id) === insideB && (all || (!p.trip && pigMap(p) === 'home' && p.state !== 'admitted'))); }
+  function houseResidents(all) { if (!insideB) return []; const r = residents(); return G.pigs.filter(p => r.get(p.id) === insideB && (all || (!p.trip && pigMap(p) === 'home' && p.state !== 'admitted' && !(p.sch && p.sch.in)))); }
   function roomPath(pl, from, to) {
     if (from === to) return [];
     const prev = new Map([[from, null]]), q = [from];
@@ -10084,7 +10141,7 @@ const PigHospital = window.PigHospital || null;
     }
     if (overlay === 3) {
       c.save(); c.globalCompositeOperation = 'multiply';
-      for (const p of G.pigs) { if (pigMap(p) !== mapName || p.trip || p.state === 'admitted') continue; const m = Math.min(p.joy, p.food, p.water), P = iso(p.x, p.y); const col = m > 60 ? '95,175,72' : m > 30 ? '242,194,48' : '217,69,90'; const g = c.createRadialGradient(P.x, P.y, 0, P.x, P.y, 70); g.addColorStop(0, `rgba(${col},.55)`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(P.x - 70, P.y - 70, 140, 140); }
+      for (const p of G.pigs) { if (pigMap(p) !== mapName || p.trip || p.state === 'admitted' || (p.sch && p.sch.in)) continue; const m = Math.min(p.joy, p.food, p.water), P = iso(p.x, p.y); const col = m > 60 ? '95,175,72' : m > 30 ? '242,194,48' : '217,69,90'; const g = c.createRadialGradient(P.x, P.y, 0, P.x, P.y, 70); g.addColorStop(0, `rgba(${col},.55)`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(P.x - 70, P.y - 70, 140, 140); }
       c.restore();
     }
   }
@@ -11980,7 +12037,7 @@ const PigHospital = window.PigHospital || null;
   function parkPigTick(p, dt) {
     if (p.loc === 'park') return true; // moved by parkTick
     if (p.emma || p.artVisit) return false;
-    if (pigMap(p) !== 'home' || p.state || p.trip || p.nap > 0) return false;
+    if (pigMap(p) !== 'home' || p.state || p.sch || p.trip || p.nap > 0) return false;
     const P = G.park; if (!P || !P.rides.length) return false;
     const h = hourNow(), wb = jobOf(p);
     if (wb && wb.map === 'park') {
@@ -12772,7 +12829,7 @@ const PigHospital = window.PigHospital || null;
       for (const st of sitters) items.push({ d: dw(st.x, st.y), f: (c) => drawSitter(c, st) });
       for (const rb of roombas) items.push({ d: dw(rb.x, rb.y), f: (c) => drawRoomba(c, rb) });
     }
-    if (!builder) for (const p of G.pigs) if (p.state !== 'admitted' && !lifeControls(p) && !p.trip && pigMap(p) === view && onS(p.x, p.y)) items.push({ d: dw(p.x, p.y), f: (c) => { drawPigAt(c, p); if (p.state === 'ambulance') { const q = iso(p.x, p.y); c.save(); c.font = '26px serif'; c.textAlign = 'center'; c.fillText('🚑', q.x, q.y - 34); c.restore(); } } });
+    if (!builder) for (const p of G.pigs) if (p.state !== 'admitted' && !(p.sch && p.sch.in) && !lifeControls(p) && !p.trip && pigMap(p) === view && onS(p.x, p.y)) items.push({ d: dw(p.x, p.y), f: (c) => { drawPigAt(c, p); if (p.state === 'ambulance') { const q = iso(p.x, p.y); c.save(); c.font = '26px serif'; c.textAlign = 'center'; c.fillText('🚑', q.x, q.y - 34); c.restore(); } } });
     if (street && view === street.m) items.push({ d: dw(street.x, street.y) + .001, f: (c) => drawStreetPig(c) });
     drawPigLayers(c, items, 'd');
     if (selBld && bl().includes(selBld)) footprint(c, selBld.x, selBld.y, sz(selBld.type), null, '#e9b93b', true);

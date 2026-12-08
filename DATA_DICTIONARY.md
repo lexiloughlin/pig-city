@@ -774,3 +774,13 @@ Save field: `G.grid` (opt-in, absent for old towns) holds the battery charge, ut
 | `v_hospital_summary` | Per game day: admissions, ambulance trips, waits, discharges, average stay, average health gained | Aggregates the view above. |
 
 Save field: `G.hospital` (absent for old towns) holds up to 60 patient records, who is waiting, and running totals. Pig fields `hosp`, `hospStay`, `hospIn`, `hospMode`, `amb` track the current stay.
+
+### Pig school (`school_levels`, `v_school_days`, `v_school_summary`)
+
+| Object | Purpose | Notes |
+|---|---|---|
+| `school_levels` | Per level: `seats`, `teacher_slots`, `coverage_tiles`, `learn_multiplier` | Configuration. Mirrors `CONFIG` in `assets/js/pig-school.js`. |
+| `v_school_days` | One row per pupil per school day: arrival mode (walk or bus), points gained, total points, grade, seconds in class, teachers on duty | From kind `school_day`. |
+| `v_school_summary` | Per game day: lessons, pupils, bus trips, average points gained, average teachers, graduates, full-class days | Aggregates the view above plus kinds `school_graduated` and `school_full`. |
+
+Save field: `G.school` (absent for old towns) holds each pupil's points, days attended and graduation, plus bus-trip and full-class counters. Pig field `sch` tracks the current class; it is cleared when a pig leaves for a trip or the park.

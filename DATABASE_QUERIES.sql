@@ -197,6 +197,11 @@ select game_day, admissions, ambulance_trips, waited, discharges, avg_stay_secon
 -- Pig hospital: pigs that had to wait for a bed.
 select game_day, pig_id from public.v_hospital_visits where kind = 'hospital_waiting' order by game_day;
 
+-- Pig school: lessons, pupils, bus trips, learning, graduates and full-class days by game day.
+select game_day, lessons, pupils, bus_trips, avg_points_gained, avg_teachers, graduates, full_class_days from public.v_school_summary order by game_day;
+-- Pig school: pupils who learned the most.
+select pig_id, sum(points_gained) as points_gained, count(*) as lessons from public.v_school_days group by pig_id order by points_gained desc limit 5;
+
 -- SQL Chat uses the same accepted checkpoint projections through a narrow RPC.
 -- It is checked in but not deployed. Replace the town UUID with an owned town;
 -- the RPC enforces its fixed report catalog and 25-row maximum.

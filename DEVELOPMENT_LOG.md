@@ -171,3 +171,11 @@ Removed the TCB gathering, banner, hats, confetti and debug trigger. Adam no lon
 - History: new events `hospital_admitted`, `hospital_discharged`, `hospital_waiting` through the existing log. The Daily Wheek turns them into stories.
 - Tests: `node scripts/test-pig-hospital.cjs`, `PIGCITY_PGLITE=<path> node scripts/test-pig-hospital-db.cjs`. Headless: 5 sick pigs, 3 beds: 5 ambulance trips, 2 waited, all discharged at 98+. An 🚑 is drawn over a pig while it is being fetched. Not tested: hosted database, two devices, a long play-through.
 - Double-check pass: fixed stale hospital waiting-list entries (a pig that healed or left kept blocking sicker-first admissions and inflated "waiting"); moved the Power grid, Daily Wheek and hospital report queries in DATABASE_QUERIES.sql above the assistant section and made the Daily Wheek one runnable without placeholders, which an older database test (test-cloud-town-projection) had caught. Headless checks: heal while waiting, demolish hospital during an ambulance trip, save and reload mid-treatment, grid + hospital + Wheek at 3x with no console errors.
+
+## Pig school as a system
+- Piglets and pigs without a job go to school on weekdays 8:00-14:00. Inside the school's coverage they walk; farther away a 🚌 school bus fetches them. A full school turns pupils away (once a day a toast and a Daily Wheek item).
+- Learning depends on teachers on duty (none: 30% quality, full staff: 100%) and the school level. Reaching 100 points graduates a pupil (🎓 badge, a happy boost, a Wheek headline). Graduating does not change wages.
+- The school panel shows seats, teachers, quality, town records and top pupils. The pig panel shows "In class" and grade.
+- Events `school_day`, `school_graduated`, `school_full` through the existing log; two summary views.
+- Tests: `node scripts/test-pig-school.cjs`, `PIGCITY_PGLITE=<path> node scripts/test-pig-school-db.cjs`. Headless: 6 jobless pigs, 4 seats, bus trips, learning, a graduation, no console errors. Bugs found and fixed while testing: learning was rounded away each tick, and a pig that left class for a trip stayed hidden.
+- Also: tightened header buttons so Sign in stays on the first row at 1280px. Installed Electron here and ran the 21 browser tests: 7 fail identically on the earlier commit (environment), the arts test failed once and passed twice on rerun.

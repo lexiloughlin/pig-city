@@ -57,3 +57,7 @@ Plant build cost, capacity, daily cost, pollution and pattern: `energy_sources` 
 ## Pig hospital
 
 Beds 3/4/6, coverage 10/14/20 tiles, healing 1x/1.5x/2x by level: `hospital_levels` and `CONFIG` in `assets/js/pig-hospital.js`. Ambulance speed 6 tiles per second plus 4 seconds dispatch. A pig goes in below 60 health and leaves at 98 (and fed and watered over 85). Stays are free; no money is created or moved. First-guess values, not yet tuned by play.
+
+## Pig school
+
+Seats 4/6/8, teacher slots 2/3/4, coverage 10/14/20 tiles, learning 1x/1.5x/2x by level: `school_levels` and `CONFIG` in `assets/js/pig-school.js`. Open weekdays 8:00-14:00 game time. Learning is 1.2 points per second times teaching quality (30% with no teacher on duty, up to 100% with a full staff) times the level multiplier; 100 points graduates. Bus 6 tiles per second plus 4 seconds dispatch. No money is created or moved and wages are unchanged. First-guess values, not yet tuned by play.

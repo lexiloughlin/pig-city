@@ -62,3 +62,14 @@ Work through these gates in order. Link evidence from the feature change, and re
 | Daily Wheek | "leaves the hospital healthy", "waits for a free hospital bed", "An ambulance fetches {pig}" |
 | Tests | `test-pig-hospital.cjs`, `test-pig-hospital-db.cjs`, Daily Wheek tests, headless run with 5 sick pigs and 3 beds |
 | Not done | Staff effect on healing, hospital fees, hosted migration, two-device check |
+
+## Pig school
+
+| Step | Result |
+|---|---|
+| Design and database | `school_levels`, event types, two views, rollback noted; hosted apply pending approval |
+| Logic | `pig-school.js`: opening hours, teaching quality from teachers on duty, walk or school bus by coverage, seats and full-class counting, grades, one-time graduation |
+| Frontend | School panel (seats, teachers, quality, records, top pupils); pig panel shows "In class", grade and Graduate; popups and a graduation toast |
+| Daily Wheek | "{pig} graduates from school", "The schoolhouse is full today" |
+| Tests | `test-pig-school.cjs`, `test-pig-school-db.cjs`, Daily Wheek tests, headless run with 6 jobless pigs, 4 seats |
+| Not done | School bus drawn on the map, graduates earning more (kept out so wages stay unchanged), per-grade lessons, hosted migration, two-device check |

@@ -1,0 +1,40 @@
+// PIGCITY_PGLITE=/absolute/path/to/@electric-sql/pglite node scripts/test-pig-school-db.cjs
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { PGlite } = require(process.env.PIGCITY_PGLITE || '@electric-sql/pglite');
+const S = require('../assets/js/pig-school.js');
+const dir = join(__dirname, '../supabase/migrations');
+const alice = '10000000-0000-0000-0000-000000000001', bob = '10000000-0000-0000-0000-000000000002', town = '20000000-0000-0000-0000-000000000001';
+(async () => {
+  const db = await PGlite.create(), rows = async (s, p) => (await db.query(s, p)).rows;
+  await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth;
+    create table auth.users (id uuid primary key, email text);
+    create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid$$;
+    grant usage on schema auth to anon, authenticated; create view public.pig_summary as select 1 as x;`);
+  for (const f of ['20261113014625_gameplay_events_local_first.sql', '20261208080000_event_types_daily_wheek.sql', '20261208110000_pig_school.sql']) await db.exec(readFileSync(join(dir, f), 'utf8'));
+  await db.exec(readFileSync(join(dir, '20261208110000_pig_school.sql'), 'utf8')); // idempotent
+  const lv = await rows('select * from public.school_levels order by level');
+  assert.equal(lv.length, 3);
+  for (const r of lv) assert.deepEqual([r.seats, r.teacher_slots, r.coverage_tiles, +r.learn_multiplier], [S.seats(r.level), S.teacherSlots(r.level), S.coverage(r.level), S.CONFIG.learn_multiplier[r.level - 1]], 'level ' + r.level);
+  await rows('insert into auth.users (id) values ($1), ($2)', [alice, bob]);
+  await rows('insert into public.gameplay_towns (player_id, town_id) values ($1, $3), ($2, $3)', [alice, bob, town]);
+  const ev = (p, id, kind, day, data, entity) => rows(`insert into public.gameplay_events (player_id,event_id,town_id,kind,entity_id,game_day,game_time,occurred_at,data,payload) values ($1,$2,$3,$4,$5,$6,0,now(),$7::jsonb,'{}')`, [p, id, town, kind, entity, day, JSON.stringify(data)]);
+  const pig = 'c0000000-0000-4000-8000-000000000001', pig2 = 'c0000000-0000-4000-8000-000000000002';
+  await ev(alice, 's1', 'school_day', 4, { mode: 'bus', points_gained: 20, points: 20, grade: 0, stay_seconds: 15, teachers: 2 }, pig);
+  await ev(alice, 's2', 'school_day', 4, { mode: 'walk', points_gained: 10, points: 10, grade: 0, stay_seconds: 9, teachers: 0 }, pig2);
+  await ev(alice, 's3', 'school_graduated', 4, { points: 100 }, pig);
+  await ev(alice, 's4', 'school_full', 4, {}, null);
+  await ev(bob, 's5', 'school_day', 4, { mode: 'walk', points_gained: 5, points: 5, grade: 0, stay_seconds: 3, teachers: 1 }, pig);
+  const as = async (role, user = '') => { await db.exec('reset role'); await rows("select set_config('request.jwt.claim.sub', $1, false)", [user]); await db.exec('set role ' + role); };
+  await as('authenticated', alice);
+  const sm = (await rows('select * from public.v_school_summary'))[0];
+  assert.deepEqual([sm.lessons, sm.pupils, sm.bus_trips, +sm.avg_points_gained, +sm.avg_teachers, sm.graduates, sm.full_class_days], [2, 2, 1, 15, 1, 1, 1]);
+  await as('authenticated', bob);
+  const bs = (await rows('select * from public.v_school_summary'))[0]; assert.deepEqual([bs.lessons, bs.graduates], [1, 0]);
+  assert.equal((await rows('select count(*)::int n from public.v_school_days'))[0].n, 1, 'lessons are per account');
+  await assert.rejects(() => rows('update public.school_levels set seats = 99'), /permission/i);
+  await as('anon'); await assert.rejects(() => rows('select * from public.v_school_days'), /permission/i);
+  await db.close();
+  console.log('PASS Pig school database: idempotent migration, seed equals engine config, summary view, per-account isolation, read-only config, signed-out denied');
+})().catch(e => { console.error(e); process.exit(1); });

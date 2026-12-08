@@ -90,3 +90,7 @@ Built on the existing event log with one configuration table and three views ([m
 ## Pig hospital
 
 Built on the existing event log with one configuration table and two views ([migration](supabase/migrations/20261208100000_pig_hospital.sql)), tested locally, not applied to the hosted project. Patient records live in the town save (`G.hospital`, absent in old saves, capped at 60 records); history is the append-only `gameplay_events` kinds `hospital_admitted`, `hospital_discharged`, `hospital_waiting`. Hospital stays are free, so no money moves.
+
+## Pig school
+
+Built on the existing event log with one configuration table and two views ([migration](supabase/migrations/20261208110000_pig_school.sql)), tested locally, not applied to the hosted project. Pupil progress lives in the town save (`G.school`, absent in old saves); history is the append-only `gameplay_events` kinds `school_day`, `school_graduated`, `school_full`. Nothing here creates money or changes wages.
