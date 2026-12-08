@@ -893,6 +893,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     artstudio: { name: PigArts.names.artstudio, ic: '🎨', cat: 'biz', cost: 90, desc: 'Painting, pottery and art lessons. Includes 60 coins of working capital.' },
     artgallery: { name: PigArts.names.artgallery, ic: '🖼️', cat: 'biz', cost: 110, desc: 'Original artworks, consignment and rotating exhibitions. Includes 70 coins of working capital.' },
     hutch:  { name: 'Cavy Cottage', ic: '🏡', cat: 'home', cost: 70, desc: 'A home for 4 pigs with rooms you can furnish (needs a 2×2 patch)' },
+    aptower: { name: 'Wheek Heights Apartments', ic: '🏢', cat: 'home', cost: 300, desc: 'An apartment skyscraper with a lobby and 8 apartments. Homes for 16 pigs (needs a 2×2 patch)' },
     hay:    { name: 'Hay Field', ic: '🌾', cat: 'home', cost: 30, desc: '+1 🌾 every 6s. Slower in winter.' },
     water:  { name: 'Water Tower', ic: '💧', cat: 'home', cost: 25, desc: '+1 💧 every 5s. Faster when it rains.' },
     garden: { name: 'Veggie Garden', ic: '🫑', cat: 'home', cost: 55, desc: '+1 🫑 every 10s. Faster when it rains.' },
@@ -1511,6 +1512,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const every = k => +(RATE[k] / MULT[l - 1]).toFixed(1) + 's';
     switch (t) {
       case 'hutch': return `Room for ${CAP[l - 1]} pigs`;
+      case 'aptower': return `Lobby and ${APT_UNITS} apartments · room for ${APT_UNITS * APT_PER_UNIT} pigs`;
       case 'hay': return `+1 🌾 every ${every('hay')}`;
       case 'warehouse': return `${24*l} units per ingredient · distribution storage`;
       case 'water': return `+1 💧 every ${every('water')}`;
@@ -2755,10 +2757,14 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     for (const p of G.pigs) if (!p.mainPig && OLD_NAMES.has(p.name)) { const n = NAMES.find(n => !used.has(n)); if (n) { used.add(n); p.name = n; } }
   }
 
-  const SIZE = { warehouse:2, 'lantern-night-market': 2, artstudio: 2, artgallery: 2, resorthotel:2, casino:2, resortpool:2, showstage:2, police: 2, fire: 2, church: 2, school: 2, townhall: 2, hutch: 2, hospital: 2, office: 2, pcse: 2, bbb: 2, bronsonbank: 2, misomarket: 2, wheekcoffee: 2 };
+  const SIZE = { warehouse:2, 'lantern-night-market': 2, artstudio: 2, artgallery: 2, resorthotel:2, casino:2, resortpool:2, showstage:2, police: 2, fire: 2, church: 2, school: 2, townhall: 2, hutch: 2, aptower: 2, hospital: 2, office: 2, pcse: 2, bbb: 2, bronsonbank: 2, misomarket: 2, wheekcoffee: 2 };
   const sz = t => SIZE[t] || 1;
   const PER_CASTLE = 4;
-  const capacity = () => G.buildings.filter(b => b.type === 'hutch').reduce((n, b) => n + CAP[L(b) - 1], 0);
+  // Apartment towers: 8 apartments, 2 pigs each. They are one level only, so L() never changes their size.
+  const APT_UNITS = 8, APT_PER_UNIT = 2;
+  const isHousing = b => b.type === 'hutch' || b.type === 'aptower';
+  const capOf = b => b.type === 'aptower' ? APT_UNITS * APT_PER_UNIT : CAP[L(b) - 1];
+  const capacity = () => G.buildings.filter(isHousing).reduce((n, b) => n + capOf(b), 0);
   const count = t => allB().filter(b => b.type === t).length;
   const covers = (b, x, y) => x >= b.x && x < b.x + sz(b.type) && y >= b.y && y < b.y + sz(b.type);
   const at = (x, y) => bl().find(b => covers(b, x, y));
@@ -3792,6 +3798,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if (B[b.type] && B[b.type].unknown) { toast('This building comes from a newer version of Pig City. Update the game to upgrade it.'); return false; }
     if (DECOR[b.type]) { toast('Decorations are already perfect just the way they are. 🌷'); return false; }
     if (readOnly || saveLocked) { toast('Town is read-only or saving is locked.'); return false; }
+    if (b.type === 'aptower') { toast('Apartment towers come fully built. Furnish each apartment instead! 🛋️'); return false; }
     if (l >= 3) { toast(`${lvName(b)} is already fully upgraded! ⭐⭐⭐`); return false; }
     const cost = upCost(b);
     if (G.coins < cost) { toast(`You need ${cost} 🪙 to upgrade to ${lvName(b, l + 1)}.`); return false; }
@@ -3967,6 +3974,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       $('upBtn').disabled = rollerPlaysLeft <= 0;
       $('upBtn').onclick = () => { if (rollerPlaysLeft > 0) startRollerCoaster(); };
     } else if (DECOR[b.type]) { $('bLvl').textContent = 'Decoration'; $('bNext').textContent = ''; $('upBtn').hidden = true; }
+    else if (b.type === 'aptower') { $('bNext').textContent = 'Open the building to furnish the lobby and each apartment.'; $('upBtn').hidden = true; }
     else if (l < 3) {
       $('bNext').innerHTML = `<b>Next: ${lvName(b, l + 1)}</b> · ${perkText(b.type, l + 1)}`;
       $('upBtn').hidden = false; $('upBtn').textContent = `Upgrade for ${upCost(b)} 🪙`; $('upBtn').disabled = G.coins < upCost(b);
@@ -4471,9 +4479,9 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const list = listOf(m), inBox = b => b.x < x + w && b.x + sz(b.type) > x && b.y < y + h && b.y + sz(b.type) > y;
     const hits = list.filter(b => B[b.type] && inBox(b));
     let room = capacity() - G.pigs.length, keptHomes = 0;
-    const homes = hits.filter(b => b.type === 'hutch').sort((a, b) => CAP[L(a) - 1] - CAP[L(b) - 1]);
+    const homes = hits.filter(isHousing).sort((a, b) => capOf(a) - capOf(b));
     const keep = new Set();
-    for (const home of homes) { if (CAP[L(home) - 1] <= room) room -= CAP[L(home) - 1]; else { keep.add(home); keptHomes++; } }
+    for (const home of homes) { if (capOf(home) <= room) room -= capOf(home); else { keep.add(home); keptHomes++; } }
     const buildings = hits.filter(b => !keep.has(b));
     const tiles = [];
     for (let ty = y; ty < y + h; ty++) for (let tx = x; tx < x + w; tx++) {
@@ -4546,7 +4554,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if (tool === 'broom' || tool === 'road' || tool === 'path' || tool === 'zone' || tool === 'bridge' || tool === 'island') return;
     if (tool === 'bulldoze') {
       const b = pickBuilding(s) || at(tx, ty); if (!b) { if (removeRoadAt(mapOfView(), tx, ty)) { popup(tx * T + T / 2, ty * T + 10, 'Cleared!', INK, view); sfx('tap'); hudRes(); save(); } return; }
-      if (b.type === 'hutch' && (capacity() - CAP[L(b) - 1]) < G.pigs.length) { toast("Can't remove that home, your pigs need the room!"); return; }
+      if (isHousing(b) && (capacity() - capOf(b)) < G.pigs.length) { toast("Can't remove that home, your pigs need the room!"); return; }
       const refund = removeBuilding(b, bl()); G.coins += refund; dropEmptyDistricts(mapOfView()); pruneTodayEarnings();
       popup(b.x * T + T / 2, b.y * T + 10, '+' + refund + ' 🪙', INK, view); sfx('tap'); hudRes(); syncTools(); save(); return;
     }
@@ -4648,7 +4656,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     'clover-produce-stand': { wall: 1, floor: 0 },
     artstudio: {wall:0,floor:7}, artgallery: {wall:8,floor:6}, resorthotel:{wall:0,floor:6},casino:{wall:8,floor:6},resortpool:{wall:1,floor:1},showstage:{wall:8,floor:5},office: { wall: 2, floor: 1 }, factory: { wall: 6, floor: 4 }, market: { wall: 1, floor: 1 }, sushi: { wall: 3, floor: 0 }, dealer: { wall: 7, floor: 5 }, pcse: { wall: 5, floor: 6 }, bbb: { wall: 8, floor: 6 },
     bronsonbank: { wall: 8, floor: 6 }, tokiramen: { wall: 3, floor: 0 }, mochibakery: { wall: 0, floor: 7 }, misomarket: { wall: 1, floor: 1 }, wheekcoffee: { wall: 9, floor: 0 }, adamlaw: { wall: 8, floor: 6 } };
-  const isHome = b => !!b && (b.type === 'hutch' || b.type === 'townhouse');
+  const isHome = b => !!b && (b.type === 'hutch' || b.type === 'townhouse' || b.type === 'aptower');
   const canEnter = b => !!b && (isHome(b) || Object.hasOwn(WORKPLACES, b.type) || Object.hasOwn(JOBS, b.type) ||
     Object.hasOwn(PigWorkplaceInteriors.rooms, b.type));
   const isWork = b => !!b && !isHome(b) && canEnter(b);
@@ -5818,12 +5826,12 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     else { p.x = tr.x; p.y = tr.y; p.tx = p.x; p.ty = p.y; p.wait = 1; popup(p.x, p.y - 20, 'Home! 🏡', '#5f8f2e'); }
   }
   function residents() {
-    const hs = G.buildings.filter(b => b.type === 'hutch');
+    const hs = G.buildings.filter(isHousing);
     // each castle keeps its place in line, so moving one doesn't shuffle who lives where
     { let top = hs.reduce((mx, b) => Math.max(mx, b.ord ?? -1), -1); for (const b of hs.filter(b => b.ord === undefined).sort((a, b) => a.y - b.y || a.x - b.x)) b.ord = ++top; }
     const map = new Map(), castles = hs.sort((a, b) => a.ord - b.ord);
     let ci = 0, n = 0;
-    for (const p of G.pigs) { while (castles[ci] && n >= CAP[L(castles[ci]) - 1]) { ci++; n = 0; } if (!castles[ci]) break; map.set(p.id, castles[ci]); n++; }
+    for (const p of G.pigs) { while (castles[ci] && n >= capOf(castles[ci])) { ci++; n = 0; } if (!castles[ci]) break; map.set(p.id, castles[ci]); n++; }
     return map;
   }
   const cozyOf = b => { const its = b && (isHome(b) && b.house ? b.house.items : b.room ? b.room.items : null); return its ? its.reduce((s, it) => s + (F[it.k] ? F[it.k].cozy : 0), 0) : 0; };
@@ -6929,7 +6937,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if (sprEntry(b)?.height) return sprEntry(b).height;
     if (VacationIsland.types.includes(b.type)) return b.type==='resorthotel' ? 140+L(b)*20 : ({casino:80,resortpool:30,showstage:60,palm:55,resortsign:85})[b.type];
     const l = L(b) - 1;
-    const H = ({ hutch: [80, 84, 116], hospital: [44, 56, 68], vet: [50, 50, 50], bank: [60, 70, 120], 'popcorn-kiosk': [52, 64, 72], 'clover-produce-stand': [52, 64, 72], 'sizzle-hotpot': [52, 64, 72], 'lantern-night-market': [48, 48, 48], cafe: [52, 64, 72], salon: [50, 62, 70], toys: [52, 64, 72], sitter: [36, 40, 44], roomba: [12, 12, 12], water: [48, 52, 50], hay: [10, 18, 30], garden: [10, 10, 30], park: [40, 40, 40], tree: [46, 46, 46], citytree: [46, 46, 46], flowers: [10, 10, 10], bench: [22, 22, 22], lantern: [42, 42, 42], streetlamp: [46, 46, 46], pond: [8, 8, 8], fountain: [32, 32, 32], office: [124, 148, 172], factory: [48, 50, 52], market: [30, 34, 36], sushi: [36, 40, 44], dealer: [32, 36, 40], pcse: [80, 92, 104], bbb: [180, 206, 232],
+    const H = ({ aptower: [150, 150, 150], hutch: [80, 84, 116], hospital: [44, 56, 68], vet: [50, 50, 50], bank: [60, 70, 120], 'popcorn-kiosk': [52, 64, 72], 'clover-produce-stand': [52, 64, 72], 'sizzle-hotpot': [52, 64, 72], 'lantern-night-market': [48, 48, 48], cafe: [52, 64, 72], salon: [50, 62, 70], toys: [52, 64, 72], sitter: [36, 40, 44], roomba: [12, 12, 12], water: [48, 52, 50], hay: [10, 18, 30], garden: [10, 10, 30], park: [40, 40, 40], tree: [46, 46, 46], citytree: [46, 46, 46], flowers: [10, 10, 10], bench: [22, 22, 22], lantern: [42, 42, 42], streetlamp: [46, 46, 46], pond: [8, 8, 8], fountain: [32, 32, 32], office: [124, 148, 172], factory: [48, 50, 52], market: [30, 34, 36], sushi: [36, 40, 44], dealer: [32, 36, 40], pcse: [80, 92, 104], bbb: [180, 206, 232],
       finoffice: [72, 94, 116], hedge: [16, 16, 16], planter: [18, 18, 18], table: [30, 30, 30], busstop: [36, 36, 36], parkedcar: [18, 18, 18], mailbox: [22, 22, 22], trash: [18, 18, 18], coffeecart: [34, 34, 34], tunnel: [16, 16, 16], statue: [46, 46, 46], ticker: [44, 44, 44],
       police: [56, 64, 72], fire: [74, 82, 90], post: [50, 54, 58], furniture: [44, 48, 52], clothes: [44, 48, 52],
       diner: [46, 50, 54], store: [50, 56, 62], library: [48, 52, 56], school: [66, 74, 82], church: [100, 100, 100], townhall: [102, 102, 102],
@@ -7890,6 +7898,25 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         kdoor(c, o, 'L', .786, .39, .59, 14, '#795b55');
         break;
       }
+      case 'aptower': {
+        // Wheek Heights: a warm brick-and-cream apartment skyscraper with balconies and a glass lobby door
+        const h = 150, wall = '#ecc8b0', trim = '#fffaf2', glass = '#9fd3de';
+        shadowQ(c, o, .12, .12, 1.76, 1.76, h);
+        box(c, o, .1, .1, 1.8, 1.8, 0, 18, '#d9a98c');
+        kdoor(c, o, 'L', 1.9, .7, 1.3, 17, glass);
+        box(c, o, .6, 1.9, .8, .12, 17, 3, '#b86a7e');
+        box(c, o, .18, .18, 1.64, 1.64, 18, h - 18, wall);
+        for (let z = 18 + 22; z < h - 4; z += 22) cornice(c, o, .18, .18, 1.64, 1.64, z, trim, 2);
+        windowsL(c, o, 1.82, .26, 1.74, 26, h - 8, 4, 5, .22);
+        windowsR(c, o, 1.82, .26, 1.74, 26, h - 8, 4, 5, .22);
+        for (let z = 40; z < h - 10; z += 44) { box(c, o, .34, 1.82, .4, .12, z, 3, trim); box(c, o, 1.26, 1.82, .4, .12, z, 3, trim); }
+        cornice(c, o, .18, .18, 1.64, 1.64, h, trim, 5);
+        box(c, o, .5, .5, 1.0, .9, h + 5, 12, '#d9a98c');
+        box(c, o, .62, .62, .26, .26, h + 17, 8, '#8f6a58');
+        wallTextL(c, o, 1.82, .42, 34, 'WHEEK HEIGHTS', '#8a4a63', 7);
+        { const [x, y] = IP(o, 1.0, 1.0, h + 25); c.strokeStyle = '#8a4a63'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - 16); c.stroke(); flag(c, x, y - 16, '#d9455a'); }
+        break;
+      }
       case 'hutch': {
         if (lv < 3 && houseStyle(b)) { houseArt(c, o, b, lv); break; }
         const wall = ['#f5dcc3', '#e7b0b8', '#b7cfc5'][lv - 1];
@@ -8584,21 +8611,28 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     2: { W: 14, H: 10, rooms: [['Living Room', 0, 0, 6, 5], ['Kitchen', 6, 0, 4, 4], ['Bathroom', 10, 0, 4, 4], ['Bedroom', 0, 5, 6, 5], ['Playroom', 6, 4, 8, 6]] },
     3: { W: 16, H: 11, rooms: [['Living Room', 0, 0, 6, 5], ['Kitchen', 6, 0, 5, 4], ['Dining Room', 11, 0, 5, 4], ['Bedroom', 0, 5, 6, 6], ['Bathroom', 6, 4, 4, 3], ['Media Room', 6, 7, 4, 4], ['Playroom', 10, 4, 6, 7]] }
   };
+  // Apartment tower: one central lobby with the front door, and an apartment on each side of it. Apartments only
+  // have a door to the lobby (never to each other), so each one is its own private home.
+  PLANS.apt = { W: 16, H: 12, lobby: 'Lobby', rooms: [
+    ['Lobby', 6, 0, 4, 12],
+    ['Apartment 1A', 0, 0, 6, 3], ['Apartment 1B', 0, 3, 6, 3], ['Apartment 1C', 0, 6, 6, 3], ['Apartment 1D', 0, 9, 6, 3],
+    ['Apartment 2A', 10, 0, 6, 3], ['Apartment 2B', 10, 3, 6, 3], ['Apartment 2C', 10, 6, 6, 3], ['Apartment 2D', 10, 9, 6, 3]] };
   const ROOM_STYLE = { 'Living Room': [0, 0], Kitchen: [3, 1], Bedroom: [4, 2], Bathroom: [2, 1], Playroom: [1, 3], 'Dining Room': [3, 0], 'Media Room': [5, 6] };
   const HOUSE_CATS = [['floor', '🛋️ Living'], ['bed', '🛏️ Bedroom'], ['kitchen', '🍳 Kitchen & bath'], ['sweet', '🧁 Sweets & café'], FOOD_CAT, ['wall', '🖼️ Wall decor'], ['style', '🎨 Walls & floor'], ['tool', '🛠️ Tools']];
   const WALL_H = [6, 14, 60], WALL_MODES = ['Walls down', 'Cutaway', 'Walls up'];
   const isHouse = () => view === 'inside' && isHome(insideB);
   const planCache = {};
   function planOf(b) {
-    const lv = L(b); if (planCache[lv]) return planCache[lv];
+    const lv = b.type === 'aptower' ? 'apt' : L(b); if (planCache[lv]) return planCache[lv];
     const P = PLANS[lv], rooms = P.rooms.map(([name, x, y, w, h]) => ({ name, x, y, w, h }));
     const doors = [];
     for (const a of rooms) for (const r of rooms) {
       if (a === r) continue;
+      if (P.lobby && a.name !== P.lobby && r.name !== P.lobby) continue;
       if (a.x + a.w === r.x) { const v0 = Math.max(a.y, r.y), v1 = Math.min(a.y + a.h, r.y + r.h); if (v1 - v0 >= 1) doors.push({ dir: 'v', k: r.x, s: Math.floor((v0 + v1 - 1) / 2), a, b: r }); }
       if (a.y + a.h === r.y) { const u0 = Math.max(a.x, r.x), u1 = Math.min(a.x + a.w, r.x + r.w); if (u1 - u0 >= 1) doors.push({ dir: 'u', k: r.y, s: Math.floor((u0 + u1 - 1) / 2), a, b: r }); }
     }
-    const front = rooms.find(r => r.y + r.h === P.H && r.x + r.w === P.W) || rooms[rooms.length - 1];
+    const front = (P.lobby && rooms.find(r => r.name === P.lobby)) || rooms.find(r => r.y + r.h === P.H && r.x + r.w === P.W) || rooms[rooms.length - 1];
     const entry = { dir: 'u', k: P.H, s: front.x + Math.floor(front.w / 2), a: front, b: null };
     // wall pieces, one tile long each; the visible face belongs to the room on the +u / +v side
     const segs = [];
@@ -8617,8 +8651,9 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   const roomAt = (pl, x, y) => pl.rooms.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
   function ensureHouse(b) {
     if (b.house) return b.house;
-    const H = b.house = { items: [], style: {}, sel: 'Living Room' };
+    const H = b.house = { items: [], style: {}, sel: b.type === 'aptower' ? 'Lobby' : 'Living Room' };
     for (const [n, s] of Object.entries(ROOM_STYLE)) H.style[n] = { wall: s[0], floor: s[1] };
+    if (b.type === 'aptower') for (const r of planOf(b).rooms) H.style[r.name] = r.name === 'Lobby' ? { wall: 5, floor: 6 } : { wall: [0, 3, 4, 2][(r.y / 3 | 0) % 4], floor: r.x ? 1 : 0 };
     // move anything bought for the old one-room interior into the living room
     if (b.room) {
       H.style['Living Room'] = { wall: b.room.wall || 0, floor: b.room.floor || 0 };
@@ -8640,14 +8675,16 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     Bathroom: ['bathtub', 'toilet', 'bathroom_sink'],
     Playroom: ['toybox', 'tunnel', 'plant'],
     'Dining Room': ['table', 'chair', 'plant'],
-    'Media Room': ['tv', 'couch', 'plant']
+    'Media Room': ['tv', 'couch', 'plant'],
+    Lobby: ['couch', 'plant', 'lamp'],
+    Apartment: ['bed', 'couch', 'table', 'fridge', 'plant']
   };
   // Only new, empty homes and newly unlocked rooms receive starter furniture.
   // Never fill an existing room the player deliberately emptied.
   function furnishStarterRooms(b, rooms) {
     const H = ensureHouse(b);
     for (const room of rooms) {
-      for (const k of STARTER_ROOMS[room.name] || []) {
+      for (const k of STARTER_ROOMS[room.name] || STARTER_ROOMS[room.name.replace(/ \d[A-Z]$/, '')] || []) {
         if (!F[k]) continue;
         let placed = false;
         for (let y = room.y; y < room.y + room.h && !placed; y++) {
