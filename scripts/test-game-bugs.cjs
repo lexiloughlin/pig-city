@@ -13,4 +13,10 @@ test('Save-controlled names are encoded before HTML rendering',()=>{
  assert.ok(html.includes('escH(relsHTML).replace(/\\n/g, \'<br>\')'),'relationship names must be encoded');
  assert.ok(html.includes("${escH(relsHTML).replace(/\\n/g, '<br>')}"));
 });
+test('Product header stays Pig City at every progression tier',()=>{
+ const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+ assert.ok(html.includes('<div class="title" id="townTitle">Pig City</div>'));
+ assert.ok(html.includes("setT('townTitle', `Pig City · ${G.pigs.length} pig${G.pigs.length === 1 ? '' : 's'}`)"));
+ assert.ok(!html.includes("setT('townTitle', townTitle("));
+});
 (async()=>{let failures=0;for(const [name,fn]of tests){try{await fn();console.log('PASS',name)}catch(e){failures++;console.error('FAIL',name,e.message)}}process.exitCode=failures?1:0;})();

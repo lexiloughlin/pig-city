@@ -383,7 +383,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   <header>
     <div>
       <h1>Pig City</h1>
-      <div class="title" id="townTitle">Pig Hamlet</div>
+      <div class="title" id="townTitle">Pig City</div>
     </div>
     <div class="hdr-right">
       <div class="ctrls">
@@ -2995,7 +2995,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     // only touch the page when something actually changed (rebuilding it 4x a second causes little hitches)
     const setT = (id, v) => { const el = $(id); if (el.textContent !== v) el.textContent = v; };
     if (html !== resSig) { resSig = html; $('res').innerHTML = html; }
-    setT('townTitle', townTitle(G.pigs.length) + ` · ${G.pigs.length} pig${G.pigs.length === 1 ? '' : 's'}`);
+    setT('townTitle', `Pig City · ${G.pigs.length} pig${G.pigs.length === 1 ? '' : 's'}`);
     setT('popTag', `(${G.pigs.length})`);
     $('buyHay').disabled = G.coins < 10; $('buyWater').disabled = G.coins < 6; $('buyVeg').disabled = G.coins < 12;
     const h = hourNow(), hh = Math.floor(h), mm = Math.floor((h - hh) * 6) * 10;
