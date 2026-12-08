@@ -132,7 +132,7 @@ app.whenReady().then(async () => {
       const home = pc.G.buildings.find(b => b.type === 'hutch');
       for (const other of pigs) if (other !== p) other.loc = 'city';
       p.loc = 'home'; p.job = null;
-      pc.goInside(home); pc.tick(.016, 6); pc.draw();
+      pc.goInside(home); pc.enterRoom('Playroom'); pc.tick(.016, 6); pc.draw();
       results.home = [[-16, 17], [0, 0], [-8, -27], [4, 20]].some(([y, x]) => click(p.id, y, x) === p.id);
       p.loc = 'park'; pc.setView('park'); pc.tick(.016, 6); pc.draw();
       results.park = pc.pigTargetPoints().some(h => h.id === p.id) && click(p.id) === p.id;

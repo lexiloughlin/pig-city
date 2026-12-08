@@ -1923,10 +1923,29 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     paused = true;
     dialog.returnValue = '';
     return new Promise(resolve => {
-      dialog.addEventListener('close', () => {
+      const form = dialog.querySelector('form');
+      let settled = false;
+      const finish = entry => {
+        if (settled) return;
+        settled = true;
+        form.removeEventListener('submit', submit);
+        dialog.removeEventListener('cancel', cancel);
+        dialog.removeEventListener('close', close);
         paused = wasPaused;
-        resolve(dialog.returnValue === 'select' ? entries[Number(select.value)] : null);
-      }, { once: true });
+        resolve(entry);
+      };
+      const submit = event => {
+        event.preventDefault();
+        const submitter = event.submitter || form.querySelector('button[value="select"]');
+        const entry = submitter?.value === 'select' ? entries[Number(select.value)] : null;
+        dialog.close(entry ? 'select' : 'cancel');
+        finish(entry || null);
+      };
+      const cancel = () => finish(null);
+      const close = () => finish(dialog.returnValue === 'select' ? entries[Number(select.value)] : null);
+      form.addEventListener('submit', submit);
+      dialog.addEventListener('cancel', cancel);
+      dialog.addEventListener('close', close);
       dialog.showModal();
     });
   }

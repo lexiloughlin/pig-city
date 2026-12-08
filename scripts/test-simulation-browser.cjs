@@ -103,6 +103,35 @@ app.whenReady().then(async()=>{let code=0;try {
   const unchanged = await run(`localStorage.getItem('pigcity-v1')`);
   assert.equal(await run(`__pc.useTown(JSON.stringify({ pigs: [], buildings: [], city: {} }))`), false);
   assert.equal(await run(`localStorage.getItem('pigcity-v1')`), unchanged);
+  const cancelled = await run(`(async () => {
+    const dialog = document.getElementById('checkpointDialog');
+    document.getElementById('localHistoryBtn').click();
+    for (let i = 0; i < 20 && !dialog.open; i++) await new Promise(resolve => setTimeout(resolve, 10));
+    if (!dialog.open) throw Error('Save history dialog did not open for cancellation');
+    dialog.querySelector('button[value="cancel"]').click();
+    for (let i = 0; i < 20 && dialog.open; i++) await new Promise(resolve => setTimeout(resolve, 10));
+    return { open: dialog.open, askOpen: !document.getElementById('askBox').hidden };
+  })()`);
+  assert.deepEqual(cancelled, { open: false, askOpen: false });
+  const markup = '<b id="pigcity-markup-test">Pig</b>';
+  const markupResult = await run(`(() => {
+    const originalHoods = __pc.G.hoods.home;
+    const label = ${JSON.stringify(markup)};
+    try {
+      __pc.G.hoods.home = [{id:987654, name:label, x:0, y:0, w:2, h:2, zone:'res'}];
+      __pc.setView('dash');
+      __pc.tick(.01);
+      __pc.renderHoods();
+      return {
+        hoodMarkup: !!document.querySelector('#hoods #pigcity-markup-test'),
+        hoodText: document.getElementById('hoods').textContent.includes(label)
+      };
+    } finally {
+      __pc.G.hoods.home = originalHoods;
+      __pc.renderHoods();
+    }
+  })()`);
+  assert.deepEqual(markupResult, { hoodMarkup: false, hoodText: true });
   await run(`Storage.prototype.setItem=function(){throw Error('test quota full')};__pc.save()`);
   assert.match(await run(`__pc.saveProblem`),/Save needs attention/);
   await reload(); await run(`__pc.pause();__pc.G.coins=654321`);
