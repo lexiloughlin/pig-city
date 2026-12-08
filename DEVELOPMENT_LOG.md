@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-07 — Mayor’s office
+
+Open the Mayor tab or select Town Hall on the map. Public works compares the cost and capacity of a new site with the least expensive eligible local upgrade. The population selector forecasts service gaps for four, eight or sixteen additional residents. The hiring desk matches available adults to actual open positions, including the reserved owner seat at Emma’s studio in its availability check. Funded upgrades, construction and assignments use the existing gameplay and save paths.
+
 ## 2026-12-03 — Rotate buildings anywhere
 
 - Published first: box clear is on `main`.
