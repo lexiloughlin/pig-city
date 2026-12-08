@@ -1601,6 +1601,11 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   let ctx = canvas.getContext('2d');
   // Graphics quality belongs to this device, not to the player's town save.
   const GRAPHICS_QUALITY_KEY = 'pigcity-graphics-quality';
+  const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let reducedMotion = reducedMotionQuery.matches;
+  const listenForReducedMotion = e => { reducedMotion = e.matches; };
+  if (reducedMotionQuery.addEventListener) reducedMotionQuery.addEventListener('change', listenForReducedMotion);
+  else reducedMotionQuery.addListener(listenForReducedMotion);
   let graphicsQuality = 'balanced';
   try { const value = localStorage.getItem(GRAPHICS_QUALITY_KEY); if (['performance', 'balanced', 'high'].includes(value)) graphicsQuality = value; } catch (e) {}
   function graphicsPixelRatio() {
@@ -1613,13 +1618,21 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const width = Math.round(r.width * dprNow), height = Math.round(r.height * dprNow);
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
+    waterBackdrops.clear();
   }
+  const renderFps = () => reducedMotion ? 30 : graphicsQuality === 'performance' ? 30 : 60;
+  const weatherLimit = kind => kind === 'rain' ? (graphicsQuality === 'performance' ? 38 : graphicsQuality === 'high' ? 120 : 90)
+    : (graphicsQuality === 'performance' ? 28 : graphicsQuality === 'high' ? 95 : 70);
+  const fireflyLimit = () => reducedMotion ? 4 : graphicsQuality === 'performance' ? 8 : graphicsQuality === 'high' ? 28 : 18;
+  const waterRippleCount = () => reducedMotion ? 0 : graphicsQuality === 'performance' ? 16 : graphicsQuality === 'high' ? 40 : 28;
+  const visualTime = () => reducedMotion ? 0 : (G && G.time) || 0;
   const qualitySelect = document.getElementById('graphicsQuality');
   qualitySelect.value = graphicsQuality;
   qualitySelect.addEventListener('change', e => {
     graphicsQuality = ['performance', 'balanced', 'high'].includes(e.target.value) ? e.target.value : 'balanced';
     try { localStorage.setItem(GRAPHICS_QUALITY_KEY, graphicsQuality); } catch (e) {}
-    resize(); if (typeof toast === 'function') toast('🖥️ Graphics quality: ' + qualitySelect.selectedOptions[0].textContent);
+    resize(); drops.splice(weatherLimit(G.weather.k)); fireflies.splice(fireflyLimit());
+    if (typeof toast === 'function') toast('🖥️ Graphics quality: ' + qualitySelect.selectedOptions[0].textContent);
   });
   window.addEventListener('resize', resize);
   const flowers = [];
@@ -5783,9 +5796,10 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     marketTick(dt);
     // weather particles
     const wk = G.weather.k;
-    if ((wk === 'rain' || wk === 'snow') && drops.length < (wk === 'rain' ? 90 : 70)) for (let i = 0; i < 4; i++) drops.push({ x: Math.random() * (vw + 60) - 30, y: -10, v: wk === 'rain' ? 260 + Math.random() * 80 : 22 + Math.random() * 20, s: Math.random() });
+    const dropLimit = weatherLimit(wk);
+    if ((wk === 'rain' || wk === 'snow') && drops.length < dropLimit) for (let i = 0; i < 4 && drops.length < dropLimit; i++) drops.push({ x: Math.random() * (vw + 60) - 30, y: -10, v: wk === 'rain' ? 260 + Math.random() * 80 : 22 + Math.random() * 20, s: Math.random() });
     for (let i = drops.length - 1; i >= 0; i--) { const q = drops[i]; q.y += q.v * dt; q.x += (wk === 'rain' ? -40 : Math.sin(G.time * 2 + q.s * 9) * 12) * dt; if (q.y > vh + 5) drops.splice(i, 1); }
-    if (darkness() > .6 && fireflies.length < 18 && seasonIdx() !== 3) fireflies.push({ x: Math.random() * W, y: Math.random() * H, p: Math.random() * 6 });
+    if (darkness() > .6 && fireflies.length < fireflyLimit() && seasonIdx() !== 3) fireflies.push({ x: Math.random() * W, y: Math.random() * H, p: Math.random() * 6 });
     if (darkness() < .3) fireflies.length = 0;
     for (const f of fireflies) { f.p += dt; f.x += Math.cos(f.p * .7) * 8 * dt; f.y += Math.sin(f.p * 1.1) * 6 * dt; }
   }
@@ -8639,13 +8653,21 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if (!gc || (gc.key !== key && (now - gc.t > 120 || !paintMode))) groundCache[mapName] = { key, t: now, val: buildGround(mapName) };
     return groundCache[mapName].val;
   }
+  const waterBackdrops = new Map();
+  function waterBackdrop() {
+    const key = view === 'city' ? 'city' : 'home', cached = waterBackdrops.get(key);
+    if (cached && cached.width === vw && cached.height === vh) return cached;
+    const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(vw)); cv.height = Math.max(1, Math.round(vh));
+    const gc = cv.getContext('2d'), g = gc.createLinearGradient(0, 0, 0, cv.height);
+    g.addColorStop(0, key === 'city' ? '#7fb6d8' : '#8fd3e6'); g.addColorStop(1, key === 'city' ? '#4d8fbf' : '#58aed6');
+    gc.fillStyle = g; gc.fillRect(0, 0, cv.width, cv.height);
+    waterBackdrops.set(key, cv); return cv;
+  }
   function drawWater(c) {
-    const night = darkness(), cityV = view === 'city';
-    const g = c.createLinearGradient(0, 0, 0, vh); g.addColorStop(0, cityV ? '#7fb6d8' : '#8fd3e6'); g.addColorStop(1, cityV ? '#4d8fbf' : '#58aed6');
-    c.fillStyle = g; c.fillRect(0, 0, vw, vh);
-    const t = G.time || 0, cm = cam();
+    c.drawImage(waterBackdrop(), 0, 0, vw, vh);
+    const t = visualTime(), cm = cam(), waves = waterRippleCount();
     c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.5;
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < waves; i++) {
       const px = ((i * 137 - cm.x * cm.z * .5 + t * 8) % (vw + 80) + vw + 80) % (vw + 80) - 40, py = ((i * 89 - cm.y * cm.z * .5) % (vh + 40) + vh + 40) % (vh + 40) - 20;
       c.beginPath(); c.moveTo(px, py); c.quadraticCurveTo(px + 6, py - 3 + Math.sin(t + i) * 1.5, px + 12, py); c.stroke();
     }
@@ -11443,7 +11465,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const previous = pigPoses.get(p), alpha = simulation ? simulation.pending / simulation.step : 1;
     const smooth = previous && !paused && previous.map === pigMap(p) && Math.hypot(previous.x - p.x, previous.y - p.y) < 100;
     const P = smooth ? iso(previous.x + (p.x - previous.x) * alpha, previous.y + (p.y - previous.y) * alpha) : iso(p.x, p.y), baby = p.age < 90, sc = baby ? .22 + .15 * Math.min(1, p.age / 90) : .4;
-    const hop = p.hop > 0 ? Math.abs(Math.sin(p.hop * 16)) * 5 : 0;
+    const hop = reducedMotion || !p.hop ? 0 : Math.abs(Math.sin(p.hop * 16)) * 5;
     c.save(); c.translate(P.x, P.y - hop);
     c.fillStyle = 'rgba(0,0,0,.14)'; ell(c, 1, 9 + hop, 13 * sc / .36, 3.2); c.fill();
     if (p.id === selected) { c.strokeStyle = '#fff'; c.lineWidth = 2.5; ell(c, 0, 9 + hop, 17 * sc / .36, 6); c.stroke(); c.strokeStyle = '#e9b93b'; c.lineWidth = 1.2; c.stroke(); }
@@ -12515,7 +12537,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const pending = G.simulation && G.simulation[name];
     if (Number.isFinite(pending) && pending >= 0 && pending < task.interval) task.pending = pending;
   }
-  let last = null, uiT = 0, detailUiT = 0, drawErrT = -1e9;
+  let last = null, lastDraw = -Infinity, uiT = 0, detailUiT = 0, drawErrT = -1e9;
   // Autosave follows real time, including paused play and minimized windows.
   setInterval(() => save(), 5000);
   function renderBanner() {
@@ -12533,7 +12555,13 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if (playing) { requestAnimationFrame(loop); return; }
     // a drawing error must never stop the simulation or autosave: log it (once a second at most) and keep going
     if (!life) { applyWheelZoom(); panKeys(dt); }
-    streetTick(dt); if (life) lifeTick(paused || document.hidden ? 0 : dt, dt); updateMapHover(); try { draw(); } catch (e) { pigFrameView = null; try { if (ctx.reset) ctx.reset(); } catch (e2) {} if (t - drawErrT > 1000) { drawErrT = t; console.error('Pig City: draw failed', e); } } sweepSprites(dt);
+    streetTick(dt); if (life) lifeTick(paused || document.hidden ? 0 : dt, dt); updateMapHover();
+    const drawInterval = 1000 / renderFps();
+    if (t - lastDraw >= drawInterval - .5) {
+      lastDraw = t;
+      try { draw(); } catch (e) { pigFrameView = null; try { if (ctx.reset) ctx.reset(); } catch (e2) {} if (t - drawErrT > 1000) { drawErrT = t; console.error('Pig City: draw failed', e); } }
+    }
+    sweepSprites(dt);
     // Frequently changing counters stay responsive. Detailed cards and charts can update
     // less often; direct user actions already trigger their own immediate renders.
     uiT -= dt; if (uiT <= 0) { uiT = .25; if (life) renderLife(); updatePigCursor(); hudRes(); hudList(); syncTools(); hudGoals(); renderBanner(); }

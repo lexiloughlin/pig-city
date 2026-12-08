@@ -1,5 +1,12 @@
 # Development log
 
+## 2026-12-08 — Adaptive visual performance
+
+- Added quality-aware render pacing: 30 FPS for Performance and reduced-motion devices, 60 FPS for Balanced and High detail, while simulation and UI updates continue independently.
+- Cached water gradients, scaled rain/snow/firefly counts by quality, reduced ambient water shimmer and pig hopping for reduced-motion users, and kept High detail richer than Balanced.
+- Database review: this is a device presentation preference only. The existing localStorage graphics setting remains device-local, and no town save, sync payload, migration, history event, or persistent game identifier changes.
+- Verified with the render/performance invariants, simulation suite, game bug checks, Electron benchmark, and browser tests. A 253-building city benchmark improved average draw time from 1.885 ms to 1.468 ms at 0.5 zoom and from 0.431 ms to 0.354 ms at 2.4 zoom.
+
 ## 2026-12-08 — Clover Coast
 
 - Implemented a 12×12 Clover Coast island blueprint with a lighthouse, marina, seafood shop, beach home, café, harbor paths, bridge/ferry access, and four site orientations.

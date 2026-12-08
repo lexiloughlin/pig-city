@@ -49,4 +49,9 @@ if(next===b||next.has('1,2')||!next.has('4,2'))throw Error('Moved building did n
 `, r);
 assert(html.includes('graphicsPixelRatio()'));
 assert(html.includes('detailUiT = .8'));
-console.log('PASS: layout-aware chunks, save reuse, move/add invalidation, shared commute obstacles and quality settings');
+assert(html.includes('renderFps = ()'));
+assert(html.includes('waterBackdrops'));
+assert(html.includes('prefers-reduced-motion: reduce'));
+assert(html.includes('weatherLimit(wk)'));
+assert(html.includes('fireflyLimit()'));
+console.log('PASS: layout-aware chunks, save reuse, move/add invalidation, shared commute obstacles, adaptive quality, reduced motion and cached water');

@@ -8,6 +8,7 @@ supabase/.temp/
 *.cer
 build/mas.local.json
 .env
+academic/Pig_City_ITOM6265_Submission.zip
 
 # Local gameplay databases and SQLite journals never belong in source control
 *.sqlite

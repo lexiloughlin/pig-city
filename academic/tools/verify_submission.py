@@ -17,6 +17,7 @@ REQUIRED = [
     ACADEMIC / "report/PROJECT_REPORT.md",
     ACADEMIC / "report/APPENDIX.md",
     ACADEMIC / "report/PRESENTATION.pdf",
+    ACADEMIC / "tools/package_submission.py",
     ROOT / "city_manager/app.py",
     ROOT / "city_manager/business_review_demo.py",
     ROOT / "city_manager/requirements.txt",
@@ -65,6 +66,24 @@ def main() -> None:
 
     env_example = (ROOT / "city_manager/.env.example").read_text(encoding="utf-8")
     assert "OPENAI_API_KEY=" in env_example and "ANTHROPIC_API_KEY=" in env_example
+    report = (ACADEMIC / "report/PROJECT_REPORT.md").read_text(encoding="utf-8")
+    for heading in (
+        "Project overview and scope",
+        "Database design and implementation",
+        "Application architecture",
+        "Analytics implementation",
+        "LLM integration strategy",
+        "Challenges and learnings",
+    ):
+        assert heading in report, f"Project report is missing section: {heading}"
+    appendix = (ACADEMIC / "report/APPENDIX.md").read_text(encoding="utf-8")
+    for heading in (
+        "Relationship definitions",
+        "Data dictionary",
+        "Application workflow screenshots",
+        "Sample LLM conversations",
+    ):
+        assert heading in appendix, f"Appendix is missing section: {heading}"
     print(
         f"Submission verified: {len(REQUIRED)} required files, "
         f"{len(counts)} seeded entities, {len(list((ACADEMIC / 'report/screenshots').glob('*.png')))} screenshots."

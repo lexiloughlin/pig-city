@@ -52,6 +52,8 @@ Small lookup and access entities intentionally contain fewer rows: 2 players, 3 
 - Slide source: `report/PRESENTATION.html`
 - Exported presentation: `report/PRESENTATION.pdf`
 - Rebuild command: `node academic/tools/render_presentation.cjs`
+- Complete upload bundle: `python academic/tools/package_submission.py`
+- Output: `Pig_City_ITOM6265_Submission.zip` with `SUBMISSION_MANIFEST.txt`
 
 ## 5. Project documentation
 
@@ -65,4 +67,4 @@ Small lookup and access entities intentionally contain fewer rows: 2 players, 3 
 - 15 annotated workflow screenshots: `report/APPENDIX.md`, section c
 - Tested and reference LLM conversations: `report/APPENDIX.md`, section d
 
-No `.env`, database password, API key, real saved town, or private player data is included.
+No `.env`, database password, API key, real saved town, or private player data is included. The packaging script allowlists the project sources and explicitly excludes `.env`, virtual environments, databases, caches, and bytecode.

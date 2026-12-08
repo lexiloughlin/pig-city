@@ -17,12 +17,18 @@ Status (2026-12-01): schema, sample data and views load cleanly on MySQL 8.0.46.
 | `SUBMISSION_CHECKLIST.md` | Maps every assignment requirement to a checked-in file |
 | `docs/ERD_AND_SUBMISSION_PROMPTS.md` | Preserved ERD, DBML, refinement, development, and report prompt record |
 | `tools/verify_submission.py` | Checks required files, seed counts, DBML, PDFs, screenshots, and config template |
+| `tools/package_submission.py` | Builds `Pig_City_ITOM6265_Submission.zip` with an explicit manifest and excludes secrets/caches |
 
 For a fresh installation only. The schema script drops and recreates the entire pig_city database. Check for an existing class database before running it. To use an existing installation, configure City Manager to connect to it.
 
 Fresh installation order: `mysql -u root -p < academic/mysql/01_schema.sql`, then `02_seed.sql`, then `03_views_and_roles.sql`.
 
-Before submission, run `python academic/tools/verify_submission.py`. The presentation PDF can be rebuilt with `npx electron academic/tools/render_presentation.cjs`.
+Before submission, run `python academic/tools/verify_submission.py`, then
+`python academic/tools/package_submission.py`. The second command creates
+`academic/Pig_City_ITOM6265_Submission.zip`, which contains the checked-in code,
+SQL, ERD, report, appendix, prompts, screenshots, and presentation while excluding
+`.env`, databases, caches, virtual environments, and Python bytecode. The
+presentation PDF can be rebuilt with `npx electron academic/tools/render_presentation.cjs`.
 
 ## Differences from the production PostgreSQL schema
 
