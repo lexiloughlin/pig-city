@@ -87,15 +87,6 @@ app.whenReady().then(async () => {
     assert.equal(saved.rate, 15);
     assert.equal(saved.decisions, 3);
     assert.match(saved.receipts, /0.15 coins collected today.*1 declined due to tax/);
-    const screenshot = process.env.PIGCITY_MAYOR_SCREENSHOT;
-    if (screenshot) {
-      await run(`new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))`);
-      const frame = await run(`(() => {
-        const box = document.getElementById('mayorView').getBoundingClientRect();
-        return { x: Math.floor(box.left), y: Math.floor(box.top), width: Math.floor(box.width), height: 560 };
-      })()`);
-      fs.writeFileSync(screenshot, (await window.webContents.capturePage(frame)).toPNG());
-    }
     await run(`(() => {
       __pc.lockSave();
       __pc.setView('mayor');
