@@ -390,7 +390,11 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 #assistantMessages .assistant-process ul { margin: 4px 0 6px; padding-left: 20px; }
 #assistantMode { font: inherit; margin: 4px 0 8px; padding: 5px 8px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink); }
 #assistantSqlNote { padding: 8px 10px; border: 1px solid #e3cbd8; border-radius: 10px; background: #fffcf6; }
+#assistantReports { margin: 8px 0; }
+#assistantReports button { min-height: 34px; }
+#assistantMessages .assistant-report-title { margin: 0; font-size: 16px; }
 #assistantMessages .assistant-sql { margin-top: 8px; overflow-x: auto; }
+#assistantMessages .assistant-sql summary { cursor: pointer; font-weight: 700; font-size: 13px; }
 #assistantMessages .assistant-sql pre { padding: 8px; border-radius: 8px; background: #f2e6d6; white-space: pre; }
 #assistantMessages .assistant-results { overflow-x: auto; margin-top: 8px; }
 #assistantMessages .assistant-results table { width: 100%; border-collapse: collapse; font-size: 12px; }
@@ -780,13 +784,22 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     <h2 id="assistantTitle">Pig City helper 🤖</h2>
     <form method="dialog"><button class="btn ghost" aria-label="Close assistant">Close</button></form>
   </header>
-  <p class="small assistant-disclosure">Guide answers use indexed Pig City documentation and Anthropic. Questions go to Anthropic; chat stays in this page session and is not saved. Guide town details are optional. Town answers use the last cloud save, which may not include local changes yet.</p>
+  <p class="small assistant-disclosure" id="assistantGuideNote">Guide answers use indexed Pig City documentation and Anthropic. Questions go to Anthropic; chat stays in this page session and is not saved. Guide town details are optional. Town answers use the last cloud save, which may not include local changes yet.</p>
   <label class="small" for="assistantMode">Chat mode</label>
   <select id="assistantMode">
     <option value="guide">Game &amp; database guide</option>
     <option value="sql">SQL Chat (my cloud town)</option>
   </select>
-  <p class="small" id="assistantSqlNote" hidden>Ask in plain English, such as “How many residents do I have?” or “What resources are in my town?” SQL Chat needs sign-in and a linked cloud town. It shows a generated, fixed query template and the rows PostgreSQL returns. Only your accepted cloud-save snapshot projections are available. Your question goes to Anthropic for report selection; town data and results do not. Queries are read-only and chat is not saved.</p>
+  <p class="small" id="assistantSqlNote" hidden>Run a read-only report from your last cloud save, or ask a question. Anthropic uses typed questions to select a report. Town records and results stay in Pig City.</p>
+  <div id="assistantReports" hidden>
+    <div class="btns" role="group" aria-label="Quick SQL reports">
+      <button class="btn ghost" type="button" data-report="overview" data-question="How many residents do I have?">Town overview</button>
+      <button class="btn ghost" type="button" data-report="residents" data-question="Show my list of residents.">Residents</button>
+      <button class="btn ghost" type="button" data-report="resident_needs" data-question="Show my residents and their needs.">Resident needs</button>
+      <button class="btn ghost" type="button" data-report="resources" data-question="What resources are in my town?">Resources</button>
+    </div>
+    <p class="small" id="assistantSqlStatus" role="status" hidden></p>
+  </div>
   <label id="assistantTownLabel"><input type="checkbox" id="assistantTown"> Use my cloud town summary (sent to Anthropic)</label>
   <p class="small" id="assistantTownStatus" role="status">Sign in and link a cloud town to include town details.</p>
   <div id="assistantMessages" aria-live="polite" aria-relevant="additions text"></div>
