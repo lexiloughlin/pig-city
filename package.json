@@ -36,6 +36,7 @@
     "test:districts:browser": "electron scripts/test-district-browser.cjs",
     "test:vacation": "node scripts/test-vacation-island.cjs && node scripts/test-simulation.cjs",
     "test:vacation:browser": "electron scripts/test-vacation-browser.cjs",
+    "test:apartments:browser": "electron scripts/test-apartments-browser.cjs",
     "test:market:browser": "electron scripts/test-market-supplies-browser.cjs",
     "test:music": "node scripts/test-theme-music.cjs",
     "test:music:browser": "electron scripts/test-theme-music-browser.cjs",

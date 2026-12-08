@@ -4568,6 +4568,11 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       if (G.coins < B[tool].cost) { toast(`You need ${B[tool].cost} 🪙 for a ${B[tool].name}.`); return; }
       if (!B[tool].both && !!B[tool].city !== (view === 'city')) { toast(view === 'city' ? 'That one belongs in Home Town.' : 'That one belongs in Job City.'); return; }
       const nb = { type: tool, x: tx, y: ty, t: 0 }; if (view === 'city') nb.map = 'city'; if (buildRot) nb.rot = 1; if (tool === 'hutch') { nb.room = { wall: 0, floor: 0, items: [] }; nb.v = Math.floor(Math.random() * HOUSE_STYLES.length); }
+      if (tool === 'aptower') {
+        nb.trackingId = crypto.randomUUID();
+        ensureHouse(nb);
+        furnishEmptyHome(nb);
+      }
       if (tool === 'parkedcar') nb.v = Math.floor(Math.random() * PARKED.length); if (tool === 'finoffice') nb.v = Math.floor(Math.random() * FIRMS.length);
       if (isArts(nb) && artBuildings().some(b => b.type === nb.type)) { toast('Emma already owns this business. Move it in Builder mode.'); return; }
       G.coins -= B[tool].cost; bl().push(nb);
@@ -4624,7 +4629,10 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if ((e.key === 'r' || e.key === 'R') && (view === 'home' || view === 'city') && tool && B[tool] && B[tool].district && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) rotateDistrict();
     else if ((e.key === 'r' || e.key === 'R') && (view === 'home' || view === 'city') && !e.metaKey && !e.ctrlKey && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) {
       if (builder && moving && moving.b && !moving.hood) { if (canRotate(moving.b)) rotateBuilding(moving.b); }
-      else if (tool && B[tool] && !B[tool].any && !['bulldoze', 'upgrade', 'broom'].includes(tool)) { buildRot = buildRot ? 0 : 1; sfx('tap'); toast(`↻ New ${B[tool].name} buildings will face the ${buildRot ? 'other' : 'usual'} way.`); }
+      else if (tool && B[tool] && !B[tool].any && !['bulldoze', 'upgrade', 'broom'].includes(tool)) {
+        if (tool === 'aptower') { sfx('tap'); toast('Wheek Heights is a square tower, so every side faces the same way.'); }
+        else { buildRot = buildRot ? 0 : 1; sfx('tap'); toast(`↻ New ${B[tool].name} buildings will face the ${buildRot ? 'other' : 'usual'} way.`); }
+      }
       else if (!tool && selBld && canRotate(selBld)) rotateBuilding(selBld);
     }
     if (e.key === ' ' && !/INPUT|SELECT|TEXTAREA|BUTTON/.test(document.activeElement.tagName)) { e.preventDefault(); paused = !paused; syncSpeed(); }
@@ -8378,11 +8386,13 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   // same tiles). Signs and labels are drawn the right way round. Saved in the building record; unrotated
   // buildings have no rot field, so older saves are unchanged.
   let buildRot = 0;
-  const canRotate = b => !!b && !!B[b.type] && !readOnly && !saveLocked && !life && view !== 'park' && view !== 'inside';
+  const canRotate = b => !!b && !!B[b.type] && b.type !== 'aptower' && !readOnly && !saveLocked && !life && view !== 'park' && view !== 'inside';
   function rotateBuilding(b) {
+    if (!canRotate(b) || b.type === 'aptower') return false;
     if (b.rot) delete b.rot; else b.rot = 1;
     // History: the next checkpoint records a building_changed observation that includes rot.
     sfx('tap'); save(); renderBld();
+    return true;
   }
   const fillTextPlain = CanvasRenderingContext2D.prototype.fillText, strokeTextPlain = CanvasRenderingContext2D.prototype.strokeText;
   const flipAlign = { left: 'right', start: 'end', right: 'left', end: 'start', center: 'center' };
