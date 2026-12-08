@@ -18,3 +18,7 @@ __pycache__/
 .pytest_cache/
 *.pyc
 .chroma/
+
+# Local environment backups hold passwords and API keys
+.env.*
+!.env.example

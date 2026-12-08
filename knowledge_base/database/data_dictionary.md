@@ -3,7 +3,7 @@ title: Data dictionary
 category: database
 feature: data_dictionary
 status: implemented
-updated: 2026-12-01
+updated: 2026-12-08
 ---
 
 # Data dictionary
@@ -20,8 +20,21 @@ Attributes:
 - email (VARCHAR(255), NOT NULL, UNIQUE): Sign-in email address.
 - display_name (VARCHAR(80), NOT NULL): Name shown in the app.
 - role (ENUM('PLAYER','ADMIN'), NOT NULL, DEFAULT player): admin or player.
+- avatar_key (ENUM('PIP','BUN','MOUSE','HEDGEHOG','FOX','BEAR','PANDA','CHICK'), NOT NULL, DEFAULT pip): Which guinea-pig-friendly avatar the player picked on the profile page.
+- avatar_color (CHAR(7), NOT NULL, DEFAULT #F7C6D3): Avatar background color as a #RRGGBB hex code.
 - password_hash (VARCHAR(255)): PBKDF2 hash set by city_manager/manage.py. NULL means the account cannot sign in.
 - created_at (TIMESTAMP, NOT NULL, DEFAULT CURRENT_TIMESTAMP): When the row was created.
+- Check: regexp_like(avatar_color,_latin1\'^#[0-9A-Fa-f]{6}$\')
+
+## Table: player_sign_ins
+
+Description: One row each time a player signs in. Powers the profile page activity.
+
+Attributes:
+
+- sign_in_id (INT, PRIMARY KEY, AUTO_INCREMENT): Unique identifier of the sign-in.
+- player_id (INT, FOREIGN KEY → players.player_id, NOT NULL): The player this row belongs to.
+- signed_in_at (TIMESTAMP, NOT NULL, DEFAULT CURRENT_TIMESTAMP): When the sign-in happened.
 
 ## Table: cities
 
@@ -307,6 +320,76 @@ Attributes:
 - employed (INT, NOT NULL): Guinea pigs with a job that day.
 - treasury_coins (INT, NOT NULL): Treasury balance at the end of the day.
 - Check: ((population >= 0) and (employed >= 0) and (employed <= population))
+
+## Table: city_mayor_policies
+
+Description: The visitor sales tax rate the mayor has set for a city. One row per city.
+
+Attributes:
+
+- city_id (INT, PRIMARY KEY, FOREIGN KEY → cities.city_id): The city this policy belongs to.
+- visitor_tax_pct (TINYINT UNSIGNED, NOT NULL, DEFAULT 0): Visitor sales tax rate in percent.
+- updated_by (INT, FOREIGN KEY → players.player_id): Player who last changed the rate.
+- updated_at (TIMESTAMP, NOT NULL, DEFAULT CURRENT_TIMESTAMP): When the rate was last changed.
+- Check: (visitor_tax_pct in (0,5,10,15,20))
+
+## Table: city_mayor_days
+
+Description: The recorded outcome of each simulation day the mayor advanced from Town Hall.
+
+Attributes:
+
+- city_id (INT, PRIMARY KEY, FOREIGN KEY → city_daily_stats.city_id): The city the day belongs to.
+- game_day (INT, PRIMARY KEY, FOREIGN KEY → city_daily_stats.game_day): Simulation day that was played.
+- advanced_by (INT, FOREIGN KEY → players.player_id): Player who advanced the day.
+- played_at (TIMESTAMP, NOT NULL, DEFAULT CURRENT_TIMESTAMP): When the day was advanced.
+- visitor_tax_pct (TINYINT UNSIGNED, NOT NULL): Visitor sales tax rate in percent.
+- tax_coins (INT UNSIGNED, NOT NULL): Visitor sales tax collected.
+- treasury_before (INT UNSIGNED, NOT NULL): Treasury balance when the day started.
+- treasury_after (INT UNSIGNED, NOT NULL): Treasury balance when the day closed.
+- assigned_jobs (INT UNSIGNED, NOT NULL): Guinea pigs assigned to jobs that day.
+- open_jobs (INT UNSIGNED, NOT NULL): Job slots with nobody assigned.
+- paid_shifts (INT UNSIGNED, NOT NULL): Assigned shifts the business could afford to pay.
+- wages_paid (INT UNSIGNED, NOT NULL): Coins paid in wages.
+- sales_coins (INT UNSIGNED, NOT NULL): Coins of visitor sales, before tax.
+- units_sold (INT UNSIGNED, NOT NULL): Product units sold to visitors.
+- tax_declines (INT UNSIGNED, NOT NULL): Visitor purchases lost because of the tax rate.
+- Check: (visitor_tax_pct in (0,5,10,15,20))
+- Check: (paid_shifts <= assigned_jobs)
+
+## Table: city_mayor_day_supplies
+
+Description: Stock, production and use of each resource on a played day.
+
+Attributes:
+
+- city_id (INT, PRIMARY KEY, FOREIGN KEY → city_mayor_days.city_id): The city the day belongs to.
+- game_day (INT, PRIMARY KEY, FOREIGN KEY → city_mayor_days.game_day): Simulation day that was played.
+- resource_id (INT, PRIMARY KEY, FOREIGN KEY → resources.resource_id): The resource measured.
+- stock_before (INT UNSIGNED, NOT NULL): Stock when the day started.
+- production (INT UNSIGNED, NOT NULL): Amount produced by farms and water towers.
+- consumption (INT UNSIGNED, NOT NULL): Amount residents used.
+- unmet (INT UNSIGNED, NOT NULL): Amount residents needed but the city did not have.
+- stock_after (INT UNSIGNED, NOT NULL): Stock when the day closed.
+- Check: ((stock_before + production) = (stock_after + consumption))
+
+## Table: city_mayor_day_businesses
+
+Description: Sales, staffing and tax results for each business on a played day.
+
+Attributes:
+
+- city_id (INT, PRIMARY KEY, FOREIGN KEY → city_mayor_days.city_id): The city the day belongs to.
+- game_day (INT, PRIMARY KEY, FOREIGN KEY → city_mayor_days.game_day): Simulation day that was played.
+- business_id (INT, PRIMARY KEY, FOREIGN KEY → businesses.business_id): The business reported on.
+- assigned_jobs (INT UNSIGNED, NOT NULL): Guinea pigs assigned to jobs that day.
+- paid_shifts (INT UNSIGNED, NOT NULL): Assigned shifts the business could afford to pay.
+- wages_paid (INT UNSIGNED, NOT NULL): Coins paid in wages.
+- sales_coins (INT UNSIGNED, NOT NULL): Coins of visitor sales, before tax.
+- units_sold (INT UNSIGNED, NOT NULL): Product units sold to visitors.
+- tax_coins (INT UNSIGNED, NOT NULL): Visitor sales tax collected.
+- tax_declines (INT UNSIGNED, NOT NULL): Visitor purchases lost because of the tax rate.
+- supply_declines (INT UNSIGNED, NOT NULL): Visitor purchases lost because products were out of stock.
 
 ## Table: ai_conversations
 

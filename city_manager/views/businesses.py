@@ -7,9 +7,13 @@ from views import ui
 
 
 def page() -> None:
-    user, city_id = ui.user(), ui.city()["city_id"]
     st.title("🏪 Businesses")
     st.caption("Who owns each business, who works there, what it sells, who shops there and whether it makes money.")
+    manage()
+
+
+def manage() -> None:
+    user, city_id = ui.user(), ui.city()["city_id"]
     all_biz = crud.list_businesses(user, city_id)
     if not all_biz:
         st.info("This city has no businesses yet.")

@@ -37,8 +37,9 @@ def _mysql(sql: str) -> None:
 
 
 def build_database() -> None:
-    for name in ("01_schema.sql", "02_seed.sql", "03_views_and_roles.sql"):
-        _mysql((SQL_DIR / name).read_text(encoding="utf-8").replace("pig_city", "pig_city_test"))
+    _mysql("DROP DATABASE IF EXISTS pig_city_test; CREATE DATABASE pig_city_test CHARACTER SET utf8mb4;")
+    for name in ("01_schema.sql", "02_seed.sql", "03_views_and_roles.sql", "05_mayor_turns.sql"):
+        _mysql("USE pig_city_test;\n" + (SQL_DIR / name).read_text(encoding="utf-8").replace("pig_city", "pig_city_test"))
     views = [line.split("VIEW ")[1].split(" ")[0] for line in (SQL_DIR / "03_views_and_roles.sql").read_text().splitlines() if line.startswith("CREATE OR REPLACE VIEW")]
     _mysql("DROP USER IF EXISTS 'pig_chat_test'@'localhost'; CREATE USER 'pig_chat_test'@'localhost' IDENTIFIED BY '%s';" % CHAT_PASSWORD
            + "".join(f"GRANT SELECT ON pig_city_test.{v} TO 'pig_chat_test'@'localhost';" for v in views if v != "v_account_owners"))

@@ -14,7 +14,7 @@ Status (2026-12-01): schema, sample data and views load cleanly on MySQL 8.0.46.
 | `tools/build_docs.py` | Regenerates the ERD files, data dictionary and relationship list |
 | `report/PROJECT_REPORT.md`, `report/APPENDIX.md` | The project report and appendix, with screenshots |
 
-Load in order: `mysql -u root -p < academic/mysql/01_schema.sql`, then `02_seed.sql`, then `03_views_and_roles.sql`.
+Create the database first (`mysql -u root -p -e "CREATE DATABASE pig_city CHARACTER SET utf8mb4;"`), then load in order: `mysql -u root -p pig_city < academic/mysql/01_schema.sql`, then `02_seed.sql`, then `03_views_and_roles.sql`. The schema file no longer drops or creates the database, so it never deletes an existing one.
 
 ## Differences from the production PostgreSQL schema
 

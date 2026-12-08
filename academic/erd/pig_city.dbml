@@ -10,9 +10,21 @@ Table players {
   email varchar(255) [not null, unique]
   display_name varchar(80) [not null]
   role "enum('player','admin')" [not null, default: 'player']
+  avatar_key "enum('pip','bun','mouse','hedgehog','fox','bear','panda','chick')" [not null, default: 'pip']
+  avatar_color char(7) [not null, default: '#F7C6D3']
   password_hash varchar(255)
   created_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
   Note: 'People who play Pig City and sign in to the manager.'
+}
+
+Table player_sign_ins {
+  sign_in_id int [pk, increment]
+  player_id int [not null]
+  signed_in_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+  indexes {
+    (player_id, signed_in_at) [name: 'ix_signins_player']
+  }
+  Note: 'One row each time a player signs in. Powers the profile page activity.'
 }
 
 Table cities {
@@ -273,6 +285,75 @@ Table city_daily_stats {
   Note: 'End-of-day snapshot of population, jobs and treasury.'
 }
 
+Table city_mayor_policies {
+  city_id int [pk]
+  visitor_tax_pct tinyint [not null, default: 0]
+  updated_by int
+  updated_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+  indexes {
+    (updated_by) [name: 'fk_mayor_policy_actor']
+  }
+  Note: 'The visitor sales tax rate the mayor has set for a city. One row per city.'
+}
+
+Table city_mayor_days {
+  city_id int [not null]
+  game_day int [not null]
+  advanced_by int
+  played_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+  visitor_tax_pct tinyint [not null]
+  tax_coins int [not null]
+  treasury_before int [not null]
+  treasury_after int [not null]
+  assigned_jobs int [not null]
+  open_jobs int [not null]
+  paid_shifts int [not null]
+  wages_paid int [not null]
+  sales_coins int [not null]
+  units_sold int [not null]
+  tax_declines int [not null]
+  indexes {
+    (advanced_by) [name: 'fk_mayor_day_actor']
+    (city_id, game_day) [pk]
+  }
+  Note: 'The recorded outcome of each simulation day the mayor advanced from Town Hall.'
+}
+
+Table city_mayor_day_supplies {
+  city_id int [not null]
+  game_day int [not null]
+  resource_id int [not null]
+  stock_before int [not null]
+  production int [not null]
+  consumption int [not null]
+  unmet int [not null]
+  stock_after int [not null]
+  indexes {
+    (resource_id) [name: 'fk_mayor_supply_resource']
+    (city_id, game_day, resource_id) [pk]
+  }
+  Note: 'Stock, production and use of each resource on a played day.'
+}
+
+Table city_mayor_day_businesses {
+  city_id int [not null]
+  game_day int [not null]
+  business_id int [not null]
+  assigned_jobs int [not null]
+  paid_shifts int [not null]
+  wages_paid int [not null]
+  sales_coins int [not null]
+  units_sold int [not null]
+  tax_coins int [not null]
+  tax_declines int [not null]
+  supply_declines int [not null]
+  indexes {
+    (business_id) [name: 'fk_mayor_business_id']
+    (city_id, game_day, business_id) [pk]
+  }
+  Note: 'Sales, staffing and tax results for each business on a played day.'
+}
+
 Table ai_conversations {
   conversation_id int [pk, increment]
   player_id int [not null]
@@ -348,8 +429,8 @@ Table knowledge_documents {
   Note: 'Knowledge-base files indexed for the Knowledge assistant.'
 }
 
-Ref "starts": players.player_id < ai_conversations.player_id [delete: cascade]
 Ref "is discussed in": cities.city_id < ai_conversations.city_id [delete: cascade]
+Ref "starts": players.player_id < ai_conversations.player_id [delete: cascade]
 Ref "is cited by": knowledge_documents.document_id < ai_message_citations.document_id [delete: cascade]
 Ref "cites": ai_messages.message_id < ai_message_citations.message_id [delete: cascade]
 Ref "contains": ai_conversations.conversation_id < ai_messages.conversation_id [delete: cascade]
@@ -358,16 +439,24 @@ Ref "holds": businesses.business_id < bank_accounts.business_id [delete: restric
 Ref "holds": citizens.citizen_id < bank_accounts.citizen_id [delete: restrict]
 Ref "keeps its treasury in": cities.city_id - bank_accounts.treasury_city_id [delete: restrict]
 Ref "receives": buildings.building_id < building_upgrades.building_id [delete: cascade]
-Ref "contains": districts.district_id < buildings.district_id [delete: restrict]
 Ref "classifies": building_types.building_type_id < buildings.building_type_id [delete: restrict]
+Ref "contains": districts.district_id < buildings.district_id [delete: restrict]
 Ref "hosts": buildings.building_id - businesses.building_id [delete: restrict]
 Ref "owns": citizens.citizen_id < businesses.owner_citizen_id [delete: set null]
 Ref "owns": players.player_id < cities.player_id [delete: restrict]
 Ref "has": citizens.citizen_id < citizen_relationships.citizen_id [delete: cascade]
 Ref "is the other pig in": citizens.citizen_id < citizen_relationships.related_citizen_id [delete: cascade]
-Ref "includes": households.household_id < citizens.household_id [delete: set null]
 Ref "is home to": cities.city_id < citizens.city_id [delete: restrict]
+Ref "includes": households.household_id < citizens.household_id [delete: set null]
 Ref "is summarized by": cities.city_id < city_daily_stats.city_id [delete: cascade]
+Ref "is reported in": businesses.business_id < city_mayor_day_businesses.business_id [delete: restrict]
+Ref "records": city_mayor_days.(city_id, game_day) < city_mayor_day_businesses.(city_id, game_day) [delete: cascade]
+Ref "records": city_mayor_days.(city_id, game_day) < city_mayor_day_supplies.(city_id, game_day) [delete: cascade]
+Ref "is measured in": resources.resource_id < city_mayor_day_supplies.resource_id [delete: restrict]
+Ref "advances": players.player_id < city_mayor_days.advanced_by [delete: set null]
+Ref "is extended by": city_daily_stats.(city_id, game_day) - city_mayor_days.(city_id, game_day) [delete: cascade]
+Ref "sets": cities.city_id - city_mayor_policies.city_id [delete: cascade]
+Ref "last changed": players.player_id < city_mayor_policies.updated_by [delete: set null]
 Ref "stocks": cities.city_id < city_resource_stocks.city_id [delete: cascade]
 Ref "is stocked as": resources.resource_id < city_resource_stocks.resource_id [delete: restrict]
 Ref "receives": businesses.business_id < customer_visits.business_id [delete: cascade]
@@ -380,6 +469,7 @@ Ref "is filled through": job_roles.job_role_id < employments.job_role_id [delete
 Ref "houses": buildings.building_id < households.building_id [delete: restrict]
 Ref "contains": cities.city_id < islands.city_id [delete: restrict]
 Ref "offers": businesses.business_id < job_roles.business_id [delete: cascade]
+Ref "records": players.player_id < player_sign_ins.player_id [delete: cascade]
 Ref "sells": businesses.business_id < products.business_id [delete: cascade]
 Ref "produces or uses": buildings.building_id < resource_movements.building_id [delete: cascade]
 Ref "is moved in": resources.resource_id < resource_movements.resource_id [delete: restrict]

@@ -21,11 +21,12 @@ A web app for the Pig City database (ITOM 6265 project). It runs in your browser
 ## Set up (once)
 
 1. Install MySQL 8 and Python 3.11 or newer.
-2. Load the database, from the repository's top folder:
+2. Create the database and load the three SQL files, from the repository's top folder:
    ```
-   mysql -u root -p < academic/mysql/01_schema.sql
-   mysql -u root -p < academic/mysql/02_seed.sql
-   mysql -u root -p < academic/mysql/03_views_and_roles.sql
+   mysql -u root -p -e "CREATE DATABASE pig_city CHARACTER SET utf8mb4;"
+   mysql -u root -p pig_city < academic/mysql/01_schema.sql
+   mysql -u root -p pig_city < academic/mysql/02_seed.sql
+   mysql -u root -p pig_city < academic/mysql/03_views_and_roles.sql
    ```
 3. In this folder: `pip install -r requirements.txt`
 4. Copy `.env.example` to `.env` and fill in your MySQL user, password and port (the class setup uses port 3307).
@@ -56,7 +57,7 @@ A web app for the Pig City database (ITOM 6265 project). It runs in your browser
 | Demo Sandbox | admin | Yes. Use this for the CRUD demo. It has one business, Sandbox Snack Stand, for product changes. |
 | Visitor Village | player | Yes (the player can update, not create or delete). |
 
-To reset everything to the starting data, load the three SQL files again and repeat step 5.
+To reset everything to the starting data, drop and recreate the `pig_city` database, load the three SQL files again (step 2) and repeat step 5.
 
 ## Tests
 
@@ -76,3 +77,15 @@ To reset everything to the starting data, load the three SQL files again and rep
 | `core/llm.py` | OpenAI, Anthropic or Ollama behind one function |
 | `core/config.py`, `core/db.py` | Settings and database connections |
 | `manage.py` | Set passwords, unlock the chat account |
+
+### Town Hall
+
+The briefing combines city-scoped snapshots, building positions, district totals and rule-based alerts. Grid coordinates are local to the selected district. The housing preview uses the existing building-type price and capacity rules. Demo-city approvals run through the existing transaction and reject stale level quotes. The supply preview uses the market bundle price and recent consumption and production.
+
+### Manage the town from Town Hall
+
+The **Manage** section opens the same resident, staffing, construction, and product tools used by the existing Manager pages. Administrators can register households in finished homes, register a business in an available commercial or farm building, and post its first jobs. **Supplies** places fixed-price market orders and **Treasury** approves business grants. Both update balances and their matching treasury record in one transaction. Supply receipts record the imported quantity in the transaction memo, separate from local production and consumption. Writes are limited to authorized demo cities.
+
+### Day & taxes
+
+Apply `academic/mysql/05_mayor_turns.sql` inside an existing Manager database, then open **Town Hall → Day & taxes**. In a demo city, save a 0–20% visitor tax and advance one simulation day at a time. Each turn settles visitor purchases and payroll, runs local supply production and consumption, and stores the tax rate and the resulting business, supply and treasury totals. Modeled outdoor visitors bring coins into the town economy. The open and assigned job counts use the existing role and employment records. The report also distinguishes funded shifts from job assignments.

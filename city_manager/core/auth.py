@@ -19,6 +19,8 @@ class User:
     email: str
     display_name: str
     role: str  # 'admin' or 'player'
+    avatar_key: str = "pip"
+    avatar_color: str = "#F7C6D3"
 
 
 class NotAllowed(Exception):
@@ -45,11 +47,11 @@ def verify_password(password: str, stored: str | None) -> bool:
 
 
 def sign_in(email: str, password: str) -> User | None:
-    row = db.one("SELECT player_id, email, display_name, role, password_hash FROM players WHERE email = :e", {"e": email.strip().lower()})
+    row = db.one("SELECT player_id, email, display_name, role, avatar_key, avatar_color, password_hash FROM players WHERE email = :e", {"e": email.strip().lower()})
     # verify even when the account is unknown, so timing does not reveal which emails exist
     if not verify_password(password, row["password_hash"] if row else "pbkdf2_sha256$1$00$00") or not row:
         return None
-    return User(row["player_id"], row["email"], row["display_name"], row["role"])
+    return User(row["player_id"], row["email"], row["display_name"], row["role"], row["avatar_key"], row["avatar_color"])
 
 
 # What each role may do. Admins manage records; players can look things up and update, but not create or delete.

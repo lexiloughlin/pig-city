@@ -1,6 +1,5 @@
 -- Pig City academic database: analytics views and the read-only SQL Chat role (MySQL 8.0).
 -- SQL Chat may read ONLY these views. Every view exposes city_id so the app can scope each query to one city.
-USE pig_city;
 
 CREATE OR REPLACE VIEW v_cities AS
 SELECT c.city_id, c.name AS city_name, c.current_day, c.is_demo,
