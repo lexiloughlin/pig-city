@@ -239,7 +239,7 @@ async function main() {
     await rows('insert into public.towns (id, player_id, state) values ($1, $2, $3::jsonb)', [secondTown, bob, JSON.stringify(bobCoast)]);
     await db.exec('reset role');
     const replayed = await rows('select pigcity_private.replay_coast_tourism_events($1) as n', [secondTown]);
-    if (!replayed[0].n) console.error('replay inputs', await rows(`select e.event_id, e.player_id, e.town_id, e.data, b.tracking_id, l.tracking_id, t.player_id as town_player, t.state->'tracking' as tracking from public.gameplay_events e left join public.towns t on t.id=$1 left join public.town_location_buildings b on b.town_id=t.id and b.tracking_id::text=e.data->>'building_id' left join public.town_locations l on l.town_id=b.town_id and l.map=b.map and l.location_id=b.location_id`, [secondTown]));
+    if (!replayed[0].n) console.error('replay inputs', await rows(`select e.event_id, e.player_id, e.town_id, e.data, b.building_key, b.tracking_id as building_tracking, l.tracking_id as location_tracking, l.definition_code, t.player_id as town_player, t.state->'tracking' as tracking from public.gameplay_events e left join public.towns t on t.id=$1 left join public.town_location_buildings b on b.town_id=t.id and b.tracking_id::text=e.data->>'building_id' left join public.town_locations l on l.town_id=b.town_id and l.map=b.map and l.location_id=b.location_id`, [secondTown]));
     assert.equal(replayed[0].n, 0, 'A second replay must be idempotent after the insert trigger.');
     await setRole('authenticated', bob);
     assert.deepEqual(await rows('select town_id, citizen_id::int from public.town_citizens'), [{ town_id: secondTown, citizen_id: 1 }]);
