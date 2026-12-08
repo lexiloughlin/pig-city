@@ -4141,6 +4141,7 @@ const PigHospital = window.PigHospital || null;
         else lines.push('No road or sidewalk next to it, so customers can\'t reach it. Pave a sidewalk beside its door.');
       }
       if (b.type === 'hospital' && PigHospital) {
+        for (const id of Object.keys(G.hospital?.waiting || {})) if (!G.pigs.some(q => q.id === id && !q.state && q.health < 60)) delete G.hospital.waiting[id]; // drop stale entries
         const sm = PigHospital.summary(G.hospital), inW = G.pigs.filter(q => q.hosp && q.hosp.x === b.x && q.hosp.y === b.y).length;
         lines.push(`🛏️ ${inW}/${PigHospital.beds(l)} beds in use · covers ${PigHospital.coverage(l)} tiles (farther pigs get an 🚑 ambulance) · heals ${PigHospital.CONFIG.level_mult[l - 1]}× fast`);
         lines.push(`Town records: ${sm.visits} visit${sm.visits === 1 ? '' : 's'} · ${sm.ambulance_trips} ambulance trip${sm.ambulance_trips === 1 ? '' : 's'} · ${sm.waiting} waiting for a bed${sm.visits ? ` · average stay ${sm.avg_stay_s}s, +${sm.avg_gain} health` : ''}`);
@@ -6156,13 +6157,14 @@ const PigHospital = window.PigHospital || null;
       let hosp = p.hosp && G.buildings.find(b => b.type === 'hospital' && b.x === p.hosp.x && b.y === p.hosp.y);
       if (p.state && !hosp) { p.state = null; p.hosp = null; p.amb = null; }
       const HS = PigHospital ? (G.hospital = PigHospital.norm(G.hospital)) : null;
+      if (HS && HS.waiting[p.id] != null && (p.state || p.health >= 60)) delete HS.waiting[p.id]; // got better (or was admitted) while waiting
       if (!p.state && p.health < 60 && pigMap(p) === 'home') {
         const hs = G.buildings.filter(b => b.type === 'hospital').map(b => ({ id: b.trackingId || (b.x + ',' + b.y), x: b.x, y: b.y, lvl: L(b), b, occupied: G.pigs.filter(q => q.hosp && q.hosp.x === b.x && q.hosp.y === b.y).length }));
         const d = PigHospital ? PigHospital.dispatch({ x: p.x / T, y: p.y / T }, hs) : null;
         if (d && d.queue) { // every bed is taken: wait your turn
           if (PigHospital.wait(HS, p.id, dayNum())) { trackEvent('hospital_waiting', p, { health_before: Math.round(p.health) }, d.hospital.b); popup(p.x, p.y - 22, 'Waiting for a bed 🛏️', '#3c7ab8'); }
         } else if (d) {
-          const sickerWaiting = G.pigs.some(q => q !== p && HS.waiting[q.id] != null && !q.state && q.health < p.health);
+          const sickerWaiting = G.pigs.some(q => q !== p && HS.waiting[q.id] != null && !q.state && q.health < 60 && q.health < p.health && pigMap(q) === 'home');
           if (!sickerWaiting) {
             hosp = d.hospital.b; p.hosp = { x: hosp.x, y: hosp.y }; p.wait = 0; p.hospStay = 0; p.hospIn = Math.round(p.health); p.hospMode = d.mode;
             if (d.mode === 'ambulance') { p.state = 'ambulance'; p.amb = { t: 0, total: d.eta_s, x0: p.x, y0: p.y }; popup(p.x, p.y - 22, 'Ambulance on the way 🚑', '#d9455a'); }
