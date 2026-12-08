@@ -1552,6 +1552,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     place('hutch', 1, 1); place('hutch', 4, 1);
     place('hay', 2, 7); place('water', 12, 2); place('garden', 4, 7);
     FOUNDERS.forEach((f, i) => g.pigs.push(makePig(f.name, f.skin, 260 + i * 34, 210 + (i % 2) * 30, true)));
+    g.tcbParty = true; // Skip the retired gathering if an older build opens this town.
     return g;
   }
   function makePig(name, skin, x, y, adult) {
@@ -2680,85 +2681,6 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     trackCheckpoint();
     popup(x, y - 24, 'Lawyer in town! ⚖️', '#1f2f5c');
     toast("⚖️ Adam, Bronson's really smart lawyer friend, moved to Pig City!");
-  }
-  // ---------- Adam's "Congrats on TCB" party ----------
-  // Every pig (Bronson included) drops what it is doing and gathers in Home Town under a banner for Adam.
-  // G.bash = { t: seconds left, x, y: middle of the banner in Home Town world px }
-  let bashSlots = new Map(), bashN = -1;
-  function bashSite() {
-    const h = G.buildings.find(b => b.type === 'hutch'), hx = h ? h.x : COLS / 2, hy = h ? h.y : ROWS / 2;
-    const lr = landRectAt('home', hx, hy) || { x: 0, y: 0, w: COLS, h: ROWS }, busy = new Set();
-    for (const b of G.buildings) { const n = sz(b.type); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) busy.add((b.x + i) + ',' + (b.y + j)); }
-    // the open patch of grass closest to the first home, preferably in front of it so no roof hides the banner.
-    // Try a roomy 8×6 clearing first, then settle for a snug 6×4 one in a crowded town.
-    let best = null, bd = 1e9;
-    for (const [w, hh, mx] of [[8, 6, 1], [6, 4, 0]]) {
-      for (let y = lr.y; y + hh <= lr.y + lr.h; y++) for (let x = lr.x; x + w <= lr.x + lr.w; x++) {
-        let ok = true; for (let i = 0; i < w && ok; i++) for (let j = 0; j < hh; j++) if (busy.has((x + i) + ',' + (y + j))) { ok = false; break; }
-        const d = Math.hypot(x + w / 2 - hx - 1, y + hh / 2 - hy - 1) + (x + y + 2 < hx + hy ? 8 : 0); if (ok && d < bd) { bd = d; best = { x: x + mx, y }; }
-      }
-      if (best) break;
-    }
-    const t = best || { x: Math.max(0, Math.min(COLS - 6, hx - 2)), y: Math.max(0, Math.min(ROWS - 4, hy + 2)) };
-    return { x: (t.x + 3) * T, y: (t.y + .6) * T };
-  }
-  function startBash() {
-    if (!G.pigs.some(q => q.bronson)) bronsonArrives();
-    adamArrives();
-    const s = bashSite();
-    G.bash = { t: 150, x: s.x, y: s.y, c: 5 }; G.tcbParty = true; bashN = -1; G.stats.parties++;
-    if (view !== 'home') setView('home');
-    { const P = iso(s.x, s.y + 40); cams.home.x = P.x; cams.home.y = P.y - 10; cams.home.z = Math.max(cams.home.z, 1.5); }
-    celebrate(); sfx('party');
-    toast("🎉 Congrats on TCB, Adam! Bronson and the whole town are gathering for his party!");
-  }
-  function endBash() { G.bash = null; toast('🎉 What a party! Everyone is heading back to their day.'); }
-  function bashTick(p, dt) {
-    const b = G.bash;
-    if (p.state) return false; // pigs in the hospital stay in bed
-    let away = false;
-    if (p.trip) { p.trip = null; away = true; }
-    if (p.loc === 'park') { const a = parkAgents.find(q => q.p === p); if (a) sendHome(a); away = true; }
-    if ((p.loc || 'home') !== 'home') away = true;
-    if (away) { p.loc = 'home'; p.x = Math.max(20, Math.min(W - 20, b.x + (Math.random() - .5) * 280)); p.y = Math.max(20, Math.min(H - 12, b.y + 150 + Math.random() * 30)); p.hop = .5; }
-    p.working = false; p.nap = 0; p.wait = 0;
-    if (bashN !== G.pigs.length) { bashN = G.pigs.length; bashSlots = new Map(); let k = 0; for (const q of G.pigs) if (!q.adam && !q.bronson && !q.state) bashSlots.set(q.id, k++); }
-    let tx, ty;
-    if (p.adam) { tx = b.x - 25; ty = b.y + 22; }
-    else if (p.bronson) { tx = b.x + 25; ty = b.y + 22; }
-    else { const i = bashSlots.get(p.id) || 0, n = bashSlots.size, r = Math.floor(i / 5), cnt = Math.min(5, n - r * 5); tx = b.x + (i % 5 - (cnt - 1) / 2) * 46 + (r % 2 ? 12 : 0); ty = b.y + 58 + r * 32; }
-    tx = Math.max(16, Math.min(W - 16, tx)); ty = Math.max(20, Math.min(H - 10, ty));
-    const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
-    if (d > 2) { const sp = Math.min(d, 48 * dt); p.x += dx / d * sp; p.y += dy / d * sp; if (Math.abs(dx) > 1) p.face = dx > 0 ? 1 : -1; }
-    else {
-      p.face = p.adam ? 1 : p.bronson ? -1 : p.x < b.x ? 1 : -1;
-      if (Math.random() < dt * .45) p.hop = .4;
-      if (p.adam && Math.random() < dt * .3) popup(p.x, p.y - 28, pick(['🎉', '🥂', '⚖️', '🏦', '👏']), '#e07a9a', 'home');
-    }
-    p.joy = Math.min(100, p.joy + 3 * dt); p.tx = p.x; p.ty = p.y;
-    return true;
-  }
-  // the banner strung between two poles, with balloons, bunting and a cake table
-  function drawBash(c) {
-    const b = G.bash, A = iso(b.x - 116, b.y), Z = iso(b.x + 116, b.y), t = G.time || 0, PH = 62, Lw = Z.x - A.x;
-    { const K = iso(b.x, b.y + 4); c.fillStyle = 'rgba(0,0,0,.14)'; ell(c, K.x, K.y + 2, 12, 4); c.fill(); c.fillStyle = '#fffaf2'; rr(c, K.x - 11, K.y - 9, 22, 10, 2); c.fill(); c.lineWidth = 1.2; c.strokeStyle = INK; c.stroke(); c.font = '15px sans-serif'; c.textAlign = 'center'; c.fillText('🎂', K.x, K.y - 8); }
-    for (const P of [A, Z]) {
-      c.fillStyle = 'rgba(0,0,0,.14)'; ell(c, P.x, P.y, 6, 2.4); c.fill();
-      c.strokeStyle = INK; c.lineWidth = 4.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(P.x, P.y); c.lineTo(P.x, P.y - PH - 4); c.stroke();
-      c.strokeStyle = '#c79a6a'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(P.x, P.y); c.lineTo(P.x, P.y - PH - 4); c.stroke();
-      [['#e0483f', -9, 0], ['#f2b134', 8, .9], ['#5aa9e0', 0, 1.8]].forEach(([col, ox, ph], i) => {
-        const bx = P.x + ox + Math.sin(t * 1.6 + ph + P.x) * 1.6, by = P.y - PH - 22 - (i === 2 ? 9 : 0) + Math.sin(t * 2 + ph) * 1.2;
-        c.strokeStyle = 'rgba(60,40,40,.5)'; c.lineWidth = .8; c.beginPath(); c.moveTo(P.x, P.y - PH - 4); c.lineTo(bx, by + 8); c.stroke();
-        c.fillStyle = col; ell(c, bx, by, 6.5, 8); c.fill(); c.lineWidth = 1.2; c.strokeStyle = INK; c.stroke(); c.fillStyle = 'rgba(255,255,255,.55)'; ell(c, bx - 2, by - 3, 1.6, 2.4); c.fill();
-      });
-    }
-    c.save(); c.setTransform(c.getTransform().multiply(new DOMMatrix([1, HH / HW, 0, 1, A.x, A.y - PH])));
-    const cols = ['#e0483f', '#f2b134', '#5aa9e0', '#6fae3e', '#a98bd9', '#f48fb1'];
-    for (let i = 0; i < 12; i++) { const x0 = 4 + i * (Lw - 8) / 12, w = (Lw - 8) / 12; c.fillStyle = cols[i % 6]; c.beginPath(); c.moveTo(x0, 22); c.lineTo(x0 + w, 22); c.lineTo(x0 + w / 2, 31 + Math.sin(t * 3 + i) * .8); c.closePath(); c.fill(); c.lineWidth = .8; c.strokeStyle = INK; c.stroke(); }
-    c.fillStyle = '#fffaf2'; rr(c, 0, 0, Lw, 23, 3); c.fill(); c.lineWidth = 1.6; c.strokeStyle = INK; c.stroke();
-    c.fillStyle = '#e9b93b'; c.fillRect(2, 2, Lw - 4, 2.2); c.fillRect(2, 18.8, Lw - 4, 2.2);
-    c.font = '13.5px Chewy, Nunito, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#24315c'; c.fillText('CONGRATS ON TCB ADAM!', Lw / 2, 12, Lw - 12);
-    c.restore();
   }
   function hire(p, b, quiet, role) {
     if (p.emma && b.type !== PigArts.studio) return false;
@@ -5636,7 +5558,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if (G.jd.day !== d) { G.jobHist.push({ d: G.jd.day, v: Math.round(G.jd.total) }); if (G.jobHist.length > 20) G.jobHist.shift(); G.jd = { day: d, place: {}, pig: {}, total: 0 }; }
     if ((d - 1) % SEASON_DAYS === 0 && d > 1) { const s = season(); toast(`${s.e} ${s.name} is here!${s.name === 'Winter' ? ' Hay grows slower, stock up.' : s.name === 'Spring' ? ' Baby season: pigs feel romantic.' : ''}`); celebrate(); }
     const hay = G.mkt.st.HAY.own; if (hay >= 5) { const n = Math.floor(hay / 5); G.hay += n; setTimeout(() => toast(`🌾 Hay Holdings paid a dividend: +${n} 🌾`), 3500); }
-    const bdays = G.pigs.filter(p => p.bday === yd && p.age >= 30);
+    const bdays = G.pigs.filter(p => !p.adam && p.bday === yd && p.age >= 30);
     if (bdays.length) {
       const names = bdays.map(p => p.name).join(' & ');
       G.party = { ids: bdays.map(p => p.id), t: 40 }; G.stats.parties++;
@@ -5654,13 +5576,13 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     toast(`${ev.e} Town event: ${ev.name}! ${ev.desc}`); sfx('party'); celebrate();
   }
   const evOn = id => G.event && G.event.id === id;
-  const partyHat = p => !!(G.party && G.party.ids.includes(p.id)) || evOn('parade') || !!G.bash;
+  const birthdayGuest = p => !p.adam && G.party?.ids?.includes(p.id);
+  const partyHat = p => birthdayGuest(p) || evOn('parade');
   function worldTick(dt) {
     G.clock += dt;
     if (dayNum() !== G.lastDay) { G.lastDay = dayNum(); newDay(); }
     G.weather.t -= dt; if (G.weather.t <= 0) rollWeather();
     if (G.party) { G.party.t -= dt; if (G.party.t <= 0) G.party = null; }
-    if (G.bash) { G.bash.t -= dt; G.bash.c = (G.bash.c || 0) - dt; if (G.bash.c <= 0) { G.bash.c = 7; if (view === 'home') celebrate(); } if (G.bash.t <= 0) endBash(); }
     if (G.event) { G.event.t -= dt; if (G.event.t <= 0) { G.event = null; } }
     else { G.eventT -= dt; if (G.eventT <= 0) { G.eventT = DAY * (.9 + Math.random() * .8); startEvent(); } }
     marketTick(dt);
@@ -5828,7 +5750,6 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       pose.x = p.x; pose.y = p.y; pose.map = pigMap(p);
       p.age += dt; p.petCd = Math.max(0, p.petCd - dt); p.hop = Math.max(0, p.hop - dt);
       if (!p.leaveH) { p.leaveH = 7.3 + Math.random() * .9; p.backH = 16.8 + Math.random() * .9; }
-      if (G.bash && bashTick(p, dt)) continue; // everyone is at Adam's party
       if (p.trip) { driveTick(p, dt); p.food = Math.max(0, p.food - .3 * dt); p.water = Math.max(0, p.water - .3 * dt); continue; }
       if (parkPigTick(p, dt)) continue; // at the amusement park (or just leaving for it)
       // hospital: check in when sick, get treated, come out healthy
@@ -11169,7 +11090,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     c.scale(p.face * sc, sc); pigSprite(c, p.id, p.skin, { sad: p.health < 35, sleep: p.nap > 0 }, partyHat(p) ? -50 : uniformOf(p) ? -35 : p.skin.beret ? -30 : -24);
     { const uni = !baby && uniformOf(p); if (uni) drawUniform(c, uni, !(partyHat(p))); }
     if (partyHat(p)) {
-      c.save(); c.translate(20, -20); c.rotate(.35); c.fillStyle = G.bash ? (p.adam ? '#e9b93b' : ['#e07a9a', '#7fc1ea', '#9cc65a', '#a98bd9'][p.id % 4]) : G.party && G.party.ids.includes(p.id) ? '#e07a9a' : '#7fc1ea';
+      c.save(); c.translate(20, -20); c.rotate(.35); c.fillStyle = birthdayGuest(p) ? '#e07a9a' : '#7fc1ea';
       c.beginPath(); c.moveTo(-9, 0); c.lineTo(0, -26); c.lineTo(9, 0); c.closePath(); c.fill(); c.lineWidth = 2.2; c.strokeStyle = INK; c.stroke();
       c.fillStyle = '#ffd36b'; ell(c, 0, -27, 4, 4); c.fill(); c.stroke(); c.restore();
     }
@@ -12165,7 +12086,6 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       for (const rb of roombas) items.push({ d: dw(rb.x, rb.y), f: (c) => drawRoomba(c, rb) });
     }
     if (!builder) for (const p of G.pigs) if (p.state !== 'admitted' && !lifeControls(p) && !p.trip && pigMap(p) === view && onS(p.x, p.y)) items.push({ d: dw(p.x, p.y), f: (c) => drawPigAt(c, p) });
-    if (G.bash && view === 'home') items.push({ d: dw(G.bash.x, G.bash.y), f: (c) => drawBash(c) });
     if (street && view === street.m) items.push({ d: dw(street.x, street.y) + .001, f: (c) => drawStreetPig(c) });
     drawPigLayers(c, items, 'd');
     if (selBld && bl().includes(selBld)) footprint(c, selBld.x, selBld.y, sz(selBld.type), null, '#e9b93b', true);
@@ -12240,9 +12160,9 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   setInterval(() => save(), 5000);
   function renderBanner() {
     const el = $('banner'), ev = G.event && EVENTS.find(e => e.id === G.event.id);
-    const party = G.party && G.pigs.filter(p => G.party.ids.includes(p.id)).map(p => p.name);
+    const party = G.party && G.pigs.filter(birthdayGuest).map(p => p.name);
     const txt = document.body.classList.contains('shared-city-view') ? '👀 Shared city tour: exploring only. Your own city and saves remain safe.' : saveProblem ? '⚠️ ' + saveProblem : recoveredSave ? '↩ A recovery save was opened. Export town to keep a separate copy.' : readOnly ? '🔒 This town was saved by a newer version of Pig City. Update the game to keep playing. Nothing is saved here, so your progress is safe.'
-      : G.bash ? '🎉 Congrats on TCB, Adam! Party in Home Town' : party && party.length ? `🎂 Birthday party for ${party.join(' & ')}!` : ev ? `${ev.e} ${ev.name}: ${ev.desc}` : '';
+      : party && party.length ? `🎂 Birthday party for ${party.join(' & ')}!` : ev ? `${ev.e} ${ev.name}: ${ev.desc}` : '';
     el.hidden = !txt; if (txt && el.textContent !== txt) el.textContent = txt;
   }
   function loop(t) {
@@ -12827,9 +12747,6 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     setHover(x, y) { hover = { x, y }; }, setTool(t) { tool = t; }, place(key) { placeDistrict(key); }, select(b) { selBld = b; renderBld(); },
     hoods: m => hoodsOf(m), at: (m, x, y) => listOf(m).find(b => covers(b, x, y)), walk: (m, h) => walkGrid(m, h), DECOR, sz, toScr: (tx, ty) => { const r = canvas.getBoundingClientRect(), p = isoToScr(iso(tx * T, ty * T)); return { x: p.x + r.left, y: p.y + r.top }; }, tick: (dt, n = 1) => { for (let i = 0; i < n; i++) simulation.advance(dt, 1, false, tick); }
   };
-  // Adam's TCB party is retired: it no longer starts by itself and has no button. A party saved mid-way ends quietly on load.
-  if (G.bash && !readOnly) G.bash = null;
-  if (window.__pc) window.__pc.startBash = startBash;
   let seen = false, seen2 = false, seen3 = false;
   try { seen = !!localStorage.getItem('pigcity-seen'); seen2 = !!localStorage.getItem('pigcity-seen2'); seen3 = !!localStorage.getItem('pigcity-seen3'); localStorage.setItem('pigcity-seen', '1'); localStorage.setItem('pigcity-seen2', '1'); localStorage.setItem('pigcity-seen3', '1'); } catch (e) {}
   const sharedView = new URLSearchParams(location.search).has('share');

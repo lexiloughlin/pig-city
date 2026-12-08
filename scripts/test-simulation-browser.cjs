@@ -27,6 +27,30 @@ app.whenReady().then(async()=>{let code=0;try {
     assert(originalIds.every(id => reloadedIds.includes(id)), 'Original residents were lost on reload');
     console.log('PASS: supplied town export migration and reload ('+parsed.pigs.length+' original residents, '+parsed.buildings.length+' buildings)');
   }
+  // Advance the real simulation across two birthdays in a disposable legacy save.
+  const legacyParty = JSON.parse(town);
+  const [adam, neighbor] = legacyParty.pigs;
+  adam.adam = true;
+  adam.name = 'Adam';
+  for (const pig of legacyParty.pigs) pig.bday = 4;
+  adam.bday = 2;
+  legacyParty.clock = 239.99;
+  legacyParty.lastDay = 1;
+  legacyParty.bash = { t: 120, x: 150, y: 150 };
+  legacyParty.tcbParty = false;
+  legacyParty.party = { ids: [adam.id], t: 30 };
+  await run(`__pc.lockSave(); localStorage.clear(); localStorage.setItem('pigcity-v1', ${JSON.stringify(JSON.stringify(legacyParty))});`);
+  await reload();
+  assert.equal(await run(`Boolean(__pc.G.bash || __pc.G.party || __pc.startBash || document.getElementById('bashBtn'))`), false);
+  await run(`__pc.tick(.1)`);
+  assert.equal(await run(`__pc.G.party`), null, 'Adam does not start a birthday party');
+  await run(`
+    __pc.G.clock = 479.99;
+    __pc.G.pigs.find(pig => pig.adam).bday = 3;
+    __pc.G.pigs.find(pig => pig.id === ${neighbor.id}).bday = 3;
+    __pc.tick(.1);
+  `);
+  assert.deepEqual(await run(`__pc.G.party.ids`), [neighbor.id], 'A neighbor sharing his birthday still celebrates');
   // Seed versions from the actual full game format, retaining routines and identities.
   for (const schema of [1,2,3,4,5,6]) {
     await run(`__pc.lockSave();localStorage.clear();var old=JSON.parse(${JSON.stringify(town)});old.schema=${schema};old.clock=123;localStorage.setItem('pigcity-v1',JSON.stringify(old));localStorage.setItem('pigcity-seen','1');`);
