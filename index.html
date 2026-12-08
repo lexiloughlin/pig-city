@@ -3117,8 +3117,8 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const famSig = p.id + '|' + fam.par.map(kinName).join('&') + '|' + fam.pups.length;
     if ($('pFamily').dataset.sig !== famSig) {
       $('pFamily').dataset.sig = famSig;
-      const line = (fam.par.length ? 'Parents: ' + fam.par.map(kinName).join(' & ') : p.age >= 999 && !p.emma ? 'A founder of the town' : 'No family records yet') + (fam.pups.length ? ` · ${fam.pups.length} pup${fam.pups.length > 1 ? 's' : ''}` : '');
-      $('pFamily').innerHTML = '<span></span> <button class="pill link" id="famBtn" title="See parents, grandparents and pups">🌳 Family tree</button>';
+      const line = (fam.par.length ? 'Parents: ' + fam.par.map(kinName).join(' & ') : p.age >= 999 && !p.emma ? 'A founder of the town' : 'No family records yet') + (fam.pups.length ? ` · ${fam.pups.length} kid${fam.pups.length > 1 ? 's' : ''}` : '');
+      $('pFamily').innerHTML = '<span></span> <button class="pill link" id="famBtn" title="See parents, grandparents and kids">🌳 Family tree</button>';
       $('pFamily').firstChild.textContent = '👪 ' + line;
       $('famBtn').addEventListener('click', () => { openFamily(p.id); sfx('tap'); });
     }
