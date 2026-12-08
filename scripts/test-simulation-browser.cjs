@@ -84,7 +84,21 @@ app.whenReady().then(async()=>{let code=0;try {
   await reload(); await run(`__pc.pause();__pc.G.coins=654321`);
   await new Promise(r=>setTimeout(r,5500));
   assert.equal(await run(`JSON.parse(localStorage.getItem('pigcity-v1')).coins`),654321);
+  const hostile = `<img id="pigcity-xss" src=x onerror="window.__pigcityXss=1">`;
+  assert.deepEqual(await run(`(() => {
+    window.__pigcityXss = 0;
+    const pig = __pc.G.pigs[0], hood = {id:987654, name:${JSON.stringify(hostile)}, x:0, y:0, w:2, h:2, zone:'res'};
+    pig.name = ${JSON.stringify(hostile)};
+    __pc.G.hoods.home = [hood];
+    __pc.selectPig(pig.id);
+    __pc.setView('dash');
+    __pc.tick(.01);
+    __pc.renderHoods();
+    return {executed:window.__pigcityXss, images:document.querySelectorAll('#pigcity-xss').length,
+      pigText:document.getElementById('pName').textContent,
+      hoodRendered:document.getElementById('hoods').textContent.includes(${JSON.stringify(hostile)})};
+  })()`), {executed:0, images:0, pigText:hostile, hoodRendered:true});
   assert.deepEqual(errors,[]);
-  console.log('PASS: full-game versions 1–6/reloads, pre-migration backup, malformed-primary recovery, future-version protection, failed-load write lock, scheduler residual reload, manual backup, quota error, real-time autosave');
+  console.log('PASS: full-game versions 1–6/reloads, pre-migration backup, malformed-primary recovery, future-version protection, failed-load write lock, scheduler residual reload, manual backup, quota error, hostile save labels, real-time autosave');
   w.destroy();
 }catch(e){console.error(e);code=1;}finally{app.exit(code);}});

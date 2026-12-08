@@ -13,6 +13,7 @@ import json
 import re
 import time
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 
 from sqlalchemy import text
 
@@ -85,8 +86,9 @@ def _clean(sql: str) -> str:
 
 
 def _recent_count(player_id: int, seconds: int) -> int:
+    cutoff = datetime.now() - timedelta(seconds=seconds)
     row = db.one("""SELECT COUNT(*) AS n FROM ai_messages m JOIN ai_conversations c ON c.conversation_id = m.conversation_id
-                    WHERE c.player_id = :p AND m.role = 'user' AND m.created_at > NOW() - INTERVAL :s SECOND""", {"p": player_id, "s": seconds})
+                    WHERE c.player_id = :p AND m.role = 'user' AND m.created_at > :cutoff""", {"p": player_id, "cutoff": cutoff})
     return int(row["n"])
 
 

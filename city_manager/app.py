@@ -34,6 +34,12 @@ if "user" not in st.session_state:
     st.stop()
 
 user: auth.User = st.session_state["user"]
+try:
+    user = auth.refresh(user)
+    st.session_state["user"] = user
+except auth.NotAllowed:
+    st.session_state.clear()
+    st.rerun()
 cities = auth.cities_for(user)
 with st.sidebar:
     st.markdown(f"**{user.display_name}**  \n{user.email} · `{user.role}`")

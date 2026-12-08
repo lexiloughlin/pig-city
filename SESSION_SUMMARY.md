@@ -1,5 +1,7 @@
 # 🎮 Pig City Living Game Systems - Session Summary
 
+> **Historical session record.** This report is retained for provenance; use [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) and the [documentation index](docs/README.md) for current status.
+
 ## What Was Built
 
 Your Pig City game has been transformed from a **town builder** into a **living game** with full Sims-like mechanics! 
@@ -74,14 +76,14 @@ Your Pig City game has been transformed from a **town builder** into a **living 
 ## 📂 Files Created/Modified
 
 ### New Files
-1. **game-systems.js** (12.5 KB)
+1. **assets/js/game-systems.js**
    - Core GameSystems object with all mechanics
    - Needs update, relationship management
    - Challenge/achievement tracking
    - Random event system
    - 500+ lines of well-documented code
 
-2. **game-systems-integration.js** (6.1 KB)
+2. **assets/js/game-systems-integration.js**
    - Integrates GameSystems into main game loop
    - UI helper functions for displaying data
    - Event hook into existing tick() function
@@ -257,8 +259,8 @@ Start here based on your needs:
 | [LIVING_GAME_UPDATE.md](./LIVING_GAME_UPDATE.md) | **Players** - Quick-start guide |
 | [GAME_ENHANCEMENTS.md](./GAME_ENHANCEMENTS.md) | **Designers** - Vision & design docs |
 | [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md) | **Developers** - Technical roadmap |
-| [game-systems.js](./game-systems.js) | **Code** - Core implementation |
-| [game-systems-integration.js](./game-systems-integration.js) | **Code** - Integration layer |
+| [game-systems.js](./assets/js/game-systems.js) | **Code** - Core implementation |
+| [game-systems-integration.js](./assets/js/game-systems-integration.js) | **Code** - Integration layer |
 
 ---
 

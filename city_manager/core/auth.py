@@ -52,6 +52,14 @@ def sign_in(email: str, password: str) -> User | None:
     return User(row["player_id"], row["email"], row["display_name"], row["role"])
 
 
+def refresh(user: User) -> User:
+    row = db.one("SELECT player_id, email, display_name, role FROM players WHERE player_id = :p",
+                 {"p": user.player_id})
+    if not row:
+        raise NotAllowed("This account is no longer available. Sign in again.")
+    return User(row["player_id"], row["email"], row["display_name"], row["role"])
+
+
 # What each role may do. Admins manage records; players can look things up and update, but not create or delete.
 PERMISSIONS = {
     "admin": {"read", "create", "update", "delete", "refresh_knowledge"},
@@ -60,21 +68,26 @@ PERMISSIONS = {
 
 
 def can(user: User, action: str) -> bool:
-    return action in PERMISSIONS.get(user.role, set())
+    return action in PERMISSIONS.get(refresh(user).role, set())
 
 
-def cities_for(user: User) -> list[dict]:
-    """Cities this user may see: admins see every city, players only their own."""
+def _cities_for(user: User) -> list[dict]:
     if user.role == "admin":
         return db.rows("SELECT city_id, name, is_demo, player_id FROM cities ORDER BY city_id")
     return db.rows("SELECT city_id, name, is_demo, player_id FROM cities WHERE player_id = :p ORDER BY city_id", {"p": user.player_id})
 
 
+def cities_for(user: User) -> list[dict]:
+    """Cities the account may currently see, after refreshing its persisted role."""
+    return _cities_for(refresh(user))
+
+
 def require(user: User, action: str, city_id: int, writing: bool = False) -> None:
     """Checks role, city access and (for changes) that the city is a demo city."""
-    if not can(user, action):
-        raise NotAllowed(f"Your role ({user.role}) cannot {action} records.")
-    city = next((c for c in cities_for(user) if c["city_id"] == int(city_id)), None)
+    current = refresh(user)
+    if action not in PERMISSIONS.get(current.role, set()):
+        raise NotAllowed(f"Your role ({current.role}) cannot {action} records.")
+    city = next((c for c in _cities_for(current) if c["city_id"] == int(city_id)), None)
     if not city:
         raise NotAllowed("You do not have access to that city.")
     if writing and not city["is_demo"]:

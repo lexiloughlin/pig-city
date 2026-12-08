@@ -28,19 +28,19 @@ Your comprehensive pig tracking database is now ready to use. Everything has bee
    - Testing procedures included
    - Success criteria listed
 
-5. **[pig-database.js](pig-database.js)** (16 KB, 645 lines)
+5. **`pig-database.js`** (historical file, no longer loaded)
    - Main database interaction module
    - 30+ methods with full JSDoc
    - Drop-in ready for your project
    - Handles all pig operations
 
-6. **[pig-database-integration.js](pig-database-integration.js)** (11 KB, 430 lines)
+6. **`pig-database-integration.js`** (historical file, no longer loaded)
    - Integration examples
    - Game event hooks (copy-paste ready)
    - Analytics dashboard code
    - Usage examples throughout
 
-7. **[supabase/migrations/20261110000000_pig_tracking.sql](supabase/migrations/20261110000000_pig_tracking.sql)** (13 KB, 346 lines)
+7. **[supabase/migrations/20261110000000_pig_tracking.sql](../../supabase/migrations/20261110000000_pig_tracking.sql)** (13 KB, 346 lines)
    - Complete database schema
    - 8 tables with 150+ fields
    - Row-level security policies

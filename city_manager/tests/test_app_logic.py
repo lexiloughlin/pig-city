@@ -1,4 +1,6 @@
 """Sign-in, permissions, both CRUD sets, transaction integrity and the SQL Chat pipeline, on real MySQL."""
+from datetime import datetime
+
 import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import DatabaseError
@@ -9,6 +11,24 @@ SAMPLE, SANDBOX, VISITOR = 1, 2, 3   # city ids in the sample data: protected, a
 
 
 # ---------- sign-in and permissions ----------
+def test_role_changes_take_effect_for_existing_sessions(monkeypatch, users):
+    stale_admin = users["admin"]
+    current = {
+        "player_id": stale_admin.player_id,
+        "email": stale_admin.email,
+        "display_name": stale_admin.display_name,
+        "role": "player",
+    }
+    monkeypatch.setattr(auth.db, "one", lambda sql, params: current)
+    monkeypatch.setattr(auth.db, "rows", lambda sql, params=None: [
+        {"city_id": VISITOR, "name": "Visitor City", "is_demo": True, "player_id": stale_admin.player_id}
+    ])
+    assert not auth.can(stale_admin, "delete")
+    assert auth.refresh(stale_admin).role == "player"
+    with pytest.raises(auth.NotAllowed, match=r"player.*cannot delete"):
+        auth.require(stale_admin, "delete", VISITOR, writing=True)
+
+
 def test_passwords_are_hashed_and_checked(fresh):
     stored = auth.hash_password("correct horse battery")
     assert stored.startswith("pbkdf2_sha256$") and "correct" not in stored
@@ -24,7 +44,7 @@ def test_passwords_are_hashed_and_checked(fresh):
     assert auth.sign_in("nobody@pigcity.example", "correct horse battery") is None
 
 
-def test_roles_and_city_isolation(users):
+def test_roles_and_city_isolation(database, users):
     admin, player = users["admin"], users["player"]
     assert [c["city_id"] for c in auth.cities_for(admin)] == [1, 2, 3]
     assert [c["city_id"] for c in auth.cities_for(player)] == [VISITOR]
@@ -211,6 +231,25 @@ def test_chat_row_cap_and_rate_limit(fresh, users, monkeypatch):
         ask(monkeypatch, users, "SELECT 1 AS x FROM v_cities")
     res, fake = ask(monkeypatch, users, "SELECT 1 AS x FROM v_cities")
     assert res.status == "rate_limited" and fake.calls == []                             # the model is not even called
+
+
+def test_chat_rate_limit_uses_a_bound_datetime_cutoff(monkeypatch):
+    captured = {}
+
+    def one(sql, params):
+        captured.update(sql=sql, params=params)
+        return {"n": 0}
+
+    monkeypatch.setattr(db, "one", one)
+    before = datetime.now()
+    assert sql_chat._recent_count(7, 60) == 0
+    after = datetime.now()
+    assert "INTERVAL :s" not in captured["sql"]
+    assert ":cutoff" in captured["sql"]
+    assert captured["params"]["p"] == 7
+    assert isinstance(captured["params"]["cutoff"], datetime)
+    assert (captured["params"]["cutoff"] - before).total_seconds() == pytest.approx(-60, abs=1)
+    assert (after - captured["params"]["cutoff"]).total_seconds() == pytest.approx(60, abs=1)
 
 
 def test_read_only_account_is_a_second_wall(fresh):

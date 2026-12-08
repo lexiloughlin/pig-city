@@ -35,6 +35,9 @@
     s.schema = SCHEMA;
     return s;
   }
+  function preferredLocalSave(desktop, browser, desktopPending) {
+    return desktopPending && browser ? browser : desktop || browser;
+  }
   class Clock {
     constructor({step = 1 / 30, maxFrame = .25, maxSteps = 8} = {}) {
       this.step = step; this.maxFrame = maxFrame; this.maxSteps = maxSteps;
@@ -67,7 +70,7 @@
       return n;
     }
   }
-  const api = {SCHEMA, valid, decode, migrate, Clock};
+  const api = {SCHEMA, valid, decode, migrate, preferredLocalSave, Clock};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PigSimulation = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

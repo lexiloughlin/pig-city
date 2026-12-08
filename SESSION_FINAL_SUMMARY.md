@@ -1,5 +1,7 @@
 # 🎉 Session Complete: Pig City Transformation
 
+> **Historical session record.** The dates, file lists, metrics, and “production ready” status below describe the named session only. They are retained for provenance and are not a release declaration for the current repository.
+
 **Date:** November 4-5, 2024  
 **Duration:** This session  
 **Changes:** 15 new files + major feature implementation  

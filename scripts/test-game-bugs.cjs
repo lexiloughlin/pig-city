@@ -7,4 +7,10 @@ test('Pig-need boosts depend on game time, not frame rate',()=>{
  const a=run(30),b=run(60);for(const key of Object.keys(a))assert.ok(Math.abs(a[key]-b[key])<1e-8,`${key}: ${a[key]} vs ${b[key]}`);
  const p={food:90,water:90,room:{},lastRoomTime:1,needs:{hunger:10,energy:10,happiness:10,social:10}};g.updatePigNeeds(p,0);assert.equal(p.needs.hunger,10);
 });
+test('Save-controlled names are encoded before HTML rendering',()=>{
+ const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+ for(const expression of ['${escH(p.name)}','${escH(fr.name)}','${escH(h.name)}']) assert.ok(html.includes(expression),expression+' is missing');
+ assert.ok(html.includes('escH(relsHTML).replace(/\\n/g, \'<br>\')'),'relationship names must be encoded');
+ assert.ok(html.includes("${escH(relsHTML).replace(/\\n/g, '<br>')}"));
+});
 (async()=>{let failures=0;for(const [name,fn]of tests){try{await fn();console.log('PASS',name)}catch(e){failures++;console.error('FAIL',name,e.message)}}process.exitCode=failures?1:0;})();

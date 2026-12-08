@@ -1,5 +1,7 @@
 # 🎮 Pig City: Living Game Update - Quick Start
 
+> **Historical player guide.** This describes an earlier feature rollout. The [project README](README.md) and [gameplay documentation](docs/README.md) are the current entry points.
+
 ## What's New?
 
 Pig City now has **Sims-like living mechanics**! Your guinea pigs are no longer just decorations—they're characters with needs, feelings, and relationships.

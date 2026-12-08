@@ -2,7 +2,7 @@
 
 ## Reconciliation status
 
-The hosted Pig City Supabase project `mrbmybiwxayhhneixdgc` runs PostgreSQL 17.11. On November 25, 2026, Supabase CLI 3.4.0 used the authenticated Session pooler to reconcile the history and apply the two reviewed migrations. The repository and the hosted registry now match across all nine versions. A follow-up hosted dry run returned an empty plan. [Cloud client](assets/cloud.js).
+The hosted Pig City Supabase project `mrbmybiwxayhhneixdgc` runs PostgreSQL 17.11. The repository's checked-in migration inventory and the hosted migration registry are separate states: the 12 checked-in versions are listed below, while hosted status is recorded per version and is not inferred from file presence. Do not treat a checked-in file as deployed. [Cloud client](assets/cloud.js).
 
 The first three SQL files established the original cloud-save, account, and pig-tracking schema through manual SQL execution before the hosted migration registry tracked later work. Their objects are present, and their versions are absent from the registry. A disposable PostgreSQL 17.5 replay of the six pre-sharing files matched hosted definitions for 23 relations, 269 columns, 71 constraints, 58 indexes, 43 policies, nine functions, seven triggers including the Auth insert trigger, and four views. This comparison excludes sharing objects and verifies that the three baseline versions can be recorded without running their SQL again.
 
@@ -21,6 +21,9 @@ Supabase recorded city sharing as `20261115003103 shared_city_snapshots`. Git co
 | 20261115003103 | [Shared city snapshots](supabase/migrations/20261115003103_shared_city_snapshots.sql) | Owner-scoped snapshot table and public-link read RPC | Registry and catalog confirmed. Exact hosted SQL restored locally. |
 | 20261126020013 | [Normalize town citizens and resource balances](supabase/migrations/20261126020013_normalize_town_citizens_and_resources.sql) | Owner-scoped relational rows from accepted town checkpoints, with backfill and ongoing projection, plus a caller-scoped population view | Applied to hosted Supabase. |
 | 20261126022048 | [Repair player profile timestamps](supabase/migrations/20261126022048_add_player_profile_update_timestamp.sql) | Adds the nullable `players.updated_at` field the existing trigger expects | Applied to hosted Supabase. |
+| 20261202012227 | [Main Pig characters](supabase/migrations/20261202012227_main_pig_characters.sql) | Account-level character, catalog, membership, equipment and save functions | Deployed and verified as described below. |
+| 20261203005650 | [Validated town restore](supabase/migrations/20261203005650_validated_town_restore.sql) | Validated, versioned restore that creates a new accepted checkpoint | Checked in and locally verified; hosted deployment unverified/pending. |
+| 20261204010000 | [City needs](supabase/migrations/20261204010000_city_needs.sql) | Versioned service definitions and owner-scoped event history/status views | Checked in and locally verified; hosted deployment unverified/pending. |
 
 The original hosted registry contained `20261113014625`, `20261113015322`, `20261113015513`, and `20261115003103`. Recording the three verified legacy versions brought the registry to seven entries. The hosted dry run listed only `20261126020013` and `20261126022048`. Applying those versions brought the hosted registry to nine entries.
 
@@ -57,7 +60,7 @@ The stored town format version and the optimistic save revision are distinct. Mi
 
 `20261202012227_main_pig_characters.sql` adds the account-level character tables, catalogs, town membership table and the `save_main_pig` and `link_main_pig_to_town` functions described in [docs/MAIN_PIG.md](docs/MAIN_PIG.md). The file name carries the version the hosted registry assigned, which now lists ten versions.
 
-- Before applying: hosted tables and functions were inspected for name clashes (none). The registry matched the nine checked-in versions.
+- Before applying: hosted tables and functions were inspected for name clashes (none). The registry matched the earlier nine-version baseline.
 - Local test: `scripts/test-main-pig-migration.sh` on PostgreSQL 16.
 - Hosted verification: nine new tables with Row Level Security on; 10 breeds, 15 interests and 17 wardrobe items; MD5 of both deployed function bodies equals the checked-in SQL. A transaction acting as an existing signed-in player saved a character twice (one row, same id, 17 starter items, appearance version 2), was refused a direct table update, and a different identity saw zero rows. The transaction was rolled back; `player_characters` holds zero rows afterwards. `players` (2) and `towns` (0) counts were unchanged.
 - Not verified: a real browser sign-in saving through the public API.
@@ -68,7 +71,7 @@ The stored town format version and the optimistic save revision are distinct. Mi
 
 **Back up town** and **Save history** expose recovery on the current device. The browser and Mac app keep up to four automatic checkpoints. Manual and pre-change checkpoints are kept separately. Existing backup slots are readable, and the Mac app stores new copies in `Saves/History`. A local import or restore detaches the cloud link before the old linked town can receive autosaves.
 
-The migration was verified against a disposable PostgreSQL database. Hosted rollout and cross-device live recovery are pending.
+The migration was verified against a disposable PostgreSQL database. Hosted rollout and cross-device live recovery are unverified/pending.
 
 ## City needs
 
@@ -76,4 +79,4 @@ The migration was verified against a disposable PostgreSQL database. Hosted roll
 
 - Local test: `scripts/test-city-needs.cjs` applies every migration to a disposable PGlite database, checks that the definitions match `assets/js/city-needs.js`, ingests two changes twice (idempotent), and checks that a second account sees no history.
 - Rollback: `drop view public.gameplay_city_need_status, public.gameplay_city_need_history; drop table public.city_need_definitions;` (no other object depends on them; recorded events stay in `gameplay_events`).
-- Hosted rollout: not applied.
+- Hosted rollout: unverified/pending; this file is checked in but is not claimed as deployed.
