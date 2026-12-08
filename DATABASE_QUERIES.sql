@@ -100,6 +100,40 @@ join public.towns t on t.id = r.town_id
 where t.player_id = (select auth.uid())
 order by r.town_id, r.resource;
 
+-- Run after 20261208062000_town_buildings_projection is authorized and deployed.
+-- Only tracked current buildings are represented; this is not construction history.
+select b.town_id as cloud_town_id, b.tracking_id, b.building_type, b.map,
+       b.x, b.y, b.level, b.rotation, b.district_id, b.updated_at
+from public.town_buildings b
+join public.towns t on t.id = b.town_id
+where t.player_id = (select auth.uid())
+order by b.town_id, b.map, b.building_type, b.tracking_id;
+
+-- Run only after 20261208063000_market_purchase_ledger is authorized and deployed.
+-- These are receipts from the single migrated operation, not complete town spending.
+select x.town_id as cloud_town_id, x.transaction_id, x.operation_id, x.actor_id,
+       x.kind, x.product_code, x.resource, x.quantity, x.amount,
+       x.simulation_time, x.occurred_at, x.recorded_at
+from public.town_ledger_transactions x
+join public.towns t on t.id = x.town_id
+where t.player_id = (select auth.uid())
+order by x.town_id, x.occurred_at desc;
+
+select e.town_id as cloud_town_id, e.transaction_id, e.line_number,
+       e.account_code, e.amount, e.created_at
+from public.town_ledger_entries e
+join public.towns t on t.id = e.town_id
+where t.player_id = (select auth.uid())
+order by e.town_id, e.transaction_id, e.line_number;
+
+select m.town_id as cloud_town_id, m.transaction_id, m.line_number,
+       m.resource, m.quantity, m.source, m.destination,
+       m.simulation_time, m.occurred_at
+from public.town_resource_movements m
+join public.towns t on t.id = m.town_id
+where t.player_id = (select auth.uid())
+order by m.town_id, m.occurred_at, m.transaction_id, m.line_number;
+
 -- SQL Chat uses the same accepted checkpoint projections through a narrow RPC.
 -- It is checked in but not deployed. Replace the town UUID with an owned town;
 -- the RPC enforces its fixed report catalog and 25-row maximum.

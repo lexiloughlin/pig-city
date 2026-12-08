@@ -10,7 +10,12 @@ erDiagram
     PLAYERS ||--o{ TOWNS : "owns save"
     TOWNS ||--o{ TOWN_VERSIONS : "has checkpoints"
     TOWNS ||--o{ TOWN_CITIZENS : "has current citizens"
+    TOWNS ||--o{ TOWN_BUILDINGS : "has tracked current buildings"
     TOWNS ||--o{ TOWN_RESOURCE_BALANCES : "has current resource quantities"
+    TOWNS ||--o{ TOWN_LEDGER_TRANSACTIONS : "has local-only purchase history"
+    AUTH_USERS o|--o{ TOWN_LEDGER_TRANSACTIONS : "may act"
+    TOWN_LEDGER_TRANSACTIONS ||--|{ TOWN_LEDGER_ENTRIES : "has coin postings"
+    TOWN_LEDGER_TRANSACTIONS ||--o{ TOWN_RESOURCE_MOVEMENTS : "has stock movements"
     AUTH_USERS ||--o{ CITY_SHARES : "owns published snapshots"
     AUTH_USERS ||--o{ GAMEPLAY_TOWNS : "owns tracking histories"
     GAMEPLAY_TOWNS ||--o{ GAMEPLAY_EVENTS : "has observations and actions"
@@ -39,10 +44,47 @@ erDiagram
         bigint citizen_id PK
         uuid tracking_id
     }
+    TOWN_BUILDINGS {
+        uuid town_id PK,FK
+        uuid tracking_id PK
+        text building_type
+        text map
+        numeric x
+        numeric y
+        integer level
+        smallint rotation
+        bigint district_id
+    }
     TOWN_RESOURCE_BALANCES {
         uuid town_id PK,FK
         text resource PK
         numeric quantity
+    }
+    TOWN_LEDGER_TRANSACTIONS {
+        uuid town_id PK,FK
+        uuid transaction_id PK
+        uuid operation_id
+        uuid actor_id FK
+        text kind
+        integer expected_version
+        integer result_version
+        jsonb receipt
+    }
+    TOWN_LEDGER_ENTRIES {
+        uuid town_id PK,FK
+        uuid transaction_id PK,FK
+        smallint line_number PK
+        text account_code
+        numeric amount
+    }
+    TOWN_RESOURCE_MOVEMENTS {
+        uuid town_id PK,FK
+        uuid transaction_id PK,FK
+        smallint line_number PK
+        text resource
+        numeric quantity
+        text source
+        text destination
     }
     CITY_SHARES {
         uuid id PK
@@ -65,6 +107,8 @@ erDiagram
 - `town_versions` uniquely identifies each checkpoint by `(town_id, version)`. Its history retention is part of the save RPC.
 - The `players` trigger sets `updated_at` when an owner updates their profile. The field is nullable for profiles whose first recorded update is still pending.
 - The citizen and resource tables describe the current accepted checkpoint. They are relational projections, and data from prior versions remains in the checkpoint history. The numeric citizen ID is scoped to the town. Tracking ID, when present, helps reconcile the citizen with observed history.
+- `town_buildings` is a checked-in, locally tested projection migration, not a deployed object. It uses existing building tracking UUIDs and current checkpoint fields; missing IDs are not fabricated. `district_id` is not a foreign key because relational district and island entities do not yet exist.
+- The market ledger tables are in a checked-in, locally tested migration only. Composite town/transaction keys scope receipts, postings, and movements; authenticated owners have read access and ordinary clients have no direct writes. They currently record only the proposed market RPC and explicit restore adjustments; they are not yet deployed or integrated with the game, and existing checkpoint writes remain active.
 - `gameplay_events` uses `(player_id, town_id)` as a composite foreign key and deduplicates by `(player_id, event_id)`. Entity IDs within events are optional references in the record payload. They do not enforce a foreign key to current citizens or buildings.
 - `town_population_summary`, `gameplay_daily`, `gameplay_pig_snapshots` and `gameplay_latest_pigs` are invoker-security read models. They follow the underlying owner visibility policies.
 - The recovered `city_shares` migration matches the hosted source. Its owner refers to Auth. `get_shared_city` looks up a published snapshot by its share ID. [Data dictionary](DATA_DICTIONARY.md) and [migration history](DATABASE_MIGRATION_HISTORY.md).
