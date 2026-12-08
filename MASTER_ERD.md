@@ -16,13 +16,12 @@ erDiagram
     TOWN_LOCATIONS }o--|| LOCATION_DEFINITIONS : "uses definition"
     TOWN_LOCATIONS ||--o{ TOWN_LOCATION_BUILDINGS : "contains current buildings"
     AUTH_USERS ||--o{ TOWN_LOCATION_TOURISM_EVENTS : "owns tourism history"
-    TOWNS ||--o{ TOWN_LOCATIONS : "has location projections"
-    TOWN_LOCATIONS }o--|| LOCATION_DEFINITIONS : "uses definition"
-    TOWN_LOCATIONS ||--o{ TOWN_LOCATION_BUILDINGS : "contains current buildings"
     GAMEPLAY_EVENTS ||--o{ TOWN_LOCATION_TOURISM_EVENTS : "projects coastal history"
+    TOWNS ||--o{ TOWN_ACCOUNTS : "has account identities"
     TOWNS ||--o{ TOWN_LEDGER_TRANSACTIONS : "has local-only purchase history"
     AUTH_USERS o|--o{ TOWN_LEDGER_TRANSACTIONS : "may act"
     TOWN_LEDGER_TRANSACTIONS ||--|{ TOWN_LEDGER_ENTRIES : "has coin postings"
+    TOWN_ACCOUNTS ||--o{ TOWN_LEDGER_ENTRIES : "is posted to"
     TOWN_LEDGER_TRANSACTIONS ||--o{ TOWN_RESOURCE_MOVEMENTS : "has stock movements"
     AUTH_USERS ||--o{ CITY_SHARES : "owns published snapshots"
     AUTH_USERS ||--o{ GAMEPLAY_TOWNS : "owns tracking histories"
@@ -96,33 +95,13 @@ erDiagram
         text kind
         numeric amount_coins
     }
-    LOCATION_DEFINITIONS {
-        text code PK
-        text name
-        integer version
-    }
-    TOWN_LOCATIONS {
+    TOWN_ACCOUNTS {
         uuid town_id PK,FK
-        text map PK
-        bigint location_id PK
-        uuid tracking_id UK
-        text definition_code FK
-    }
-    TOWN_LOCATION_BUILDINGS {
-        uuid town_id PK,FK
-        text map PK,FK
-        bigint location_id PK,FK
-        text building_key PK
-        uuid tracking_id
-        text building_type
-        numeric revenue_coins
-    }
-    TOWN_LOCATION_TOURISM_EVENTS {
-        uuid player_id PK,FK
-        text event_id PK
-        uuid location_tracking_id
-        text kind
-        numeric amount_coins
+        text account_code PK,FK
+        text owner_kind
+        text owner_key
+        text currency_code
+        timestamptz created_at
     }
     TOWN_LEDGER_TRANSACTIONS {
         uuid town_id PK,FK
@@ -175,6 +154,7 @@ erDiagram
 - Clover Coast migration `20261208064000` leaves `towns.state` authoritative. Stable coastal UUIDs map checkpoint island/building instances; tourism history is trigger-derived from the idempotent gameplay event path and cannot award currency independently.
 - Clover Coast location tables are checked-in, locally tested read projections of accepted checkpoint state. Their tourism event rows copy the idempotent gameplay observations; they do not authorize new balances or replace checkpoint writes.
 - The market ledger tables are in a checked-in, locally tested migration only. Composite town/transaction keys scope receipts, postings, and movements; authenticated owners have read access and ordinary clients have no direct writes. They currently record only the proposed market RPC and explicit restore adjustments; they are not yet deployed or integrated with the game, and existing checkpoint writes remain active.
+- `town_accounts` is a checked-in, locally tested registry of town-scoped account identities, not account balances. `(town_id, account_code)` is its primary key; the private account-definition catalog constrains owner kind and currency, and the ledger-entry composite foreign key prevents postings to undefined accounts. Its owner-scoped read policy is not deployed.
 - `gameplay_events` uses `(player_id, town_id)` as a composite foreign key and deduplicates by `(player_id, event_id)`. Entity IDs within events are optional references in the record payload. They do not enforce a foreign key to current citizens or buildings.
 - `town_population_summary`, `gameplay_daily`, `gameplay_pig_snapshots` and `gameplay_latest_pigs` are invoker-security read models. They follow the underlying owner visibility policies.
 - The recovered `city_shares` migration matches the hosted source. Its owner refers to Auth. `get_shared_city` looks up a published snapshot by its share ID. [Data dictionary](DATA_DICTIONARY.md) and [migration history](DATABASE_MIGRATION_HISTORY.md).

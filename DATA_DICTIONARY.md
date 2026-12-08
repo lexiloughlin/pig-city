@@ -209,6 +209,27 @@ The helpers in `pigcity_private` validate numeric checkpoint values, project acc
 
 The following objects are defined by the checked-in [`20261208063000_market_purchase_ledger.sql`](supabase/migrations/20261208063000_market_purchase_ledger.sql). The migration passed the disposable PGlite suite but is not deployed. The RPC is not connected to the Market UI, offline purchase intents are not synchronized, and the legacy whole-checkpoint save still accepts client balance changes. This is the first narrow economic operation, not a complete or authoritative town ledger.
 
+### `town_accounts` and `pigcity_private.economy_account_definitions`
+
+The checked-in [`20261208064000_town_account_registry.sql`](supabase/migrations/20261208064000_town_account_registry.sql) adds town-scoped account identities for ledger postings. It is PGlite tested, not deployed, and does not store balances or change the checkpoint's write authority.
+
+`public.town_accounts` has:
+
+| Columns | SQL type | Nullable | Default or range |
+| --- | --- | --- | --- |
+| `town_id` | `uuid` | No | FK to `towns(id)` with `ON DELETE CASCADE` |
+| `account_code` | `text` | No | FK to the private account definition |
+| `owner_kind` | `text` | No | `town`, `system`, `resident` or `business`; must match its definition |
+| `owner_key` | `text` | No | 1–160 characters; town accounts use their own town UUID, system accounts use their account code |
+| `currency_code` | `text` | No | Currently `coin`; must match its definition |
+| `created_at` | `timestamptz` | No | `clock_timestamp()` |
+
+**Keys and access.** Primary key `(town_id, account_code)`, composite FK `(account_code, owner_kind, currency_code)` to the account definition, and index `(town_id, owner_kind, owner_key)`. Authenticated owners have SELECT through RLS; anonymous callers and ordinary client writes are denied. A trigger seeds the active town/system account identities for each new town, and the migration backfills existing towns.
+
+`pigcity_private.economy_account_definitions` contains the server-owned `account_code`, `owner_kind`, `currency_code`, `active` flag and description. It has a primary key on `account_code`, unique `(account_code, owner_kind, currency_code)`, and no access for `public`, `anon` or `authenticated`. The initial definitions are `town_wallet`, `market_supplier` and `checkpoint_restore_adjustment`.
+
+The migration adds a restrictive composite FK from `town_ledger_entries(town_id, account_code)` to `town_accounts`, so a posting cannot reference an unregistered account. The registry identifies accounts only; current balances, opening-value reconciliation, resident/business account backfill, and a complete set of source-specific commands remain future work.
+
 ### `town_ledger_transactions`
 
 Idempotent receipts for the first validated market purchase operation and explicit balance adjustments made when restoring a checkpoint after at least one ledger transaction. No historic purchases or missing checkpoint deltas are inferred.

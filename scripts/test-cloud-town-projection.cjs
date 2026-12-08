@@ -171,6 +171,7 @@ async function main() {
     assert.deepEqual(await rows('select resource, quantity::text from public.town_resource_balances where town_id = $1 order by resource', [town]), [
       { resource: 'coins', quantity: '8.125' }, { resource: 'hay', quantity: '0' }, { resource: 'water', quantity: '6' },
     ]);
+    assert.equal((await rows('select count(*)::int as count from public.town_accounts where town_id = $1', [town]))[0].count, 3);
     assert.deepEqual(await rows(
       'select tracking_id, building_type, map, x::text, y::text, level, rotation, district_id::text from public.town_buildings order by map, tracking_id',
     ), [
@@ -205,6 +206,14 @@ async function main() {
       'insert into public.towns (id, player_id, name, state, pig_count, building_count, coins) values ($1, $2, $3, $4::jsonb, 0, 0, 15)',
       [marketTown, alice, 'Market Test', JSON.stringify(marketState)],
     );
+    assert.deepEqual(await rows(
+      'select account_code, owner_kind, owner_key, currency_code from public.town_accounts where town_id = $1 order by account_code',
+      [marketTown],
+    ), [
+      { account_code: 'checkpoint_restore_adjustment', owner_kind: 'system', owner_key: 'checkpoint_restore_adjustment', currency_code: 'coin' },
+      { account_code: 'market_supplier', owner_kind: 'system', owner_key: 'market_supplier', currency_code: 'coin' },
+      { account_code: 'town_wallet', owner_kind: 'town', owner_key: marketTown, currency_code: 'coin' },
+    ]);
     const marketPurchase = (expectedVersion, operationId, product, simulationTime) => rows(
       'select public.purchase_town_market_supply($1, $2, $3, $4, $5) as receipt',
       [marketTown, expectedVersion, operationId, product, simulationTime],
@@ -307,6 +316,16 @@ async function main() {
     await db.exec('rollback');
     assert.equal((await rows('select version from public.towns where id = $1', [marketTown]))[0].version, 4);
     assert.equal((await rows('select count(*)::int as count from public.town_ledger_transactions where town_id = $1', [marketTown]))[0].count, 2);
+    await db.exec('reset role');
+    await assert.rejects(rows(
+      "insert into public.town_accounts (town_id, account_code, owner_kind, owner_key, currency_code) values ($1, 'unknown', 'system', 'unknown', 'coin')",
+      [marketTown],
+    ), /foreign key/);
+    await assert.rejects(rows(
+      "delete from public.town_accounts where town_id = $1 and account_code = 'town_wallet'",
+      [marketTown],
+    ), /foreign key/);
+    await setRole('authenticated', alice);
 
     const share = (await rows(
       'insert into public.city_shares (owner_id, name, state) values ($1, $2, $3::jsonb) returning id',
@@ -318,6 +337,8 @@ async function main() {
     await assert.rejects(db.exec("update public.town_buildings set building_type = 'cheat'"), /permission denied/);
     await assert.rejects(db.exec("delete from public.town_ledger_transactions"), /permission denied/);
     await assert.rejects(db.exec("insert into public.town_ledger_transactions default values"), /permission denied/);
+    await assert.rejects(db.exec("delete from public.town_accounts"), /permission denied/);
+    await assert.rejects(db.exec("insert into public.town_accounts default values"), /permission denied/);
     await assert.rejects(db.exec("delete from public.town_citizens"), /permission denied/);
     await assert.rejects(db.exec("delete from public.town_buildings"), /permission denied/);
     await assert.rejects(rows('select pigcity_private.project_town_checkpoint($1, $2::jsonb)', [town, '{}']), /permission denied/);
@@ -363,6 +384,7 @@ async function main() {
     assert.deepEqual(await rows('select id, updated_at from public.players'), [{ id: bob, updated_at: null }]);
     assert.deepEqual(await rows('select id from public.city_shares'), []);
     assert.deepEqual(await rows('select public.pigcity_assistant_town_context($1) as context', [town]), [{context: null}]);
+    assert.deepEqual(await rows('select town_id, account_code from public.town_accounts'), []);
     assert.deepEqual(await sqlReport('overview'), [{result: null}], 'SQL Chat must not return another owner’s town.');
     await assert.rejects(rows("insert into public.city_shares (owner_id, name, state) values ($1, 'Wrong owner', '{}')", [alice]), /row-level security/);
     assert.deepEqual(await rows('delete from public.city_shares where id = $1 returning id', [share.id]), []);
@@ -370,6 +392,7 @@ async function main() {
       'town_citizens', 'town_resource_balances', 'town_buildings', 'town_ledger_transactions',
       'town_ledger_entries', 'town_resource_movements', 'town_population_summary',
       'town_locations', 'town_location_buildings', 'town_location_tourism_events', 'town_location_tourism_history',
+      'town_accounts',
     ]) {
       assert.deepEqual(await rows('select * from public.' + table), []);
     }
@@ -435,6 +458,7 @@ async function main() {
       'town_citizens', 'town_resource_balances', 'town_buildings', 'town_ledger_transactions',
       'town_ledger_entries', 'town_resource_movements', 'town_population_summary',
       'town_locations', 'town_location_buildings', 'town_location_tourism_events', 'town_location_tourism_history',
+      'town_accounts',
     ]) {
       await assert.rejects(rows('select * from public.' + table), /permission denied/);
     }
@@ -468,8 +492,11 @@ async function main() {
     assert.equal(await quota(), false);
     await assert.rejects(rows('select * from public.pigcity_assistant_rate_limits'), /permission denied/);
     await db.exec('reset role');
+    await rows('delete from public.towns where id = $1', [marketTown]);
+    assert.deepEqual(await rows('select town_id from public.town_accounts where town_id = $1', [marketTown]), []);
+    assert.deepEqual(await rows('select town_id from public.town_ledger_entries where town_id = $1', [marketTown]), []);
     const engine = (await rows('show server_version'))[0].server_version;
-    console.log(`PASS PostgreSQL ${engine}: documentation search, owner-only SQL Chat reports and town context, citizen/resource/building projections, idempotent market purchase, balanced ledger and inventory movement, restore adjustments, range checks, owner isolation, retries, rollback and sharing`);
+    console.log(`PASS PostgreSQL ${engine}: documentation search, owner-only SQL Chat reports and town context, citizen/resource/building projections, account identity registry, idempotent market purchase, balanced ledger and inventory movement, restore adjustments, range checks, owner isolation, retries, rollback and sharing`);
   } finally {
     await db.close();
   }
