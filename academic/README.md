@@ -14,6 +14,8 @@ Status (2026-12-01): schema, sample data and views load cleanly on MySQL 8.0.46.
 | `tools/build_docs.py` | Regenerates the ERD files, data dictionary and relationship list |
 | `report/PRESENTATION.html`, `report/PRESENTATION.pdf` | Presentation source and exported slide deck |
 | `report/PROJECT_REPORT.md`, `report/APPENDIX.md` | The project report and appendix, with screenshots |
+| `SQL_CHAT_TECHNICAL_DEEP_DIVE.md` | Complete technical documentation: LLM model/API, prompt engineering, 7-layer security architecture, error handling, testing, and performance analysis |
+| `CRUD_PERMISSIONS_VALIDATION_ANALYTICS.md` | Deep implementation guide: 2 CRUD sets (citizens & buildings), role-based permissions, 3-layer authorization, validation approaches, SQL patterns, analytics dashboards with 50+ test cases |
 | `SUBMISSION_CHECKLIST.md` | Maps every assignment requirement to a checked-in file |
 | `docs/ERD_AND_SUBMISSION_PROMPTS.md` | Preserved ERD, DBML, refinement, development, and report prompt record |
 | `tools/verify_submission.py` | Checks required files, seed counts, DBML, PDFs, screenshots, and config template |
@@ -37,4 +39,3 @@ presentation PDF can be rebuilt with `npx electron academic/tools/render_present
 - No Row Level Security in MySQL. Isolation is done with views that expose `city_id`, a SELECT-only role, and application checks.
 - `ENUM` and `TINYINT` are MySQL types; production uses `text` with CHECK constraints.
 - Housing capacity (`base_housing_capacity x level`) is this schema's rule, not a statement of the game's exact formula.
-wan
