@@ -52,12 +52,27 @@ def sign_in(email: str, password: str) -> User | None:
     return User(row["player_id"], row["email"], row["display_name"], row["role"])
 
 
+def demo_name_only() -> bool:
+    """True only when the class-demo launcher sets DEMO_NAME_ONLY=1. Normal runs always require a password."""
+    return os.getenv("DEMO_NAME_ONLY") == "1"
+
+
+def demo_sign_in(name: str) -> User | None:
+    """Class demo only: sign in as the sample mayor with no password, showing the typed name. Returns None unless the demo flag is set."""
+    name = name.strip()[:60]
+    if not demo_name_only() or not name:
+        return None
+    row = db.one("SELECT player_id, email, role FROM players WHERE email = :e", {"e": "mayor@pigcity.example"})
+    return User(row["player_id"], row["email"], name, row["role"]) if row else None
+
+
 def refresh(user: User) -> User:
     row = db.one("SELECT player_id, email, display_name, role FROM players WHERE player_id = :p",
                  {"p": user.player_id})
     if not row:
         raise NotAllowed("This account is no longer available. Sign in again.")
-    return User(row["player_id"], row["email"], row["display_name"], row["role"])
+    shown = user.display_name if demo_name_only() and row["player_id"] == user.player_id else row["display_name"]
+    return User(row["player_id"], row["email"], shown, row["role"])
 
 
 # What each role may do. Admins manage records; players can look things up and update, but not create or delete.

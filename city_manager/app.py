@@ -12,6 +12,21 @@ st.set_page_config(page_title="Pig City Manager", page_icon="🐹", layout="wide
 
 def sign_in_page() -> None:
     st.title("🐹 Pig City Manager")
+    if auth.demo_name_only():
+        st.write("Class demo: enter your name to look around. No password needed.")
+        with st.form("demo_sign_in"):
+            name = st.text_input("Your name")
+            if st.form_submit_button("Enter", type="primary"):
+                try:
+                    found = auth.demo_sign_in(name)
+                except Exception:
+                    st.error("The database is not reachable. Check the settings in .env and that MySQL is running.")
+                    return
+                if found:
+                    st.session_state["user"] = found
+                    st.rerun()
+                st.error("Please type a name.")
+        return
     st.write("Sign in to manage your guinea pig city.")
     with st.form("sign_in"):
         email = st.text_input("Email")

@@ -30,7 +30,7 @@ if ! curl -fsS "$OLLAMA_URL/api/tags" >/dev/null 2>&1; then
   ollama_pid=$!
   for ((i=0;i<40;i++)); do curl -fsS "$OLLAMA_URL/api/tags" >/dev/null 2>&1 && break; sleep 1; done
 fi
-export LLM_PROVIDER=ollama LLM_MODEL=qwen2.5:3b LLM_TIMEOUT_SECONDS=180 EMBEDDINGS=hashing
+export DEMO_NAME_ONLY=1 LLM_PROVIDER=ollama LLM_MODEL=qwen2.5:3b LLM_TIMEOUT_SECONDS=180 EMBEDDINGS=hashing
 ollama pull "$LLM_MODEL"
 run_dir=$(mktemp -d "$demo_root/run.XXXXXXXX")
 socket_dir=$(mktemp -d /tmp/pig-city-class.XXXXXXXX)
@@ -55,15 +55,8 @@ rm "$run_dir/bootstrap.sql"
 for schema in ../academic/mysql/0*.sql; do mysql_local < "$schema"; done
 printf "ALTER USER 'pig_chat_ro'@'localhost' IDENTIFIED BY '%s' ACCOUNT UNLOCK;\n" "$CHAT_DB_PASSWORD" | mysql_local
 "$py" - <<'PY'
-import secrets
-from sqlalchemy import text
-from core import auth, db, rag
-email = "mayor@pigcity.example"
-password = secrets.token_urlsafe(12)
-with db.app_engine().begin() as conn:
-    conn.execute(text("UPDATE players SET password_hash=:h WHERE email=:e"), {"h": auth.hash_password(password), "e": email})
-user = auth.sign_in(email, password)
-report = rag.ingest(user)
-print(f"Indexed {report.passages} passages. Sign in with {email} and password {password}", flush=True)
+from core import auth, rag
+report = rag.ingest(auth.demo_sign_in("Class demo"))
+print(f"Indexed {report.passages} passages. Open the app and just type your name (no password).", flush=True)
 PY
 "$py" -m streamlit run app.py --server.address=127.0.0.1

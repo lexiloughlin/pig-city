@@ -2,6 +2,10 @@
 
 A web app for the Pig City database (ITOM 6265 project). It runs in your browser from your own computer and talks to a local MySQL database. It is separate from the Pig City game and never touches the game's saves.
 
+## Class demo sign-in
+
+`start_class_demo.command` sets `DEMO_NAME_ONLY=1`, so the sign-in page asks only for a name (no email or password) and opens the sample mayor account with that name shown. The flag is never set by default: every normal run still requires an email and password. Use it only on the disposable local demo database.
+
 ## Present the analytics and LLM demo
 
 On the class Mac, open the repository in VS Code and press **⌘⇧B** to run **Pig City: Open mayor’s business review**. You can also double-click `start_business_review.command` in Finder. Keep the task running while you present. The launcher uses the existing class Python environment and the installed Ollama model, `qwen2.5:3b`. A local model requires no API key.
