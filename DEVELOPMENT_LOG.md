@@ -150,5 +150,5 @@ Removed the TCB gathering, banner, hats, confetti and debug trigger. Adam no lon
 - Not tested: a long play-through comparing all four towns; cloud save round trip of `realTown`.
 
 ## Pig Mansion
-- "👑 Build the Pig Mansion" (settings panel) places a free level 3 home flagged `mansion: true` (type stays `hutch`, so housing, interiors and saves work unchanged). `residents()` seats Toki, Mochi, Poke and Miso Soup there first (4 beds; the player's Main Pig is excluded). Mansion gets +12 coziness and a gold roof, columns and crown.
-- Persistence: the flag lives on the building in the town save; no migration (no new building type). Tested headless: all four pigs resolve to the mansion; not tested: cloud save round trip, save/reload, mansion removal.
+- "👑 Build the Pig Mansion" (settings panel) places a free giant 3×3 palace-style home, building type `pigmansion` (always level 3, 4 beds). It is a red-walled, three-tier hall with curved jade and gold roofs, lanterns and a stone terrace. `residents()` seats Toki, Mochi, Poke and Miso Soup there first; the player's Main Pig is excluded. +12 coziness. Hidden from the build menu (`prize`).
+- Counts as a home for housing capacity, interiors and saves. Not yet counted by the SQL city-needs and progression rules, which list only `hutch`/`townhouse`. No migration. Tested headless: all four pigs live there, interior opens, type is in the saved town. Not tested: reload from a cloud save, demolishing it.
