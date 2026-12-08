@@ -143,3 +143,8 @@ Removed the TCB gathering, banner, hats, confetti and debug trigger. Adam no lon
 - Branch `checkpoint/2026-12-01-before-ai-and-main-pig` marks `main` before this phase. Work happens on `pig-city-ai`.
 - Merged the city sharing and large-city performance branches into `main`; restored a Sign in button in the header.
 - Player saves live in the browser (`pigcity-v1` and backup keys), the Mac app's save file and, when signed in, `towns` and `town_versions`. None of them were read, changed or reset by this work. A copy of the real town was not taken from the device: use 💾 Export town to keep one.
+
+## First impression and real-town economy
+- Opening scene (assets/js/opening-scene.js): town headline with time, weather and pig count, plus a "Meet the pigs" card introducing named pigs with a short line each. Device-local only (localStorage key `pigcity-meet`); no database change.
+- Real-town economy (assets/js/real-town-economy.js): opt-in per town. `G.realTown = {v, id, carry}` scales wages, park wages, shop payments, park visitor spending and bank bills/rent using PigRealTowns multipliers (design rules, not Census facts). Only future payments change; no history is rewritten and no money is created beyond the scaled payments. Fractions carry to the next payment. Persistence: saved in the town save/checkpoint; no migration yet. Tests: `npm run test:realtown`.
+- Not tested: a long play-through comparing all four towns; cloud save round trip of `realTown`.

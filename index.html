@@ -632,6 +632,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         <p class="small" style="margin-top:0">Pigs eat 🌾 and drink 💧 on their own, so keep the fields and water towers going. Happy pigs earn 🪙, and every pig has a personality, a favorite snack, a best friend and a birthday. Seasons change every 3 days: rain helps gardens and water towers, winter slows the hay. Grown-up pigs can work at the Café, Salon, Toy Shop or Masaki Capital, and once Masaki Capital opens you can trade pig stocks. Click any building to upgrade it. Your town saves automatically.</p>
         <div class="btns"><button class="btn ghost" id="helpBtn2">How to play</button><button class="btn ghost" id="resetBtn">Start a new town</button></div>
         <div class="small" style="margin-top:10px"><button class="btn ghost" id="economyBetaBtn" type="button">Enable economy beta</button><div id="economyBetaStatus" style="margin-top:4px">Optional: farms, bakery stock and deliveries. Export your town first.</div></div>
+        <div class="small" style="margin-top:10px"><label for="realTownSel"><b>Model on a real town</b></label><br><select id="realTownSel"><option value="none">None (default economy)</option></select><div id="realTownStatus" style="margin-top:4px"></div></div>
         <label class="small" for="graphicsQuality" style="display:flex;align-items:center;gap:8px;margin-top:10px">Graphics quality <select id="graphicsQuality" aria-label="Graphics quality" style="font:inherit;padding:3px 6px;border-radius:7px"><option value="performance">Performance</option><option value="balanced">Balanced</option><option value="high">High detail</option></select></label>
         <div class="small theme-song" style="margin:10px 0"><div>🎵 Theme: <b>Village Chores Quartet</b></div><div style="margin-top:5px">🔊 Sound effects: <b id="sfxStatus">Off</b> <button class="btn ghost" id="sfxToggle" type="button" style="padding:3px 9px;margin-left:5px">Turn on effects</button></div><label style="display:flex;align-items:center;gap:8px;margin-top:5px">Music volume <input id="musicVolume" type="range" min="0" max="100" step="1" value="25" aria-label="Music volume" style="width:105px;accent-color:var(--hay-deep)"><output id="musicVolumeValue" for="musicVolume">25%</output></label></div>
         <div class="btns" style="margin-top:8px"><button class="btn ghost" id="shareCityBtn" title="Create a shareable view-only snapshot of this complete city">🔗 Share My City</button><button class="btn ghost" id="exportBtn" title="Save a copy of your town to a file">💾 Export town</button><button class="btn ghost" id="importBtn" title="Load a town from a file you exported">📂 Import town</button></div>
@@ -759,6 +760,9 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 <script src="assets/js/game-systems.js?v=2"></script>
 <script src="assets/js/game-systems-integration.js?v=2"></script>
 <script src="assets/js/guided-tour.js"></script>
+<script src="assets/js/real-towns.js"></script>
+<script src="assets/js/real-town-economy.js"></script>
+<script src="assets/js/opening-scene.js"></script>
 <script>
 (() => {
   const WHITE = '#fbf6ee', INK = '#3b2a1a';
@@ -884,6 +888,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     return s;
   }
   // Used only when every name in NAMES is taken: a real name with a suffix, never a number like "Pig 12".
+  const TownEco = window.PigTownEconomy || null;
   function uniqueFallbackName(used) {
     for (const suffix of ['II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']) {
       const n = NAMES.find(base => !used.has(base + ' ' + suffix));
@@ -1763,7 +1768,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       a.wage = a.inc || 0; a.inc = 0;
       if (a.wage) bankLog(p, 'Paycheck', a.wage);
       // rent, food and fun: most of a paycheck goes back out
-      const bills = Math.min(a.chk, r2(a.wage * ((has(p, 'fancy') ? .65 : .5) + Math.random() * .2) + 4));
+      const bills = Math.min(a.chk, r2(a.wage * ((has(p, 'fancy') ? .65 : .5) + Math.random() * .2) * (TownEco ? TownEco.multiplier(G, 'bills') : 1) + 4));
       if (bills > 0) { a.chk = r2(a.chk - bills); bankLog(p, 'Bills and shopping', -bills); }
       // interest on savings (the bank pays it)
       const si = r2(a.sav * K.rate.sav / 100 / YEAR);
@@ -3037,7 +3042,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 
   let resSig = '';
   function hudRes() {
-    const eb=$('economyBetaBtn');if(eb){eb.disabled=economyEnabled()||readOnly||saveLocked||!!life;eb.textContent=economyEnabled()?'Economy beta enabled':'Enable economy beta';$('economyBetaStatus').textContent=economyEnabled()?'Experimental: farm reserves, bakery production and warehouse deliveries.':'Optional: farms, bakery stock and deliveries. Export your town first.';}
+    if(window.syncRealTownPicker)window.syncRealTownPicker();const eb=$('economyBetaBtn');if(eb){eb.disabled=economyEnabled()||readOnly||saveLocked||!!life;eb.textContent=economyEnabled()?'Economy beta enabled':'Enable economy beta';$('economyBetaStatus').textContent=economyEnabled()?'Experimental: farm reserves, bakery production and warehouse deliveries.':'Optional: farms, bakery stock and deliveries. Export your town first.';}
     const low = v => v < 4 ? ' warn' : '';
     const cap = capacity();
     const html =
@@ -3755,6 +3760,17 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     try {archiveCurrent('before-economy');}catch(e){toast('Backup could not be saved. Export your town and free storage before enabling.');return;}
     G.economyBeta=true;save();drawTools();renderBld();hudRes();toast('Economy beta enabled for this town. Build connected farms, a bakery and optional warehouse.');
   });
+  (function realTownPicker(){
+    const sel=$('realTownSel'); if(!sel||!TownEco) return;
+    for(const o of TownEco.options()){const e=document.createElement('option');e.value=o.id;e.textContent=o.name;sel.appendChild(e);}
+    window.syncRealTownPicker=()=>{sel.value=(G.realTown&&G.realTown.id)||'none';sel.disabled=readOnly||saveLocked||!!life;$('realTownStatus').textContent=TownEco.describe(G);};
+    sel.addEventListener('change',()=>{
+      if(readOnly||saveLocked||life){window.syncRealTownPicker();return;}
+      try{TownEco.choose(G,sel.value);}catch(e){toast(e.message);}
+      save();window.syncRealTownPicker();toast(sel.value==='none'?'Default economy restored.':'Economy now follows '+sel.selectedOptions[0].textContent+'. Applies to new payments only.');
+    });
+    window.syncRealTownPicker();
+  })();
   $('shareCityBtn').addEventListener('click', () => {
     if (typeof window.pigCityShare?.publish !== 'function') return toast('Sharing is loading. Try again after cloud settings appear.');
     window.pigCityShare.publish();
@@ -6077,6 +6093,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
             let pay = J.pay * (ceoOf(p) === wb.type ? 2 : 1);
             if ((has(p, 'brainy') && (wb.type === 'bank' || wb.type === 'bbb' || wb.type === 'adamlaw')) || (has(p, 'fancy') && wb.type === 'salon')) pay = Math.round(pay * 1.5);
             { const zb = zoneBonus.get(wb); if (zb === 'com' || (zb === 'down' && (['office', 'pcse', 'bank', 'bbb', 'finoffice'].includes(wb.type) || (PROFILE[wb.type] && PROFILE[wb.type].zone === 'down')))) pay += 1; if (zb === 'ind') { if (wb.type === 'factory') G.hay += 1; if (wb.type === 'market') G.veg += 1; } }
+            if (TownEco) pay = TownEco.scale(G, 'wage', pay);
             if (isArts(wb)) {
               if (!PigArts.wage(artAt(wb), artWallet(p.id), pay)) continue;
               if (wb.type === PigArts.studio) p.artXP = (p.artXP || 0) + 1;
@@ -10702,7 +10719,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       if (view === m) popup(x,y-16,`+${sale.amount} 🪙`,'#a77c4c',m);
       return true;
     }
-    const pay = Math.max(1, Math.round(PROFILE[b.type].spend * MULT[L(b) - 1])), d = dayNum();
+    const pay = Math.max(1, TownEco ? TownEco.scale(G, 'shop', Math.round(PROFILE[b.type].spend * MULT[L(b) - 1])) : Math.round(PROFILE[b.type].spend * MULT[L(b) - 1])), d = dayNum();
     if (b.coast) trackEvent('tourism_visit', null, {
       location: 'clover_coast', location_id: b.coast,
       amount: pay, operation_id: crypto.randomUUID()
@@ -11747,7 +11764,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     a.x += dx / d * sp * dt; a.y += dy / d * sp * dt; if (Math.abs(dx - dy) > .5) a.face = dx - dy > 0 ? 1 : -1;
     return false;
   }
-  function payAt(x, y, n, txt) { if (n <= 0) return; G.coins += n; const P = ensurePark(); P.stats.coins += n; P.today.coins += n; popup(x, y, txt || `+${n} 🪙`, '#a77c4c', 'park'); }
+  function payAt(x, y, n, txt) { if (n <= 0) return; if (TownEco) { n = TownEco.scale(G, 'visitor', n); txt = null; if (n <= 0) return; } G.coins += n; const P = ensurePark(); P.stats.coins += n; P.today.coins += n; popup(x, y, txt || `+${n} 🪙`, '#a77c4c', 'park'); }
 
   function parkTick(dt) {
     const P = G.park; if (!P) return;
@@ -11839,7 +11856,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
           const h = hourNow(); p.working = true;
           if (h >= Math.min(P_CLOSE - .5, p.backH) || p.food < 20 || p.water < 20) { p.working = false; leave(a); break; }
           const J = JOBS[wb.type]; p.workT = (p.workT || 0) + dt;
-          if (p.workT >= J.every) { p.workT -= J.every; G.coins += J.pay; G.stats.jobPay += J.pay; logPay(p, wb, J.pay); popup(a.x, a.y - 22, `+${J.pay} 🪙 ${J.emoji}`, '#1f2f5c', 'park'); }
+          if (p.workT >= J.every) { p.workT -= J.every; const jp = TownEco ? TownEco.scale(G, 'wage', J.pay) : J.pay; G.coins += jp; G.stats.jobPay += jp; logPay(p, wb, jp); popup(a.x, a.y - 22, `+${jp} 🪙 ${J.emoji}`, '#1f2f5c', 'park'); }
           break;
         }
         case 'leaving':
@@ -13146,10 +13163,29 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   let seen = false, seen2 = false, seen3 = false;
   try { seen = !!localStorage.getItem('pigcity-seen'); seen2 = !!localStorage.getItem('pigcity-seen2'); seen3 = !!localStorage.getItem('pigcity-seen3'); localStorage.setItem('pigcity-seen', '1'); localStorage.setItem('pigcity-seen2', '1'); localStorage.setItem('pigcity-seen3', '1'); } catch (e) {}
   const sharedView = new URLSearchParams(location.search).has('share');
-  if (!seen && !sharedView) openTut();
-  else if (!sharedView && !readOnly && Tour && !Tour.seenCurrent()) setTimeout(() => Tour.offer(), 900);
+  // Opening scene: a headline and a short "Meet the pigs" introduction over the live town (assets/js/opening-scene.js).
+  const Opening = window.PigOpening && window.PigOpening.init({
+    pigs: () => G.pigs, traits: TRAITS, foods: FOODS, friendOf,
+    canShow: () => !sharedView && !readOnly && !life,
+    headline() {
+      const w = WEATHER[G.weather.k] || WEATHER.sun, n = G.pigs.length;
+      return `${$('clock').textContent} · ${w.e} ${w.name} · ${G.townName || 'Pig City'} (${townTitle(n)}) has ${n} pig${n === 1 ? '' : 's'}` +
+        (G.born ? ` and has welcomed ${G.born} baby${G.born === 1 ? '' : ' pigs'}.` : '.');
+    },
+    focus(p) {
+      if (life) return;
+      const map = pigMap(p);
+      selected = p.id; selectedGuest = null;
+      if (cams[map] && map !== 'inside') { if (view !== map) setView(map); Object.assign(cams[map], iso(p.x, p.y)); clampCam(cams[map]); }
+      renderPig(true);
+    },
+  });
+  const afterOpening = fn => { if (Opening) Opening.run({ then: fn }); else fn(); };
+  if (!seen && !sharedView) setTimeout(() => afterOpening(openTut), 700);
+  else if (!sharedView && !readOnly && Tour && !Tour.seenCurrent()) setTimeout(() => afterOpening(() => Tour.offer()), 900);
   else if (!seen3) setTimeout(() => toast('✨ Pig City has a brand new 3D look! Drag to look around, scroll or pinch to zoom.'), 400);
   else if (!seen2) setTimeout(() => toast('✨ Pig City update: seasons, night time, pig personalities, Job City, cars, castle interiors and the PCSE!'), 400);
+  if (Opening && seen && !sharedView && !readOnly && (!Tour || Tour.seenCurrent())) setTimeout(() => Opening.run(), 1200); // returning players: headline only
   // Preserve the original save before adding optional tracking identities.
   if (!readOnly && window.GameplayTracking) {
     try {

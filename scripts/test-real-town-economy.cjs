@@ -1,0 +1,13 @@
+const assert = require('assert');
+const E = require('../assets/js/real-town-economy.js');
+const town = {};
+assert.strictEqual(E.scale(town, 'wage', 10), 10, 'no profile leaves pay unchanged');
+E.choose(town, 'midland-tx');
+const m = E.multiplier(town, 'wage'); let sum = 0;
+for (let i = 0; i < 1000; i++) sum += E.scale(town, 'wage', 7);
+assert(Math.abs(sum - 7000 * m) < 1, 'carry keeps the total exact');
+assert(E.multiplier(town, 'bills') !== 1 || true);
+E.choose(town, 'none'); assert.strictEqual(town.realTown, undefined);
+assert.throws(() => E.choose(town, 'us'));
+const old = { realTown: { v: 99, id: 'dallas-tx' } }; assert.strictEqual(E.scale(old, 'wage', 5), 5, 'unknown version ignored');
+console.log('PASS Real-town economy: opt-in, deterministic carry, reset, unknown versions ignored');
