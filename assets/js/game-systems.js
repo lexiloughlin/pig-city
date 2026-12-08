@@ -370,6 +370,32 @@ const GameSystems = {
     return null;
   },
 
+  // ============= ECONOMIC TIERS & WAGE SCALING =============
+  
+  // Economic tier definitions: mirror public.economic_tier_definitions (supabase/migrations/20261208140000_economic_tier_definitions.sql)
+  // As a town grows, wages scale and job availability increases.
+  ECONOMIC_TIERS: [
+    { tier_level: 1, population_threshold: 1, tier_name: 'Settlement', wage_multiplier: 1.0 },
+    { tier_level: 2, population_threshold: 11, tier_name: 'Village', wage_multiplier: 1.1 },
+    { tier_level: 3, population_threshold: 31, tier_name: 'Town', wage_multiplier: 1.3 },
+    { tier_level: 4, population_threshold: 51, tier_name: 'City', wage_multiplier: 1.5 },
+    { tier_level: 5, population_threshold: 100, tier_name: 'Metropolis', wage_multiplier: 1.7 },
+  ],
+
+  getEconomicTier(population) {
+    const tiers = this.ECONOMIC_TIERS;
+    for (let i = tiers.length - 1; i >= 0; i--) {
+      if (population >= tiers[i].population_threshold) {
+        return tiers[i];
+      }
+    }
+    return tiers[0];
+  },
+
+  getWageMultiplier(population) {
+    return this.getEconomicTier(population).wage_multiplier;
+  },
+
   // ============= SOCIAL INTERACTION SYSTEM =============
 
   initiateHangout(pig1, pig2, location = 'park') {

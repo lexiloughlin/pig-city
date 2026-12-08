@@ -6196,7 +6196,8 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
             let pay = J.pay * (ceoOf(p) === wb.type ? 2 : 1);
             if ((has(p, 'brainy') && (wb.type === 'bank' || wb.type === 'bbb' || wb.type === 'adamlaw')) || (has(p, 'fancy') && wb.type === 'salon')) pay = Math.round(pay * 1.5);
             { const zb = zoneBonus.get(wb); if (zb === 'com' || (zb === 'down' && (['office', 'pcse', 'bank', 'bbb', 'finoffice'].includes(wb.type) || (PROFILE[wb.type] && PROFILE[wb.type].zone === 'down')))) pay += 1; if (zb === 'ind') { if (wb.type === 'factory') G.hay += 1; if (wb.type === 'market') G.veg += 1; } }
-            if (TownEco) pay = TownEco.scale(G, 'wage', pay);
+            const wageMultiplier = GameSystems.getWageMultiplier(G.pigs.length);
+            pay = Math.round(pay * wageMultiplier);
             if (isArts(wb)) {
               if (!PigArts.wage(artAt(wb), artWallet(p.id), pay)) continue;
               if (wb.type === PigArts.studio) p.artXP = (p.artXP || 0) + 1;
@@ -12173,7 +12174,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
           const h = hourNow(); p.working = true;
           if (h >= Math.min(P_CLOSE - .5, p.backH) || p.food < 20 || p.water < 20) { p.working = false; leave(a); break; }
           const J = JOBS[wb.type]; p.workT = (p.workT || 0) + dt;
-          if (p.workT >= J.every) { p.workT -= J.every; const jp = TownEco ? TownEco.scale(G, 'wage', J.pay) : J.pay; G.coins += jp; G.stats.jobPay += jp; logPay(p, wb, jp); popup(a.x, a.y - 22, `+${jp} 🪙 ${J.emoji}`, '#1f2f5c', 'park'); }
+          if (p.workT >= J.every) { p.workT -= J.every; const wageMultiplier = GameSystems.getWageMultiplier(G.pigs.length); const jp = Math.round(J.pay * wageMultiplier); G.coins += jp; G.stats.jobPay += jp; logPay(p, wb, jp); popup(a.x, a.y - 22, `+${jp} 🪙 ${J.emoji}`, '#1f2f5c', 'park'); }
           break;
         }
         case 'leaving':
