@@ -50,3 +50,7 @@ Depends on the gameplay event log (`gameplay-tracking.js`, `gameplay_events`). I
 ## Power grid
 
 Opt-in per town (`G.grid`). Reads buildings and their jobs/shops to size demand, charges the treasury (`G.coins`) at bill time, and writes history to the gameplay event log. Plants use five new building types in a Power tab that only shows when the grid is on. An outage can appear as a Daily Wheek headline. Not yet connected: real weather (a repeatable per-day wind curve is used), hay use by the biomass plant, real-town price multipliers.
+
+## Pig hospital
+
+Always on (no opt-in). Reads hospital buildings, pig health and position; writes `G.hospital` and three event kinds to the gameplay log. The power grid already protects hospitals during shortages. The Daily Wheek reads the events for health stories. City needs still count hospital and vet buildings for the health need.

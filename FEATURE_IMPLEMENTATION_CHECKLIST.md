@@ -51,3 +51,14 @@ Work through these gates in order. Link evidence from the feature change, and re
 | Frontend | Power tab (5 plants), grid panel with 24-hour chart, enable and turn-off |
 | Tests | `test-power-grid.cjs` (30-day conservation), `test-power-grid-db.cjs`, headless 30-day run and screenshots |
 | Not done | Building power-status chip and map overlay, darkened windows, Mayor Energy card, hosted migration, two-device check |
+
+## Pig hospital
+
+| Step | Result |
+|---|---|
+| Design and database | `hospital_levels`, event types, two views, rollback noted; hosted apply pending approval |
+| Logic | `pig-hospital.js`: dispatch (walk inside coverage, ambulance outside), nearest free bed, waiting line, sickest-first, patient records |
+| Frontend | Hospital panel shows beds, coverage, town records and latest patients; popups for waiting, ambulance, check-in |
+| Daily Wheek | "leaves the hospital healthy", "waits for a free hospital bed", "An ambulance fetches {pig}" |
+| Tests | `test-pig-hospital.cjs`, `test-pig-hospital-db.cjs`, Daily Wheek tests, headless run with 5 sick pigs and 3 beds |
+| Not done | Ambulance art on the map, staff effect on healing, hospital fees, hosted migration, two-device check |

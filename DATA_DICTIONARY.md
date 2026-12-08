@@ -764,3 +764,13 @@ The in-game paper names pigs and buildings from the event history itself (never 
 | `v_grid_summary` | Daily grid figures plus the average bill that day | Joins the two views above. |
 
 Save field: `G.grid` (opt-in, absent for old towns) holds the battery charge, utility and supplier balances in whole cents, late and owed amounts, a small recent-readings list and open outages. Money rule: treasury + utility + supplier is constant; owed and late are promises, not money. The first three game days are free, then a bill is charged every three game days (the game year is 12 days).
+
+### Pig hospital (`hospital_levels`, `v_hospital_visits`, `v_hospital_summary`)
+
+| Object | Purpose | Notes |
+|---|---|---|
+| `hospital_levels` | Per level: `beds`, `coverage_tiles`, `heal_multiplier` | Configuration. Mirrors `CONFIG` in `assets/js/pig-hospital.js`. |
+| `v_hospital_visits` | One row per admission, wait or discharge: pig, arrival mode (walk or ambulance), health before and after, stay seconds | From kinds `hospital_admitted`, `hospital_waiting`, `hospital_discharged`. |
+| `v_hospital_summary` | Per game day: admissions, ambulance trips, waits, discharges, average stay, average health gained | Aggregates the view above. |
+
+Save field: `G.hospital` (absent for old towns) holds up to 60 patient records, who is waiting, and running totals. Pig fields `hosp`, `hospStay`, `hospIn`, `hospMode`, `amb` track the current stay.

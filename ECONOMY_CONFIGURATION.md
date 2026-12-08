@@ -53,3 +53,7 @@ See [the expansion roadmap](DATABASE_EXPANSION_ROADMAP.md) for ledger cutover or
 ## Power grid (opt-in)
 
 Plant build cost, capacity, daily cost, pollution and pattern: `energy_sources` and `CONFIG.sources` in `assets/js/power-grid.js`. Other knobs: `town_connection_kw` 30, `bill_rate_cents_per_kwh` 1 (rises up to 5x when the utility owes its plants), `billing_days` 3, `grace_days` 3. These are first guesses.
+
+## Pig hospital
+
+Beds 3/4/6, coverage 10/14/20 tiles, healing 1x/1.5x/2x by level: `hospital_levels` and `CONFIG` in `assets/js/pig-hospital.js`. Ambulance speed 6 tiles per second plus 4 seconds dispatch. A pig goes in below 60 health and leaves at 98 (and fed and watered over 85). Stays are free; no money is created or moved. First-guess values, not yet tuned by play.

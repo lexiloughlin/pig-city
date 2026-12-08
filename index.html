@@ -781,6 +781,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 <script src="assets/js/guided-tour.js"></script>
 <script src="assets/js/daily-wheek.js"></script>
 <script src="assets/js/power-grid.js"></script>
+<script src="assets/js/pig-hospital.js"></script>
 <script src="assets/js/real-towns.js"></script>
 <script src="assets/js/real-town-economy.js"></script>
 <script src="assets/js/opening-scene.js"></script>
@@ -911,6 +912,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   // Used only when every name in NAMES is taken: a real name with a suffix, never a number like "Pig 12".
   const TownEco = window.PigTownEconomy || null;
   const PigPowerGrid = window.PigPowerGrid || null;
+const PigHospital = window.PigHospital || null;
   function uniqueFallbackName(used) {
     for (const suffix of ['II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']) {
       const n = NAMES.find(base => !used.has(base + ' ' + suffix));
@@ -4138,6 +4140,13 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         else if (shopFrontage(m, b)) lines.push(`Standalone shop: about ${Math.round(60 / STAND_EVERY * (1 + STAND_DECOR * Math.min(4, decorNear(m, b))) * 10) / 10} customers a minute while staffed. Decorations nearby bring a few more, and shops in designed districts get the most.`);
         else lines.push('No road or sidewalk next to it, so customers can\'t reach it. Pave a sidewalk beside its door.');
       }
+      if (b.type === 'hospital' && PigHospital) {
+        const sm = PigHospital.summary(G.hospital), inW = G.pigs.filter(q => q.hosp && q.hosp.x === b.x && q.hosp.y === b.y).length;
+        lines.push(`🛏️ ${inW}/${PigHospital.beds(l)} beds in use · covers ${PigHospital.coverage(l)} tiles (farther pigs get an 🚑 ambulance) · heals ${PigHospital.CONFIG.level_mult[l - 1]}× fast`);
+        lines.push(`Town records: ${sm.visits} visit${sm.visits === 1 ? '' : 's'} · ${sm.ambulance_trips} ambulance trip${sm.ambulance_trips === 1 ? '' : 's'} · ${sm.waiting} waiting for a bed${sm.visits ? ` · average stay ${sm.avg_stay_s}s, +${sm.avg_gain} health` : ''}`);
+        const recent = (G.hospital?.records || []).slice(-3).reverse().map(r => `${r.name} ${r.discharged_day == null ? 'is in the ward' : `went home ${r.health_in}→${r.health_out}`}`);
+        if (recent.length) lines.push('Latest patients: ' + recent.join(' · '));
+      }
       const hd = b.did && hoodsOf(m).find(q => q.id === b.did); if (hd) lines.push(`Part of <b>${hd.name}</b>`);
       $('bDesc').innerHTML = lines.join('<br>');
       if(PigWarehouse.supports(b)&&!readOnly&&!saveLocked&&!life){const w=PigWarehouse.site(G,b);const release=document.createElement('button');release.className='mini';release.textContent='Release warehouse stock to town';release.disabled=!w||!Object.values(w.stock).some(n=>n>0);release.onclick=()=>{if(readOnly||saveLocked||!allB().includes(b))return;const moved=PigWarehouse.release(G,b);if(moved&&Object.keys(moved).length){trackEvent('warehouse_stock_released',null,{quantities:moved},b);hudRes();save();renderBld();}};$('bDesc').append(document.createElement('br'),release);}
@@ -6145,23 +6154,48 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       if (parkPigTick(p, dt)) continue; // at the amusement park (or just leaving for it)
       // hospital: check in when sick, get treated, come out healthy
       let hosp = p.hosp && G.buildings.find(b => b.type === 'hospital' && b.x === p.hosp.x && b.y === p.hosp.y);
-      if (p.state && !hosp) { p.state = null; p.hosp = null; }
+      if (p.state && !hosp) { p.state = null; p.hosp = null; p.amb = null; }
+      const HS = PigHospital ? (G.hospital = PigHospital.norm(G.hospital)) : null;
       if (!p.state && p.health < 60 && pigMap(p) === 'home') {
-        const h = G.buildings.find(b => b.type === 'hospital' && G.pigs.filter(q => q.hosp && q.hosp.x === b.x && q.hosp.y === b.y).length < BEDS[L(b) - 1]);
-        if (h) { p.state = 'walking'; p.hosp = { x: h.x, y: h.y }; p.wait = 0; hosp = h; }
+        const hs = G.buildings.filter(b => b.type === 'hospital').map(b => ({ id: b.trackingId || (b.x + ',' + b.y), x: b.x, y: b.y, lvl: L(b), b, occupied: G.pigs.filter(q => q.hosp && q.hosp.x === b.x && q.hosp.y === b.y).length }));
+        const d = PigHospital ? PigHospital.dispatch({ x: p.x / T, y: p.y / T }, hs) : null;
+        if (d && d.queue) { // every bed is taken: wait your turn
+          if (PigHospital.wait(HS, p.id, dayNum())) { trackEvent('hospital_waiting', p, { health_before: Math.round(p.health) }, d.hospital.b); popup(p.x, p.y - 22, 'Waiting for a bed 🛏️', '#3c7ab8'); }
+        } else if (d) {
+          const sickerWaiting = G.pigs.some(q => q !== p && HS.waiting[q.id] != null && !q.state && q.health < p.health);
+          if (!sickerWaiting) {
+            hosp = d.hospital.b; p.hosp = { x: hosp.x, y: hosp.y }; p.wait = 0; p.hospStay = 0; p.hospIn = Math.round(p.health); p.hospMode = d.mode;
+            if (d.mode === 'ambulance') { p.state = 'ambulance'; p.amb = { t: 0, total: d.eta_s, x0: p.x, y0: p.y }; popup(p.x, p.y - 22, 'Ambulance on the way 🚑', '#d9455a'); }
+            else p.state = 'walking';
+          }
+        }
+      }
+      if (p.state === 'ambulance') { // the ambulance fetches a pig that lives outside the hospital's coverage
+        p.amb.t += dt; const f = Math.min(1, p.amb.t / p.amb.total), dx = hosp.x * T + T, dy = hosp.y * T + 2 * T - 4;
+        p.x = p.amb.x0 + (dx - p.amb.x0) * f; p.y = p.amb.y0 + (dy - p.amb.y0) * f; p.tx = p.x; p.ty = p.y;
+        if (f >= 1) { p.state = 'walking'; p.amb = null; }
+        continue;
       }
       if (p.state === 'admitted') {
         p.food = Math.min(100, p.food + 12 * dt); p.water = Math.min(100, p.water + 12 * dt); p.joy = Math.min(100, p.joy + 8 * dt);
-        p.health = Math.min(100, p.health + 9 * dt);
+        p.health = Math.min(100, p.health + (PigHospital ? PigHospital.healRate(L(hosp)) : 9) * dt); p.hospStay = (p.hospStay || 0) + dt;
         if (p.health >= 98 && p.food > 85 && p.water > 85) {
           p.state = null; p.hosp = null; p.x = hosp.x * T + T; p.y = hosp.y * T + 2 * T + 4; p.tx = p.x; p.ty = p.y + 30; p.hop = .6;
           popup(p.x, p.y - 22, 'All better! 💖', '#d9455a'); G.stats.healed++;
+          if (PigHospital) {
+            PigHospital.discharge(HS, { pig_id: p.id, day: dayNum(), health: p.health, stay_s: p.hospStay });
+            trackEvent('hospital_discharged', p, { health_before: p.hospIn, health_after: Math.round(p.health), stay_seconds: Math.round(p.hospStay) }, hosp);
+          }
           toast(`${p.name} got discharged from the hospital, healthy and happy! 💖`);
         }
         continue;
       }
       if (p.state === 'walking') { p.tx = hosp.x * T + T; p.ty = hosp.y * T + 2 * T - 4; p.wait = 0;
-        if (Math.hypot(p.tx - p.x, p.ty - p.y) < 5) { p.state = 'admitted'; popup(p.x, p.y - 22, 'Checked in 🏥', '#3c7ab8'); continue; } }
+        if (Math.hypot(p.tx - p.x, p.ty - p.y) < 5) {
+          p.state = 'admitted'; popup(p.x, p.y - 22, 'Checked in 🏥', '#3c7ab8');
+          if (PigHospital) { PigHospital.admit(HS, { pig_id: p.id, name: p.name, day: dayNum(), health: p.health, hospital_id: hosp.trackingId || (hosp.x + ',' + hosp.y), mode: p.hospMode, hospital_lvl: L(hosp) }); trackEvent('hospital_admitted', p, { mode: p.hospMode || 'walk', health_before: Math.round(p.health) }, hosp); }
+          continue;
+        } }
       p.food -= (has(p, 'foodie') ? .75 : .6) * dt; p.water -= (sn === 'Summer' ? .85 : .75) * dt;
       const inCity = pigMap(p) === 'city', dBase = inCity ? cityDecor : decor;
       const pk = inCity ? 0 : has(p, 'zoomies') ? parks * 2 : parks, dc = has(p, 'fancy') ? dBase * 2 : dBase;

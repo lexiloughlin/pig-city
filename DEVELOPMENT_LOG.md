@@ -164,3 +164,9 @@ Removed the TCB gathering, banner, hats, confetti and debug trigger. Adam no lon
 - Bills: after 3 free days, every 3 game days the treasury pays the utility; the utility pays plants daily to a supplier account. Whole cents, conserved, never negative; unpaid amounts become "late", unaffordable plant costs become "owed".
 - Tests: `node scripts/test-power-grid.cjs`, `PIGCITY_PGLITE=<path> node scripts/test-power-grid-db.cjs`. Headless: 30 game days in the real page kept treasury + utility + supplier constant. Not tested: hosted database, two devices, a long real-time play-through, interaction with Builder placement by mouse.
 - Added backup reason `before-grid` to assets/js/save-history.js.
+
+## Pig hospital as a system
+- Sick pigs (health under 60) go to the nearest hospital with a free bed. Inside the hospital's coverage radius they walk; farther away an 🚑 ambulance fetches them (a few seconds, longer when farther). When every bed is full they wait, sickest first, with a popup.
+- Higher levels cover more ground, heal faster and have more beds. The hospital panel shows beds in use, coverage, town records and the latest patients.
+- History: new events `hospital_admitted`, `hospital_discharged`, `hospital_waiting` through the existing log. The Daily Wheek turns them into stories.
+- Tests: `node scripts/test-pig-hospital.cjs`, `PIGCITY_PGLITE=<path> node scripts/test-pig-hospital-db.cjs`. Headless: 5 sick pigs, 3 beds: 5 ambulance trips, 2 waited, all discharged at 98+. Not tested: hosted database, two devices, a long play-through, ambulance visuals (popups only).

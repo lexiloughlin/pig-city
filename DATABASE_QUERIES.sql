@@ -212,3 +212,8 @@ group by entity_id order by events desc limit 1;
 select game_day, avg(reserve_margin) as avg_reserve_margin from public.v_grid_daily group by game_day order by game_day;
 -- Power grid: total pollution score by day (a proxy for energy mix).
 select game_day, sum(pollution) as pollution from public.v_grid_daily group by game_day order by game_day;
+
+-- Pig hospital: admissions, ambulance trips, average stay and health gained by day.
+select game_day, admissions, ambulance_trips, waited, discharges, avg_stay_seconds, avg_health_gained from public.v_hospital_summary order by game_day;
+-- Pig hospital: pigs that had to wait for a bed.
+select game_day, pig_id from public.v_hospital_visits where kind = 'hospital_waiting' order by game_day;

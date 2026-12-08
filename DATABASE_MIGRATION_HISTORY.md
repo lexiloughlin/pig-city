@@ -119,3 +119,11 @@ The migration was verified against a disposable PostgreSQL database. Hosted roll
 - Local test: `scripts/test-power-grid-db.cjs` (PGlite) and `scripts/test-power-grid.cjs` (engine).
 - Rollback: `drop view public.v_grid_summary, public.v_utility_bills, public.v_grid_daily; drop table public.energy_sources; delete from public.event_types where code in ('grid_day','utility_bill','power_outage','power_restored');`
 - Hosted status: NOT applied. Apply only after approval and a backup. Depends on the Daily Wheek migration (`event_types`).
+
+### 20261208100000: pig hospital
+
+`20261208100000_pig_hospital.sql` adds `hospital_levels` (beds, coverage radius, healing multiplier; read-only to players, seed equals `CONFIG` in `assets/js/pig-hospital.js`), four `event_types` rows, and two security-invoker views over `gameplay_events`: `v_hospital_visits`, `v_hospital_summary`.
+
+- Local test: `scripts/test-pig-hospital-db.cjs` (PGlite) and `scripts/test-pig-hospital.cjs` (engine).
+- Rollback: `drop view public.v_hospital_summary, public.v_hospital_visits; drop table public.hospital_levels; delete from public.event_types where code in ('hospital_admitted','hospital_discharged','hospital_waiting','hospital_ambulance');`
+- Hosted status: NOT applied. Apply only after approval and a backup. Depends on the Daily Wheek migration (`event_types`).

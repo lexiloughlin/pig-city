@@ -86,3 +86,7 @@ The Daily Wheek reuses `gameplay_events` as its event log and adds only `event_t
 ## Power grid
 
 Built on the existing event log with one configuration table and three views ([migration](supabase/migrations/20261208090000_power_grid.sql)), tested locally, not applied to the hosted project. The simulation state lives in the town save (`G.grid`) and is opt-in; the log is client-reported like the rest of gameplay telemetry and is not a cheat-proof ledger.
+
+## Pig hospital
+
+Built on the existing event log with one configuration table and two views ([migration](supabase/migrations/20261208100000_pig_hospital.sql)), tested locally, not applied to the hosted project. Patient records live in the town save (`G.hospital`, absent in old saves, capped at 60 records); history is the append-only `gameplay_events` kinds `hospital_admitted`, `hospital_discharged`, `hospital_waiting`. Hospital stays are free, so no money moves.
