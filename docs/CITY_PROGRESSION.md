@@ -1,6 +1,25 @@
 # City Development Pathway
 
-**Status (2026-12-06).** Levels 1 to 10 are implemented, tested and played from start to finish. Levels 11 to 50 are defined and visible on the pathway but cannot be completed yet. The database migrations (`20261207010000` to `20261207010600`) are **applied to the hosted Supabase project** and verified against the checked-in SQL. The game code is on the `city-development-pathway` branch and is **not yet merged into `main`**, so the published game does not use it yet (see "Release status" at the end).
+**Levels 1–10 release record (2026-12-06).** Levels 1 to 10 are implemented, tested and played from start to finish. Levels 11 to 50 are defined and visible on the pathway but cannot be completed yet. The database migrations (`20261207010000` to `20261207010600`) are **applied to the hosted Supabase project** and verified against the checked-in SQL. The game code is on the `city-development-pathway` branch and is **not yet merged into `main`**, so the published game does not use it yet (see "Release status" at the end).
+
+## Commuter Town expansion
+
+The expansion branch implements Level 11. Levels 12–50 remain previews. The hosted release still uses the Level 1–10 database definitions until the separate Commuter Town migration is deployed.
+
+| Milestone | Objectives | Reward |
+| --- | --- | --- |
+| 10 · Village Charter | Existing charter requirements | Job City construction and the Veggie Market |
+| 11 · Commuter Town | 2,000 development XP, 28 residents, six residents with jobs in Job City, a Veggie Market or Hay Factory in Job City, and 30 road tiles across both maps | 120 coins, the Hay Factory and remaining catalog access until later levels activate |
+
+Open Level 11 in City Journey to see each commuter's name and workplace. Selecting a name opens the resident card. The starter Wheek Tech HQ has four jobs and a new Veggie Market has three. Pigs keep counting outside their shifts. A missing workplace, decoration, Home Town job or park job contributes zero.
+
+The additive migration `20261208010000_commuter_town.sql` updates the four existing requirement rows, the market unlock and the private checkpoint metric function. It introduces no new tables. The function joins numeric resident job coordinates to a hiring site in the town's city building array and counts distinct resident IDs. The UI uses the same rules. A single accepted checkpoint supplies population, jobs, buildings and roads. The existing sync RPC, owner checks, completion keys and one-time reward claims apply.
+
+Rules version 2 keeps checkpoint format 1. Existing Level 10 towns retain their previously opened catalog, including items they had yet to place. Existing claims and mode survive the upgrade. A town first joining the Journey in Legacy mode is assessed from its state and receives no retroactive coins.
+
+A read-only hosted check of the deployed Level 1–10 definitions assessed the 8-resident town at Level 3 and the 36-resident town at Level 10. Disposable PostgreSQL tests cover all eleven claims in order, a repeated sync, a restored save, the market unlock before the factory, duplicate IDs, missing workplaces and an off-shift worker. Safari and the packaged Mac app use the same synthetic six-commuter fixture for their playtests.
+
+The detailed release notes below describe the original Levels 1–10 build.
 
 ## What it is
 

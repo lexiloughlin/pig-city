@@ -30,7 +30,67 @@ const helpers = `
   if ($('tutorial')) $('tutorial').hidden = true;
 `;
 
+// A synthetic Village Charter town one job short of Commuter Town.
+function commuterTown() {
+  const P = require('../assets/js/city-progression');
+  const town = oldTown();
+  while (town.pigs.length < 28) {
+    const id = town.pigs.length + 1;
+    town.pigs.push({ ...town.pigs[5], id, name: 'Resident ' + id });
+  }
+  for (const pig of town.pigs) pig.noJob = true;
+  town.city.push({ type: 'market', x: 9, y: 4, t: 0, map: 'city' });
+  town.pigs[3].job = { map: 'city', x: 9, y: 4, slot: 0 };
+  town.pigs[4].job = { map: 'city', x: 9, y: 4, slot: 1 };
+  town.roads = { home: Array.from({ length: 30 }, (_, i) => (i % 10) + ',' + Math.floor(i / 10)), city: [] };
+  town.stats.jobPay = 30000;
+  town.progression = P.blank('campaign');
+  town.progression.level = 10;
+  for (let n = 1; n <= 10; n++) town.progression.done[n] = { day: 1, src: 'assessed' };
+  town.progression.marks = P.readMarks(town, { homes: 25, upgrades: 30, services: 9, jobs: 18 });
+  return town;
+}
+
+const commuterCase = {
+  name: 'Village Charter to Commuter Town through the resident job selector',
+  save: JSON.stringify(commuterTown()),
+  script: `(async () => { ${helpers}
+    const G = pc.G;
+    verify(!J.gate('building','market') && J.gate('building','factory')?.level === 11, 'The market opens before the factory');
+    J.tick(); J.open(11);
+    const roster = () => [...document.querySelectorAll('.jdetail button[data-commuter]')];
+    verify(roster().length === 5, 'Five named residents have Job City workplaces');
+    const mochi = roster().find(b => b.dataset.commuter === '2');
+    verify(mochi && mochi.textContent.includes('Mochi'), 'The roster links Mochi by resident ID');
+    mochi.click();
+    verify(pc.selectedPig === 2 && $('pName').textContent === 'Mochi', 'The roster opens the actual resident');
+    $('pigDismiss').click();
+    const sakura = [...document.querySelectorAll('#piglist .pigrow')].find(b => b.textContent.includes('Sakura'));
+    verify(sakura, 'Sakura appears in the residents list after closing the pig card');
+    sakura.click();
+    const job = $('jobSel');
+    job.value = 'city:9,4';
+    job.dispatchEvent(new Event('change', { bubbles: true }));
+    J.tick(); J.open(11);
+    verify(roster().length === 6 && J.status().ready, 'The sixth hire unlocks the claim');
+    const money = G.coins;
+    document.querySelector('.jdetail .jclaim').click();
+    verify(G.progression.level === 11 && G.coins === money + 120, 'The level paid 120 coins');
+    verify(!J.gate('building','factory'), 'The Hay Factory opens');
+    verify(J.claim() === null && G.coins === money + 120, 'A repeat claim pays nothing');
+    pc.save();
+    return { ok: true };
+  })()`,
+  reload: `(async () => { ${helpers}
+    const G = pc.G;
+    verify(G.progression.level === 11 && G.progression.done[11].coins === 120, 'The milestone and claim survive reload');
+    verify(P.commutersOf(G).length === 6 && !J.gate('building','factory'), 'Six assignments and the factory survive reload');
+    return { ok: true };
+  })()`,
+};
+
 const CASES = [
+  commuterCase,
   {
     name: 'a new Campaign town: locks, objectives, claim, celebration, persistence',
     save: null,
@@ -180,4 +240,4 @@ const CASES = [
   },
 ];
 
-module.exports = { CASES, oldTown };
+module.exports = { CASES, oldTown, commuterCase };

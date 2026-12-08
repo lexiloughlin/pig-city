@@ -36,3 +36,5 @@ See [Database migration history](DATABASE_MIGRATION_HISTORY.md) for actual imple
 | Advanced progression, player-created content, multiplayer and business analytics | Shared identity and permissions, versioned definitions, achievement and XP event IDs, content ownership, attributable actions, concurrency controls and secure reporting views. |
 
 A future dependency group describes a relationship to design when funded by an actual feature. It does not create schema ahead of gameplay.
+
+Commuter Town is implemented in the expansion branch with a separate rules-v2 migration. Ship after the Levels 1–10 release and hosted save/restore check. Level 12 remains a preview.

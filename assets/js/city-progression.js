@@ -22,7 +22,9 @@
 (function (root) {
   'use strict';
 
-  const VERSION = 1;
+  const VERSION = 2;
+  // Save layout v1 remains readable by the original City Journey release.
+  const SAVE_VERSION = 1;
   const GAME_DAY = 240;
   const HOME_BEDS = [4, 6, 8];
 
@@ -155,7 +157,7 @@
     [10, 'mechanic', 'job_city'], [10, 'mechanic', 'islands'], [10, 'mechanic', 'big_projects'],
     // Levels above the last active one keep their intended place on the pathway. Until their level is switched
     // on they open together with the last active level, so a Campaign town is never left without them.
-    [11, 'building', 'sushi'], [11, 'building', 'market'], [11, 'building', 'factory'], [11, 'building', 'citytree'],
+    [11, 'building', 'sushi'], [10, 'building', 'market'], [11, 'building', 'factory'], [11, 'building', 'citytree'],
     [11, 'building', 'streetlamp'], [11, 'building', 'townhouse'],
     [12, 'building', 'office'], [12, 'building', 'finoffice'], [12, 'building', 'dealer'], [12, 'building', 'ticker'], [12, 'building', 'hydrant'],
     [13, 'building', 'tokiramen'], [13, 'building', 'mochibakery'], [13, 'building', 'misomarket'], [13, 'building', 'wheekcoffee'],
@@ -175,6 +177,14 @@
   const count = (types, target, label, hint) => r('building_count', target, label, hint, { types });
   const tiers = (minTier, branches, label) => r('branch_tiers', branches, label,
     'Open the City Journey to see your four branches. Any branch counts, so build the town you like.', { min_tier: minTier });
+
+  const JOB_TYPES = [
+    'artstudio', 'artgallery', 'resorthotel', 'casino', 'resortpool', 'showstage', 'cafe', 'salon', 'toys',
+    'sizzle-hotpot', 'lantern-night-market', 'popcorn-kiosk', 'clover-produce-stand', 'diner', 'police', 'fire',
+    'post', 'furniture', 'clothes', 'store', 'library', 'school', 'bank', 'office', 'factory', 'market',
+    'sushi', 'dealer', 'pcse', 'bbb', 'squealtopia', 'finoffice', 'bronsonbank', 'adamlaw', 'tokiramen',
+    'mochibakery', 'misomarket', 'wheekcoffee'
+  ];
 
   const ACTIVE = [
     { n: 1, key: 'founders_meadow', name: "Founders' Meadow", icon: 'cottage', xp: 0, coins: 20,
@@ -248,13 +258,18 @@
         r('employment_rate', 60, '60% of the grown-ups have jobs'),
         r('goals_done', 15, 'Earn 15 goal badges'),
         tiers(3, 1, 'Reach tier 3 in any branch')] },
+    { n: 11, key: 'commuter_town', name: 'Commuter Town', icon: 'office', xp: 2000, coins: 120,
+      description: 'The morning commute begins: build up Job City.',
+      req: [r('population', 28, 'Reach 28 residents', 'Make room in homes for four more residents after the Village Charter.'),
+        r('city_commuters', 6, 'Have 6 pigs working in Job City', 'Open the resident card to assign a job. The starter Wheek Tech HQ has four positions and a Veggie Market adds three.', { types: JOB_TYPES }),
+        r('building_count', 1, 'Build a Hay Factory or Veggie Market', 'Place a Veggie Market in Job City after earning the Village Charter. An existing Hay Factory also counts.', { types: ['factory', 'market'], map: 'city' }),
+        r('list_total', 30, 'Pave 30 road tiles', 'Use the Road tool in Home Town or Job City. Tiles from both maps count.', { paths: [['roads', 'home'], ['roads', 'city']] })] },
   ];
 
-  // Levels 11-50. status 'defined': every objective uses a system that exists today; not yet balanced or
+  // Levels 12-50. status 'defined': every objective uses a system that exists today; not yet balanced or
   // switched on. status 'planned': waits for gameplay that has not been built (named in `needs`).
   // [n, key, name, icon, xp, coins, status, description, objectives (plain language), needs]
   const LATER = [
-    [11, 'commuter_town', 'Commuter Town', 'office', 2000, 120, 'defined', 'The morning commute begins: build up Job City.', ['Reach 28 residents', 'Have 6 pigs working in Job City', 'Build a Hay Factory or Veggie Market', 'Pave 30 road tiles']],
     [12, 'tech_start_up', 'Tech Start-up', 'office', 2350, 130, 'defined', 'Wheek Tech and Hay Street bring well-paid work.', ['Reach 32 residents', 'Fill every job at Wheek Tech HQ', 'Open a Hay Street Office', 'Earn 3,000 coins in wages']],
     [13, 'downtown_lights', 'Downtown Lights', 'downtown', 2750, 140, 'defined', 'Ramen, mochi and coffee: downtown comes alive.', ['Reach 36 residents', 'Open 3 downtown food businesses', 'Serve 300 coins of customers', 'Have 3 neighborhoods with active zoning bonuses']],
     [14, 'island_hopping', 'Island Hopping', 'island', 3200, 150, 'defined', 'Raise an island and bridge it to town.', ['Reach 40 residents', 'Raise an island', 'Connect it with a bridge', 'Reach tier 4 in any branch']],
@@ -347,12 +362,33 @@
   const housingCapacity = state => list(state.buildings).filter(b => b && b.type === 'hutch').reduce((n, b) => n + HOME_BEDS[lvlOf(b) - 1], 0);
   const at = (state, path) => path.reduce((value, key) => (value && typeof value === 'object' ? value[key] : undefined), state);
 
+  function commutersOf(state, types = JOB_TYPES) {
+    const places = new Map();
+    const eligible = new Set(types);
+    for (const b of list(state.city)) {
+      if (b && eligible.has(b.type) && Number.isFinite(b.x) && Number.isFinite(b.y))
+        places.set(b.x + ',' + b.y, b);
+    }
+    const commuters = new Map();
+    for (const pig of pigsOf(state)) {
+      const job = pig.job;
+      if (!Number.isFinite(pig.id) || !job || job.map !== 'city' || !Number.isFinite(job.x) || !Number.isFinite(job.y)) continue;
+      const workplace = places.get(job.x + ',' + job.y);
+      if (workplace && !commuters.has(pig.id)) commuters.set(pig.id, { pig, workplace });
+    }
+    return [...commuters.values()];
+  }
+
   // ctx: { xp, tiers: { branch: tier } } for the metrics that depend on progression itself.
   function metric(state, name, params, ctx) {
     const p = params || {};
     switch (name) {
       case 'population': return pigsOf(state).length;
-      case 'building_count': { const min = Number.isInteger(p.min_level) ? p.min_level : 1; return typed(state, p.types).filter(b => lvlOf(b) >= min).length; }
+      case 'building_count': {
+        const min = Number.isInteger(p.min_level) ? p.min_level : 1;
+        const town = p.map === 'city' ? { city: state.city } : state;
+        return typed(town, p.types).filter(b => lvlOf(b) >= min).length;
+      }
       case 'distinct_types': return new Set(typed(state, p.types).map(b => b.type)).size;
       case 'upgrade_levels': return typed(state, p.types).reduce((n, b) => n + lvlOf(b) - 1, 0);
       case 'coverage': {
@@ -362,6 +398,7 @@
       case 'housing_capacity': return housingCapacity(state);
       case 'housing_coverage': return Math.min(999, Math.floor(100 * housingCapacity(state) / Math.max(1, pigsOf(state).length)));
       case 'happiness_avg': { const joys = pigsOf(state).map(q => q.joy).filter(v => typeof v === 'number' && Number.isFinite(v)); return joys.length ? Math.floor(joys.reduce((a, b) => a + b, 0) / joys.length) : 0; }
+      case 'city_commuters': return commutersOf(state, list(p.types)).length;
       case 'employed': return pigsOf(state).filter(hasJob).length;
       case 'employment_rate': { const adults = pigsOf(state).filter(q => num(q.age) >= 90); return adults.length ? Math.floor(100 * adults.filter(hasJob).length / adults.length) : 0; }
       case 'stat': return Math.max(0, Math.floor(num(state.stats && state.stats[p.key])));
@@ -381,7 +418,7 @@
     }
   }
   const METRICS = ['population', 'building_count', 'distinct_types', 'upgrade_levels', 'coverage', 'housing_capacity', 'housing_coverage',
-    'happiness_avg', 'employed', 'employment_rate', 'stat', 'goals_done', 'list_total', 'furniture_items', 'coins', 'days',
+    'happiness_avg', 'city_commuters', 'employed', 'employment_rate', 'stat', 'goals_done', 'list_total', 'furniture_items', 'coins', 'days',
     'requests_done', 'xp', 'branch_tiers'];
 
   // ---------------------------------------------------------------- marks, XP and branches
@@ -426,11 +463,11 @@
   const MODES = ['campaign', 'legacy', 'sandbox'];
   const ORIGINS = ['new', 'existing'];
   const freeModeOf = p => (p.origin === 'existing' ? 'legacy' : 'sandbox');
-  const valid = p => !!p && typeof p === 'object' && p.v === VERSION && MODES.includes(p.mode) && Number.isInteger(p.level) && p.level >= 1 && p.level <= 50
+  const valid = p => !!p && typeof p === 'object' && p.v === SAVE_VERSION && MODES.includes(p.mode) && Number.isInteger(p.level) && p.level >= 1 && p.level <= 50
     && p.marks && typeof p.marks === 'object' && p.met && typeof p.met === 'object' && p.done && typeof p.done === 'object';
   const dayOf = state => Math.floor(num(state.clock) / GAME_DAY) + 1;
   function blank(mode) {
-    return { v: VERSION, mode, origin: mode === 'legacy' ? 'existing' : 'new', level: 1, marks: {}, met: {}, done: {}, owned: [], pin: null, branches: {},
+    return { v: SAVE_VERSION, rulesVersion: VERSION, mode, origin: mode === 'legacy' ? 'existing' : 'new', level: 1, marks: {}, met: {}, done: {}, owned: [], pin: null, branches: {},
       freeBuild: mode !== 'campaign', requests: { active: [], done: 0, last: {}, day: 0, today: 0 } };
   }
   function requirementValue(state, req, ctx) { return req.metric ? metric(state, req.metric, req.params, ctx) : 0; }
@@ -482,7 +519,13 @@
       if (current.mode !== 'campaign') current.freeBuild = true;
       if (!current.requests || typeof current.requests !== 'object') current.requests = blank(current.mode).requests;
       if (!Array.isArray(current.owned)) current.owned = [];
-      return { progression: current, created: null };
+      // V1 opened the entire catalog at the Village Charter, including items never placed.
+      const upgraded = current.rulesVersion === undefined && current.v === 1;
+      if (upgraded) {
+        if (current.done[10]) current.owned = [...new Set(current.owned.concat(UNLOCKS.filter(u => u.level >= 10).map(u => u.key)))].sort();
+        current.rulesVersion = VERSION;
+      }
+      return { progression: current, created: null, upgraded };
     }
     if (current && typeof current === 'object' && current.fresh && (current.mode === 'campaign' || current.mode === 'sandbox')) {
       const p = blank(current.mode);
@@ -757,7 +800,7 @@
   }
 
   const api = {
-    VERSION, GAME_DAY, LAST_ACTIVE, MODES, ORIGINS, STAGES, BRANCHES, BRANCH_TIERS, XP_SOURCES, LEVELS, UNLOCKS, COLLECTIONS, MECHANICS, METRICS,
+    VERSION, commutersOf, GAME_DAY, LAST_ACTIVE, MODES, ORIGINS, STAGES, BRANCHES, BRANCH_TIERS, XP_SOURCES, LEVELS, UNLOCKS, COLLECTIONS, MECHANICS, METRICS,
     FARM_TYPES, BUSINESS_TYPES, SERVICE_TYPES, DECOR_TYPES, REQUEST_TEMPLATES, GOAL_NEEDS,
     levelDef, stageOf, metric, sourceXp, readMarks, xpOf, tierOf, context, valid, blank, assess, ensure, ownedContent,
     unlockOf, gateOf, unlocked, mechanicUnlocked, unlocksAt, observe, nextLevel, ready, claim, setMode, freeModeOf, status, pin,

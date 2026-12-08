@@ -28,3 +28,5 @@ The current economy runs in the game client. Its values below are existing gamep
 - Treat profits, wealth, productivity and market totals as derived from records with a documented coverage window. Label existing stochastic prices as simulation history. Publish real supply, demand, prices and financial performance only when their underlying records exist. Use owner-scoped views for Tableau and Python.
 
 See [the expansion roadmap](DATABASE_EXPANSION_ROADMAP.md) for ledger cutover ordering and [the coverage audit](DATABASE_COVERAGE_AUDIT.md) for which sources remain in JSON.
+
+Commuter Town pays 120 coins through the existing one-time Level 11 claim. Initial Legacy placement pays no coins. Rules v2 moves the Veggie Market to Level 10 and opens the Hay Factory at Level 11 for new Campaign towns.

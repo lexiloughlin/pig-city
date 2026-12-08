@@ -425,6 +425,23 @@
       box.appendChild(objectiveRow({ key: 'xp', label: 'Development XP', hint: 'XP comes from growing the town in any way you like. See "How XP works".', target: l.xp || 1, value: l.xp ? st.xp : 1, met: xpMet, evaluated: true, pinned: false }, { hints: l.state === 'current' }));
     }
     for (const q of l.requirements) box.appendChild(objectiveRow(q, { hints: l.state === 'current', pin: l.state === 'current' }));
+    if (l.key === 'commuter_town' && st.level >= 10) {
+      const commuters = P.commutersOf(state());
+      if (commuters.length) {
+        box.appendChild(el('h4', '', 'Job City commuters'));
+        for (const { pig, workplace } of commuters) {
+          const button = el('button', 'mini');
+          button.type = 'button';
+          button.dataset.commuter = pig.id;
+          button.textContent = pig.name + ' · ' + nameOf('building', workplace.type);
+          button.onclick = () => {
+            doc.getElementById('journeyDialog').close();
+            host.showResident(pig.id);
+          };
+          box.appendChild(button);
+        }
+      }
+    }
     if (l.state === 'locked' && !soon) box.appendChild(el('p', 'jnote', 'The numbers show where your town stands today. Objectives are ticked off once this is your current milestone.'));
     box.appendChild(el('h4', '', 'Reward'));
     box.appendChild(el('div', 'jrewards', `<span class="jreward">${mark('coin', 22)}+${nf(l.coins)} coins</span>` + (l.completed && l.completed.src === 'assessed' ? '<span class="jnote" style="align-self:center">not paid for levels reached before the Journey</span>' : '')));
@@ -627,7 +644,7 @@
       const b = doc.getElementById(id);
       if (!b) continue;
       b.classList.toggle('jgated', !open);
-      if (!open && !b.dataset.jtitle) { b.dataset.jtitle = b.title || ' '; b.title = `Unlocks at City Level ${P.LAST_ACTIVE}: ${P.levelDef(P.LAST_ACTIVE).name}`; }
+      if (!open && !b.dataset.jtitle) { b.dataset.jtitle = b.title || ' '; const level = P.unlockOf('mechanic', 'big_projects').level; b.title = `Unlocks at City Level ${level}: ${P.levelDef(level).name}`; }
       else if (open && b.dataset.jtitle) { b.title = b.dataset.jtitle.trim(); delete b.dataset.jtitle; }
     }
   }
@@ -654,6 +671,7 @@
         xp: P.context(G.progression.marks).xp, definition_version: P.VERSION });
       host.save();
     }
+    if (made.upgraded) host.save();
     if (made.created === 'assessed') {
       const level = P.levelDef(G.progression.level);
       setTimeout(() => host.toast(`Your city joins the City Journey at Level ${level.number}: ${level.name}, in Legacy mode. Nothing is locked and everything you built is still yours.`), 1800);
