@@ -738,6 +738,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 <script src="assets/js/pig-looks.js"></script>
 <script src="assets/js/main-pig.js"></script>
 <script src="assets/js/interior-actions.js"></script>
+<script src="assets/js/corporate-towers.js"></script>
 <script src="assets/js/workplace-interiors.js"></script>
 <script src="assets/js/workplace-props.js"></script>
 <script src="assets/js/market-supplies.js"></script>
@@ -985,8 +986,9 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     seafoodshop:{name:'Clover Catch',ic:'🦐',cat:'town',cost:110,desc:'A harbor seafood shop with fishmonger jobs and busy visitor demand'},
     beachhome:{name:'Clover Beach Home',ic:'🏖️',cat:'home',cost:95,desc:'A 2×2 coastal home for four pigs with full interior decorating'}
   });
+  Object.assign(B, CorporateTowers.registry().B); // 30 corporate towers; definitions mirror public.corporate_tower_definitions
   const CATS = [['home', '🏡 Homes & food'], ['biz', '💼 Shops & jobs'], ['town', '⛪ Town'], ['help', '🧑‍⚕️ Helpers'], ['district', '🏘️ Districts'], ['decor', '🌷 Decor'], ['street', '🚏 Streets'], ['plan', '📐 Planning'], ['tool', '🛠️ Tools']];
-  const CITY_CATS = [['cdown', '🏙️ Downtown'], ['cbiz', '🏢 Businesses'], ['district', '🏘️ Districts'], ['cdecor', '🌳 City decor'], ['street', '🚏 Streets'], ['plan', '📐 Planning'], ['tool', '🛠️ Tools']];
+  const CITY_CATS = [['cdown', '🏙️ Downtown'], ['ctower', '🏢 Corporate towers'], ['cbiz', '🏢 Businesses'], ['district', '🏘️ Districts'], ['cdecor', '🌳 City decor'], ['street', '🚏 Streets'], ['plan', '📐 Planning'], ['tool', '🛠️ Tools']];
   const SHARED_CATS = ['district', 'street']; // tabs that show in both maps (each item still says which map it belongs to)
   const DECOR = { tree: 1, flowers: .6, bench: 1, lantern: 1.2, pond: 2.5, citytree: 1, streetlamp: 1, fountain: 2.5,
     hedge: .6, planter: .6, table: .5, busstop: .5, parkedcar: .2, mailbox: .3, trash: .3, coffeecart: .8, tunnel: 1, statue: 2.5, ticker: .6,
@@ -1027,6 +1029,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     finoffice:   { cls: 'Office', zone: 'down' }, office: { cls: 'Office', zone: 'down' }, pcse: { cls: 'Stock exchange', zone: 'down' },
     bbb: { cls: 'Bank tower', zone: 'down' }, bank: { cls: 'Bank', zone: 'down' }
   };
+  Object.assign(PROFILE, CorporateTowers.registry().PROFILE);
   // parked car looks (b.v picks one), and the little finance firms on Hay Street (b.v picks one)
   const PARKED = [{ m: 'hatch', c: '#e0483f' }, { m: 'bug', c: '#5aa9e0' }, { m: 'van', c: '#f2b134' }, { m: 'jeep', c: '#6fae3e' }, { m: 'bug', c: '#f4a3b8' }, { m: 'limo', c: '#1d2540' }, { m: 'sport', c: '#1d2540' }, { m: 'hatch', c: '#fbf6ee' }];
   const FIRMS = [{ n: 'TIMOTHY & CO', w: '#ece0cb', a: '#2f6b4f' }, { n: 'PELLET LLP', w: '#d3dceb', a: '#3c5a8a' }, { n: 'ROMAINE CAP', w: '#ead7dc', a: '#8a3c55' }, { n: 'BURROW BROS', w: '#f1e4c4', a: '#8a6a2c' }];
@@ -1488,6 +1491,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     misomarket:  { title: 'Grocer', place: 'Miso Market', emoji: '🥬', pay: 2, every: 6, slots: [3, 4, 5] },
     wheekcoffee: { title: 'Barista', place: 'Wheek Coffee', emoji: '☕', pay: 2, every: 4, slots: [3, 4, 5] }
   };
+  Object.assign(JOBS, CorporateTowers.registry().JOBS);
   const MULT = [1, 1.5, 2], CAP = [4, 6, 8], BEDS = [3, 4, 6], SLOT_N = [2, 3, 4];
   const L = b => b.lvl || 1;
   const slotsOf = b => (JOBS[b.type].slots || SLOT_N)[L(b) - 1];
@@ -1515,6 +1519,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     wheekcoffee: ['Wheek Coffee', 'Wheek Coffee House', 'Wheek Coffee Roastery'],
     adamlaw: ['Adam & Associates', 'Adam & Associates Chambers', 'Adam & Associates Tower']
   };
+  Object.assign(LV_NAMES, CorporateTowers.registry().LV);
   // looks a pig home can have (b.v picks one)
   const HOUSE_STYLES = [{ n: ['Cavy Cottage', 'Cavy Townhouse'] }, { n: ['Craftsman Bungalow', 'Craftsman House'] }, { n: ['Farmhouse', 'Big Farmhouse'] }, { n: ['Brick Colonial', 'Grand Colonial'] }, { n: ['Victorian', 'Grand Victorian'] }];
   const houseStyle = b => (b.v || 0) % HOUSE_STYLES.length;
@@ -2780,7 +2785,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     for (const p of G.pigs) if (!p.mainPig && OLD_NAMES.has(p.name)) { const n = NAMES.find(n => !used.has(n)); if (n) { used.add(n); p.name = n; } }
   }
 
-  const SIZE = { warehouse:2, 'lantern-night-market': 2, artstudio: 2, artgallery: 2, resorthotel:2, casino:2, resortpool:2, showstage:2, marina:2, beachhome:2, police: 2, fire: 2, church: 2, school: 2, townhall: 2, hutch: 2, hospital: 2, office: 2, pcse: 2, bbb: 2, bronsonbank: 2, misomarket: 2, wheekcoffee: 2 };
+  const SIZE = { warehouse:2, 'lantern-night-market': 2, artstudio: 2, artgallery: 2, resorthotel:2, casino:2, resortpool:2, showstage:2, marina:2, beachhome:2, police: 2, fire: 2, church: 2, school: 2, townhall: 2, hutch: 2, hospital: 2, office: 2, pcse: 2, bbb: 2, bronsonbank: 2, misomarket: 2, wheekcoffee: 2, ...CorporateTowers.registry().SIZE };
   const sz = t => SIZE[t] || 1;
   const PER_CASTLE = 4;
   const capacity = () => G.buildings.filter(b => b.type === 'hutch' || b.type === 'beachhome').reduce((n, b) => n + CAP[L(b) - 1], 0);
@@ -2904,7 +2909,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   }
   // build-menu pictures: the real isometric art, drawn once per type and reused
   const thumbCache = new Map();
-  const hasThumb = k => B[k] && ['cdown', 'cbiz', 'cdecor', 'street', 'home', 'biz', 'town', 'help', 'decor'].includes(B[k].cat) && !['roomba', 'sitter'].includes(k);
+  const hasThumb = k => B[k] && ['cdown', 'ctower', 'cbiz', 'cdecor', 'street', 'home', 'biz', 'town', 'help', 'decor'].includes(B[k].cat) && !['roomba', 'sitter'].includes(k);
   function bldThumb(k, cv) {
     const entry = sprEntry({ type: k });
     if (entry?.src) {
@@ -4673,6 +4678,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     'clover-produce-stand': { wall: 1, floor: 0 },
     artstudio: {wall:0,floor:7}, artgallery: {wall:8,floor:6}, resorthotel:{wall:0,floor:6},casino:{wall:8,floor:6},resortpool:{wall:1,floor:1},showstage:{wall:8,floor:5},office: { wall: 2, floor: 1 }, factory: { wall: 6, floor: 4 }, market: { wall: 1, floor: 1 }, sushi: { wall: 3, floor: 0 }, dealer: { wall: 7, floor: 5 }, pcse: { wall: 5, floor: 6 }, bbb: { wall: 8, floor: 6 },
     bronsonbank: { wall: 8, floor: 6 }, tokiramen: { wall: 3, floor: 0 }, mochibakery: { wall: 0, floor: 7 }, misomarket: { wall: 1, floor: 1 }, wheekcoffee: { wall: 9, floor: 0 }, adamlaw: { wall: 8, floor: 6 } };
+  Object.assign(WORKPLACES, CorporateTowers.registry().WORKPLACES);
   const isHome = b => !!b && (b.type === 'hutch' || b.type === 'townhouse' || b.type === 'beachhome');
   const canEnter = b => !!b && (isHome(b) || Object.hasOwn(WORKPLACES, b.type) || Object.hasOwn(JOBS, b.type) ||
     Object.hasOwn(PigWorkplaceInteriors.rooms, b.type));
@@ -6951,6 +6957,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   // building heights (iso px) for picking and signs
   function htOf(b) {
     if (isArts(b)) return 65;
+    if (CorporateTowers.has(b.type)) return CorporateTowers.heightOf(CorporateTowers.byType[b.type], L(b));
     if (b.type==='warehouse') return 38+L(b)*5;
     if (sprEntry(b)?.height) return sprEntry(b).height;
     if (VacationIsland.types.includes(b.type)) return b.type==='resorthotel' ? 140+L(b)*20 : ({casino:80,resortpool:30,showstage:60,palm:55,resortsign:85})[b.type];
@@ -7758,6 +7765,105 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       cyl(c, o, 1.88, 1.86, .035, 0, 6, '#e2574c'); { const [x, y] = IP(o, 1.88, 1.86, 6); c.fillStyle = '#e2574c'; ell(c, x, y - .6, 2.6, 2); c.fill(); c.strokeStyle = EDGE; c.lineWidth = .5; c.stroke(); }
     }
   });
+
+  // ================= CORPORATE TOWERS =================
+  // Thirty office towers share this renderer. Each definition (assets/js/corporate-towers.js) picks a silhouette,
+  // colours, floor count and sector, so every tower reads differently from the street. All sit on a small
+  // lobby podium with a canopy door, a sign on both faces and a rooftop that matches their level.
+  function towerArt(c, b, o, d) {
+    const lv = L(b), H = htOf(b) - 6, W = d.color, A = d.accent, s0 = b.x * 13 + b.y * 7 + d.sortOrder * 17, P = 10;
+    const POD = '#efe6d5', short = d.name.split(' ').slice(0, 2).join(' ').toUpperCase().slice(0, 15);
+    const rows = (z0, z1) => Math.max(2, Math.round((z1 - z0) / 11));
+    const glassOpts = { seed: s0, frame: A, litP: .6, sky: '#cfe8f4', sky2: '#7fb2cf', mullion: false, padA: .2, padZ: .22 };
+    dshadow(c, o, .05, .05, 1.9, 1.9, H);
+    // lobby podium and entrance
+    dbox(c, o, .05, .05, 1.9, 1.9, 0, P, POD, { hl: false });
+    dwinGrid(c, o, 'L', 1.95, .14, .7, 2.2, P - 1.5, 2, 1, { seed: s0 + 3, frame: A, padA: .18, mullion: false });
+    dwinGrid(c, o, 'L', 1.95, 1.3, 1.86, 2.2, P - 1.5, 2, 1, { seed: s0 + 4, frame: A, padA: .18, mullion: false });
+    kdoor(c, o, 'L', 1.95, .8, 1.2, P - .5, '#5a6a94');
+    dbox(c, o, .74, 1.95, .52, .22, P - 1.2, 1.4, A, { hl: false, noAO: true }); // canopy
+    dwinGrid(c, o, 'R', 1.95, .3, 1.7, 2.2, P - 1.5, 4, 1, { seed: s0 + 5, frame: A, padA: .16, mullion: false });
+    const top = (u, v, du, dv, z, h, col, face) => dbox(c, o, u, v, du, dv, z, h, col, face);
+    const faces = (u, v, du, dv, z0, z1, cols, rowsN, opts) => {
+      dwinGrid(c, o, 'L', v + dv + .002, u + du * .08, u + du * .92, z0, z1, cols, rowsN, Object.assign({}, glassOpts, opts));
+      dwinGrid(c, o, 'R', u + du + .002, v + dv * .08, v + dv * .92, z0, z1, cols, rowsN, Object.assign({}, glassOpts, opts, { seed: s0 + 90 }));
+    };
+    const label = (k, a, z, face = 'L', size = 5) => dtext(c, o, face, k, a, z, short, '#fffaf0', size);
+    let roofZ = H, roofU = 1, roofV = 1;
+    switch (d.silhouette) {
+      case 'glass': {
+        top(.3, .3, 1.4, 1.4, P, H - P, W); faces(.3, .3, 1.4, 1.4, P + 3, H - 6, 5, rows(P, H));
+        top(.5, .5, 1, 1, H, 5, shade(W, -.1)); top(.7, .7, .6, .6, H + 5, 5, A); roofZ = H + 10;
+        label(1.702, 1, H - 4); break;
+      }
+      case 'setback': {
+        const h1 = Math.round((H - P) * .6);
+        top(.15, .15, 1.7, 1.7, P, h1, W); faces(.15, .15, 1.7, 1.7, P + 3, P + h1 - 3, 6, rows(P, P + h1));
+        top(.4, .4, 1.2, 1.2, P + h1, H - P - h1, shade(W, .04)); faces(.4, .4, 1.2, 1.2, P + h1 + 3, H - 4, 4, rows(P + h1, H));
+        top(.6, .6, .8, .8, H, 4, A); label(1.702, 1, P + h1 - 4); roofZ = H + 4; break;
+      }
+      case 'twin': {
+        const h2 = Math.round(H * .84);
+        top(.1, .2, .8, 1.6, P, H - P, W); faces(.1, .2, .8, 1.6, P + 3, H - 5, 3, rows(P, H));
+        top(1.1, .2, .8, 1.6, P, h2 - P, shade(W, .03)); faces(1.1, .2, .8, 1.6, P + 3, h2 - 5, 3, rows(P, h2));
+        top(.88, .6, .24, .8, Math.round(H * .55), 9, A, { hl: false }); roofZ = H; roofU = .5; roofV = 1;
+        label(1.802, 1.5, P + 14, 'L', 4.6); break;
+      }
+      case 'slant': {
+        const h0 = H - 10;
+        top(.3, .3, 1.4, 1.4, P, h0 - P, W, { noTop: true }); faces(.3, .3, 1.4, 1.4, P + 3, h0 - 4, 5, rows(P, h0));
+        poly(c, [IP(o, .3, .3, h0), IP(o, 1.7, .3, h0 + 18), IP(o, 1.7, 1.7, h0 + 18), IP(o, .3, 1.7, h0)], shade(W, .22), EDGE, 1.1);
+        poly(c, [IP(o, 1.7, .3, h0), IP(o, 1.7, 1.7, h0), IP(o, 1.7, 1.7, h0 + 18), IP(o, 1.7, .3, h0 + 18)], shade(W, -.13), EDGE, 1.1);
+        roofZ = h0 + 18; roofU = 1.2; label(1.702, 1, h0 - 4); break;
+      }
+      case 'spire': {
+        top(.32, .32, 1.36, 1.36, P, H - P - 14, W); faces(.32, .32, 1.36, 1.36, P + 3, H - 18, 4, rows(P, H - 14));
+        pyramid(c, o, .32, .32, 1.36, 1.36, H - 14, 16, A, .02); roofZ = H + 2;
+        { const [sx, sy] = IP(o, 1, 1, H + 2); c.strokeStyle = '#8a95a5'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx, sy - 20); c.stroke();
+          c.fillStyle = Math.sin(G.time * 4 + d.sortOrder) > 0 ? '#ff5a4d' : '#8a2a22'; ell(c, sx, sy - 21, 1.8, 1.8); c.fill(); }
+        label(1.702, 1, H - 22); break;
+      }
+      case 'brick': {
+        const hh = Math.max(34, H - P);
+        top(.1, .1, 1.8, 1.8, P, hh, W); faces(.1, .1, 1.8, 1.8, P + 3, P + hh - 4, 6, Math.max(2, Math.round(hh / 14)), { frame: A, sky: '#f6e7b8', sky2: '#d9b878', litP: .7 });
+        top(.06, .06, 1.88, 1.88, P + hh, 4, A, { hl: false }); top(.3, .3, .5, .4, P + hh + 4, 8, shade(W, -.1)); // parapet and chimney
+        dawning(c, o, 'L', 1.95, .7, 1.3, P + 1, .26, 3, '#c9783f', '#fbefdc', 6);
+        roofZ = P + hh + 4; label(1.902, 1, P + hh - 1, 'L', 4.6); break;
+      }
+      case 'round': {
+        const n = Math.max(5, Math.round((H - P) / 8)), step = (H - P) / n;
+        for (let i = 0; i < n; i++) cyl(c, o, 1, 1, .66, P + i * step, step + .4, i % 2 ? shade(A, -.04) : W);
+        top(.78, .78, .44, .44, H, 6, shade(W, -.1)); roofZ = H + 6;
+        label(1.64, 1, H - 6, 'L', 4.6); break;
+      }
+      case 'stepped': {
+        const t1 = Math.round((H - P) * .42), t2 = Math.round((H - P) * .3), t3 = H - P - t1 - t2;
+        top(.12, .12, 1.76, 1.76, P, t1, W); faces(.12, .12, 1.76, 1.76, P + 3, P + t1 - 3, 6, rows(P, P + t1));
+        top(.32, .32, 1.36, 1.36, P + t1, t2, shade(W, .05)); faces(.32, .32, 1.36, 1.36, P + t1 + 3, P + t1 + t2 - 3, 5, rows(P, P + t2));
+        top(.54, .54, .92, .92, P + t1 + t2, t3, shade(W, .1)); faces(.54, .54, .92, .92, P + t1 + t2 + 3, H - 3, 3, rows(P, P + t3));
+        roofZ = H; label(1.882, 1, P + t1 - 5, 'L', 4.6); break;
+      }
+      case 'dome': {
+        const hh = Math.max(34, H - P - 12);
+        top(.14, .14, 1.72, 1.72, P, hh, W); faces(.14, .14, 1.72, 1.72, P + 5, P + hh - 5, 5, rows(P, P + hh), { frame: '#fbf6ec' });
+        for (const cu of [.34, .66, 1.34, 1.66]) cyl(c, o, cu, 1.78, .045, P, hh, '#fbf6ec'); // portico columns
+        top(.1, .1, 1.8, 1.8, P + hh, 4, A, { hl: false });
+        { const [x, y] = IP(o, 1, 1, P + hh + 4), r = 22; c.fillStyle = A; c.beginPath(); c.ellipse(x, y, r, r * .62, 0, Math.PI, 0); c.fill(); c.strokeStyle = EDGE; c.lineWidth = 1; c.stroke();
+          c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1.2; c.beginPath(); c.ellipse(x - 5, y - 1, r * .5, r * .5, 0, Math.PI * 1.1, Math.PI * 1.6); c.stroke();
+          c.strokeStyle = '#8a95a5'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x, y - r * .62); c.lineTo(x, y - r * .62 - 9); c.stroke(); }
+        roofZ = P + hh + 4 + 14; label(1.862, 1, P + hh - 5, 'L', 4.6); break;
+      }
+    }
+    // each sector puts one small thing on the roof, and a beacon at level 3
+    const [rx, ry] = IP(o, roofU, roofV, roofZ);
+    c.fillStyle = A; if (d.sector === 'energy') { c.fillRect(rx - 7, ry - 10, 14, 3); c.fillStyle = '#7fc1ea'; c.fillRect(rx - 6, ry - 9, 5, 1.5); c.fillRect(rx + 1, ry - 9, 5, 1.5); }
+    else if (d.sector === 'telecom' || d.sector === 'media') { c.strokeStyle = '#9aa5b0'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(rx, ry); c.lineTo(rx, ry - 12); c.moveTo(rx - 5, ry - 8); c.lineTo(rx + 5, ry - 8); c.stroke(); }
+    else if (d.sector === 'bank' || d.sector === 'law' || d.sector === 'civic') flag(c, rx, ry, A);
+    else if (d.sector === 'foods' || d.sector === 'realty') { c.fillStyle = '#7fae55'; ell(c, rx - 3, ry - 2, 5, 3); c.fill(); ell(c, rx + 4, ry - 3, 4, 2.6); c.fill(); }
+    else { c.fillStyle = A; c.fillRect(rx - 4, ry - 6, 8, 6); c.strokeStyle = EDGE; c.lineWidth = .8; c.strokeRect(rx - 4, ry - 6, 8, 6); }
+    if (lv >= 3) { const [bx, by] = IP(o, roofU, roofV, roofZ + 12); c.fillStyle = Math.sin(G.time * 3) > 0 ? '#ffe36b' : '#b89a2f'; ell(c, bx, by, 2.2, 2.2); c.fill(); }
+  }
+  for (const d of CorporateTowers.defs) DT_ART[d.type] = (c, b, o) => towerArt(c, b, o, d);
 
   // stand-in for a building from a newer Pig City: a crate with a question mark
   function drawMystery(c, o) {
@@ -11006,6 +11112,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     bronsonbank: [[1, 1.7, 14, 30, '255,220,140'], [1, .85, 'top', 18, '255,90,80']],
     adamlaw: [[.5, .95, 12, 24, '255,225,160']]
   };
+  for (const d of CorporateTowers.defs) DT_GLOW[d.type] = [[1, 1.95, 7, 26, '255,225,160'], [1, 1, 'top', 18, '255,214,150']];
   // a signal pole on each corner of a signalled crossroads; corners facing east-west traffic show its light
   function drawSignal(c, wx, wy, axis) {
     const P = iso(wx, wy), s = sigState(axis), x = P.x, y = P.y;
@@ -13130,7 +13237,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     lifeState: () => life ? { x: street.x, y: street.y, map: street.m, inside: view === 'inside' && insideB?.type,
       room: life.room && { ...life.room }, pig: life.pig.id } : null,
     stepLife(dt) { streetTick(dt); if (life) { lifeTick(dt, dt); renderLife(); } },
-    themeMusic, artTick, artAt, artWallet, artBuy, openArts, enterRoom, planVacationIsland, vacationSiteOK, vacationCost, buildVacationIsland, planCloverCoast, cloverCoastSiteOK, cloverCoastCost, buildCloverCoast, planSqueakville, squeakvilleCost, buildSqueakville, residents, hire, parkSpot, roadRoute, goIsland, VacationIsland, CloverCoast, characterOf, buildingCharacter, districtProfile, activitySpots, actWeight, busyness, walkerLook, cityPlan, growTown, drawSprite, isoBuilding, markGround, renderHoods, lockSave() { saveLocked = true; }, pause(value = true) { paused = value; }, simulation, productionTick, useTown, get saveProblem() { return saveProblem; }, get streetState() { return street ? { map: street.m, x: street.x, y: street.y, facing: street.face } : null; }, selectPig(id) { selected = id; renderPig(); }, B, DISTRICTS, setView, cams, cam, iso, T, save, crowds, presetLayout, checkLayout, sprites, kinds, chunkBuildings, districtStep, districtNear, draw, startStreet, stopStreet, streetTick, goInside, setBuilder, growCity,
+    goInside, canEnter, JOBS, PROFILE, themeMusic, artTick, artAt, artWallet, artBuy, openArts, enterRoom, planVacationIsland, vacationSiteOK, vacationCost, buildVacationIsland, planCloverCoast, cloverCoastSiteOK, cloverCoastCost, buildCloverCoast, planSqueakville, squeakvilleCost, buildSqueakville, residents, hire, parkSpot, roadRoute, goIsland, VacationIsland, CloverCoast, characterOf, buildingCharacter, districtProfile, activitySpots, actWeight, busyness, walkerLook, cityPlan, growTown, drawSprite, isoBuilding, markGround, renderHoods, lockSave() { saveLocked = true; }, pause(value = true) { paused = value; }, simulation, productionTick, useTown, get saveProblem() { return saveProblem; }, get streetState() { return street ? { map: street.m, x: street.x, y: street.y, facing: street.face } : null; }, selectPig(id) { selected = id; renderPig(); }, B, DISTRICTS, setView, cams, cam, iso, T, save, crowds, presetLayout, checkLayout, sprites, kinds, chunkBuildings, districtStep, districtNear, draw, startStreet, stopStreet, streetTick, goInside, setBuilder, growCity,
     boxClearPlan, boxClear, pruneTodayEarnings, rotateBuilding, canRotate,
     setHover(x, y) { hover = { x, y }; }, setTool(t) { tool = t; }, place(key) { placeDistrict(key); }, select(b) { selBld = b; renderBld(); },
     hoods: m => hoodsOf(m), at: (m, x, y) => listOf(m).find(b => covers(b, x, y)), walk: (m, h) => walkGrid(m, h), DECOR, sz, toScr: (tx, ty) => { const r = canvas.getBoundingClientRect(), p = isoToScr(iso(tx * T, ty * T)); return { x: p.x + r.left, y: p.y + r.top }; }, tick: (dt, n = 1) => { for (let i = 0; i < n; i++) simulation.advance(dt, 1, false, tick); }

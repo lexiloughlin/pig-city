@@ -191,3 +191,9 @@ select source_path, count(*) as indexed_passages, max(indexed_at) as last_indexe
 from public.pigcity_knowledge_chunks
 group by source_path
 order by source_path;
+
+-- Corporate towers a signed-in owner has built, by sector (needs town_buildings projection and corporate towers migration).
+select sector, count(*) as towers, sum(floors) as total_floors, sum(job_slots_at_level) as job_slots
+from public.town_corporate_towers
+group by sector
+order by towers desc, sector;

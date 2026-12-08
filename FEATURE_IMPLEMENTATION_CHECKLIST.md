@@ -31,3 +31,17 @@ Work through these gates in order. Link evidence from the feature change, and re
 | I. Document | Coverage audit, architecture, ERD, dictionary, dependency map, roadmap, economy, queries and migration history updated. |
 
 **Local completion status.** Gameplay and isolated-database behavior are complete locally. Hosted release remains incomplete until the migration is applied to an authorized target and cross-device restore/security checks run there.
+
+## Corporate towers evidence (checked-in feature)
+
+| Gate | Evidence |
+| --- | --- |
+| A. Design | 30 Job City office towers: nine silhouettes, 17 sectors, sector jobs, a lobby-and-office interior per tower, Job City build tab. Instances are normal `G.city` buildings; towers add no new currency and no new saved fields. |
+| B. Inspect | Reuses `town_buildings`, `JOBS`, `PROFILE`, `WORKPLACES`, `DT_ART`, `PigWorkplaceInteriors`; no second save writer. Checkpoint building types are free text, so no foreign key to the catalogue. |
+| C. Model | `corporate_tower_definitions` with checks on code, type, sector, silhouette, floors, jobs and colours, unique type and order; security-invoker view `town_corporate_towers`; RLS and explicit grants. |
+| D. Migrate | `20261208070000_corporate_towers.sql`; full chain, seed versus runtime, owner and anonymous isolation and constraint rejection passed on PGlite. Not deployed to staging or production. Rollback: drop view then table. |
+| E. Backend | Reuses the accepted checkpoint and `town_buildings` projection; catalogue is read-only to clients. |
+| F. Frontend | Build tab, thumbnails, 3D exteriors for all 30 at levels 1–3, jobs, upgrades, lobby and office interiors with reception controls. Verified in headless Chrome: all 30 draw at three levels without errors, interiors open with staff, a tower placed from the menu is charged, and it survives save and reload. |
+| G. History | No new history. Placement, jobs and wages use the existing building and wage paths. |
+| H. Verify | `scripts/test-corporate-towers.cjs`, `scripts/test-corporate-towers-db.cjs`, and the existing simulation, save-history, district, vacation, coast, economy and city-needs suites passed locally. Cloud sign-in and another-device restore were not run. |
+| I. Document | Coverage audit, architecture, ERD, dictionary, roadmap, dependencies, economy, queries and migration history updated. |
