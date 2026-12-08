@@ -1,5 +1,23 @@
 # Development log
 
+## 2026-12-08 — Clean-up fixes
+
+- Shopping district paving changed from tan with brown plank-style lines to light stone with neutral joints, so Home Town no longer reads as wooden.
+- Baby names never fall back to "Pig 12"; when every base name is used, a suffixed real name (for example "Sakura II") is chosen.
+- The Main Pig now has a reserved bed in the town capacity count, so a full town no longer shows one pig over capacity.
+- Renaming the Main Pig from the pig panel is kept at the next sign-in. A changed account name still applies.
+- Database review: runtime and presentation changes only. No new tables or migrations. `mainPigName` is a small field on the existing pig record in the town save.
+- Checked: Main Pig, district, simulation tests and a headless browser load with no page errors. Not checked: a real browser sign-in, other devices, the Mac app, or the capacity change against a town that is full of babies.
+- Not changed: Adam's party (no party code remains, only a flag that skips it in old saves), the family label ("Pups") which is waiting for a decision, and revenue clearing, which already runs `pruneTodayEarnings()` on clears and needs a play-test on every island.
+
+## 2026-12-08 — Wheek Beach Resort
+
+- Added a 14×14 beach vacation island beside Job City with a Wheek Beach Hotel, Sunset Beach Club, Cocoa Cabana Pool, palms, cabanas, paths and beach activities.
+- Hotel, club and pool buildings have stable tracking identities and beach-specific concierge, host and lifeguard jobs.
+- The island, hotel, club and pool are currently checkpoint-authoritative: existing island/building state saves in `towns.state` and recreates on reload. Gameplay visitors and frame poses remain runtime-only.
+- Database draft: `docs/drafts/beach_resort_draft.sql` defines owner-scoped resort and venue projections plus idempotent activity history; it is not a migration and has not been applied.
+- Verified: beach preset overlap/orientation tests, existing vacation unit tests, Electron beach build/cost/activities/duplicate/reload test, and inline script syntax.
+
 ## 2026-12-08 — Adaptive visual performance
 
 - Added quality-aware render pacing: 30 FPS for Performance and reduced-motion devices, 60 FPS for Balanced and High detail, while simulation and UI updates continue independently.
@@ -133,3 +151,12 @@ Removed the TCB gathering, banner, hats, confetti and debug trigger. Adam no lon
 - Branch `checkpoint/2026-12-01-before-ai-and-main-pig` marks `main` before this phase. Work happens on `pig-city-ai`.
 - Merged the city sharing and large-city performance branches into `main`; restored a Sign in button in the header.
 - Player saves live in the browser (`pigcity-v1` and backup keys), the Mac app's save file and, when signed in, `towns` and `town_versions`. None of them were read, changed or reset by this work. A copy of the real town was not taken from the device: use 💾 Export town to keep one.
+
+## First impression and real-town economy
+- Opening scene (assets/js/opening-scene.js): town headline with time, weather and pig count, plus a "Meet the pigs" card introducing named pigs with a short line each. Device-local only (localStorage key `pigcity-meet`); no database change.
+- Real-town economy (assets/js/real-town-economy.js): opt-in per town. `G.realTown = {v, id, carry}` scales wages, park wages, shop payments, park visitor spending and bank bills/rent using PigRealTowns multipliers (design rules, not Census facts). Only future payments change; no history is rewritten and no money is created beyond the scaled payments. Fractions carry to the next payment. Persistence: saved in the town save/checkpoint; no migration yet. Tests: `npm run test:realtown`.
+- Not tested: a long play-through comparing all four towns; cloud save round trip of `realTown`.
+
+## Pig Mansion
+- "👑 Build the Pig Mansion" (settings panel) places a free giant 3×3 palace-style home, building type `pigmansion` (always level 3, 4 beds). It is a red-walled, three-tier hall with curved jade and gold roofs, lanterns and a stone terrace. `residents()` seats Toki, Mochi, Poke and Miso Soup there first; the player's Main Pig is excluded. +12 coziness. Hidden from the build menu (`prize`).
+- Counts as a home for housing capacity, interiors and saves. Not yet counted by the SQL city-needs and progression rules, which list only `hutch`/`townhouse`. No migration. Tested headless: all four pigs live there, interior opens, type is in the saved town. Not tested: reload from a cloud save, demolishing it.

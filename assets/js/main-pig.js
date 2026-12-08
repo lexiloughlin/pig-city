@@ -161,7 +161,10 @@
     let pig = find(town, identity);
     const created = !pig;
     if (created) { pig = makePig(cfg.name, skin); town.pigs.push(pig); }
-    pig.name = cfg.name; pig.skin = skin;
+    // A rename made in the town's pig panel survives sign-in; the account name only wins when it has changed.
+    const renamedHere = !created && pig.mainPigName && pig.name !== pig.mainPigName && cfg.name === pig.mainPigName;
+    if (!renamedHere) pig.name = cfg.name;
+    pig.mainPigName = cfg.name; pig.skin = skin;
     pig.mainPig = identity.id || identity.localId;
     if (TRAIT_FOR[cfg.personality]) pig.trait = TRAIT_FOR[cfg.personality];
     if (cfg.birthday_month) pig.mainBirthday = [cfg.birthday_month, cfg.birthday_day];

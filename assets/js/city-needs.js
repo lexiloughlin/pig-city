@@ -29,6 +29,18 @@
       hint: 'Build a Pig Fire Station (Town).' },
     { key: 'police', name: 'Police', icon: '🚓', types: ['police'], measure: 'buildings', from: 20, per: 30, penalty: 0.03,
       hint: 'Build a Pig Police Station (Town).' },
+    { key: 'employment', name: 'Job Opportunities', icon: '💼',
+      types: ['cafe', 'salon', 'toys', 'bank', 'office', 'factory', 'market', 'sushi', 'dealer', 'pcse', 'bbb', 'squealtopia',
+              'store', 'library', 'school', 'police', 'fire', 'post', 'furniture', 'clothes',
+              'tokiramen', 'mochibakery', 'misomarket', 'wheekcoffee', 'bronsonbank', 'adamlaw',
+              'diner', 'artstudio', 'artgallery', 'playarcade', 'haymill', 'roller'],
+      measure: 'buildings', from: 5, per: 4, penalty: 0.03,
+      hint: 'Build more shops and offices. Each employs 2-6 pigs and helps the economy grow.' },
+    { key: 'business_diversity', name: 'Business Diversity', icon: '🏢',
+      types: ['cafe', 'salon', 'toys', 'bank', 'office', 'factory', 'market', 'sushi', 'dealer', 'pcse', 'bbb',
+              'store', 'library', 'school', 'police', 'fire', 'artstudio', 'artgallery'],
+      measure: 'unique_types', from: 10, per: 3, penalty: 0.02,
+      hint: 'Build different kinds of businesses. A diverse economy is resilient and keeps residents engaged.' },
   ];
   // Extra happiness decay is capped so a town missing many services is unhappy, not doomed.
   const MAX_PENALTY = 0.12;
@@ -50,14 +62,22 @@
   function evaluate(population, buildings, housingCapacity) {
     const pop = Number.isFinite(population) && population > 0 ? Math.floor(population) : 0;
     const units = new Map();
+    const hasType = new Set();
     for (const building of buildings || []) {
       if (!building || typeof building.type !== 'string') continue;
       units.set(building.type, (units.get(building.type) || 0) + unitsOf(building));
+      hasType.add(building.type);
     }
     const needs = NEEDS.map(need => {
-      const have = need.measure === 'housing_capacity'
-        ? (Number.isFinite(housingCapacity) && housingCapacity > 0 ? housingCapacity : 0)
-        : need.types.reduce((sum, type) => sum + (units.get(type) || 0), 0);
+      let have = 0;
+      if (need.measure === 'housing_capacity') {
+        have = Number.isFinite(housingCapacity) && housingCapacity > 0 ? housingCapacity : 0;
+      } else if (need.measure === 'unique_types') {
+        have = need.types.filter(type => hasType.has(type)).length;
+      } else {
+        // measure === 'buildings'
+        have = need.types.reduce((sum, type) => sum + (units.get(type) || 0), 0);
+      }
       const req = required(need, pop);
       const active = req > 0;
       const status = !active ? (pop >= need.from - HEADS_UP && have <= 0 ? 'upcoming' : 'inactive') : have >= req ? 'met' : 'unmet';

@@ -103,3 +103,7 @@ The migration was verified against a disposable PostgreSQL database. Hosted roll
 - Local test: `scripts/test-city-needs.cjs` applies every migration to a disposable PGlite database, checks that the definitions match `assets/js/city-needs.js`, ingests two changes twice (idempotent), and checks that a second account sees no history.
 - Rollback: `drop view public.gameplay_city_need_status, public.gameplay_city_need_history; drop table public.city_need_definitions;` (no other object depends on them; recorded events stay in `gameplay_events`).
 - Hosted status: the production migration version is registered; the recovered SQL was replayed on staging. Live event sync remains a separate verification.
+
+### Mayor decisions migration
+
+`20261208173948_mayor_decisions.sql` adds an owner-only read projection from accepted save schema 9 checkpoints. The full migration chain was verified with PGlite. The local economic tier migration now uses the population summary's existing `resident_count` column, and the economic needs migration accepts its new measure and longer building-type lists. Hosted deployment and verification are pending.

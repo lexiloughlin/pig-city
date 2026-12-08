@@ -3,6 +3,11 @@
   const JOURNAL = 'pigcity-gameplay-event/';
   const uuid = () => root.crypto.randomUUID();
   const stable = e => /^(snapshot|register)\//.test(e.id);
+  const pigActivityKinds = ['emergency_response', 'economy_sale', 'resident_purchase'];
+  const scenarios = {
+    police: ['carrot_theft', 'lost_piglet', 'noise_complaint', 'runaway_cart'],
+    fire: ['building_fire', 'kitchen_fire', 'cat_rescue'],
+  };
   class Recorder {
     constructor({store, storage=root.localStorage, getState, isReadOnly=()=>false, onStatus=()=>{}}) {
       this.store=store;this.storage=storage;this.getState=getState;this.isReadOnly=isReadOnly;this.onStatus=onStatus;
@@ -31,10 +36,10 @@
       if(!this.timer)this.timer=setTimeout(()=>{this.timer=null;this.flush().catch(e=>this.fail(e));},100);
       return event.id;
     }
-    record(kind,pig,data={},building=null) {
+    record(kind,pig,data={},building=null,id=null) {
       const G=this.getState();if(!this.ensure(G))return;
       if(pig&&!pig.trackingId)pig.trackingId=uuid();if(building&&!building.trackingId)building.trackingId=uuid();
-      return this.emit(kind,pig?pig.trackingId:null,{...data,...(building?{building_id:building.trackingId,workplace_type:building.type}:{} )});
+      return this.emit(kind,pig?pig.trackingId:null,{...data,...(building?{building_id:building.trackingId,workplace_type:building.type}:{} )},id);
     }
     checkpoint() {
       if(this.isReadOnly())return;
@@ -79,6 +84,42 @@
       const next=this.tail.then(run,run);this.tail=next.catch(()=>{});return next;
     }
     connect(provider){this.cloud=provider;}
+    async pigActivity(pigId) {
+      const result = {rows: [], localError: null, cloudError: null, cloudAvailable: false};
+      const state = this.getState();
+      const town = state.tracking?.town_id;
+      if (this.isReadOnly() || !UUID.test(pigId || '') || !UUID.test(town || '')) return result;
+
+      const pendingAtRead = [...this.pending.values()].filter(event => event.town_id === town && event.entity_id === pigId);
+      const context = this.cloud?.();
+      result.cloudAvailable = !!(context?.userId && context.canSync && context.client);
+      const cloudIsCurrent = () => {
+        const current = this.cloud?.();
+        return current?.userId === context?.userId && current?.canSync && current.client === context.client;
+      };
+      const remote = result.cloudAvailable ? fetchPigActivity(context, town, pigId, cloudIsCurrent) : [];
+      const local = Promise.resolve().then(() => this.store.activityRows ? this.store.activityRows(town, pigId) : this.store.rows(town));
+      const [stored, synced] = await Promise.allSettled([local, remote]);
+      if (state !== this.getState() || town !== state.tracking?.town_id || this.isReadOnly()) return result;
+
+      const history = new Map();
+      if (stored.status === 'rejected') result.localError = stored.reason;
+      if (this.journalError) result.localError ??= this.journalError;
+      const localEvents = stored.status === 'fulfilled' ? stored.value : [];
+      for (const event of [...localEvents, ...pendingAtRead, ...this.pending.values()]) {
+        if (event.town_id !== town || event.entity_id !== pigId) continue;
+        const row = toPigActivity(event);
+        if (row) history.set(row.event_id, row);
+      }
+      if (result.cloudAvailable && cloudIsCurrent()) {
+        if (synced.status === 'rejected') result.cloudError = synced.reason;
+        else for (const row of synced.value) history.set(row.event_id, row);
+      } else result.cloudAvailable = false;
+
+      result.rows = [...history.values()].sort((a, b) => b.game_time - a.game_time ||
+        Date.parse(b.occurred_at) - Date.parse(a.occurred_at) || b.event_id.localeCompare(a.event_id));
+      return result;
+    }
     async sync() {
       if(this.syncing||this.isReadOnly()||!this.cloud)return;
       const context=this.cloud();if(!context||!context.userId||!context.canSync)return;
@@ -150,6 +191,58 @@
     return {id:p.trackingId,game_id:p.id,name:p.name,age_game_seconds:p.age??null,happiness:p.joy??null,health:p.health??null,health_status:p.state==='admitted'?'hospitalized':!Number.isFinite(p.health)?'unknown':p.health<60?'unwell':'healthy',food:p.food??null,water:p.water??null,trait:p.trait??null,favorite_snack:p.fav??null,job:job||null,home:ctx.homes.get(p.trackingId)||null,location:p.loc||'home'};
   }
   const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const label = (value, limit) => typeof value === 'string' ? value.trim().slice(0, limit) || null : null;
+  function toPigActivity(event) {
+    if (!pigActivityKinds.includes(event.kind) || !UUID.test(event.id) || !UUID.test(event.entity_id)) return null;
+    const data = event.data;
+    const row = {
+      pig_id: event.entity_id, event_id: event.id, game_day: event.game_day,
+      game_time: event.game_time, occurred_at: event.occurred_at,
+      map: ['home', 'city'].includes(data.map) ? data.map : null,
+      building_id: typeof data.building_id === 'string' && UUID.test(data.building_id) ? data.building_id : null,
+      building_type: typeof data.workplace_type === 'string' && /^[a-z][a-z0-9_-]{0,59}$/.test(data.workplace_type) ? data.workplace_type : null,
+      building_name: label(data.building_name, 120),
+    };
+    if (event.kind === 'emergency_response') {
+      const {service, scenario, outcome, reward_coins} = data;
+      if ((service !== 'police' && service !== 'fire') || !scenarios[service].includes(scenario) ||
+          !row.map || !row.building_id || !row.building_type) return null;
+      const validReward = outcome === 'resolved' && Number.isFinite(reward_coins) &&
+        reward_coins > 0 && reward_coins <= Number.MAX_SAFE_INTEGER;
+      if (!validReward && !(outcome === 'unresolved' && reward_coins === 0)) return null;
+      return {...row, activity: 'emergency_response', service, scenario, outcome, reward_coins};
+    }
+
+    const {source, amount, quantity} = data;
+    const item = label(data.item, 160);
+    if (!Number.isFinite(amount) || amount <= 0 || amount > Number.MAX_SAFE_INTEGER) return null;
+    const purchase = {...row, activity: 'purchase', amount};
+    if (event.kind === 'economy_sale' && source === 'personal_wallet' && item === 'berry_bun' && quantity === 1) {
+      return {...purchase, purchase_source: 'bakery', item, quantity};
+    }
+    if (event.kind === 'resident_purchase' && source === 'art_gallery' && item && quantity === 1) {
+      return {...purchase, purchase_source: source, item, quantity};
+    }
+    if (event.kind === 'resident_purchase' && source === 'discretionary' && data.item == null && quantity == null) {
+      return {...purchase, purchase_source: source, item: null, quantity: null};
+    }
+    return null;
+  }
+  async function fetchPigActivity(context, town, pigId, isCurrent) {
+    const pageSize = 200;
+    const rows = [];
+    for (let offset = 0; isCurrent(); offset += pageSize) {
+      const {data, error} = await context.client.from('gameplay_pig_activity').select('*')
+        .eq('player_id', context.userId).eq('town_id', town).eq('pig_id', pigId)
+        .order('game_time', {ascending: false}).order('occurred_at', {ascending: false})
+        .order('event_id', {ascending: false}).range(offset, offset + pageSize - 1);
+      if (error) throw error;
+      if (!Array.isArray(data)) throw Error('Gameplay history could not be read.');
+      rows.push(...data);
+      if (data.length < pageSize) break;
+    }
+    return rows;
+  }
   function validate(e){
     if(!e||typeof e.id!=='string'||e.id.length>240||!UUID.test(e.town_id||'')||typeof e.kind!=='string'||!e.kind.length||e.kind.length>60||!Number.isInteger(e.game_day)||e.game_day<1||e.game_day>2147483647||!Number.isFinite(e.game_time)||e.game_time<0||e.game_time>=1e15||typeof e.occurred_at!=='string'||!Number.isFinite(Date.parse(e.occurred_at))||!e.data||typeof e.data!=='object'||Array.isArray(e.data)||new TextEncoder().encode(JSON.stringify(e)).length>90000)throw Error('Invalid gameplay event');
     if(e.entity_id!==null && !UUID.test(e.entity_id||''))throw Error('Invalid gameplay entity ID');
@@ -161,6 +254,6 @@
     if(expected ? e.id!==expected || (e.kind!=='town_snapshot'&&!e.entity_id) : !UUID.test(e.id))throw Error('Invalid stable gameplay identity');
   }
   function canonical(value){if(Array.isArray(value))return '['+value.map(canonical).join(',')+']';if(value&&typeof value==='object')return '{'+Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+canonical(value[k])).join(',')+'}';return JSON.stringify(value);}
-  const api={Recorder,validate,canonical,stable,gameDay};
+  const api={Recorder,validate,canonical,stable,gameDay,pigActivityKinds};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GameplayTracking=api;
 })(typeof window!=='undefined'?window:globalThis);

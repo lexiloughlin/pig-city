@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('pigDesktop', {
   backupBeforeTracking: () => ipcRenderer.sendSync('tracking:backup-save'),
   gameplayPut: events => ipcRenderer.invoke('tracking:put', events),
   gameplayRows: (town, user, limit) => ipcRenderer.invoke('tracking:rows', town, user, limit),
+  gameplayActivityRows: (town, pig) => ipcRenderer.invoke('tracking:activityRows', town, pig),
   gameplayClaim: (town, user) => ipcRenderer.invoke('tracking:claim', town, user),
   gameplayAck: (ids, user) => ipcRenderer.invoke('tracking:ack', ids, user),
   exportGameplay: (name, text) => ipcRenderer.invoke('tracking:export', String(name), String(text)),

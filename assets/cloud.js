@@ -17,8 +17,21 @@
   let resolveClientReady;
   const clientReady = new Promise(resolve => { resolveClientReady = resolve; });
   let leaving = false; // a cloud town is loading: the old town on screen must not be saved over it
+  let assistantScopeVersion = 0;
   try { link = JSON.parse(localStorage.getItem(LINK_KEY) || 'null'); } catch (e) {}
-  const setLink = l => { link = l; try { if (l) localStorage.setItem(LINK_KEY, JSON.stringify(l)); else localStorage.removeItem(LINK_KEY); } catch (e) {} };
+  function assistantScopeChanged(event) {
+    assistantScopeVersion++;
+    if (window.dispatchEvent) window.dispatchEvent(new Event(event));
+  }
+  function setLink(next) {
+    const scopeChanged = link?.user !== next?.user || link?.town !== next?.town;
+    link = next;
+    try {
+      if (link) localStorage.setItem(LINK_KEY, JSON.stringify(link));
+      else localStorage.removeItem(LINK_KEY);
+    } catch (e) {}
+    if (scopeChanged) assistantScopeChanged('pigcity-assistant-town-change');
+  }
   const linked = () => !sharedId && user && link && link.user === user.id;
   const linkIsCurrent = expected => user?.id === expected.user && link === expected;
   // Local imports, recovery and resets must never autosave over a linked cloud town.
@@ -33,7 +46,7 @@
   };
   // a town saved by a newer Pig City is open read-only: never upload it from here (older games lack these hooks)
   const locked = () => !!(T.readOnly && T.readOnly());
-  T.assistantAccess = () => ({ signedIn: !!user, cloudTownLinked: !!linked() });
+  T.assistantAccess = () => ({ signedIn: !!user, cloudTownLinked: !!linked() && !leaving });
   async function invokeAssistant(body) {
     await clientReady;
     if (!sb) throw new Error('Cloud services could not start. Please reload and try again.');
@@ -66,12 +79,18 @@
     }
     return invokeAssistant(body);
   };
-  T.askSqlAssistant = async question => {
+  T.askSqlAssistant = async (question, report) => {
     if (typeof question !== 'string' || !question.trim()) throw new Error('Enter a question first.');
     await clientReady;
     if (!sb) throw new Error('Cloud services could not start. Please reload and try again.');
-    if (!linked()) throw new Error('Sign in and link a cloud town before using SQL Chat.');
-    return invokeAssistant({ question: question.trim(), mode: 'sql', townId: link.town });
+    if (!linked() || leaving) throw new Error('Sign in and link a cloud town before using SQL Chat.');
+    const scopeVersion = assistantScopeVersion;
+    const body = { question: question.trim(), mode: 'sql', townId: link.town };
+    if (report !== undefined) body.report = report;
+    const result = await invokeAssistant(body);
+    if (scopeVersion !== assistantScopeVersion) throw new Error('Your cloud town changed. Run the report again for your current town.');
+    if (report !== undefined && result.report !== report) throw new Error('The requested report was unavailable. Try asking a question instead.');
+    return result;
   };
 
   function ago(t) {
@@ -364,7 +383,7 @@
       const was = user && user.id;
       user = session ? session.user : null;
       render();
-      if (was !== (user && user.id) && window.dispatchEvent) window.dispatchEvent(new Event('pigcity-auth-change'));
+      if (was !== (user && user.id)) assistantScopeChanged('pigcity-auth-change');
       // Load (or offer to create) the player's Main Pig. Deferred: supabase-js asks that its own calls wait until this callback returns.
       if (window.PigAccount && !sharedId && (user && user.id) !== was) setTimeout(() => window.PigAccount.session(user, sb, () => linked() ? link.town : null), 0);
       // supabase-js asks that its own calls wait until this callback returns

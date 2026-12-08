@@ -92,6 +92,10 @@ ipcMain.on('tracking:backup-save', (e) => {
 for (const [channel, run] of Object.entries({
   put: events => trackingDB().put(events),
   rows: (town, user, limit) => { if (typeof town!=='string' || (user!=null && typeof user!=='string')) throw Error('Invalid town'); return trackingDB().rows(town,user,Number.isFinite(limit)?Math.max(1,Math.min(1000000000,limit)):1000000000); },
+  activityRows: (town, pig) => {
+    if (typeof town !== 'string' || typeof pig !== 'string') throw Error('Invalid pig activity request');
+    return trackingDB().activityRows(town, pig);
+  },
   claim: (town,user) => { if(typeof town!=='string'||typeof user!=='string')throw Error('Invalid owner');return trackingDB().claim(town,user); },
   ack: (ids,user) => { if(!Array.isArray(ids)||ids.length>200||typeof user!=='string')throw Error('Invalid acknowledgment');return trackingDB().ack(ids,user); },
 })) ipcMain.handle('tracking:'+channel, (e,...args) => { if(!fromGame(e))throw Error('Only Pig City can access gameplay data');return run(...args); });

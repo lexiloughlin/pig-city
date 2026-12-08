@@ -156,6 +156,7 @@ erDiagram
 - The market ledger tables are in a checked-in, locally tested migration only. Composite town/transaction keys scope receipts, postings, and movements; authenticated owners have read access and ordinary clients have no direct writes. They currently record only the proposed market RPC and explicit restore adjustments; they are not yet deployed or integrated with the game, and existing checkpoint writes remain active.
 - `town_accounts` is a checked-in, locally tested registry of town-scoped account identities, not account balances. `(town_id, account_code)` is its primary key; the private account-definition catalog constrains owner kind and currency, and the ledger-entry composite foreign key prevents postings to undefined accounts. Its owner-scoped read policy is not deployed.
 - `gameplay_events` uses `(player_id, town_id)` as a composite foreign key and deduplicates by `(player_id, event_id)`. Entity IDs within events are optional references in the record payload. They do not enforce a foreign key to current citizens or buildings.
+- `gameplay_pig_activity` derives typed response and purchase rows from `gameplay_events` under the same owner policy. It retains the telemetry town, pig and event keys and optional affected or selling building UUID. Historical rows remain available outside the lifetime of the current checkpoint’s citizen or building rows. The view and its partial source index are locally tested. Hosted deployment is pending.
 - `town_population_summary`, `gameplay_daily`, `gameplay_pig_snapshots` and `gameplay_latest_pigs` are invoker-security read models. They follow the underlying owner visibility policies.
 - The recovered `city_shares` migration matches the hosted source. Its owner refers to Auth. `get_shared_city` looks up a published snapshot by its share ID. [Data dictionary](DATA_DICTIONARY.md) and [migration history](DATABASE_MIGRATION_HISTORY.md).
 
@@ -249,3 +250,7 @@ flowchart TD
 ```
 
 Choose table names, primary keys, foreign keys and retention when each domain is implemented. See [the roadmap](DATABASE_EXPANSION_ROADMAP.md) for prerequisites.
+
+### Mayor decisions
+
+`towns (1) → town_mayor_status (0..1)` **publishes its Mayor checkpoint status**. The read-only view exposes the source town's ID and checkpoint version and inherits its owner visibility. It omits towns without a version-1 Mayor payload.

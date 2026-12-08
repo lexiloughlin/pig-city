@@ -47,6 +47,8 @@ Hosted Supabase stores `public.town_citizens` and `public.town_resource_balances
 
 A private trigger refreshes the projections in the cloud save transaction, and the migration backfills existing checkpoints. The save and restore RPCs remain the browser interface. Browser gameplay uses the same local runtime. This is a relational read model derived from an accepted checkpoint. The client-authoritative resource balances are suitable for snapshot reporting, while audited accounting and command authority are separate roadmap items. Existing telemetry and share flows stay independent.
 
+Resident lifetime activity uses the existing append-only event log. The game records terminal police and fire responses and attributable spending after the existing gameplay outcome. One action ID survives journal delivery and cloud retries. The owner-scoped `gameplay_pig_activity` view validates the shape of existing and new events at read time, using an index on owner, telemetry town, resident and event order. Checkpoint restore preserves previously recorded history. The pig profile merges local and available cloud activity by event ID, keeping offline play and the separate tracking-history export and import. Active calls, vehicle routes and effects stay in memory. [Resident activity schema](DATA_DICTIONARY.md#gameplay_pig_activity).
+
 ## Save and command contracts
 
 1. Load a known checkpoint and, once a domain is authoritative, its relational state at a recorded version. Hydrate a local runtime model for rendering, motion and UI.
@@ -87,3 +89,7 @@ Anthropic is called only from the Supabase Edge Function. Guide answers are avai
 SQL Chat extends the same assistant UI and Edge Function with authenticated plain-English report selection. The model can select only one of four fixed reports over the current town overview, citizens/current needs, and resource balances. Server code validates the structured report and row limit, displays a parameterized SQL template, then invokes the checked-in `pigcity_sql_chat_report` invoker RPC with bound values. The RPC explicitly validates `towns.player_id = auth.uid()`, relies on existing RLS, has a fixed search path, rejects unknown reports, and limits result rows to 25. Model-authored SQL is never executed.
 
 This is a runtime-only query interaction: no schema stores conversations, prompts, SQL, or query results. It has no gameplay write or economic authority. The model receives the question for report selection, not the town rows or results. The source rows are projections of the last accepted cloud checkpoint, and must not be described as unsaved local state, a ledger, or historical telemetry. The migration and function are deployed to staging and production; actual production owner-isolation verification remains a release gate. [SQL Chat behavior and validation](docs/SQL_CHAT.md).
+
+### Mayor checkpoint projection
+
+The owner-only security-invoker view `town_mayor_status` reads the Mayor policy and decision history from `towns.state.mayorV1`. Policy, home levels, coins and supplies commit through the existing versioned checkpoint path. The local game works offline. A checkpoint restore restores its policy and decision history together.
