@@ -45,6 +45,8 @@
     "test": "npm run test:wellbeing && npm run test:mainpig && npm run test:realtowns && npm run test:tracking && npm run test:simulation && npm run test:districts && npm run test:vacation && npm run test:music && npm run test:economy && node scripts/test-city-needs.cjs && node scripts/test-cloud-auth-flow.cjs && node scripts/test-cloud-town-projection.cjs && node scripts/test-interior-actions.cjs && node scripts/test-mayor-dashboard.cjs && node scripts/test-performance-optimizations.cjs && node scripts/test-save-history-migration.cjs && node scripts/test-save-history.cjs"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.2",
+    "@viz-js/viz": "^3.31.0",
     "electron": "44.9.3",
     "electron-builder": "26.15.3"
   }

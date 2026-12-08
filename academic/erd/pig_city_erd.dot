@@ -1,6 +1,6 @@
 digraph erd {
 graph [rankdir=LR, splines=true, nodesep=0.35, ranksep=1.3, fontname="Helvetica", labelloc=t, fontsize=30, pad=0.4,
- label=<<b>Pig City database: entity-relationship diagram</b><br/><font point-size="16">MySQL 8 · 26 tables · PK = primary key, FK = foreign key · 1 and N on each line show cardinality · line labels are relationship names</font>>];
+ label=<<b>Pig City database: entity-relationship diagram</b><br/><font point-size="16">MySQL 8 · 26 tables · PK = primary key, FK = foreign key · relationship lines show 1:1 and 1:N</font><br/><font point-size="13">Resolved M:N: citizens ↔ citizens through citizen_relationships · citizens ↔ job roles through employments · citizens ↔ businesses through customer_visits · cities ↔ resources through city_resource_stocks · AI messages ↔ documents through ai_message_citations</font>>];
 node [shape=plain, fontname="Helvetica", fontsize=11];
 edge [fontname="Helvetica", fontsize=10, color="#6b5a4a", arrowsize=0.8];
 subgraph "cluster_Players and places" { label="Players and places"; fontsize=18; style="rounded,filled"; fillcolor="#fde7ee55"; color="#b9a58c";

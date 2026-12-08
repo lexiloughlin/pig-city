@@ -12,11 +12,17 @@ Status (2026-12-01): schema, sample data and views load cleanly on MySQL 8.0.46.
 | `mysql/generate_seed.py` | Rebuilds `02_seed.sql` deterministically |
 | `erd/pig_city.dbml`, `erd/pig_city_erd.pdf` | The ERD as DBML and as a diagram, generated from the live database |
 | `tools/build_docs.py` | Regenerates the ERD files, data dictionary and relationship list |
+| `report/PRESENTATION.html`, `report/PRESENTATION.pdf` | Presentation source and exported slide deck |
 | `report/PROJECT_REPORT.md`, `report/APPENDIX.md` | The project report and appendix, with screenshots |
+| `SUBMISSION_CHECKLIST.md` | Maps every assignment requirement to a checked-in file |
+| `docs/ERD_AND_SUBMISSION_PROMPTS.md` | Preserved ERD, DBML, refinement, development, and report prompt record |
+| `tools/verify_submission.py` | Checks required files, seed counts, DBML, PDFs, screenshots, and config template |
 
 For a fresh installation only. The schema script drops and recreates the entire pig_city database. Check for an existing class database before running it. To use an existing installation, configure City Manager to connect to it.
 
 Fresh installation order: `mysql -u root -p < academic/mysql/01_schema.sql`, then `02_seed.sql`, then `03_views_and_roles.sql`.
+
+Before submission, run `python academic/tools/verify_submission.py`. The presentation PDF can be rebuilt with `npx electron academic/tools/render_presentation.cjs`.
 
 ## Differences from the production PostgreSQL schema
 
