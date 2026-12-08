@@ -148,3 +148,7 @@ Removed the TCB gathering, banner, hats, confetti and debug trigger. Adam no lon
 - Opening scene (assets/js/opening-scene.js): town headline with time, weather and pig count, plus a "Meet the pigs" card introducing named pigs with a short line each. Device-local only (localStorage key `pigcity-meet`); no database change.
 - Real-town economy (assets/js/real-town-economy.js): opt-in per town. `G.realTown = {v, id, carry}` scales wages, park wages, shop payments, park visitor spending and bank bills/rent using PigRealTowns multipliers (design rules, not Census facts). Only future payments change; no history is rewritten and no money is created beyond the scaled payments. Fractions carry to the next payment. Persistence: saved in the town save/checkpoint; no migration yet. Tests: `npm run test:realtown`.
 - Not tested: a long play-through comparing all four towns; cloud save round trip of `realTown`.
+
+## Pig Mansion
+- "👑 Build the Pig Mansion" (settings panel) places a free level 3 home flagged `mansion: true` (type stays `hutch`, so housing, interiors and saves work unchanged). `residents()` seats Toki, Mochi, Poke and Miso Soup there first (4 beds; the player's Main Pig is excluded). Mansion gets +12 coziness and a gold roof, columns and crown.
+- Persistence: the flag lives on the building in the town save; no migration (no new building type). Tested headless: all four pigs resolve to the mansion; not tested: cloud save round trip, save/reload, mansion removal.

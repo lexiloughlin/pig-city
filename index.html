@@ -632,6 +632,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         <p class="small" style="margin-top:0">Pigs eat 🌾 and drink 💧 on their own, so keep the fields and water towers going. Happy pigs earn 🪙, and every pig has a personality, a favorite snack, a best friend and a birthday. Seasons change every 3 days: rain helps gardens and water towers, winter slows the hay. Grown-up pigs can work at the Café, Salon, Toy Shop or Masaki Capital, and once Masaki Capital opens you can trade pig stocks. Click any building to upgrade it. Your town saves automatically.</p>
         <div class="btns"><button class="btn ghost" id="helpBtn2">How to play</button><button class="btn ghost" id="resetBtn">Start a new town</button></div>
         <div class="small" style="margin-top:10px"><button class="btn ghost" id="economyBetaBtn" type="button">Enable economy beta</button><div id="economyBetaStatus" style="margin-top:4px">Optional: farms, bakery stock and deliveries. Export your town first.</div></div>
+        <div class="small" style="margin-top:10px"><button class="btn ghost" id="mansionBtn" type="button">👑 Build the Pig Mansion</button><div style="margin-top:4px">A fancy home for Toki, Mochi, Poke and Miso Soup. Free, needs a 2×2 patch in Home Town.</div></div>
         <div class="small" style="margin-top:10px"><label for="realTownSel"><b>Model on a real town</b></label><br><select id="realTownSel"><option value="none">None (default economy)</option></select><div id="realTownStatus" style="margin-top:4px"></div></div>
         <label class="small" for="graphicsQuality" style="display:flex;align-items:center;gap:8px;margin-top:10px">Graphics quality <select id="graphicsQuality" aria-label="Graphics quality" style="font:inherit;padding:3px 6px;border-radius:7px"><option value="performance">Performance</option><option value="balanced">Balanced</option><option value="high">High detail</option></select></label>
         <div class="small theme-song" style="margin:10px 0"><div>🎵 Theme: <b>Village Chores Quartet</b></div><div style="margin-top:5px">🔊 Sound effects: <b id="sfxStatus">Off</b> <button class="btn ghost" id="sfxToggle" type="button" style="padding:3px 9px;margin-left:5px">Turn on effects</button></div><label style="display:flex;align-items:center;gap:8px;margin-top:5px">Music volume <input id="musicVolume" type="range" min="0" max="100" step="1" value="25" aria-label="Music volume" style="width:105px;accent-color:var(--hay-deep)"><output id="musicVolumeValue" for="musicVolume">25%</output></label></div>
@@ -1503,6 +1504,10 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   };
   const MULT = [1, 1.5, 2], CAP = [4, 6, 8], BEDS = [3, 4, 6], SLOT_N = [2, 3, 4];
   const L = b => b.lvl || 1;
+  // The Pig Mansion is a level 3 Cavy home (type 'hutch', b.mansion = true) reserved for the four original pigs.
+  const MANSION_PIGS = ['Toki', 'Mochi', 'Poke', 'Miso Soup'];
+  const isMansionPig = p => MANSION_PIGS.includes(p.name) && !p.mainPig;
+  const capOf = b => b.mansion ? 4 : CAP[L(b) - 1];
   const slotsOf = b => (JOBS[b.type].slots || SLOT_N)[L(b) - 1];
   const upCost = b => Math.max(1, B[b.type].cost * L(b) - (G.playtime?.materials > 0 ? 8 : 0));
   const lvlSum = t => G.buildings.filter(b => b.type === t).reduce((n, b) => n + L(b), 0);
@@ -1531,7 +1536,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   // looks a pig home can have (b.v picks one)
   const HOUSE_STYLES = [{ n: ['Cavy Cottage', 'Cavy Townhouse'] }, { n: ['Craftsman Bungalow', 'Craftsman House'] }, { n: ['Farmhouse', 'Big Farmhouse'] }, { n: ['Brick Colonial', 'Grand Colonial'] }, { n: ['Victorian', 'Grand Victorian'] }];
   const houseStyle = b => (b.v || 0) % HOUSE_STYLES.length;
-  const lvName = (b, l = L(b)) => (b.type === 'hutch' || b.type === 'beachhome') && l < 3 ? (b.type === 'beachhome' ? ['Clover Beach Home', 'Clover Beach House'][l - 1] : HOUSE_STYLES[houseStyle(b)].n[l - 1]) : ((LV_NAMES[b.type] || [B[b.type].name])[l - 1] || B[b.type].name);
+  const lvName = (b, l = L(b)) => b.mansion ? 'Pig Mansion' : (b.type === 'hutch' || b.type === 'beachhome') && l < 3 ? (b.type === 'beachhome' ? ['Clover Beach Home', 'Clover Beach House'][l - 1] : HOUSE_STYLES[houseStyle(b)].n[l - 1]) : ((LV_NAMES[b.type] || [B[b.type].name])[l - 1] || B[b.type].name);
   function perkText(t, l) {
     const every = k => +(RATE[k] / MULT[l - 1]).toFixed(1) + 's';
     switch (t) {
@@ -2796,7 +2801,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   const SIZE = { warehouse:2, 'lantern-night-market': 2, artstudio: 2, artgallery: 2, resorthotel:2, casino:2, resortpool:2, showstage:2, marina:2, beachhome:2, police: 2, fire: 2, church: 2, school: 2, townhall: 2, hutch: 2, hospital: 2, office: 2, pcse: 2, bbb: 2, bronsonbank: 2, misomarket: 2, wheekcoffee: 2 };
   const sz = t => SIZE[t] || 1;
   const PER_CASTLE = 4;
-  const capacity = () => G.buildings.filter(b => b.type === 'hutch' || b.type === 'beachhome').reduce((n, b) => n + CAP[L(b) - 1], 0) + (G.pigs.some(p => p.mainPig) ? 1 : 0); // +1: a reserved bed for the player's Main Pig
+  const capacity = () => G.buildings.filter(b => b.type === 'hutch' || b.type === 'beachhome').reduce((n, b) => n + capOf(b), 0) + (G.pigs.some(p => p.mainPig) ? 1 : 0); // +1: a reserved bed for the player's Main Pig
   const count = t => allB().filter(b => b.type === t).length;
   const covers = (b, x, y) => x >= b.x && x < b.x + sz(b.type) && y >= b.y && y < b.y + sz(b.type);
   const at = (x, y) => bl().find(b => covers(b, x, y));
@@ -3760,6 +3765,20 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     try {archiveCurrent('before-economy');}catch(e){toast('Backup could not be saved. Export your town and free storage before enabling.');return;}
     G.economyBeta=true;save();drawTools();renderBld();hudRes();toast('Economy beta enabled for this town. Build connected farms, a bakery and optional warehouse.');
   });
+  function buildMansion() {
+    if (readOnly || saveLocked || life) return toast('Open a writable town to build the mansion.');
+    if (G.buildings.some(b => b.mansion)) return toast('The Pig Mansion is already built.');
+    const pigs = G.pigs.filter(isMansionPig);
+    if (!pigs.length) return toast('Toki, Mochi, Poke or Miso Soup need to live in this town first.');
+    let spot = null;
+    for (let y = 0; y < ROWS - 1 && !spot; y++) for (let x = 0; x < COLS - 1 && !spot; x++) if (fits('hutch', x, y)) spot = [x, y];
+    if (!spot) return toast('The mansion needs a free 2×2 patch. Clear a spot in Home Town.');
+    const b = { type: 'hutch', x: spot[0], y: spot[1], t: 0, lvl: 3, mansion: true, v: 3, room: { wall: 0, floor: 0, items: [] } };
+    G.buildings.push(b); furnishEmptyHome(b);
+    popup(b.x * T + T, b.y * T, '👑 Pig Mansion', INK, 'home'); sfx('tap'); save(); hudRes(); syncTools();
+    toast(`The Pig Mansion is open! ${pigs.map(p => p.name).join(', ')} now live there together.`);
+  }
+  (function mansionBtn(){ const e=$('mansionBtn'); if(e) e.addEventListener('click',buildMansion); })();
   (function realTownPicker(){
     const sel=$('realTownSel'); if(!sel||!TownEco) return;
     for(const o of TownEco.options()){const e=document.createElement('option');e.value=o.id;e.textContent=o.name;sel.appendChild(e);}
@@ -4595,7 +4614,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if (tool === 'broom' || tool === 'road' || tool === 'path' || tool === 'zone' || tool === 'bridge' || tool === 'island') return;
     if (tool === 'bulldoze') {
       const b = pickBuilding(s) || at(tx, ty); if (!b) { if (removeRoadAt(mapOfView(), tx, ty)) { popup(tx * T + T / 2, ty * T + 10, 'Cleared!', INK, view); sfx('tap'); hudRes(); save(); } return; }
-      if (isHome(b) && (capacity() - CAP[L(b) - 1]) < G.pigs.length) { toast("Can't remove that home, your pigs need the room!"); return; }
+      if (isHome(b) && (capacity() - capOf(b)) < G.pigs.length) { toast("Can't remove that home, your pigs need the room!"); return; }
       const refund = removeBuilding(b, bl()); G.coins += refund; dropEmptyDistricts(mapOfView()); pruneTodayEarnings();
       popup(b.x * T + T / 2, b.y * T + 10, '+' + refund + ' 🪙', INK, view); sfx('tap'); hudRes(); syncTools(); save(); return;
     }
@@ -5871,12 +5890,13 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const hs = G.buildings.filter(isHome);
     // each castle keeps its place in line, so moving one doesn't shuffle who lives where
     { let top = hs.reduce((mx, b) => Math.max(mx, b.ord ?? -1), -1); for (const b of hs.filter(b => b.ord === undefined).sort((a, b) => a.y - b.y || a.x - b.x)) b.ord = ++top; }
-    const map = new Map(), castles = hs.sort((a, b) => a.ord - b.ord);
+    const map = new Map(), castles = hs.sort((a, b) => (b.mansion ? 1 : 0) - (a.mansion ? 1 : 0) || a.ord - b.ord);
     let ci = 0, n = 0;
-    for (const p of G.pigs) { while (castles[ci] && n >= CAP[L(castles[ci]) - 1]) { ci++; n = 0; } if (!castles[ci]) break; map.set(p.id, castles[ci]); n++; }
+    const hasMansion = castles.some(b => b.mansion), order = hasMansion ? [...G.pigs.filter(isMansionPig), ...G.pigs.filter(p => !isMansionPig(p))] : G.pigs;
+    for (const p of order) { while (castles[ci] && n >= capOf(castles[ci])) { ci++; n = 0; } if (!castles[ci]) break; map.set(p.id, castles[ci]); n++; }
     return map;
   }
-  const cozyOf = b => { const its = b && (isHome(b) && b.house ? b.house.items : b.room ? b.room.items : null); return its ? its.reduce((s, it) => s + (F[it.k] ? F[it.k].cozy : 0), 0) : 0; };
+  const cozyOf = b => { const its = b && (isHome(b) && b.house ? b.house.items : b.room ? b.room.items : null); return its ? its.reduce((s, it) => s + (F[it.k] ? F[it.k].cozy : 0), 0) + (b.mansion ? 12 : 0) : 0; };
   function logPay(p, b, pay) {
     trackEvent('wage_paid', p, { amount: pay }, b);
     const J = G.jd; J.total += pay; J.pig[p.id] = (J.pig[p.id] || 0) + pay;
@@ -8005,7 +8025,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       case 'hutch': {
         if (lv < 3 && houseStyle(b)) { houseArt(c, o, b, lv); break; }
         const wall = ['#f5dcc3', '#e7b0b8', '#b7cfc5'][lv - 1];
-        const roof = ['#8d79af', '#906b81', '#618b87'][lv - 1];
+        const roof = b.mansion ? '#d9a93a' : ['#8d79af', '#906b81', '#618b87'][lv - 1];
         const height = [34, 59, 87][lv - 1];
         poly(c, [IP(o, 0, 0), IP(o, 2, 0), IP(o, 2, 2), IP(o, 0, 2)], '#a8cb82', EDGE);
         shadowQ(c, o, .16, .12, 1.68, 1.44, height);
@@ -8013,7 +8033,8 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         const floors = lv;
         windowsL(c, o, 1.565, .22, 1.78, 8, height - 3, 3, floors, .22);
         windowsR(c, o, 1.845, .2, 1.48, 8, height - 3, 2, floors, .22);
-        kdoor(c, o, 'L', 1.575, .83, 1.17, 19, '#8e6155');
+        kdoor(c, o, 'L', 1.575, .83, 1.17, 19, b.mansion ? '#7a4a2a' : '#8e6155');
+        if (b.mansion) { for (const u of [.3, .7, 1.3, 1.7]) box(c, o, u - .05, 1.8, .1, .1, 0, 60, '#fff6e6'); box(c, o, .25, 1.78, 1.5, .14, 60, 5, '#fff6e6'); { const [fx, fy] = IP(o, 1, 1, height + 38); c.font = '16px serif'; c.textAlign = 'center'; c.fillText('👑', fx, fy); } }
         poly(c, [IP(o, .83, 1.56), IP(o, 1.17, 1.56), IP(o, 1.17, 2), IP(o, .83, 2)], '#e2c3a6', null);
         if (lv < 3) gableV(c, o, .14, .1, 1.72, 1.48, height, 19, roof, wall);
         else {
