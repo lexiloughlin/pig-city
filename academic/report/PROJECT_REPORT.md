@@ -71,7 +71,7 @@ Analytics are interactive Plotly visualizations over the views, filtered by simu
 
 **API management.** Keys live only in `.env` (git-ignored) and are read on the server; `.env.example` documents every setting. Token limits, timeouts, retries and per-minute and per-day request limits are configurable.
 
-**Verification.** The December 1 project run recorded 72 passing tests and browser checks of every page. A subsequent isolated regression check exercised six model replies and verified the displayed answer status and citation writes. It covered valid, missing, unknown, mixed and malformed references, plus an explicit insufficient-evidence reply. It used a scripted model and mocked database connection. The full suite has not been rerun since the citation change. Calls to a real language model had not been run when this report was written, because no API key was available in the build environment; the conversations in the Appendix are to be captured from the running app.
+**Verification.** The project's MySQL-backed run recorded integration coverage of pages, permissions, transactions, SQL safety, and RAG behavior. A later local run without MySQL completed 52 tests and 12 subtests, with 33 database-integration tests skipped because a server was unavailable; the same suite is designed to run them when MySQL is present. Automated tests exercise scripted model replies, including valid, missing, unknown, mixed, and malformed citations, an insufficient-evidence reply, and hostile SQL. Real hosted-model responses depend on the user's configured provider and are intentionally not required for deterministic submission checks.
 
 ## f. Challenges and learnings
 

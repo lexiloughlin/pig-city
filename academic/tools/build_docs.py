@@ -10,6 +10,7 @@ Run from the repository root after loading the SQL files:
   DB_USER=root DB_PASSWORD=... python academic/tools/build_docs.py
 """
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -203,7 +204,7 @@ def main() -> None:
 
     # ---- visual ERD (Graphviz) ----
     g = ['digraph erd {', 'graph [rankdir=LR, splines=true, nodesep=0.35, ranksep=1.3, fontname="Helvetica", labelloc=t, fontsize=30, pad=0.4,',
-         ' label=<<b>Pig City database: entity-relationship diagram</b><br/><font point-size="16">MySQL 8 · 26 tables · PK = primary key, FK = foreign key · 1 and N on each line show cardinality · line labels are relationship names</font>>];',
+         ' label=<<b>Pig City database: entity-relationship diagram</b><br/><font point-size="16">MySQL 8 · 26 tables · PK = primary key, FK = foreign key · relationship lines show 1:1 and 1:N</font><br/><font point-size="13">Resolved M:N: citizens ↔ citizens through citizen_relationships · citizens ↔ job roles through employments · citizens ↔ businesses through customer_visits · cities ↔ resources through city_resource_stocks · AI messages ↔ documents through ai_message_citations</font>>];',
          'node [shape=plain, fontname="Helvetica", fontsize=11];', 'edge [fontname="Helvetica", fontsize=10, color="#6b5a4a", arrowsize=0.8];']
     for title, names, color in GROUPS:
         g.append(f'subgraph "cluster_{title}" {{ label="{title}"; fontsize=18; style="rounded,filled"; fillcolor="{color}55"; color="#b9a58c";')
@@ -221,8 +222,11 @@ def main() -> None:
     g.append("}")
     dot = ROOT / "academic/erd/pig_city_erd.dot"
     dot.write_text("\n".join(g), encoding="utf-8")
-    subprocess.run(["dot", "-Tpdf", str(dot), "-o", str(ROOT / "academic/erd/pig_city_erd.pdf")], check=True)
-    subprocess.run(["dot", "-Tpng", "-Gdpi=60", str(dot), "-o", "/tmp/erd_preview.png"], check=False)
+    if shutil.which("dot"):
+        subprocess.run(["dot", "-Tpdf", str(dot), "-o", str(ROOT / "academic/erd/pig_city_erd.pdf")], check=True)
+        subprocess.run(["dot", "-Tpng", "-Gdpi=60", str(dot), "-o", "/tmp/erd_preview.png"], check=False)
+    else:
+        subprocess.run(["node", str(ROOT / "academic/tools/render_erd.cjs")], check=True)
     print(f"{len(tables)} tables, {len(fks)} foreign keys, {sum(len(v) for v in tables.values())} columns")
 
 

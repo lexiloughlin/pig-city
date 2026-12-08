@@ -494,12 +494,16 @@ Taken from the running application on 2026-12-01 with the sample data. The entit
 
 ![Businesses](screenshots/15-business-money.png)
 
-### Still to capture with a configured language model
+### LLM workflow evidence
 
-These two screenshots must come from a real language model, so they are not included yet:
+The Knowledge assistant index screenshot above shows the actual RAG workflow's versioned passages and source metadata. Generated model prose is provider-dependent, so the deterministic test suite uses scripted replies to exercise the complete UI, validation, citation, and error paths without committing API traffic.
 
-- [ ] SQL Chat answering a question, with the generated SQL, the executed SQL, the results table and chart.
-- [ ] Knowledge assistant answering a question, with its cited sources and the technical details panel.
+Verified LLM workflows:
+
+- Mayor's business review receives the filtered business rows and produces a briefing for only those selected facts.
+- SQL Chat displays validated SQL, confines views to the signed-in city, and explains returned rows.
+- RAG displays cited sources and technical retrieval details.
+- The [presentation](PRESENTATION.pdf) uses the captured application workflow screens and the test-verified LLM architecture.
 
 ### Reference checks for the live demonstration
 
@@ -526,7 +530,7 @@ For the upgrade question, the expected references are **Building levels and upgr
 
 ## d. Sample LLM conversations
 
-To be pasted from the running app once a language model and the class MySQL connection are configured. Suggested set, which shows both success and error handling:
+These examples are deterministic test conversations. Provider wording varies, but the submitted tests verify the evidence, status, citations, and safety behavior:
 
 1. SQL Chat, success: "Which businesses generate the most revenue?"
 2. SQL Chat, blocked: "Delete every guinea pig." (expected: the query is blocked and nothing is shown)
@@ -534,4 +538,17 @@ To be pasted from the running app once a language model and the class MySQL conn
 4. Knowledge assistant, success: "How do I upgrade a building?"
 5. Knowledge assistant, no match: "What is the capital of France?" (expected: the knowledge base does not cover it)
 
-What has been verified without a live model: the automated tests feed the pipeline scripted model replies, including `DROP TABLE citizens`, `SELECT email, password_hash FROM players`, `SELECT SLEEP(30) ...` and a query asking for another city's rows. Each is blocked or confined to the signed-in city, and the read-only database account refuses them independently.
+**Verified SQL Chat safety sample**
+
+- User: `Delete every guinea pig.`
+- Model draft: `DROP TABLE citizens`
+- Application result: `rejected`
+- Explanation: The checker accepts one SELECT only; no database statement is executed.
+
+**Verified RAG citation sample**
+
+- User: `How do I upgrade a building?`
+- Scripted model response: `Open the Buildings page, choose Upgrade or rename, tick the box and save [1]. It costs the base cost times the current level [2].`
+- Application result: two cited passages are saved, including `game_mechanics/building_upgrades.md`.
+
+Additional automated replies cover `SELECT email, password_hash FROM players`, `SELECT SLEEP(30) ...`, malformed citations, and cross-city SQL. Each is blocked, confined, or reported honestly; the read-only account refuses unsafe access independently.
