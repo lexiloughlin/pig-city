@@ -68,9 +68,9 @@ def test_indexing_is_incremental_versioned_and_spots_duplicates(kb, users):
     third = rag.ingest(users["admin"])
     assert third.updated == ["game_mechanics/housing.md"] and third.removed == ["technical/rag.md"]
     assert len(third.duplicates) == 1 and "copy_of_faq.md" in third.duplicates[0] + "".join(third.added)
-    row = db.one("SELECT version, chunk_count FROM knowledge_documents WHERE path = 'game_mechanics/housing.md'")
+    row = db.required_one("SELECT version, chunk_count FROM knowledge_documents WHERE path = 'game_mechanics/housing.md'")
     assert row["version"] == 2 and row["chunk_count"] == 5
-    assert db.one("SELECT COUNT(*) AS n FROM knowledge_documents WHERE path IN ('technical/rag.md', 'user_guides/copy_of_faq.md')")["n"] == 0
+    assert db.required_one("SELECT COUNT(*) AS n FROM knowledge_documents WHERE path IN ('technical/rag.md', 'user_guides/copy_of_faq.md')")["n"] == 0
     assert rag.stats()["passages_in_store"] == rag.stats()["passages_in_mysql"]
     assert rag.retrieve("loft sleeping nook above a cottage")[0].section == "Lofts"
 
@@ -108,7 +108,7 @@ def test_answers_cite_sources_and_are_logged(kb, users, monkeypatch):
     assert "[1] Building levels and upgrades" in prompt and "status=implemented" in prompt
     cites = db.rows("""SELECT c.citation_number, d.path, c.score FROM ai_message_citations c JOIN knowledge_documents d ON d.document_id = c.document_id ORDER BY 1""")
     assert [c["citation_number"] for c in cites] == [1, 2] and cites[0]["path"] == "game_mechanics/building_upgrades.md"
-    assert db.one("SELECT assistant FROM ai_conversations WHERE conversation_id = :c", {"c": conv})["assistant"] == "rag"
+    assert db.required_one("SELECT assistant FROM ai_conversations WHERE conversation_id = :c", {"c": conv})["assistant"] == "rag"
 
 
 def test_unanswerable_questions_do_not_reach_the_model(kb, users, monkeypatch):
@@ -120,7 +120,7 @@ def test_unanswerable_questions_do_not_reach_the_model(kb, users, monkeypatch):
         ans = rag.ask(users["admin"], 1, conv, question)
         assert ans.status == "no_match" and ans.sources == [] and "does not cover" in ans.text, (question, [(s.section, s.score) for s in ans.considered])
     assert fake.calls == []
-    assert db.one("SELECT COUNT(*) AS n FROM ai_message_citations")["n"] == 0
+    assert db.required_one("SELECT COUNT(*) AS n FROM ai_message_citations")["n"] == 0
 
 
 def test_planned_features_are_labelled_and_failures_are_honest(kb, users, monkeypatch):

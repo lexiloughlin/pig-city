@@ -19,7 +19,7 @@ def page() -> None:
     user, city_id = ui.user(), ui.city()["city_id"]
     auth.require(user, "read", city_id)
     st.title("📊 City analytics")
-    span = db.one("SELECT COALESCE(MIN(game_day), 1) AS lo, COALESCE(MAX(game_day), 1) AS hi FROM v_transactions WHERE city_id = :city", {"city": city_id})
+    span = db.required_one("SELECT COALESCE(MIN(game_day), 1) AS lo, COALESCE(MAX(game_day), 1) AS hi FROM v_transactions WHERE city_id = :city", {"city": city_id})
     lo, hi = int(span["lo"]), int(span["hi"])
     industries = [r["industry"] for r in db.rows("SELECT DISTINCT industry FROM v_businesses WHERE city_id = :city ORDER BY industry", {"city": city_id})]
     a, b = st.columns(2)

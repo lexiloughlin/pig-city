@@ -74,7 +74,7 @@ def test_citizen_crud_round_trip(fresh, users):
         crud.create_citizen(admin, SANDBOX, "", "cream", "cheerful", "parsley")
     # an injection attempt is stored as plain text and changes nothing else
     evil, _ = crud.create_citizen(admin, SANDBOX, "x'); DROP TABLE citizens; --", "cream", "shy", "hay")
-    assert db.one("SELECT name FROM citizens WHERE citizen_id = :i", {"i": evil})["name"] == "x'); DROP TABLE citizens; --"
+    assert db.required_one("SELECT name FROM citizens WHERE citizen_id = :i", {"i": evil})["name"] == "x'); DROP TABLE citizens; --"
     assert crud.search_citizens(admin, SANDBOX, q="' OR '1'='1")[0] == []
 
     home = crud.housing_options(admin, SANDBOX)[0]                               # Sandbox Cottage: capacity 2, already 2 residents
@@ -111,7 +111,7 @@ def test_jobs_respect_open_positions(fresh, users):
     assert db.one("SELECT employment_status, job_title FROM v_citizens WHERE citizen_id = 18") == {"employment_status": "employed", "job_title": "Barista"}
     log = crud.update_citizen(admin, SAMPLE, dumpling, "carrot", 55, None, None)   # quitting closes the job, history is kept
     assert log[-1][0].startswith("UPDATE employments SET end_day")
-    assert db.one("SELECT COUNT(*) AS n FROM employments WHERE citizen_id = 18")["n"] == 1
+    assert db.required_one("SELECT COUNT(*) AS n FROM employments WHERE citizen_id = 18")["n"] == 1
     with pytest.raises(crud.Invalid):                                              # a founder with a bank account cannot be deleted
         crud.delete_citizen(admin, SAMPLE, 1)
 
@@ -130,7 +130,7 @@ def test_building_crud_and_treasury_stay_consistent(fresh, users):
     assert crud.treasury(admin, SANDBOX) == 60
     with pytest.raises(crud.Invalid, match="treasury"):                            # cannot afford: nothing is built
         crud.create_building(admin, SANDBOX, district, types["Town Hall"]["building_type_id"], "Too Dear", 6, 6)
-    assert db.one("SELECT COUNT(*) AS n FROM buildings WHERE name IN ('Clash', 'Too Dear')")["n"] == 0
+    assert db.required_one("SELECT COUNT(*) AS n FROM buildings WHERE name IN ('Clash', 'Too Dear')")["n"] == 0
     with pytest.raises(crud.Invalid):                                              # a district from someone else's city
         crud.create_building(admin, SANDBOX, 1, types["Cottage"]["building_type_id"], "Wrong City", 1, 9)
 
@@ -138,19 +138,19 @@ def test_building_crud_and_treasury_stay_consistent(fresh, users):
     assert crud.treasury(admin, SANDBOX) == 20
     row = next(b for b in crud.list_buildings(admin, SANDBOX, "home")[0] if b["building_id"] == new_id)
     assert (row["building_name"], row["level"], row["housing_capacity"]) == ("Daisy Cottage", 2, 4)
-    assert db.one("SELECT COUNT(*) AS n FROM building_upgrades WHERE building_id = :b", {"b": new_id})["n"] == 1
+    assert db.required_one("SELECT COUNT(*) AS n FROM building_upgrades WHERE building_id = :b", {"b": new_id})["n"] == 1
     with pytest.raises(crud.Invalid, match="treasury"):                            # level 3 costs 80
         crud.update_building(admin, SANDBOX, new_id, "Daisy Cottage", upgrade=True)
-    assert db.one("SELECT level FROM buildings WHERE building_id = :b", {"b": new_id})["level"] == 2
+    assert db.required_one("SELECT level FROM buildings WHERE building_id = :b", {"b": new_id})["level"] == 2
     # the ledger agrees with the balance
-    spent = db.one("""SELECT SUM(t.amount_coins) AS s FROM transactions t JOIN bank_accounts a ON a.account_id = t.from_account_id WHERE a.treasury_city_id = 2""")["s"]
+    spent = db.required_one("""SELECT SUM(t.amount_coins) AS s FROM transactions t JOIN bank_accounts a ON a.account_id = t.from_account_id WHERE a.treasury_city_id = 2""")["s"]
     assert int(spent) == 80
 
     with pytest.raises(crud.Invalid, match="household"):
         crud.delete_building(admin, SANDBOX, 25)                                   # pigs live there
     crud.delete_building(admin, SANDBOX, new_id)
-    assert db.one("SELECT COUNT(*) AS n FROM buildings WHERE building_id = :b", {"b": new_id})["n"] == 0
-    assert db.one("SELECT COUNT(*) AS n FROM building_upgrades WHERE building_id = :b", {"b": new_id})["n"] == 0   # history went with it
+    assert db.required_one("SELECT COUNT(*) AS n FROM buildings WHERE building_id = :b", {"b": new_id})["n"] == 0
+    assert db.required_one("SELECT COUNT(*) AS n FROM building_upgrades WHERE building_id = :b", {"b": new_id})["n"] == 0   # history went with it
 
 
 def test_database_constraints_hold_without_the_app(fresh):
@@ -196,7 +196,7 @@ def test_chat_answers_from_real_rows_for_one_city_only(fresh, users, monkeypatch
     assert res.rows == [["Visitor Vee"]]                                                 # asking for another city returns only your own
     with pytest.raises(auth.NotAllowed):
         ask(monkeypatch, users, "SELECT 1 FROM v_cities", city=SAMPLE, who="player")
-    logged = db.one("SELECT status, row_count, executed_sql FROM ai_query_executions ORDER BY execution_id LIMIT 1")
+    logged = db.required_one("SELECT status, row_count, executed_sql FROM ai_query_executions ORDER BY execution_id LIMIT 1")
     assert logged["status"] == "ok" and logged["row_count"] == 1 and "city_id = 1" in logged["executed_sql"]
 
 
@@ -207,8 +207,8 @@ def test_chat_blocks_unsafe_sql_from_the_model(fresh, users, monkeypatch, reply)
     res, fake = ask(monkeypatch, users, reply)
     assert res.status == "rejected" and res.rows == [] and res.explanation == "" and "blocked" in res.error
     assert len(fake.calls) == 1                                                          # no explanation is generated for a blocked query
-    assert db.one("SELECT COUNT(*) AS n FROM citizens")["n"] == 21
-    assert db.one("SELECT status FROM ai_query_executions ORDER BY execution_id DESC LIMIT 1")["status"] == "rejected"
+    assert db.required_one("SELECT COUNT(*) AS n FROM citizens")["n"] == 21
+    assert db.required_one("SELECT status FROM ai_query_executions ORDER BY execution_id DESC LIMIT 1")["status"] == "rejected"
 
 
 def test_chat_reports_failures_without_inventing_answers(fresh, users, monkeypatch):

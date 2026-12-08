@@ -34,3 +34,10 @@ def rows(sql: str, params: dict | None = None) -> list[dict]:
 def one(sql: str, params: dict | None = None) -> dict | None:
     found = rows(sql, params)
     return found[0] if found else None
+
+
+def required_one(sql: str, params: dict | None = None, message: str = "Expected database row was not found.") -> dict:
+    found = one(sql, params)
+    if found is None:
+        raise RuntimeError(message)
+    return found

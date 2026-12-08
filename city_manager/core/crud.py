@@ -174,7 +174,8 @@ def districts(user: User, city_id: int) -> list[dict]:
 
 def treasury(user: User, city_id: int) -> int:
     require(user, "read", city_id)
-    return int(db.one("SELECT treasury_coins FROM v_cities WHERE city_id = :city", {"city": city_id})["treasury_coins"])
+    row = db.required_one("SELECT treasury_coins FROM v_cities WHERE city_id = :city", {"city": city_id})
+    return int(row["treasury_coins"])
 
 
 def _pay_from_treasury(conn, log: Log, city_id: int, amount: int, kind: str, memo: str) -> None:
@@ -295,7 +296,7 @@ def business_detail(user: User, city_id: int, business_id: int) -> dict:
         "money": db.rows("""SELECT t.game_day, t.txn_type, CASE WHEN a_to.business_id = :biz THEN 'in' ELSE 'out' END AS direction, SUM(t.amount_coins) AS coins
                             FROM transactions t LEFT JOIN bank_accounts a_to ON a_to.account_id = t.to_account_id LEFT JOIN bank_accounts a_from ON a_from.account_id = t.from_account_id
                             WHERE a_to.business_id = :biz OR a_from.business_id = :biz GROUP BY t.game_day, t.txn_type, direction ORDER BY t.game_day""", p),
-        "balance": db.one("SELECT COALESCE(MAX(balance_coins), 0) AS coins FROM bank_accounts WHERE business_id = :biz", p)["coins"],
+        "balance": db.required_one("SELECT COALESCE(MAX(balance_coins), 0) AS coins FROM bank_accounts WHERE business_id = :biz", p)["coins"],
     }
 
 
