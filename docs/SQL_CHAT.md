@@ -1,6 +1,6 @@
 # Pig City SQL Chat
 
-Open the Pig City helper, choose **SQL Chat (my cloud town)**, and select **Town overview**, **Residents**, **Resident needs**, or **Resources** to run that report. You can also ask in plain English, for example “How many residents do I have?” SQL Chat requires a signed-in account and a linked cloud town.
+Open **Ask** in Pig City, choose **My town**, and type a message such as “How many residents do I have?” Press Enter to send or Shift+Enter for a new line. Expand **Quick reports** to run a preset. Chat about your town requires a signed-in account and a linked cloud town.
 
 ## Supported data and persistence
 
@@ -47,7 +47,7 @@ limit $2;
 
 `$1` and `$2` are bound RPC parameters (town ID and a validated limit from 1 to 25). SQL Chat requires a valid signed-in account and a linked cloud town. The database function is `SECURITY INVOKER`, uses a fixed empty search path, checks `towns.player_id = auth.uid()`, relies on existing owner RLS, and is executable only by `authenticated`. It returns null for an unowned town and rejects unknown report names and invalid limits. Anonymous callers cannot execute it.
 
-Results show the rows and the requested cap. An empty result explains that the cloud save returned no matching rows. Expand the parameterized SQL preview to inspect the query. The interface clears previous answers when the linked town or signed-in account changes. Report values, SQL, and messages render as plain text. Both ways of running reports use the existing assistant hourly quota. Unsupported questions receive a description of the available reports.
+Answers appear as chat messages. **View report** shows the rows and the requested cap. Open **View SQL** inside it to inspect the parameterized query. The conversation is kept in page memory and clears when the linked town or signed-in account changes. Report values, SQL, and messages render as plain text. Both ways of running reports use the existing assistant hourly quota. Unsupported questions receive a description of the available reports.
 
 ## Verification and release status
 
@@ -55,7 +55,7 @@ Quick reports are live on the [public game](https://lexiloughlin.github.io/pig-c
 
 The production v4 planner matched 13 of 14 expected report routes or declines on a disposable town. Version 5 matched all 14 and passed all four quick report checks. Version 6 passed the two targeted follow-up checks for a direct treasury balance and the reason given for declining a farm-production question. The published web game also passed four typed checks for treasury, combined hay and water balances, per-pig health and food, and a historical balance comparison.
 
-The advanced report evaluation used 32 disposable residents. Production v7 passed 16 of 18 checks, including an exact count of 29 residents in Job City, a zero count for Squealtopia, literal punctuation in names, and denial to another account. Production v8 passed targeted rechecks for both misses: the top-three Job City health ranking and the saved Job City roster. Local Deno tests exercise validated inputs, bound request parameters, exact counts, ranking limits, and the owner check. The existing PostgreSQL migration-chain suite passed with the unchanged schema.
+The advanced report evaluation used 32 disposable residents. Production v7 passed 16 of 18 checks, including an exact count of 29 residents in Job City, a zero count for Squealtopia, literal punctuation in names, and denial to another account. Production v8 passed targeted rechecks for both misses: the top-three Job City health ranking and the saved Job City roster. An isolated browser verified ranking order, the Job City roster and full count, and a duplicate-name lookup in the published game. Local Deno tests exercise validated inputs, bound request parameters, exact counts, ranking limits, and the owner check. The existing PostgreSQL migration-chain suite passed with the unchanged schema.
 
 An isolated browser clicked each button in the public game against production Supabase. Town overview returned one row, Residents two, Resident needs two, and Resource balances four, all with HTTP 200 and the expected synthetic values, including zero. Direct production requests confirmed that explicit quick reports select the fixed report even when the accompanying question is unsupported. A different account received HTTP 404, anonymous access received HTTP 401, and an unknown report received HTTP 400. The two disposable accounts and their town records were removed. This verification covers the web game.
 

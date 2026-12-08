@@ -17,7 +17,44 @@ app.whenReady().then(async () => {
     session.defaultSession.webRequest.onBeforeRequest({urls: ['https://*/*', 'http://*/*']}, (_, callback) => callback({cancel: true}));
     window = new BrowserWindow({show: false, width: 1100, height: 800, webPreferences: {backgroundThrottling: false}});
     await window.loadFile(path.join(__dirname, '..', 'index.html'));
-    const result = await window.webContents.executeJavaScript(`(async () => {
+    const renderer = window.webContents;
+    const run = code => renderer.executeJavaScript(code);
+    await run(`(() => {
+      document.getElementById('tutorial').hidden = true;
+      window.composerCalls = [];
+      pigTown.askAssistant = async text => {
+        window.composerCalls.push(text);
+        return {answer: 'Composer reply'};
+      };
+      document.getElementById('assistantBtn').click();
+      const question = document.getElementById('assistantQuestion');
+      question.value = 'How do I';
+      question.focus();
+      question.setSelectionRange(question.value.length, question.value.length);
+    })()`);
+    renderer.debugger.attach('1.3');
+    const enter = async (modifiers = 0) => {
+      const key = {key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, modifiers};
+      await renderer.debugger.sendCommand('Input.dispatchKeyEvent', {type: 'keyDown', ...key, text: '\r', unmodifiedText: '\r'});
+      await renderer.debugger.sendCommand('Input.dispatchKeyEvent', {type: 'keyUp', ...key});
+    };
+    const shiftModifier = 8;
+    await enter(shiftModifier);
+    assert.equal(await run("document.getElementById('assistantQuestion').value"), 'How do I\n');
+    assert.deepEqual(await run('window.composerCalls'), []);
+    await run(`(() => {
+      const question = document.getElementById('assistantQuestion');
+      question.setRangeText('pause?', question.value.length, question.value.length, 'end');
+    })()`);
+    await enter();
+    assert.deepEqual(await run('window.composerCalls'), ['How do I\npause?']);
+    assert.equal(await run("document.getElementById('assistantQuestion').value"), '');
+    assert.equal(await run('document.activeElement.id'), 'assistantQuestion');
+    renderer.debugger.detach();
+    await run(`document.getElementById('assistantClear').click();
+      document.getElementById('assistantDialog').close(); delete window.composerCalls;`);
+
+    const result = await run(`(async () => {
       const check = (condition, message) => { if (!condition) throw new Error(message); };
       let windowError = '';
       window.addEventListener('error', event => { windowError = event.message; });
@@ -81,6 +118,10 @@ app.whenReady().then(async () => {
       check(process.textContent.includes('PostgreSQL full-text search'), 'The retrieval method was not shown.');
       check(process.textContent.includes('Anthropic generated the response'), 'The answer generation step was not shown.');
       check(process.textContent.includes('Pause with Space.'), 'The retrieved passage excerpt was not shown.');
+      const about = document.getElementById('assistantAbout');
+      check(!about.open, 'About and consent should start collapsed.');
+      about.querySelector('summary').click();
+      check(about.open && about.contains(document.getElementById('assistantTown')), 'Guide town consent was not exposed in About.');
       document.getElementById('assistantTown').checked = true;
       question.value = 'How is my town?';
       document.getElementById('assistantForm').dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
@@ -94,14 +135,24 @@ app.whenReady().then(async () => {
       for (let i = 0; i < 30 && document.querySelectorAll('#assistantMessages [data-role="assistant"]').length < 4; i++) await new Promise(resolve => setTimeout(resolve, 10));
       const fallbackProcess = document.querySelectorAll('#assistantMessages .assistant-process')[2];
       check(fallbackProcess.textContent.includes('No model response was generated'), 'The no-match fallback incorrectly implied a model call.');
-      const mode = document.getElementById('assistantMode');
-      mode.value = 'sql';
-      mode.dispatchEvent(new Event('change'));
+      const guideMode = document.querySelector('#assistantMode [data-mode="guide"]');
+      const sqlMode = document.querySelector('#assistantMode [data-mode="sql"]');
+      check(guideMode.getAttribute('aria-pressed') === 'true' && sqlMode.getAttribute('aria-pressed') === 'false', 'Guide should be the initial chat mode.');
+      sqlMode.click();
+      check(guideMode.getAttribute('aria-pressed') === 'false' && sqlMode.getAttribute('aria-pressed') === 'true', 'Town chat should be active after switching modes.');
       check(!document.getElementById('assistantSqlNote').hidden, 'SQL Chat safety and data-scope explanation was not shown.');
       check(document.getElementById('assistantTown').closest('label').hidden, 'SQL Chat should not use the optional town-summary consent toggle.');
-      const reports = document.querySelectorAll('#assistantReports [data-report]');
+      const reportMenu = document.getElementById('assistantReports');
+      check(!reportMenu.hidden && !reportMenu.open, 'Quick reports should start collapsed in town chat.');
+      reportMenu.querySelector('summary').click();
+      check(reportMenu.open, 'Quick reports could not be expanded.');
+      const reports = reportMenu.querySelectorAll('[data-report]');
       check(Array.from(reports, button => button.dataset.report).sort().join(',') === 'overview,resident_needs,residents,resources', 'The available reports were not shown.');
       const reportButton = id => document.querySelector('#assistantReports [data-report="' + id + '"]');
+      const chooseReport = id => {
+        if (!reportMenu.open) reportMenu.querySelector('summary').click();
+        reportButton(id).click();
+      };
       const send = document.getElementById('assistantSend');
       const townChanged = () => window.dispatchEvent(new Event('pigcity-assistant-town-change'));
       const transcript = document.getElementById('assistantMessages');
@@ -117,7 +168,7 @@ app.whenReady().then(async () => {
       check(/sign in and link/i.test(document.getElementById('assistantSqlStatus').textContent), 'Unlinked SQL Chat did not explain how to enable reports.');
       question.value = 'Should not be sent';
       send.click();
-      reportButton('overview').click();
+      chooseReport('overview');
       check(sqlCalls.length === 0, 'Unlinked SQL Chat attempted a request.');
       linked = true;
       townChanged();
@@ -128,26 +179,32 @@ app.whenReady().then(async () => {
       document.getElementById('assistantForm').dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
       await afterResponse();
       check(sqlCalls.length === 1 && sqlCalls[0].text === sqlQuestion && sqlCalls[0].report == null, 'SQL Chat did not send the plain-English question without a report override.');
+      check(transcript.querySelector('article[data-role="user"]')?.textContent === sqlQuestion, 'The typed question did not appear in the chat.');
       const sqlMessage = lastResponse();
-      const answer = sqlMessage.querySelector('h3 + p');
-      const table = sqlMessage.querySelector('table');
+      const answer = sqlMessage.querySelector('.assistant-answer');
+      const reportDetails = sqlMessage.querySelector('details.assistant-report-details');
       check(answer && answer.textContent === typedAnswer && answer.childElementCount === 0, 'The typed SQL answer was missing or was interpreted as HTML.');
-      check(table && (answer.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING), 'The typed SQL answer should appear above the rows.');
-      const details = sqlMessage.querySelector('details.assistant-sql');
-      check(details && !details.open && details.textContent.includes('select c.name'), 'The SQL preview should be available in collapsed details.');
-      check(sqlMessage.textContent.includes('owner-scoped PostgreSQL report RPC'), 'Query execution was not demonstrated.');
-      const cells = Array.from(sqlMessage.querySelectorAll('tbody td'), cell => cell.textContent);
+      check(reportDetails && !reportDetails.open && !reportDetails.contains(answer) &&
+        (answer.compareDocumentPosition(reportDetails) & Node.DOCUMENT_POSITION_FOLLOWING), 'The visible answer should appear above collapsed report details.');
+      reportDetails.querySelector('summary').click();
+      check(reportDetails.open, 'Report details did not open.');
+      const details = reportDetails.querySelector('details.assistant-sql');
+      check(details && !details.open, 'The SQL preview should remain collapsed when opening report details.');
+      details.querySelector('summary').click();
+      check(details.open && details.querySelector('pre').textContent.includes('select c.name'), 'The SQL preview did not open.');
+      check(reportDetails.textContent.includes('owner-scoped PostgreSQL report RPC'), 'Query execution was not demonstrated.');
+      const cells = Array.from(reportDetails.querySelectorAll('tbody td'), cell => cell.textContent);
       check(cells.join(',') === '<img src=x>,0,—', 'Report cells did not preserve text, zero and missing values.');
       check(!sqlMessage.querySelector('img'), 'Report rows were interpreted as HTML.');
-      check(/requested maximum of 1 row/i.test(sqlMessage.textContent), 'The report row limit was not explained.');
+      check(/requested maximum of 1 row/i.test(reportDetails.textContent), 'The report row limit was not explained within the report details.');
 
-      reportButton('resources').click();
+      chooseReport('resources');
       await afterResponse();
       check(sqlCalls.length === 2 && sqlCalls[1].report === 'resources', 'The quick action did not send its fixed report ID.');
       const emptyReport = lastResponse();
       check(/no (saved |matching )?(rows|results|records)|0 rows/i.test(emptyReport.textContent) && !emptyReport.querySelector('table'), 'An empty report did not explain that it had no results.');
 
-      reportButton('resident_needs').click();
+      chooseReport('resident_needs');
       check(sqlCalls.length === 3 && typeof finishPendingReport === 'function', 'The report was not requested.');
       townChanged();
       check(!transcript.textContent.includes('<img src=x>'), 'A town change left previous town results visible.');
@@ -156,17 +213,23 @@ app.whenReady().then(async () => {
       await afterResponse();
       check(!transcript.textContent.includes('Previous town'), 'A delayed report appeared after its town changed.');
 
-      reportButton('overview').click();
+      chooseReport('overview');
       await afterResponse();
       const quickReport = lastResponse();
-      check(quickReport.querySelector('table'), 'A fresh report did not run after a town change.');
-      check(quickReport.querySelector('h3 + p.small') && !quickReport.textContent.includes(typedAnswer), 'The quick report displayed a separate answer.');
+      const quickDetails = quickReport.querySelector('details.assistant-report-details');
+      check(quickDetails && !quickDetails.open && quickDetails.querySelector('table'), 'A fresh quick report did not return rows in collapsed details after a town change.');
+      const quickAnswer = quickReport.querySelector('.assistant-answer');
+      check(quickAnswer?.textContent && !quickReport.textContent.includes(typedAnswer), 'The quick report was missing its own chat reply.');
       document.getElementById('assistantClear').click();
-      check(!transcript.querySelector('article'), 'Clear chat did not remove the in-memory SQL conversation.');
+      check(transcript.querySelectorAll('article').length === 1 && transcript.querySelector('.assistant-welcome'), 'Clear chat did not reset town chat to the welcome message.');
+      guideMode.click();
+      check(guideMode.getAttribute('aria-pressed') === 'true' && reportMenu.hidden, 'Returning to Guide left town reports visible.');
+      check(!document.getElementById('assistantTown').closest('label').hidden, 'Returning to Guide did not restore consent controls.');
+      check(transcript.querySelectorAll('article').length === 1 && transcript.querySelector('.assistant-welcome') && !transcript.querySelector('table'), 'Returning to Guide left a town chat reply in the transcript.');
       return 'passed';
     })()`);
     assert.equal(result, 'passed');
-    console.log('PASS assistant browser: guide consent, session-only chat, typed SQL, quick reports, town changes, and safe results');
+    console.log('PASS assistant browser: keyboard composer, guide consent, chat modes, collapsed report details, safe results, and town changes');
   } catch (error) {
     console.error(error);
     code = 1;

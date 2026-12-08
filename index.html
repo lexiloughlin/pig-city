@@ -354,34 +354,60 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 #artsDialog button[aria-pressed=true] { background: #9e6f90; color: white; }
 #artsDialog input[type=number] { width: 6em; }
 #artsMessage:empty { display: none; }
-#assistantDialog { width: min(620px, calc(100% - 24px)); max-height: 88dvh; overflow: auto; border: 2px solid #bd94ad; border-radius: 18px; padding: 18px; background: #fff8eb; color: #523d49; box-shadow: 0 5px 0 var(--ink); }
+#assistantDialog { width: min(630px, calc(100% - 24px)); height: min(690px, calc(100dvh - 32px)); max-height: none; overflow: hidden; border: 2px solid #bd94ad; border-radius: 20px; padding: 0; background: #fffaf2; color: var(--ink); box-shadow: 0 12px 40px #35213944; }
+#assistantDialog[open] { display: flex; flex-direction: column; }
 #assistantDialog::backdrop { background: #35213988; }
-#assistantDialog header { align-items: center; }
-#assistantDialog h2 { margin: 0; }
-#assistantDialog .assistant-disclosure { margin: 8px 0; line-height: 1.4; }
-#assistantMessages { min-height: 100px; max-height: 42dvh; overflow: auto; overscroll-behavior: contain; padding: 8px; border: 1px solid #e3cbd8; border-radius: 12px; background: #fffcf6; }
-#assistantMessages article { margin: 6px 0; padding: 8px 10px; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
-#assistantMessages article[data-role="user"] { background: #f7e9ef; }
-#assistantMessages article[data-role="assistant"] { background: #eef4df; }
-#assistantMessages .assistant-sources { display: block; margin-top: 6px; color: var(--muted); font-size: 12px; }
-#assistantMessages .assistant-process { margin-top: 8px; padding-top: 6px; border-top: 1px solid #d5dfc2; font-size: 12px; }
-#assistantMessages .assistant-process summary { cursor: pointer; font-weight: 700; }
+#assistantDialog > header { align-items: center; flex-wrap: nowrap; gap: 8px; padding: 10px 16px; background: #fff7ed; }
+#assistantDialog h2 { margin: 0; font: 25px/1.1 var(--font-display); }
+.assistant-header-actions { display: flex; align-items: center; gap: 5px; }
+#assistantDialog button, #assistantDialog summary { cursor: pointer; }
+#assistantDialog button:disabled { opacity: .55; cursor: default; }
+#assistantDialog button:focus-visible, #assistantDialog textarea:focus-visible, #assistantDialog summary:focus-visible { outline: 2px solid #8b4767; outline-offset: 2px; }
+.assistant-header-actions button { min-height: 40px; padding: 5px 9px; border: 0; border-radius: 10px; background: transparent; color: #68495a; font: 700 13px var(--font-body); white-space: nowrap; }
+.assistant-header-actions button:hover { background: #f8e9ec; }
+.assistant-header-actions .assistant-close { min-width: 40px; font-size: 24px; line-height: 1; }
+#assistantMode { display: flex; gap: 4px; padding: 0 16px 10px; border-bottom: 1px solid #ebdce4; background: #fff7ed; }
+#assistantMode button { padding: 6px 13px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: #68495a; font: 800 13px var(--font-body); }
+#assistantMode button[aria-pressed="true"] { border-color: #e2bed1; background: #f7e3ed; color: #563144; }
+#assistantMessages { display: flex; flex: 1; min-height: 0; flex-direction: column; align-items: flex-start; gap: 11px; overflow: auto; overscroll-behavior: contain; padding: 16px; background: #fffdf8; }
+#assistantMessages article { flex: none; min-width: 0; max-width: min(90%, 510px); padding: 9px 13px; border: 1px solid transparent; border-radius: 16px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.45; }
+#assistantMessages article[data-role="user"] { align-self: flex-end; border-bottom-right-radius: 5px; background: #f6deea; }
+#assistantMessages article[data-role="assistant"] { border-color: #eadfce; border-bottom-left-radius: 5px; background: #fff6e7; }
+#assistantMessages .assistant-answer { margin: 0; }
+#assistantMessages .assistant-preview { margin: 6px 0 0; padding-inline-start: 19px; }
+#assistantMessages .assistant-preview li + li { margin-top: 3px; }
+#assistantMessages .assistant-sources { display: block; margin-top: 6px; color: #725d50; font-size: 12px; }
+#assistantMessages details { font-size: 13px; white-space: normal; }
+#assistantMessages summary { width: fit-content; color: #68495a; font-weight: 800; }
+#assistantMessages .assistant-process, #assistantMessages .assistant-report-details { margin-top: 8px; padding-top: 6px; border-top: 1px solid #eadfce; }
 #assistantMessages .assistant-process p { margin: 6px 0; }
 #assistantMessages .assistant-process ul { margin: 4px 0 6px; padding-left: 20px; }
-#assistantMode { font: inherit; margin: 4px 0 8px; padding: 5px 8px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink); }
-#assistantSqlNote { padding: 8px 10px; border: 1px solid #e3cbd8; border-radius: 10px; background: #fffcf6; }
-#assistantReports { margin: 8px 0; }
-#assistantReports button { min-height: 34px; }
-#assistantMessages .assistant-report-title { margin: 0; font-size: 16px; }
-#assistantMessages .assistant-sql { margin-top: 8px; overflow-x: auto; }
-#assistantMessages .assistant-sql summary { cursor: pointer; font-weight: 700; font-size: 13px; }
-#assistantMessages .assistant-sql pre { padding: 8px; border-radius: 8px; background: #f2e6d6; white-space: pre; }
+#assistantMessages .assistant-report-title { margin: 7px 0 0; font-weight: 800; }
+#assistantMessages .assistant-sql { margin-top: 8px; }
+#assistantMessages .assistant-sql pre { padding: 8px; border-radius: 8px; background: #f2e6d6; overflow: auto; white-space: pre; }
 #assistantMessages .assistant-results { overflow-x: auto; margin-top: 8px; }
 #assistantMessages .assistant-results table { width: 100%; border-collapse: collapse; font-size: 12px; }
 #assistantMessages .assistant-results th, #assistantMessages .assistant-results td { padding: 4px 6px; border: 1px solid #e3cbd8; text-align: left; vertical-align: top; }
 #assistantMessages .assistant-results th { background: #f7e9ef; }
-#assistantForm textarea { width: 100%; min-height: 72px; resize: vertical; font: inherit; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 12px; }
-#assistantTownLabel { display: block; margin: 8px 0; }
+#assistantStatus { margin: 0; padding: 8px 12px; border-radius: 13px; background: #fff6e7; color: #68495a; }
+#assistantStatus:empty { display: none; }
+.assistant-footer { flex: none; padding: 10px 14px 8px; border-top: 1px solid #ebdce4; background: #fff7ed; }
+#assistantSqlStatus { margin: 0 0 7px; color: #68495a; }
+#assistantForm { display: flex; align-items: end; gap: 8px; }
+#assistantQuestion { flex: 1; min-width: 0; min-height: 44px; max-height: 115px; field-sizing: content; resize: none; overflow-y: auto; border: 1px solid #bb99ac; border-radius: 14px; padding: 10px 12px; background: #fff; color: var(--ink); font: 16px/1.4 var(--font-body); }
+#assistantSend { min-height: 44px; padding: 8px 15px; border: 1px solid #723951; border-radius: 14px; background: #80425e; color: #fff; font: 800 14px var(--font-body); }
+.assistant-options { display: flex; align-items: flex-start; gap: 6px 14px; flex-wrap: wrap; margin-top: 6px; color: #68495a; font-size: 13px; }
+.assistant-options > details[open] { flex-basis: 100%; }
+.assistant-options summary { width: fit-content; padding-block: 3px; font-weight: 700; }
+.assistant-options p { margin-top: 4px; }
+#assistantTownLabel { display: block; margin-top: 6px; }
+#assistantReports .btns { margin-top: 5px; }
+#assistantReports button { min-height: 32px; padding: 4px 10px; border-color: #bb99ac; }
+@media (max-width: 480px) {
+  #assistantDialog { width: calc(100% - 16px); height: calc(100dvh - 20px); border-radius: 16px; }
+  #assistantMessages { padding: 12px; }
+  #assistantMessages article { max-width: 94%; }
+}
 </style>
 </head>
 <body>
@@ -732,37 +758,44 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 </dialog>
 <dialog id="assistantDialog" aria-labelledby="assistantTitle">
   <header>
-    <h2 id="assistantTitle">Pig City helper 🤖</h2>
-    <form method="dialog"><button class="btn ghost" aria-label="Close assistant">Close</button></form>
+    <h2 id="assistantTitle">Pig City chat</h2>
+    <div class="assistant-header-actions">
+      <button id="assistantClear" type="button">New chat</button>
+      <form method="dialog"><button class="assistant-close" type="submit" aria-label="Close chat">×</button></form>
+    </div>
   </header>
-  <p class="small assistant-disclosure" id="assistantGuideNote">Guide answers use indexed Pig City documentation and Anthropic. Questions go to Anthropic; chat stays in this page session and is not saved. Guide town details are optional. Town answers use the last cloud save, which may not include local changes yet.</p>
-  <label class="small" for="assistantMode">Chat mode</label>
-  <select id="assistantMode">
-    <option value="guide">Game &amp; database guide</option>
-    <option value="sql">SQL Chat (my cloud town)</option>
-  </select>
-  <p class="small" id="assistantSqlNote" hidden>Run a read-only report from your last cloud save, or ask a question. Anthropic uses typed questions to select a report. Town records and results stay in Pig City. Try “Who are the three hungriest pigs in Home Town?” or ask for a resident by name.</p>
-  <div id="assistantReports" hidden>
-    <div class="btns" role="group" aria-label="Quick SQL reports">
-      <button class="btn ghost" type="button" data-report="overview" data-question="How many residents do I have?">Town overview</button>
-      <button class="btn ghost" type="button" data-report="residents" data-question="Show my list of residents.">Residents</button>
-      <button class="btn ghost" type="button" data-report="resident_needs" data-question="Show my residents and their needs.">Resident needs</button>
-      <button class="btn ghost" type="button" data-report="resources" data-question="What resources are in my town?">Resources</button>
-    </div>
-    <p class="small" id="assistantSqlStatus" role="status" hidden></p>
+  <div id="assistantMode" role="group" aria-label="Chat mode">
+    <button type="button" data-mode="guide" aria-pressed="true">Game guide</button>
+    <button type="button" data-mode="sql" aria-pressed="false" title="SQL Chat for your cloud town">My town</button>
   </div>
-  <label id="assistantTownLabel"><input type="checkbox" id="assistantTown"> Use my cloud town summary (sent to Anthropic)</label>
-  <p class="small" id="assistantTownStatus" role="status">Sign in and link a cloud town to include town details.</p>
-  <div id="assistantMessages" aria-live="polite" aria-relevant="additions text"></div>
-  <form id="assistantForm">
-    <label class="small" for="assistantQuestion">Ask a question</label>
-    <textarea id="assistantQuestion" maxlength="600" required placeholder="How do I keep my pigs fed?"></textarea>
-    <div class="btns">
-      <button class="btn" id="assistantSend" type="submit">Ask</button>
-      <button class="btn ghost" id="assistantClear" type="button">Clear chat</button>
-      <span class="small" id="assistantStatus" role="status"></span>
+  <div id="assistantMessages" role="log" aria-label="Conversation" aria-relevant="additions text">
+    <p class="small" id="assistantStatus" role="status"></p>
+  </div>
+  <div class="assistant-footer">
+    <p class="small" id="assistantSqlStatus" role="status" hidden></p>
+    <form id="assistantForm">
+      <textarea id="assistantQuestion" aria-label="Message" rows="1" maxlength="600" required placeholder="Message Pig City"></textarea>
+      <button id="assistantSend" type="submit">Send</button>
+    </form>
+    <div class="assistant-options">
+      <details id="assistantReports" hidden>
+        <summary>Quick reports</summary>
+        <div class="btns" role="group" aria-label="Quick reports">
+          <button class="mini" type="button" data-report="overview" data-question="How many residents do I have?">Town overview</button>
+          <button class="mini" type="button" data-report="residents" data-question="Show my list of residents.">Residents</button>
+          <button class="mini" type="button" data-report="resident_needs" data-question="Show my residents and their needs.">Resident needs</button>
+          <button class="mini" type="button" data-report="resources" data-question="What resources are in my town?">Resources</button>
+        </div>
+      </details>
+      <details id="assistantAbout">
+        <summary>About this chat</summary>
+        <p class="small" id="assistantGuideNote">Anthropic answers questions using the Pig City guide. You can choose to include a short summary of your last cloud save. The conversation clears when you reload.</p>
+        <p class="small" id="assistantSqlNote" hidden>Answers use your last cloud save. Anthropic uses typed questions to select a report. Town records and results stay in Pig City. The conversation clears when you reload.</p>
+        <label id="assistantTownLabel"><input type="checkbox" id="assistantTown"> Share my town summary with Anthropic</label>
+        <p class="small" id="assistantTownStatus" role="status"></p>
+      </details>
     </div>
-  </form>
+  </div>
 </dialog>
 <script src="assets/js/playtime-arcade.js"></script>
 <script src="assets/js/playtime-town.js"></script>
