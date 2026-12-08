@@ -13,7 +13,7 @@ const data = mkdtempSync(path.join(tmpdir(), 'pigcity-city-journey-'));
 app.setPath('userData', data);
 app.on('quit', () => rmSync(data, { recursive: true, force: true }));
 app.whenReady().then(async () => {
-  let win;
+  let win, activeCase, exitCode = 0;
   const errors = [];
   try {
     session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (_, done) => done({ cancel: true }));
@@ -22,6 +22,7 @@ app.whenReady().then(async () => {
     wc.on('console-message', e => { if (/Uncaught|draw failed|update failed|init failed|City Journey/.test(e.message)) errors.push(e.message); });
     const load = () => win.loadFile(path.join(__dirname, '../index.html'), { query: { debug: '1', paused: '1' } });
     for (const test of CASES) {
+      activeCase = test.name;
       await load();
       // Start each case from a clean profile, with the case's own save if it has one.
       await wc.executeJavaScript(`localStorage.clear(); for (const k of ['pigcity-seen', 'pigcity-seen2', 'pigcity-seen3']) localStorage.setItem(k, '1');
@@ -38,6 +39,6 @@ app.whenReady().then(async () => {
     }
     assert.deepEqual(errors, []);
     console.log('city journey: all checks passed');
-  } catch (e) { console.error(e); process.exitCode = 1; }
-  finally { if (win) win.destroy(); app.quit(); }
+  } catch (e) { console.error(activeCase, e); exitCode = 1; }
+  finally { if (win) win.destroy(); app.exit(exitCode); }
 });

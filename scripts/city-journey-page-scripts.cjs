@@ -60,9 +60,14 @@ const commuterCase = {
     J.tick(); J.open(11);
     const roster = () => [...document.querySelectorAll('.jdetail button[data-commuter]')];
     verify(roster().length === 5, 'Five named residents have Job City workplaces');
-    roster().find(b => b.textContent.includes('Mochi')).click();
+    const mochi = roster().find(b => b.dataset.commuter === '2');
+    verify(mochi && mochi.textContent.includes('Mochi'), 'The roster links Mochi by resident ID');
+    mochi.click();
     verify(pc.selectedPig === 2 && $('pName').textContent === 'Mochi', 'The roster opens the actual resident');
-    [...document.querySelectorAll('#piglist .pigrow')].find(b => b.textContent.includes('Sakura')).click();
+    $('pigDismiss').click();
+    const sakura = [...document.querySelectorAll('#piglist .pigrow')].find(b => b.textContent.includes('Sakura'));
+    verify(sakura, 'Sakura appears in the residents list after closing the pig card');
+    sakura.click();
     const job = $('jobSel');
     job.value = 'city:9,4';
     job.dispatchEvent(new Event('change', { bubbles: true }));
