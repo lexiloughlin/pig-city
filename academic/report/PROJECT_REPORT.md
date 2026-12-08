@@ -71,7 +71,7 @@ Analytics are interactive Plotly visualizations over the views, filtered by simu
 
 **API management.** Keys live only in `.env` (git-ignored) and are read on the server; `.env.example` documents every setting. Token limits, timeouts, retries and per-minute and per-day request limits are configurable.
 
-**Status.** All 72 automated tests pass, and every page was exercised in a browser. Calls to a real language model had not been run when this report was written, because no API key was available in the build environment; the conversations in the Appendix are to be captured from the running app.
+**Verification.** The December 1 project run recorded 72 passing tests and browser checks of every page. A subsequent isolated regression check exercised six model replies and verified the displayed answer status and citation writes. It covered valid, missing, unknown, mixed and malformed references, plus an explicit insufficient-evidence reply. It used a scripted model and mocked database connection. The full suite has not been rerun since the citation change. Calls to a real language model had not been run when this report was written, because no API key was available in the build environment; the conversations in the Appendix are to be captured from the running app.
 
 ## f. Challenges and learnings
 

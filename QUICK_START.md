@@ -1,5 +1,7 @@
 # ⚡ Quick Start - Pig City Living Game + Account System
 
+> **Historical snapshot.** This guide describes an earlier account-system release. Use the [project README](README.md), [documentation index](docs/README.md), and [active gameplay tracking guide](docs/GAMEPLAY_TRACKING.md) for current setup and behavior.
+
 **TL;DR:** You now have Sims-like gameplay + cloud sync across devices.
 
 ---
@@ -93,11 +95,14 @@ GameSystems.setRelationship(pig1, pig2, 'crush', 50);
 **I want to understand everything:**
 → Read **[README_UPDATES.md](./README_UPDATES.md)** (10 min read)
 
+**I need details about the legacy account system:**
+→ Read **[ACCOUNT_SYSTEM_GUIDE.md](./docs/legacy/ACCOUNT_SYSTEM_GUIDE.md)**
+
 **I need detailed info on needs/relationships:**
 → Check **[GAME_SYSTEMS_GUIDE.md](./GAME_SYSTEMS_GUIDE.md)** (20 min read)
 
 **I need to set up cloud sync:**
-→ Follow **[ACCOUNT_SETUP.md](./ACCOUNT_SETUP.md)** (10 min setup)
+→ Follow **[the archived account setup guide](./docs/legacy/ACCOUNT_SETUP.md)** for historical setup details.
 
 **I need technical details:**
 → See **[IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md)** (deep dive)
@@ -214,8 +219,8 @@ Documentation:
   ├── README_UPDATES.md            (Start here!)
   ├── LIVING_GAME_UPDATE.md        (Player guide)
   ├── GAME_SYSTEMS_GUIDE.md        (Deep dive)
-  ├── ACCOUNT_SYSTEM_GUIDE.md      (Account features)
-  ├── ACCOUNT_SETUP.md             (Setup guide)
+  ├── docs/legacy/ACCOUNT_SYSTEM_GUIDE.md (Account features)
+  ├── docs/legacy/ACCOUNT_SETUP.md (Archived setup guide)
   ├── IMPLEMENTATION_STATUS.md     (Technical roadmap)
   └── QUICK_START.md               (This file)
 ```
@@ -263,6 +268,6 @@ You now have:
 
 **Questions?** See full documentation.  
 **Want details?** Read [README_UPDATES.md](./README_UPDATES.md).  
-**Need setup help?** Follow [ACCOUNT_SETUP.md](./ACCOUNT_SETUP.md).
+**Need setup help?** See [the archived account setup guide](./docs/legacy/ACCOUNT_SETUP.md).
 
 Happy pig keeping! 🐹💕☁️

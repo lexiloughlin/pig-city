@@ -15,6 +15,7 @@ build/mas.local.json
 *.sqlite-shm
 
 # Python
+.venv/
 __pycache__/
 .pytest_cache/
 *.pyc

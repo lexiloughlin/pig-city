@@ -42,7 +42,7 @@ function roundTrip(makeStore) {
   assert.throws(() => store.archive('{', 'manual'), /JSON/);
   JSON.parse(SaveHistory.prepareRestore(store.read(manual)));
   assert.deepEqual(JSON.parse(SaveHistory.prepareRestore(store.read(manual))),
-    { ...original, clock: 0, time: 0, schema: Simulation.SCHEMA });
+    { ...original, tcbParty: true, clock: 0, time: 0, schema: Simulation.SCHEMA });
   assert.equal(store.read('../town'), null);
   for (let i = 0; i < 8; i++) {
     store.archive(JSON.stringify({ ...original, coins: i }), 'auto', { now: timestamp + 5 + i * 1000, interval: 1000 });

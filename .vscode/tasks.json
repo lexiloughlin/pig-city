@@ -1,0 +1,12 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Pig City: Open mayor’s business review",
+      "type": "process",
+      "command": "${workspaceFolder}/city_manager/start_business_review.command",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    }
+  ]
+}

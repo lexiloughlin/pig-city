@@ -93,8 +93,18 @@ body.bigmap #zBig { background: var(--wood-dark); color: #fff; }
 body.builder .stage { outline: 4px dashed #e9b93b; outline-offset: 3px; } /* outside the map: an outline on top of the canvas makes every frame slower */
 .tool canvas.thumb { width: 84px; max-width: 100%; height: auto; aspect-ratio: 7 / 5; display: block; margin: 0 auto; }
 .zoombar { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; }
-.streettip { position: absolute; left: 50%; top: 62px; transform: translateX(-50%); z-index: 3; background: #fffaf2; color: var(--ink); border: 2px solid var(--ink); border-radius: 14px; padding: 6px 14px; font-weight: 800; font-size: 14px; box-shadow: 0 3px 0 rgba(59,42,26,.25); white-space: nowrap; max-width: calc(100% - 40px); overflow: hidden; text-overflow: ellipsis; }
-.streettip kbd { font: inherit; background: #f2e6d6; border: 1.5px solid var(--ink); border-radius: 6px; padding: 0 5px; }
+.streettip { position: absolute; left: 50%; top: 62px; transform: translateX(-50%); z-index: 3; background: #fffaf2; color: var(--ink); border: 2px solid var(--ink); border-radius: 14px; padding: 6px 14px; font-weight: 800; font-size: 14px; text-align: center; box-shadow: 0 3px 0 rgba(59,42,26,.25); max-width: calc(100% - 40px); width: max-content; pointer-events: none; }
+.street-controls { position: absolute; left: 10px; bottom: 76px; z-index: 3; display: flex; align-items: end; gap: 8px; max-width: calc(100% - 62px); user-select: none; }
+.street-directions { display: grid; grid-template-columns: repeat(3, 44px); gap: 4px; }
+.street-directions button { width: 44px; height: 44px; padding: 0; border-radius: 12px; background: #fffaf2; font-size: 22px; touch-action: none; }
+.street-directions [data-street-key="arrowup"] { grid-column: 2; }
+.street-directions [data-street-key="arrowleft"] { grid-column: 1; grid-row: 2; }
+.street-directions button.held { background: #ffe3a1; transform: translateY(2px); box-shadow: none; }
+.street-actions { display: grid; gap: 4px; }
+.street-actions .btn { min-height: 44px; padding: 4px 10px; font-size: 14px; }
+.street-actions .btn:disabled { background: #e9dfd2; color: #695746; opacity: 1; }
+.street-controls button:focus-visible { outline: 3px solid #3b2a1a; outline-offset: 2px; }
+@media (max-width: 520px) { .street-controls { bottom: 104px; } }
 #zStreet[aria-pressed="true"] { background: #e9b93b; }
 .zoombar .ibtn { width: 36px; height: 36px; font-size: 18px; padding: 0; }
 .hood { background: #fff; border: 2px solid var(--fleece-deep); border-left-width: 6px; border-radius: 12px; padding: 7px 9px; margin-bottom: 8px; }
@@ -519,10 +529,22 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         <p class="small" id="lifeFeedback" role="status"></p>
       </section>
       <div class="stage" id="stage"><div id="shareViewNotice" class="panel" hidden style="position:absolute;left:14px;top:14px;z-index:20;max-width:min(340px,75%);padding:10px 14px;pointer-events:none"><b>👀 Visiting a shared Pig City</b><div class="small" id="shareViewTitle">Read-only tour · your own city is safe.</div></div>
-        <canvas id="c" aria-label="Your guinea pig town. Click pigs to see them, click poop to scoop it, or pick a building and click grass to build."></canvas>
+        <canvas id="c" tabindex="-1" aria-label="Your guinea pig town. Click pigs to see them, click poop to scoop it, or pick a building and click grass to build."></canvas>
         <div class="toast" id="toast" style="opacity:0"></div>
         <div class="banner" id="banner" hidden></div>
-        <div class="streettip" id="streetTip" hidden></div>
+        <div class="streettip" id="streetTip" role="status" hidden></div>
+        <div class="street-controls" id="streetControls" role="group" aria-label="Street View controls" hidden>
+          <div class="street-directions" role="group" aria-label="Walking direction">
+            <button class="ibtn" type="button" data-street-key="arrowup" aria-label="Walk up">↑</button>
+            <button class="ibtn" type="button" data-street-key="arrowleft" aria-label="Walk left">←</button>
+            <button class="ibtn" type="button" data-street-key="arrowdown" aria-label="Walk down">↓</button>
+            <button class="ibtn" type="button" data-street-key="arrowright" aria-label="Walk right">→</button>
+          </div>
+          <div class="street-actions">
+            <button class="btn" type="button" id="streetAction" title="Go inside (Enter)" disabled>Go inside</button>
+            <button class="btn ghost" type="button" id="streetExit" title="Exit Street View (Esc)">Exit Street View</button>
+          </div>
+        </div>
         <div id="pigPicker" role="group" aria-label="Choose a guinea pig" hidden></div>
         <div class="paused" id="pausedOv" hidden>Paused</div>
         <div class="interior-nav" id="interiorNav" hidden><button class="mini" id="interiorArts" hidden>Arts desk</button><button class="mini" id="insidePlaytime" hidden>🎮 Play</button>
@@ -1824,6 +1846,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   const SAVE_SCHEMA = PigSimulation.SCHEMA;
   const schemaOf = s => (s && Number.isFinite(s.schema) ? s.schema : 1);
   let readOnly = false;
+  const DESKTOP_PENDING_KEY = 'pigcity-desktop-save-pending';
   function readDesktopSave() {
     if (desk) try { return desk.loadSave(); } catch (e) {}
     return null;
@@ -1831,7 +1854,13 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   function readBrowserSave() {
     try { return localStorage.getItem('pigcity-v1'); } catch (e) { return null; }
   }
-  const readSaveText = () => readDesktopSave() || readBrowserSave();
+  function readLocalSaves() {
+    const desktop = readDesktopSave(), browser = readBrowserSave();
+    let pending = false;
+    if (desk && browser) try { pending = localStorage.getItem(DESKTOP_PENDING_KEY) === '1'; } catch (e) {}
+    return { desktop, browser, primary: PigSimulation.preferredLocalSave(desktop, browser, pending) };
+  }
+  const readSaveText = () => readLocalSaves().primary;
   const validTown = PigSimulation.valid;
   let saveProblem = '', recoveredSave = false, openedReadOnlySave = null;
   function archiveCheckpoint(text, reason) {
@@ -1902,7 +1931,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     });
   }
   function load() {
-    const primary = desk ? readDesktopSave() : readBrowserSave();
+    const localSaves = readLocalSaves(), primary = localSaves.primary;
     let foundCandidate = false;
     const accept = text => {
       if (!text) return false;
@@ -1926,9 +1955,10 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     };
     if (accept(primary)) return;
     if (desk) {
+      if (localSaves.desktop && localSaves.desktop !== primary && accept(localSaves.desktop)) return;
       const desktopCopies = [...localCheckpoints('desktop'), ...legacyCheckpoints('desktop')];
       for (const copy of desktopCopies) if (accept(copy.read())) return;
-      if (accept(readBrowserSave())) return;
+      if (localSaves.browser !== primary && accept(localSaves.browser)) return;
     }
     const browserCopies = [...localCheckpoints('browser'), ...legacyCheckpoints('browser')];
     for (const copy of browserCopies) if (accept(copy.read())) return;
@@ -1969,7 +1999,13 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         try { PigSaveHistory.browser(localStorage).archive(previous, 'auto'); } catch (e) {}
       }
     } catch (e) { saveProblem = 'Browser save failed: ' + e.message; }
-    if (desk) { try { desktopOK = desk.writeSave(txt) === true; } catch (e) { saveProblem = 'Desktop save failed: ' + e.message; } }
+    if (desk) {
+      try { desktopOK = desk.writeSave(txt) === true; } catch (e) { saveProblem = 'Desktop save failed: ' + e.message; }
+      try {
+        if (desktopOK) localStorage.removeItem(DESKTOP_PENDING_KEY);
+        else if (browserOK) localStorage.setItem(DESKTOP_PENDING_KEY, '1');
+      } catch (e) { if (browserOK && !desktopOK) saveProblem = 'Could not mark the browser recovery save: ' + e.message; }
+    }
     if (!browserOK || (desk && !desktopOK)) saveProblem = 'Save needs attention. Export your town now to keep a copy.';
     else saveProblem = '';
     if (tracking) tracking.flush().catch(e => tracking.fail(e));
@@ -2982,7 +3018,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     G.pigs.forEach(p => {
       const b = document.createElement('button'); b.className = 'pigrow' + (p.id === selected ? ' on' : '');
       const jb = jobOf(p);
-      b.innerHTML = `<span>${p.name}${p.age < 90 ? ' 🍼' : ''}${jb ? ' ' + JOBS[jb.type].emoji : ''}</span><span class="mood">${moodOf(p)}</span>`;
+      b.innerHTML = `<span>${escH(p.name)}${p.age < 90 ? ' 🍼' : ''}${jb ? ' ' + JOBS[jb.type].emoji : ''}</span><span class="mood">${moodOf(p)}</span>`;
       b.addEventListener('click', () => { selected = p.id; renderPig(true); });
       el.appendChild(b);
     });
@@ -3013,7 +3049,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       $('pTraits').innerHTML = `<span class="pill" title="${tr.desc}">${tr.e} ${tr.name}</span><span class="pill" title="Favorite snack">${fd[0]} Loves ${fd[1]}</span>` +
         `<span class="pill" title="Birthday">${isBday ? '🎉 Birthday today!' : '🎂 ' + bdayLabel(p.bday)}</span>` +
         `<span class="pill" title="${p.age < 90 ? 'Too young to drive' : 'Drives to Job City'}">${p.age < 90 ? '🛴 Scooter' : '🚗 ' + carName(p.car)}</span>` +
-        (fr ? `<button class="pill link" id="friendBtn" title="Go to best friend">💞 Best friend: ${fr.name}</button>` : '');
+        (fr ? `<button class="pill link" id="friendBtn" title="Go to best friend">💞 Best friend: ${escH(fr.name)}</button>` : '');
       $('pTraitDesc').textContent = tr.desc;
       const fb = $('friendBtn'); if (fb) fb.addEventListener('click', () => { selected = fr.id; fr.hop = .5; listSig = ''; renderPig(true); sfx('tap'); });
     }
@@ -3036,7 +3072,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       $('pNeeds').textContent = `💓 Needs: ${needsHTML}`;
       
       const relsHTML = GameSystemsIntegration.formatRelationshipsUI(p, G.pigs);
-      $('pRelationships').innerHTML = `💕 Relationships:<br>${relsHTML}`;
+      $('pRelationships').innerHTML = `💕 Relationships:<br>${escH(relsHTML).replace(/\n/g, '<br>')}`;
     }
     
     const visibleHere = view === 'inside' && insideB && pigTargets.some(hit => hit.id === p.id);
@@ -5323,7 +5359,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     });
     const rows = adults.concat(G.pigs.filter(p => p.age < 90)).map(p => {
       const jb = jobOf(p);
-      return `<tr data-id="${p.id}"><td><b>${p.name}</b>${p.age < 90 ? ' 🍼' : ''}</td><td>${jb ? JOBS[jb.type].emoji + ' ' + jobTitle(p, jb) : p.age < 90 ? 'Too young' : '—'}</td><td>${jb ? (jb.map === 'city' ? '🏙️ ' : '🏡 ') + JOBS[jb.type].place : '—'}</td><td>${p.age < 90 ? '🛴 Scooter' : carName(p.car)}</td><td>${pigStatus(p)}</td><td class="num">${Math.round(G.jd.pig[p.id] || 0)}</td></tr>`;
+      return `<tr data-id="${p.id}"><td><b>${escH(p.name)}</b>${p.age < 90 ? ' 🍼' : ''}</td><td>${jb ? JOBS[jb.type].emoji + ' ' + jobTitle(p, jb) : p.age < 90 ? 'Too young' : '—'}</td><td>${jb ? (jb.map === 'city' ? '🏙️ ' : '🏡 ') + JOBS[jb.type].place : '—'}</td><td>${p.age < 90 ? '🛴 Scooter' : carName(p.car)}</td><td>${pigStatus(p)}</td><td class="num">${Math.round(G.jd.pig[p.id] || 0)}</td></tr>`;
     }).join('');
     $('boardBody').innerHTML = rows;
   }
@@ -9400,8 +9436,8 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       const s = hoodStats(m, h), Z = ZONES[h.zone], P = h.preset && DISTRICTS[h.preset];
       const opts = Object.entries(ZONES).map(([k, z]) => `<option value="${k}" ${k === h.zone ? 'selected' : ''}>${z.e} ${z.name}</option>`).join('');
       return `<div class="hood" data-id="${h.id}" style="border-left-color:${Z.col}">
-        <div class="hoodtop"><b>${h.island ? '🏝️ ' : ''}${h.name}</b><span class="tag">${h.island ? 'island · ' : ''}${P ? '🏘️ district · ' : ''}${h.w}×${h.h}</span></div>
-        <select class="hoodzone" aria-label="Zoning for ${h.name}">${opts}</select>
+        <div class="hoodtop"><b>${h.island ? '🏝️ ' : ''}${escH(h.name)}</b><span class="tag">${h.island ? 'island · ' : ''}${P ? '🏘️ district · ' : ''}${h.w}×${h.h}</span></div>
+        <select class="hoodzone" aria-label="Zoning for ${escH(h.name)}">${opts}</select>
         <label class="small">Area character <select class="hoodcharacter" aria-label="Area character"><option value="" ${!h.character ? 'selected' : ''}>Automatic from area</option>${Object.entries(DistrictIdentity.themes).map(([key,t])=>`<option value="${key}" ${h.character===key?'selected':''}>${t.icon} ${t.name}</option>`).join('')}</select></label>
         ${characterOf(h) ? `<div class="small district-story"><b>${DistrictIdentity.themes[characterOf(h)].icon} ${DistrictIdentity.themes[characterOf(h)].name}</b><br>${DistrictIdentity.themes[characterOf(h)].architecture}.<br>${DistrictIdentity.themes[characterOf(h)].rhythm}.</div>` : ''}
         <div class="hoodstats"><span>🏠 ${s.n} buildings</span><span>🐹 ${s.pigs.length} ${m === 'city' ? 'workers' : 'residents'}</span>${s.joy !== null ? `<span>${s.joy > 60 ? '😊' : s.joy > 30 ? '😐' : '😟'} ${s.joy}% happy</span>` : ''}<span>💼 ${s.jobs} jobs</span><span>🌳 ${s.decor + s.parks} green</span><span>🛣️ ${s.roads} road</span></div>

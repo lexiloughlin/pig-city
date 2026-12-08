@@ -2,7 +2,8 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from core import auth, db
+from core import auth, business_review, db
+from views import business_review as review_view
 from views import ui
 
 DEFINITIONS = """
@@ -31,7 +32,9 @@ def page() -> None:
         st.info("This city has no businesses or transactions yet, so there is nothing to chart.")
         return
 
-    people, business, farm, money = st.tabs(["Population & jobs", "Businesses", "Farms & resources", "Money"])
+    review, people, business, farm, money = st.tabs(["Mayor’s business review", "Population & jobs", "Businesses", "Farms & resources", "Money"])
+    with review:
+        review_view.show(business_review.for_city(user, city_id, days), days, chosen, (user.player_id, city_id))
     with people:
         history = pd.DataFrame(db.rows("SELECT game_day, population, employed, unemployed FROM v_city_daily_stats WHERE city_id = :city AND game_day BETWEEN :d1 AND :d2 ORDER BY game_day", p))
         left, right = st.columns(2)

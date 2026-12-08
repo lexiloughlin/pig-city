@@ -1,5 +1,7 @@
 # 🎮 Pig City - Latest Major Updates
 
+> **Historical snapshot.** This file summarizes an earlier implementation session. Use the [project README](README.md), [database coverage audit](DATABASE_COVERAGE_AUDIT.md), and [development log](DEVELOPMENT_LOG.md) for current behavior and status.
+
 Your Pig City has been transformed with two massive feature sets in this session!
 
 ---
@@ -45,8 +47,8 @@ Features:
 - `account-system.js` - Auth and sync engine
 - `account-ui.js` - UI components
 - `supabase/migrations/20261105000000_account_system.sql` - Database schema
-- `ACCOUNT_SYSTEM_GUIDE.md` - Complete user guide
-- `ACCOUNT_SETUP.md` - Setup and deployment
+- `docs/legacy/ACCOUNT_SYSTEM_GUIDE.md` - Complete user guide
+- `docs/legacy/ACCOUNT_SETUP.md` - Archived setup and deployment notes
 
 **Impact:** Players can now seamlessly switch between web and desktop versions
 
@@ -82,7 +84,7 @@ Just start playing and you'll see:
    - Click "👤 Sign in"
    - Enter email, click link, you're in!
 
-**Full setup guide:** See `ACCOUNT_SETUP.md`
+**Full legacy setup guide:** See [the archived account setup guide](docs/legacy/ACCOUNT_SETUP.md).
 
 ---
 
@@ -93,12 +95,12 @@ Start here based on what you want to know:
 ### For Playing
 - **[LIVING_GAME_UPDATE.md](./LIVING_GAME_UPDATE.md)** - Quick start for new features
 - **[GAME_SYSTEMS_GUIDE.md](./GAME_SYSTEMS_GUIDE.md)** - Deep dive into each system
-- **[ACCOUNT_SYSTEM_GUIDE.md](./ACCOUNT_SYSTEM_GUIDE.md)** - How accounts and sync work
+- **[ACCOUNT_SYSTEM_GUIDE.md](./docs/legacy/ACCOUNT_SYSTEM_GUIDE.md)** - How accounts and sync work
 
 ### For Development
 - **[IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md)** - Technical roadmap and progress
 - **[GAME_ENHANCEMENTS.md](./GAME_ENHANCEMENTS.md)** - Game design and vision
-- **[ACCOUNT_SETUP.md](./ACCOUNT_SETUP.md)** - How to deploy and configure
+- **[ACCOUNT_SETUP.md](./docs/legacy/ACCOUNT_SETUP.md)** - Archived setup reference
 
 ### For Code
 - **game-systems.js** (500+ lines) - Core game mechanics

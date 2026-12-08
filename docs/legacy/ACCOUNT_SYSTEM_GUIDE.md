@@ -463,7 +463,7 @@ A: Contact support. We can delete all your data and save files.
 ## Support
 
 Issues? Questions? Check:
-1. [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md) - Technical details
+1. [IMPLEMENTATION_STATUS.md](../../IMPLEMENTATION_STATUS.md) - Historical technical roadmap
 2. GitHub Issues - Report bugs
 3. Email support@pigcity.game
 

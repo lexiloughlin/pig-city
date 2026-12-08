@@ -1,5 +1,7 @@
 # 🛠️ Implementation Status & Roadmap
 
+> **Historical planning snapshot.** Individual checkboxes below have not been reconciled with the current codebase. Use [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) and [DATABASE_COVERAGE_AUDIT.md](DATABASE_COVERAGE_AUDIT.md) for current implementation evidence.
+
 ## ✅ Completed Features (v1.0)
 
 ### Core Systems

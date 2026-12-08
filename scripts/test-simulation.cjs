@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const {Clock, decode, migrate, SCHEMA} = require('../assets/js/simulation');
+const {Clock, decode, migrate, preferredLocalSave, SCHEMA} = require('../assets/js/simulation');
 for (const hz of [15, 30, 60, 120, 144]) for (const speed of [1, 2, 3]) {
   const c = new Clock(); let elapsed = 0, production = 0, calls = 0;
   c.every('production', .5, dt => { production += dt; calls++; });
@@ -40,4 +40,7 @@ assert.equal(migrate(adamOnly).party, null);
 assert.deepEqual(migrate(decode(JSON.stringify(playing))), playing);
 const future = {schema:99,pigs:[],buildings:[]}; assert.equal(migrate(future),future); assert.equal(future.schema,99);
 for (const text of ['{', '{}', '{"pigs":[],"buildings":null}', '{"schema":"bad","pigs":[],"buildings":[]}', '{"pigs":[null],"buildings":[]}']) assert.throws(() => decode(text));
-console.log('PASS: 15–144Hz, 1–3x, pause, bounded stalls, scheduled elapsed time, versions 1–6, wrapped saves, stable IDs/jobs, future versions, malformed saves');
+assert.equal(preferredLocalSave('desktop-old', 'browser-new', true), 'browser-new');
+assert.equal(preferredLocalSave('desktop-current', 'browser-mirror', false), 'desktop-current');
+assert.equal(preferredLocalSave(null, 'browser-only', true), 'browser-only');
+console.log('PASS: 15–144Hz, 1–3x, pause, bounded stalls, scheduled elapsed time, versions 1–6, wrapped saves, stable IDs/jobs, pending desktop recovery, future versions, malformed saves');

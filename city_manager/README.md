@@ -2,7 +2,18 @@
 
 A web app for the Pig City database (ITOM 6265 project). It runs in your browser from your own computer and talks to a local MySQL database. It is separate from the Pig City game and never touches the game's saves.
 
-## What works (tested 2026-12-01)
+## Present the analytics and LLM demo
+
+On the class Mac, open the repository in VS Code and press **⌘⇧B** to run **Pig City: Open mayor’s business review**. You can also double-click `start_business_review.command` in Finder. Keep the task running while you present. The launcher uses the existing class Python environment and the installed Ollama model, `qwen2.5:3b`. A local model requires no API key.
+
+1. Start with all industries and simulation days 1–14. Pig Hamlet recorded 528 coins of sales and 540 coins of expenses. Five of twelve businesses lost coins. Adam & Associates had the largest loss, with 0 coins in sales, 52 in expenses and two visits.
+2. Select only **food**. Mochi Bakery lost 29 coins (28 sales less 57 expenses). Hay Latte Café earned 4 coins (48 less 44). Review the bakery first and check which of its eight customer visits produced a sale.
+3. Click **Explain these results**. The local model receives the filtered ledger totals and visit counts, then writes a short explanation and a follow-up question. Expand **See the figures behind the chart** to verify its claims. Changing a filter hides the previous answer.
+4. For the signed-in MySQL version, open **Analytics → Mayor’s business review**. The standalone demo loads the relevant INSERT statements from `academic/mysql/02_seed.sql` into memory. Both entry points run the same SQL. The sample launcher needs neither MySQL nor a sign-in.
+
+The report reads existing records and keeps the generated briefing in the current Streamlit session. There is no schema migration. On another Mac, install the dependencies in `requirements.txt`, activate that Python environment, and install Ollama and its model (`ollama pull qwen2.5:3b`) before launching. Charts also work when the model is unavailable.
+
+## City Manager pages
 
 | Page | What it does |
 |---|---|
@@ -12,11 +23,11 @@ A web app for the Pig City database (ITOM 6265 project). It runs in your browser
 | Buildings | CRUD set 2: inspect, build, upgrade or rename, remove. Costs are paid from the treasury in one transaction. Shows the SQL that ran. |
 | Businesses | Owners, staff, products, customers and money per business. Product CRUD (add, change price and stock, remove) with the SQL shown. |
 | Analytics | Interactive Plotly charts with day and industry filters: population and jobs, businesses, farms, money |
-| Ask your city | SQL Chat: question → SQL from the model → safety check → read-only run → explanation. Needs an API key (below). |
-| Knowledge assistant | RAG: answers how-it-works questions from `knowledge_base/` using ChromaDB, with cited sources, match scores and a technical panel. Admins can refresh the index. Needs an API key for written answers. |
+| Ask your city | SQL Chat: question → SQL from the model → safety check → read-only run → explanation. Uses the configured language model. |
+| Knowledge assistant | RAG: answers how-it-works questions from `knowledge_base/` using ChromaDB, with cited sources, match scores and a technical panel. Admins can refresh the index. Uses the configured language model for written answers. |
 | Database explorer | Tables, columns, keys, CHECK rules, indexes, foreign keys, row counts, data quality checks |
 
-**Not yet run with a real language model.** SQL Chat and the Knowledge assistant are built and their safety checks, database account, indexing, retrieval and screens are tested, but writing SQL and writing answers need your API key. The Knowledge assistant's retrieval was tested with the offline `hashing` embeddings; the `local` and `openai` embedding models could not be downloaded or called in the build environment, so try a few questions after setup.
+The original SQL Chat and Knowledge assistant checks covered query validation, the database account, indexing, retrieval and screens. Their live generation depends on the configured provider. The Knowledge assistant's retrieval was tested with the offline `hashing` embeddings; the `local` and `openai` embedding models could not be downloaded or called in the build environment, so try a few questions after setup.
 
 ## Set up (once)
 
@@ -39,14 +50,14 @@ A web app for the Pig City database (ITOM 6265 project). It runs in your browser
 ## Turn on SQL Chat
 
 1. `python manage.py enable-chat-user` and choose a password. This unlocks `pig_chat_ro`, an account that can only read the analytics views.
-2. In `.env` set `CHAT_DB_USER=pig_chat_ro`, `CHAT_DB_PASSWORD=<that password>`, `LLM_PROVIDER`, `LLM_MODEL` and the matching API key.
+2. In `.env` set `CHAT_DB_USER=pig_chat_ro`, `CHAT_DB_PASSWORD=<that password>`, `LLM_PROVIDER`, `LLM_MODEL` and, for a hosted provider, its matching API key.
 3. Restart the app.
 
 ## Turn on the Knowledge assistant
 
 1. In `.env` keep `EMBEDDINGS=local` (free; downloads a small model the first time, so be online once). Use `hashing` if you must work fully offline.
 2. Sign in as the admin, open **Knowledge assistant** and press **Refresh knowledge base**. Only changed files are re-indexed after that.
-3. Written answers use the same `LLM_PROVIDER`, `LLM_MODEL` and API key as SQL Chat.
+3. Written answers use the same `LLM_PROVIDER`, `LLM_MODEL` and provider credentials as SQL Chat.
 
 ## Cities in the sample data
 

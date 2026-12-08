@@ -49,7 +49,14 @@ The App Store build, signing, and the remaining Apple account steps are in [docs
 
 The in-game helper uses PostgreSQL full-text search over the curated player guide and database documentation. Each answer can show its retrieved passages and generation steps. Guide questions work without signing in. Town context is optional, requires a linked cloud save, and is sent to Anthropic only when the player opts in. SQL Chat adds authenticated plain-English questions over a fixed set of owner-scoped reports; it displays the parameterized SQL template and results without executing model-written SQL. See [RAG assistant setup and privacy](docs/RAG_ASSISTANT.md) and [SQL Chat safety and data scope](docs/SQL_CHAT.md) for behavior and deployment status. The migrations and function are deployed to staging only; live model tests and production deployment remain pending.
 
-y
 ## Gameplay database
 
 The active offline database, automatic Supabase syncing, exports and query examples are described in [Gameplay tracking](docs/GAMEPLAY_TRACKING.md). Older account/database prototypes are archived under `docs/legacy/`; they are not loaded by the game.
+
+## Repository guide
+
+- Start with [the feature checklist](FEATURE_IMPLEMENTATION_CHECKLIST.md) before implementing or releasing a feature.
+- Current database truth: [coverage audit](DATABASE_COVERAGE_AUDIT.md), [architecture](MASTER_DATABASE_ARCHITECTURE.md), [ERD](MASTER_ERD.md), [data dictionary](DATA_DICTIONARY.md), and [migration history](DATABASE_MIGRATION_HISTORY.md).
+- Gameplay and platform guides: [documentation index](docs/README.md).
+- Current development evidence: [development log](DEVELOPMENT_LOG.md).
+- Historical session reports and old setup guides are labeled in-place; they are not current implementation instructions.

@@ -3,25 +3,28 @@
 These tests use the offline word-hashing embeddings. They check the pipeline, not the quality of a semantic model.
 """
 import shutil
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from core import auth, db, llm, rag, sql_chat
-from core.config import settings
-
 REAL_KB = Path(__file__).resolve().parents[2] / "knowledge_base"
-KB = Path(settings.knowledge_dir)
 
 
 @pytest.fixture
-def kb(fresh):
+def kb(fresh, storage_dirs, monkeypatch):
     """A fresh copy of the real knowledge base and an empty vector store."""
+    KB = storage_dirs["knowledge"]
+    chroma_dir = storage_dirs["chroma"]
     shutil.rmtree(KB, ignore_errors=True)
     shutil.copytree(REAL_KB, KB)
+    monkeypatch.setattr(rag, "settings", replace(
+        rag.settings, knowledge_dir=str(KB), chroma_dir=str(chroma_dir),
+    ))
     try:
         import chromadb
-        client = chromadb.PersistentClient(path=settings.chroma_dir)
+        client = chromadb.PersistentClient(path=str(chroma_dir))
         for c in client.list_collections():
             client.delete_collection(c.name)
     except Exception:

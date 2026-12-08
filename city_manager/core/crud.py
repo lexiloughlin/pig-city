@@ -95,10 +95,18 @@ def update_citizen(user: User, city_id: int, citizen_id: int, favorite_snack: st
         if not pig:
             raise Invalid("That guinea pig is not in this city.")
         if household_id is not None and household_id != pig["household_id"]:
-            room = conn.execute(text("""SELECT b.available_housing FROM households h JOIN v_buildings b ON b.building_id = h.building_id
-                                        WHERE h.household_id = :h AND b.city_id = :city"""), {"h": household_id, "city": city_id}).scalar()
-            if room is None:
+            home = conn.execute(text("""SELECT h.building_id
+                                        FROM households h
+                                        JOIN buildings b ON b.building_id = h.building_id
+                                        JOIN districts d ON d.district_id = b.district_id
+                                        JOIN islands i ON i.island_id = d.island_id
+                                        WHERE h.household_id = :h AND i.city_id = :city
+                                        FOR UPDATE"""), {"h": household_id, "city": city_id}).scalar()
+            if home is None:
                 raise Invalid("That home is not in this city.")
+            room = conn.execute(text("""SELECT available_housing FROM v_buildings
+                                        WHERE building_id = :b AND city_id = :city"""),
+                                {"b": home, "city": city_id}).scalar_one()
             if room <= 0:
                 raise Invalid("That home is full. Upgrade the building or pick another home.")
         _run(conn, log, "UPDATE citizens SET favorite_snack = :snack, happiness = :happy, household_id = :h WHERE citizen_id = :id AND city_id = :city",
@@ -107,11 +115,20 @@ def update_citizen(user: User, city_id: int, citizen_id: int, favorite_snack: st
         if (current["job_role_id"] if current else None) != job_role_id:
             day = conn.execute(text("SELECT current_day FROM cities WHERE city_id = :city"), {"city": city_id}).scalar_one()
             if job_role_id is not None:
-                open_slots = conn.execute(text("""SELECT jr.slots - (SELECT COUNT(*) FROM employments e WHERE e.job_role_id = jr.job_role_id AND e.end_day IS NULL)
-                                                  FROM job_roles jr JOIN v_businesses biz ON biz.business_id = jr.business_id
-                                                  WHERE jr.job_role_id = :j AND biz.city_id = :city"""), {"j": job_role_id, "city": city_id}).scalar()
-                if open_slots is None:
+                role = conn.execute(text("""SELECT jr.job_role_id, jr.slots
+                                            FROM job_roles jr
+                                            JOIN businesses biz ON biz.business_id = jr.business_id
+                                            JOIN buildings b ON b.building_id = biz.building_id
+                                            JOIN districts d ON d.district_id = b.district_id
+                                            JOIN islands i ON i.island_id = d.island_id
+                                            WHERE jr.job_role_id = :j AND i.city_id = :city
+                                            FOR UPDATE"""),
+                                    {"j": job_role_id, "city": city_id}).mappings().first()
+                if role is None:
                     raise Invalid("That job is not in this city.")
+                open_slots = role["slots"] - conn.execute(
+                    text("SELECT COUNT(*) FROM employments WHERE job_role_id = :j AND end_day IS NULL"),
+                    {"j": job_role_id}).scalar_one()
                 if open_slots <= 0:
                     raise Invalid("That job has no open positions.")
             if current:

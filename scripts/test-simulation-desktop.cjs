@@ -44,6 +44,21 @@ app.on('web-contents-created',(_,wc)=>{
   })).sort((a, b) => a.id.localeCompare(b.id));
   assert.deepEqual(before.snapshots, expectedSnapshots);
   assert.deepEqual(after, before);
+  const pendingWrite = await wc.executeJavaScript(`(() => {
+    __pc.lockSave();
+    const pending = {...__pc.G, coins:987654};
+    localStorage.setItem('pigcity-v1', JSON.stringify(pending));
+    localStorage.setItem('pigcity-desktop-save-pending', '1');
+    return {marker:localStorage.getItem('pigcity-desktop-save-pending'), browser:JSON.parse(localStorage.getItem('pigcity-v1')).coins};
+  })()`);
+  assert.deepEqual(pendingWrite,{marker:'1',browser:987654});
+  const pendingReload = new Promise(resolve => wc.once('did-finish-load', resolve));
+  wc.reload();
+  await pendingReload;
+  const pendingResult = await wc.executeJavaScript(`({coins:__pc.G.coins, browser:JSON.parse(localStorage.getItem('pigcity-v1')).coins,
+    marker:localStorage.getItem('pigcity-desktop-save-pending')})`);
+  assert.deepEqual(pendingResult,{coins:987654,browser:987654,marker:null});
+  assert.equal(await wc.executeJavaScript(`localStorage.getItem('pigcity-desktop-save-pending')`),null);
   assert.equal(fs.readFileSync(path.join(profile,'Saves/town.before-tracking.json'),'utf8'),original);
   assert.equal(await wc.executeJavaScript(`pigDesktop.readCheckpoint(pigDesktop.saveHistory().find(entry => entry.reason === 'before-migration').id)`), original);
   assert.equal(await wc.executeJavaScript(`pigDesktop.writeSave('{')`),false);
@@ -79,7 +94,7 @@ app.on('web-contents-created',(_,wc)=>{
   await imported;
   assert.equal(await wc.executeJavaScript(`__pc.G.townName`),'Quota recovery');
   assert.equal(JSON.parse(fs.readFileSync(path.join(profile,'Saves/town.json'),'utf8')).townName,'Quota recovery');
-  assert.deepEqual(errors,[]);clearTimeout(timeout);console.log('PASS desktop: original save backup, unchanged gameplay IDs/resources, stable tracking IDs, actual SQLite persistence, preload access, daily deduplication integrity check; schema migration, acknowledged/rejected writes and durable manual recovery copies');app.exit(0);
+  assert.deepEqual(errors,[]);clearTimeout(timeout);  console.log('PASS desktop: original save backup, pending browser recovery, unchanged gameplay IDs/resources, stable tracking IDs, actual SQLite persistence, preload access, daily deduplication integrity check; schema migration, acknowledged/rejected writes and durable manual recovery copies');app.exit(0);
  }catch(e){clearTimeout(timeout);console.error(e);app.exit(1);}});
 });
 require(path.resolve(__dirname,'../electron/main.js'));
