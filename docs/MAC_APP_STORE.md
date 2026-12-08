@@ -149,7 +149,7 @@ The result is a `.pkg` in `dist/mas/` (e.g. `Pig City-1.0.0-universal.pkg`).
 
 The App Store version updates only through the App Store. Players get new versions automatically from the App Store app; there's no updater inside the game.
 
-1. Make your changes to the game (`index.html`). The website and both Mac apps share the same file.
+1. Make your changes to the game (`index.html`, `assets/css/game.css`, `assets/js/`). The website and both Mac apps share the same files.
 2. Bump `"version"` in `package.json`, e.g. `1.0.1`. That becomes the version players see.
 3. Every upload also needs a higher **build number**:
    ```bash

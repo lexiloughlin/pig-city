@@ -1,5 +1,14 @@
 # Development log
 
+## 2026-12-08 — Page split applied (branch `claude/modernize-pig-city-split` only)
+
+- `node scripts/split-index.cjs` moved the inline stylesheet and the inline game script out of `index.html`, byte for byte, to `assets/css/game.css` and `assets/js/game-core.js`. `index.html` went from about 1.17 MB to about 36 KB of markup. No game code changed; the game script is still one closure.
+- `npm test` now starts with `npm run test:page`, which fails if game code is inline again.
+- Database review: none needed. File layout only.
+- Merge this branch only when no other session is editing `index.html`. Bring an open branch over with `node scripts/port-index-patch.cjs <branch>`.
+- Known trade-off: right after a deploy, a normal reload can show the previous `game-core.js` for up to 10 minutes (GitHub Pages caching). A hard reload fixes it.
+- Checked: the same unit, sandbox, benchmark and in-browser scripts as the redesign branch, with identical results. Not checked: the packaged Mac app.
+
 ## 2026-12-08 — App shell redesign
 
 - **Look and layout.** One compact top bar (time and speed, Pig Life, a Games menu, Wheek, Ask, sound, help, account), a single navigation row (places on the left, town supplies on the right), the map filling the window, a collapsible build menu under the map and a tabbed side panel (Pigs, Goals, Town, Settings). On a desktop-sized window the page no longer scrolls: at 1440×900 the header went from about 240px to 109px and the page from about 3,700px tall to one screen. With the build menu open the map is 559px tall at that size (it was 680px, with the build menu below the fold); collapsing the build menu gives it about 750px. Thick ink outlines and hard drop shadows are replaced by hairline borders and soft shadows. Every element id is unchanged.

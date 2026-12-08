@@ -55,7 +55,7 @@ Keep `DATABASE_COVERAGE_AUDIT.md`, `MASTER_DATABASE_ARCHITECTURE.md`, `MASTER_ER
 
 ## Page layout (app shell)
 
-The game screen is an app shell: a compact top bar, one navigation row, the map filling the window, a collapsible build menu under the map and a tabbed side panel. Its styles are the "App shell" section at the end of the stylesheet in `index.html`; its behavior is `assets/js/app-shell.js` (side-panel tabs, Games menu, build menu collapse, one-line places row).
+The game screen is an app shell: a compact top bar, one navigation row, the map filling the window, a collapsible build menu under the map and a tabbed side panel. Its styles are the "App shell" section at the end of `assets/css/game.css`; its behavior is `assets/js/app-shell.js` (side-panel tabs, Games menu, build menu collapse, one-line places row).
 
 - Keep every existing element id. The game, the guided tour and the tests find elements by id.
 - New side-panel content goes inside one of the four `.railpane` groups (Pigs, Goals, Town, Settings). New top-bar buttons go in `.actions`; rarely used ones go in the Games menu or the Settings tab.
@@ -66,8 +66,11 @@ The game screen is an app shell: a compact top bar, one navigation row, the map 
 - Layout preferences (open side tab, collapsed build menu) are device-only display settings in `localStorage['pigcity-shell']`. They are deliberately not part of a town save or the database.
 - Check layout changes with `npx electron scripts/test-app-shell-browser.cjs` (on Linux: `xvfb-run -a npx electron --no-sandbox ...`).
 
-## Reading the page in tests, and the optional page split
+## Source files
 
-Tests and tools read the game through `scripts/lib/game-source.cjs` (`readGameHtml()`, `readGameScript()`, `readGameCss()`), not by opening `index.html` directly. The helper works whether the stylesheet and game script are inline in `index.html` (today) or in separate files.
+The page is split. `index.html` holds markup only, `assets/css/game.css` holds every style and `assets/js/game-core.js` holds the main game script (still one closure).
 
-`node scripts/split-index.cjs` moves the inline stylesheet and game script, byte for byte, to `assets/css/game.css` and `assets/js/game-core.js`. It has **not** been run on `main`: every open branch that edits the inline script would conflict. Run it only when no other session is editing `index.html`, and bring any remaining branch over with `node scripts/port-index-patch.cjs <branch>` (three-way merge into the split files; steps are in that file's header).
+- Do not put game styles or the game script back inline in `index.html`. `npm test` fails if either is inline (`npm run test:page`).
+- Tests and tools read the game through `scripts/lib/game-source.cjs` (`readGameHtml()`, `readGameScript()`, `readGameCss()`), not by opening the files directly.
+- A branch that still edits the old single-file page is merged with `node scripts/port-index-patch.cjs <branch>` (three-way merge into the split files). The steps are in that file's header.
+- GitHub Pages lets browsers keep a file for up to 10 minutes. Right after a deploy, a normal reload can pair the new page with the previous `game-core.js`; a hard reload (Cmd+Shift+R) loads everything fresh.
