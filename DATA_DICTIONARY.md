@@ -177,7 +177,7 @@ The helpers in `pigcity_private` validate numeric checkpoint values, project acc
 
 ## Assistant objects
 
-The RAG definitions below are in [the assistant migration](supabase/migrations/20261208043100_rag_assistant.sql). The SQL Chat RPC is in [the following migration](supabase/migrations/20261208050000_sql_chat_reports.sql). Both migrations are applied to staging and production. Production currently has 0 indexed documentation passages; the schema and function are deployed, but the assistant is not ready for player use.
+The RAG definitions below are in [the assistant migration](supabase/migrations/20261208043100_rag_assistant.sql). The SQL Chat RPC is in [the following migration](supabase/migrations/20261208050000_sql_chat_reports.sql). Both migrations are applied to staging and production. The production corpus is indexed from the 13-source allowlist; live retrieval and signed-in ownership checks remain to be verified.
 
 ### `pigcity_knowledge_chunks`
 
@@ -196,7 +196,7 @@ Curated, public gameplay and database documentation passages for full-text retri
 
 **Ownership and retention.** Public curated content, not town-owned. Replace a source when re-indexed; no player conversation history is stored.
 
-**Deployment status.** Production schema and RPCs are installed, but the passage count is 0. Populate the allowlisted documentation sources and verify live retrieval and owner-scoped town context before enabling the feature.
+**Deployment status.** Production schema and RPCs are installed, and the 13-source allowlist has been indexed. Verify live retrieval and owner-scoped town context before enabling the feature.
 
 ### `pigcity_assistant_rate_limits`
 

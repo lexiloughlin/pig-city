@@ -71,7 +71,7 @@ erDiagram
 
 ## RAG assistant objects
 
-The following objects are defined in the assistant migration and deployed to staging and production. The production corpus has 0 indexed passages. It stores curated game and database documentation for PostgreSQL full-text retrieval; no vector extension or embedding columns are configured. The RPCs have no foreign-key relationship to a conversation table because chat history is not persisted.
+The following objects are defined in the assistant migration and deployed to staging and production. The production corpus is indexed from the 13-source allowlist. It stores curated game and database documentation for PostgreSQL full-text retrieval; no vector extension or embedding columns are configured. The RPCs have no foreign-key relationship to a conversation table because chat history is not persisted.
 
 ```mermaid
 erDiagram
