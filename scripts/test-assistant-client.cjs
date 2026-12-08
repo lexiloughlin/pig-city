@@ -43,7 +43,8 @@ const context = {
     removeItem: key => values.delete(key)
   },
   navigator: {onLine: true},
-  location: {origin: 'https://example.test', pathname: '/'},
+  URLSearchParams,
+  location: {origin: 'https://example.test', pathname: '/', search: ''},
   console: {warn() {}, error() {}},
   setTimeout() { return 1; },
   clearTimeout() {},

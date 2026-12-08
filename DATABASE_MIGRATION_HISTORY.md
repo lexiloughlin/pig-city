@@ -4,6 +4,8 @@
 
 The hosted Pig City Supabase production project `mrbmybiwxayhhneixdgc` runs PostgreSQL 17.11. A read-only inspection found ten additional production versions missing from this workspace; their recorded SQL has now been recovered without modifying production history. The `20261202012227` statement also matches its historical Git source apart from trailing newlines. The complete chain passed a disposable PostgreSQL 19.0 replay; production's dry run now lists only the four assistant migrations. The recovered versions were applied to the separate staging project `ygpcjnqavlflaeewlaaz` after the assistant migrations, following an isolated out-of-order replay; staging's dry run is now clear. This does not substitute for a current recoverable production backup or the remaining release checks. Do not repair, remove or overwrite production registry history to bypass discrepancies. [Cloud client](assets/cloud.js).
 
+The current upstream branch also contains unregistered copies of the validated-restore and city-needs SQL under `20261203005650` and `20261204010000`. Each file is byte-identical to the production-registered versions `20261207030158` and `20261207030222`. Both copies currently remain in the active migration directory, and replaying the full chain fails when the duplicate restore function is created. Do not run `db push` until this duplicate migration history is reconciled; the production-registered versions remain intact and production has not been changed.
+
 The first three SQL files established the original cloud-save, account, and pig-tracking schema through manual SQL execution before the hosted migration registry tracked later work. A disposable PostgreSQL 17.5 replay of the six pre-sharing files matched hosted definitions for 23 relations, 269 columns, 71 constraints, 58 indexes, 43 policies, nine functions, seven triggers including the Auth insert trigger, and four views. This comparison excluded sharing objects and supported the subsequent recording of the three baseline versions without rerunning their SQL.
 
 Supabase recorded city sharing as `20261115003103 shared_city_snapshots`. Git commit `90e1b83` on `origin/feature/share-city-and-audio-controls` contains equivalent SQL with small comment and whitespace differences, under the provisional filename `20261114000000_shared_city_snapshots.sql`. The repository now contains the exact SQL recovered from the hosted migration registry under its registered version. The recovered file has MD5 `c4daeb10ff38ee11716ca63574aeac20`.
@@ -82,7 +84,7 @@ The stored town format version and the optimistic save revision are distinct. Mi
 
 ## Versioned save recovery
 
-`20261203005650_validated_town_restore.sql` reuses `towns` and `town_versions`. Restore validates the selected checkpoint and creates a new version in the existing save transaction. The game supplies its expected cloud revision. A concurrent save causes a conflict. Existing cloud history retention applies.
+`20261207030158_validated_town_restore.sql` reuses `towns` and `town_versions`. Restore validates the selected checkpoint and creates a new version in the existing save transaction. The game supplies its expected cloud revision. A concurrent save causes a conflict. Existing cloud history retention applies.
 
 **Back up town** and **Save history** expose recovery on the current device. The browser and Mac app keep up to four automatic checkpoints. Manual and pre-change checkpoints are kept separately. Existing backup slots are readable, and the Mac app stores new copies in `Saves/History`. A local import or restore detaches the cloud link before the old linked town can receive autosaves.
 
@@ -90,8 +92,8 @@ The migration was verified against a disposable PostgreSQL database. Hosted roll
 
 ## City needs
 
-`20261204010000_city_needs.sql` adds `city_need_definitions` (versioned reference data, readable by everyone, no client writes) and two owner-scoped views, `gameplay_city_need_history` and `gameplay_city_need_status`, over the existing `gameplay_events` log. It does not alter existing tables, functions or policies. Changes are written through the existing `ingest_gameplay` RPC with kind `city_need_changed`, so no new write path exists.
+`20261207030222_city_needs.sql` adds `city_need_definitions` (versioned reference data, readable by everyone, no client writes) and two owner-scoped views, `gameplay_city_need_history` and `gameplay_city_need_status`, over the existing `gameplay_events` log. It does not alter existing tables, functions or policies. Changes are written through the existing `ingest_gameplay` RPC with kind `city_need_changed`, so no new write path exists.
 
 - Local test: `scripts/test-city-needs.cjs` applies every migration to a disposable PGlite database, checks that the definitions match `assets/js/city-needs.js`, ingests two changes twice (idempotent), and checks that a second account sees no history.
 - Rollback: `drop view public.gameplay_city_need_status, public.gameplay_city_need_history; drop table public.city_need_definitions;` (no other object depends on them; recorded events stay in `gameplay_events`).
-- Hosted rollout: not applied.
+- Hosted status: the production migration version is registered; the recovered SQL was replayed on staging. Live event sync remains a separate verification.

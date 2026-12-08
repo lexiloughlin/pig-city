@@ -16,7 +16,7 @@ app.whenReady().then(async () => {
       const check = (condition, message) => { if (!condition) throw new Error(message); };
       let windowError = '';
       window.addEventListener('error', event => { windowError = event.message; });
-      document.getElementById('tutGo').click();
+      document.getElementById('tutorial').hidden = true;
       const calls = [];
       const sqlCalls = [];
       pigTown.assistantAccess = () => ({signedIn: true, cloudTownLinked: true});

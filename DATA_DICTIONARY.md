@@ -617,7 +617,7 @@ Full design and rules: [docs/MAIN_PIG.md](docs/MAIN_PIG.md).
 
 Relationships in words: a player has at most one active Main Pig. A character has exactly one appearance, many interests, many owned items and at most one equipped item per slot. A character can be a member of many of its player's towns, and in each town it is represented by exactly one citizen.
 
-## City needs (migration 20261204010000, not yet deployed)
+## City needs (migration 20261207030222; production registry confirmed)
 
 | Object | Purpose | Key | Important columns and constraints |
 |---|---|---|---|
