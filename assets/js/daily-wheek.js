@@ -3,7 +3,7 @@
  * It only reads events that were really recorded (assets/js/gameplay-tracking.js); it never invents history.
  * Each headline links to the event it came from. Issues are derived on demand from the append-only log, so
  * nothing is stored twice. TEMPLATES mirrors the public.event_types seed in
- * supabase/migrations/20261208080000_event_types_daily_wheek.sql (a test keeps the two in step).
+ * supabase/migrations/20261208080000_event_types_daily_wheek.sql and 20261208090000_power_grid.sql (a test keeps the two in step).
  */
 (function (root) {
   'use strict';
@@ -17,7 +17,8 @@
     job_filled:         { category: 'work',     template: '{pig} joins {building}', importance: 3 },
     city_need_changed:  { category: 'town',     template: '{need}: {status}', importance: 3 },
     job_left:           { category: 'work',     template: '{pig} takes some time off', importance: 2 },
-    building_removed:   { category: 'town',     template: 'A {building} is cleared away', importance: 2 }
+    building_removed:   { category: 'town',     template: 'A {building} is cleared away', importance: 2 },
+    power_outage:       { category: 'energy',   template: '{building} loses power', importance: 3 }
   };
   const named = (map, id) => (id && map.get(id)) || null;
   const list = names => names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0] || '';
@@ -52,6 +53,8 @@
           item = { kind: e.kind, headline: fill(T(e.kind).template, { pig: named(pigNames, e.entity_id) }), pigs: [e.entity_id] };
         } else if (e.kind === 'building_removed' && buildingTypes.get(e.entity_id)) {
           item = { kind: e.kind, headline: fill(T(e.kind).template, { building: buildingName(buildingTypes.get(e.entity_id)) }) };
+        } else if (e.kind === 'power_outage' && e.data && e.data.workplace_type) {
+          item = { kind: e.kind, headline: fill(T(e.kind).template, { building: buildingName(e.data.workplace_type) }) };
         } else if (e.kind === 'city_need_changed' && e.data && e.data.name) {
           const text = e.data.status === 'unmet' ? 'the town needs more' : e.data.status === 'met' ? 'back on track' : null;
           if (text) item = { kind: e.kind, headline: e.data.status === 'unmet' ? `Town needs more ${String(e.data.name).toLowerCase()}` : `${e.data.name} are back on track` };

@@ -207,3 +207,8 @@ group by e.game_day, t.category order by e.game_day, t.category;
 select game_day, count(*) as events from public.gameplay_events group by game_day order by events desc limit 1;
 select entity_id, count(*) as events from public.gameplay_events where entity_id is not null and kind in ('birth','pig_created','pig_changed','job_left')
 group by entity_id order by events desc limit 1;
+
+-- Power grid: average reserve margin by day.
+select game_day, avg(reserve_margin) as avg_reserve_margin from public.v_grid_daily group by game_day order by game_day;
+-- Power grid: total pollution score by day (a proxy for energy mix).
+select game_day, sum(pollution) as pollution from public.v_grid_daily group by game_day order by game_day;

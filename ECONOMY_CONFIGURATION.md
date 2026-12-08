@@ -49,3 +49,7 @@ The initial source scan found 54 direct `G.coins` mutation matches in `index.htm
 - Treat profits, wealth, productivity and market totals as derived from records with a documented coverage window. Label existing stochastic prices as simulation history. Publish real supply, demand, prices and financial performance only when their underlying records exist. Use owner-scoped views for Tableau and Python.
 
 See [the expansion roadmap](DATABASE_EXPANSION_ROADMAP.md) for ledger cutover ordering and [the coverage audit](DATABASE_COVERAGE_AUDIT.md) for which sources remain in JSON.
+
+## Power grid (opt-in)
+
+Plant build cost, capacity, daily cost, pollution and pattern: `energy_sources` and `CONFIG.sources` in `assets/js/power-grid.js`. Other knobs: `town_connection_kw` 30, `bill_rate_cents_per_kwh` 1 (rises up to 5x when the utility owes its plants), `billing_days` 3, `grace_days` 3. These are first guesses.

@@ -46,3 +46,7 @@ Today the field produces into a shared local quantity, some shops and wages emit
 ## Daily Wheek
 
 Depends on the gameplay event log (`gameplay-tracking.js`, `gameplay_events`). It reads events and writes nothing. The classifieds box reads live open job slots and free beds from the town. Later features that can read the same paper data: pig diary, scrapbook, Mayor's advisor, weather (a quiet-day filler once it exists).
+
+## Power grid
+
+Opt-in per town (`G.grid`). Reads buildings and their jobs/shops to size demand, charges the treasury (`G.coins`) at bill time, and writes history to the gameplay event log. Plants use five new building types in a Power tab that only shows when the grid is on. An outage can appear as a Daily Wheek headline. Not yet connected: real weather (a repeatable per-day wind curve is used), hay use by the biomass plant, real-town price multipliers.

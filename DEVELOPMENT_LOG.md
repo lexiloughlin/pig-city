@@ -157,3 +157,10 @@ Removed the TCB gathering, banner, hats, confetti and debug trigger. Adam no lon
 - New "📰 Wheek" header button opens a newspaper for any game day: up to 8 headlines (births, new buildings and islands, new residents, new jobs, city needs), a quiet-day line from real numbers, Pig of the week, and classifieds (open jobs, free beds). A red dot shows when today's issue is unread (device-local).
 - Reuses the existing event log; adds migration `20261208080000_event_types_daily_wheek.sql` (not applied to hosted). Issues are derived on demand, never stored. No backfill: towns start with whatever the log already holds.
 - Tests: `node scripts/test-daily-wheek.cjs`; `PIGCITY_PGLITE=<path> node scripts/test-daily-wheek-db.cjs`. Not tested: cloud sync of events to a hosted project, two devices, a long play-through.
+
+## Power grid and utility bills (opt-in)
+- Settings: "⚡ Enable power grid" (asks first, backs up the town, reversible with "Turn grid off"). Adds a ⚡ Power tab with Gas, Solar, Wind, Battery and Hay Biomass plants (placeholder-style art).
+- Every game hour buildings draw power (evening peak, quiet night). Short supply sheds decor first, then shops and jobs, then homes; hospitals and town hall are protected. A small town connection keeps a plant-less town running. A battery stores surplus for the evening.
+- Bills: after 3 free days, every 3 game days the treasury pays the utility; the utility pays plants daily to a supplier account. Whole cents, conserved, never negative; unpaid amounts become "late", unaffordable plant costs become "owed".
+- Tests: `node scripts/test-power-grid.cjs`, `PIGCITY_PGLITE=<path> node scripts/test-power-grid-db.cjs`. Headless: 30 game days in the real page kept treasury + utility + supplier constant. Not tested: hosted database, two devices, a long real-time play-through, interaction with Builder placement by mouse.
+- Added backup reason `before-grid` to assets/js/save-history.js.

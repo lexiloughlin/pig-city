@@ -753,3 +753,14 @@ Save field: `G.needs = { v, status: { need_key: 'met' | 'unmet' | 'off' } }` hol
 | `v_daily_headlines` (view) | Headline candidates per `(player_id, town_id, game_day)` with `rank` by importance then recency | Security invoker over `gameplay_events`, so each player sees only their own rows. |
 
 The in-game paper names pigs and buildings from the event history itself (never from live state), so a renamed or removed pig keeps the name recorded at the time. Retention: events are never deleted by this feature.
+
+### Power grid (`energy_sources`, `v_grid_daily`, `v_utility_bills`, `v_grid_summary`)
+
+| Object | Purpose | Notes |
+|---|---|---|
+| `energy_sources` | Plant types: `building_type`, `build_cost`, `capacity_kw`, `storage_kwh`, `daily_cost`, `pollution`, `pattern` (steady, day, weather, storage) | Configuration. Mirrors `CONFIG.sources` in `assets/js/power-grid.js`. |
+| `v_grid_daily` | One row per game day: average supply and demand kW, peak shortfall, reserve margin, pollution score, plant cost paid and owed (cents) | From `gameplay_events` kind `grid_day`. |
+| `v_utility_bills` | One row per building per billing period: kWh, `amount_cents`, `paid_cents`, `in_grace` | From kind `utility_bill`. |
+| `v_grid_summary` | Daily grid figures plus the average bill that day | Joins the two views above. |
+
+Save field: `G.grid` (opt-in, absent for old towns) holds the battery charge, utility and supplier balances in whole cents, late and owed amounts, a small recent-readings list and open outages. Money rule: treasury + utility + supplier is constant; owed and late are promises, not money. The first three game days are free, then a bill is charged every three game days (the game year is 12 days).

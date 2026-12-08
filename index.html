@@ -633,7 +633,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         <p class="small" style="margin-top:0">Pigs eat 🌾 and drink 💧 on their own, so keep the fields and water towers going. Happy pigs earn 🪙, and every pig has a personality, a favorite snack, a best friend and a birthday. Seasons change every 3 days: rain helps gardens and water towers, winter slows the hay. Grown-up pigs can work at the Café, Salon, Toy Shop or Masaki Capital, and once Masaki Capital opens you can trade pig stocks. Click any building to upgrade it. Your town saves automatically.</p>
         <div class="btns"><button class="btn ghost" id="helpBtn2">How to play</button><button class="btn ghost" id="resetBtn">Start a new town</button></div>
         <div class="small" style="margin-top:10px"><button class="btn ghost" id="economyBetaBtn" type="button">Enable economy beta</button><div id="economyBetaStatus" style="margin-top:4px">Optional: farms, bakery stock and deliveries. Export your town first.</div></div>
-        <div class="small" style="margin-top:10px"><button class="btn ghost" id="mansionBtn" type="button">👑 Build the Pig Mansion</button><div style="margin-top:4px">A fancy home for Toki, Mochi, Poke and Miso Soup. Free, a giant 3×3 palace-style home. Needs a clear patch in Home Town.</div></div>
+        <div class="small" style="margin-top:10px"><button class="btn ghost" id="gridBtn" type="button">⚡ Enable power grid</button><div id="gridStatus" style="margin:4px 0 12px">Optional: plants, an evening peak, outages and bills. Export your town first.</div><button class="btn ghost" id="mansionBtn" type="button">👑 Build the Pig Mansion</button><div style="margin-top:4px">A fancy home for Toki, Mochi, Poke and Miso Soup. Free, a giant 3×3 palace-style home. Needs a clear patch in Home Town.</div></div>
         <div class="small" style="margin-top:10px"><label for="realTownSel"><b>Model on a real town</b></label><br><select id="realTownSel"><option value="none">None (default economy)</option></select><div id="realTownStatus" style="margin-top:4px"></div></div>
         <label class="small" for="graphicsQuality" style="display:flex;align-items:center;gap:8px;margin-top:10px">Graphics quality <select id="graphicsQuality" aria-label="Graphics quality" style="font:inherit;padding:3px 6px;border-radius:7px"><option value="performance">Performance</option><option value="balanced">Balanced</option><option value="high">High detail</option></select></label>
         <div class="small theme-song" style="margin:10px 0"><div>🎵 Theme: <b>Village Chores Quartet</b></div><div style="margin-top:5px">🔊 Sound effects: <b id="sfxStatus">Off</b> <button class="btn ghost" id="sfxToggle" type="button" style="padding:3px 9px;margin-left:5px">Turn on effects</button></div><label style="display:flex;align-items:center;gap:8px;margin-top:5px">Music volume <input id="musicVolume" type="range" min="0" max="100" step="1" value="25" aria-label="Music volume" style="width:105px;accent-color:var(--hay-deep)"><output id="musicVolumeValue" for="musicVolume">25%</output></label></div>
@@ -652,6 +652,13 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     <input type="text" id="askInput" maxlength="22" autocomplete="off" style="width:100%;font:inherit;font-size:18px;padding:8px 12px;border:2px solid var(--ink);border-radius:12px;box-sizing:border-box">
     <div class="btns" style="margin-top:14px;justify-content:flex-end"><button type="button" class="btn ghost" id="askNo">Cancel</button><button type="submit" class="btn" id="askYes">OK</button></div>
   </form>
+</div>
+<div class="overlay" id="gridBox" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="gridTitle" style="max-width:560px">
+    <h2 id="gridTitle" style="margin-top:0">⚡ Power grid</h2>
+    <div id="gridBody"></div>
+    <div class="btns" style="margin-top:14px;justify-content:space-between"><button type="button" class="btn ghost" id="gridOff">Turn grid off</button><button type="button" class="btn" id="gridClose">Close</button></div>
+  </div>
 </div>
 <div class="overlay" id="wheekBox" hidden>
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="wheekTitle" style="max-width:560px">
@@ -773,6 +780,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 <script src="assets/js/game-systems-integration.js?v=2"></script>
 <script src="assets/js/guided-tour.js"></script>
 <script src="assets/js/daily-wheek.js"></script>
+<script src="assets/js/power-grid.js"></script>
 <script src="assets/js/real-towns.js"></script>
 <script src="assets/js/real-town-economy.js"></script>
 <script src="assets/js/opening-scene.js"></script>
@@ -902,6 +910,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   }
   // Used only when every name in NAMES is taken: a real name with a suffix, never a number like "Pig 12".
   const TownEco = window.PigTownEconomy || null;
+  const PigPowerGrid = window.PigPowerGrid || null;
   function uniqueFallbackName(used) {
     for (const suffix of ['II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']) {
       const n = NAMES.find(base => !used.has(base + ' ' + suffix));
@@ -1009,10 +1018,15 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     lighthouse:{name:'Clover Lighthouse',ic:'🗼',cat:'town',cost:140,desc:'A working harbor landmark with a lighthouse keeper job. Coastal visitors stop to take photos'},
     marina:{name:'Clover Marina',ic:'⛵',cat:'town',cost:220,desc:'A 2×2 ferry and boat harbor with dock jobs. Serviced ferries bring tourism revenue'},
     seafoodshop:{name:'Clover Catch',ic:'🦐',cat:'town',cost:110,desc:'A harbor seafood shop with fishmonger jobs and busy visitor demand'},
+    gasplant:{name:'Gas Plant',ic:'🏭',cat:'power',cost:600,desc:'2×2 · steady 120 kW, a little pollution. Reliable power for the grid.'},
+    solarfarm:{name:'Solar Farm',ic:'☀️',cat:'power',cost:450,desc:'2×2 · 80 kW in daylight only, clean. Pair with a battery bank.'},
+    windfarm:{name:'Wind Farm',ic:'🌬️',cat:'power',cost:500,desc:'2×2 · up to 70 kW, uneven from day to day, clean.'},
+    batterybank:{name:'Battery Bank',ic:'🔋',cat:'power',cost:350,desc:'2×2 · stores 150 kWh of surplus power for the evening peak.'},
+    biomassplant:{name:'Hay Biomass Plant',ic:'🌾',cat:'power',cost:400,desc:'2×2 · steady 60 kW, a little pollution.'},
     pigmansion:{name:'Pig Mansion',ic:'🏯',cat:'home',cost:0,prize:'mansion',desc:'A giant 3×3 palace home for Toki, Mochi, Poke and Miso Soup'},
     beachhome:{name:'Clover Beach Home',ic:'🏖️',cat:'home',cost:95,desc:'A 2×2 coastal home for four pigs with full interior decorating'}
   });
-  const CATS = [['home', '🏡 Homes & food'], ['biz', '💼 Shops & jobs'], ['town', '⛪ Town'], ['help', '🧑‍⚕️ Helpers'], ['district', '🏘️ Districts'], ['decor', '🌷 Decor'], ['street', '🚏 Streets'], ['plan', '📐 Planning'], ['tool', '🛠️ Tools']];
+  const CATS = [['home', '🏡 Homes & food'], ['biz', '💼 Shops & jobs'], ['town', '⛪ Town'], ['help', '🧑‍⚕️ Helpers'], ['power', '⚡ Power'], ['district', '🏘️ Districts'], ['decor', '🌷 Decor'], ['street', '🚏 Streets'], ['plan', '📐 Planning'], ['tool', '🛠️ Tools']];
   const CITY_CATS = [['cdown', '🏙️ Downtown'], ['cbiz', '🏢 Businesses'], ['district', '🏘️ Districts'], ['cdecor', '🌳 City decor'], ['street', '🚏 Streets'], ['plan', '📐 Planning'], ['tool', '🛠️ Tools']];
   const SHARED_CATS = ['district', 'street']; // tabs that show in both maps (each item still says which map it belongs to)
   const DECOR = { tree: 1, flowers: .6, bench: 1, lantern: 1.2, pond: 2.5, citytree: 1, streetlamp: 1, fountain: 2.5,
@@ -2813,7 +2827,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     for (const p of G.pigs) if (!p.mainPig && OLD_NAMES.has(p.name)) { const n = NAMES.find(n => !used.has(n)); if (n) { used.add(n); p.name = n; } }
   }
 
-  const SIZE = { warehouse:2, 'lantern-night-market': 2, artstudio: 2, artgallery: 2, resorthotel:2, casino:2, resortpool:2, showstage:2, marina:2, beachhome:2, pigmansion:3, police: 2, fire: 2, church: 2, school: 2, townhall: 2, hutch: 2, hospital: 2, office: 2, pcse: 2, bbb: 2, bronsonbank: 2, misomarket: 2, wheekcoffee: 2 };
+  const SIZE = { warehouse:2, 'lantern-night-market': 2, artstudio: 2, artgallery: 2, resorthotel:2, casino:2, resortpool:2, showstage:2, marina:2, beachhome:2, pigmansion:3, gasplant:2, solarfarm:2, windfarm:2, batterybank:2, biomassplant:2, police: 2, fire: 2, church: 2, school: 2, townhall: 2, hutch: 2, hospital: 2, office: 2, pcse: 2, bbb: 2, bronsonbank: 2, misomarket: 2, wheekcoffee: 2 };
   const sz = t => SIZE[t] || 1;
   const PER_CASTLE = 4;
   const capacity = () => G.buildings.filter(b => b.type === 'hutch' || b.type === 'beachhome' || b.type === 'pigmansion').reduce((n, b) => n + capOf(b), 0) + (G.pigs.some(p => p.mainPig) ? 1 : 0); // +1: a reserved bed for the player's Main Pig
@@ -3062,7 +3076,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 
   let resSig = '';
   function hudRes() {
-    if(window.syncRealTownPicker)window.syncRealTownPicker();const eb=$('economyBetaBtn');if(eb){eb.disabled=economyEnabled()||readOnly||saveLocked||!!life;eb.textContent=economyEnabled()?'Economy beta enabled':'Enable economy beta';$('economyBetaStatus').textContent=economyEnabled()?'Experimental: farm reserves, bakery production and warehouse deliveries.':'Optional: farms, bakery stock and deliveries. Export your town first.';}
+    if(window.syncRealTownPicker)window.syncRealTownPicker();if(window.syncGridBtn)window.syncGridBtn();const eb=$('economyBetaBtn');if(eb){eb.disabled=economyEnabled()||readOnly||saveLocked||!!life;eb.textContent=economyEnabled()?'Economy beta enabled':'Enable economy beta';$('economyBetaStatus').textContent=economyEnabled()?'Experimental: farm reserves, bakery production and warehouse deliveries.':'Optional: farms, bakery stock and deliveries. Export your town first.';}
     const low = v => v < 4 ? ' warn' : '';
     const cap = capacity();
     const html =
@@ -3741,7 +3755,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   const checkpointReason = {
     auto: 'Autosave', manual: 'Manual backup', 'before-import': 'Before import', 'before-restore': 'Before restore',
     'before-cloud': 'Before switching cloud towns', 'before-reset': 'Before reset', 'before-migration': 'Before a game update',
-    'before-construction': 'Before construction', 'before-economy': 'Before economy beta',
+    'before-construction': 'Before construction', 'before-economy': 'Before economy beta', 'before-grid': 'Before power grid',
   };
   $('checkpointDialog').addEventListener('keydown', event => event.stopPropagation());
   const backupButton = document.createElement('button');
@@ -3817,6 +3831,78 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     try {archiveCurrent('before-economy');}catch(e){toast('Backup could not be saved. Export your town and free storage before enabling.');return;}
     G.economyBeta=true;save();drawTools();renderBld();hudRes();toast('Economy beta enabled for this town. Build connected farms, a bakery and optional warehouse.');
   });
+  // ---- Power grid (assets/js/power-grid.js): opt-in per town. Bills move coins from the treasury to the utility; the
+  // utility pays plant running costs to a supplier account. History goes to the existing event log. ----
+  const gridOn = () => !!(G.grid && G.grid.on && PigPowerGrid);
+  const gridKey = (b, map) => (b.map || map) + ':' + b.x + ',' + b.y;
+  function gridLoads() {
+    const loads = [];
+    for (const [list, map] of [[G.buildings, 'home'], [G.city || [], 'city']]) for (const b of list) {
+      const p = PigPowerGrid.profile(b, !!JOBS[b.type], !!(PROFILE[b.type] && PROFILE[b.type].spend));
+      if (p.kw > 0) loads.push({ id: gridKey(b, map), type: b.type, kw: p.kw, priority: p.priority, b });
+    }
+    return loads;
+  }
+  function gridTick() {
+    const g = G.grid; if (!g || !g.on || readOnly || saveLocked || !PigPowerGrid) return;
+    const HOUR = DAY / 24, idx = Math.floor((G.clock || 0) / HOUR);
+    if (g.hour_index === null || g.hour_index === undefined) g.hour_index = idx;
+    let n = 0; if (idx - g.hour_index > 48) g.hour_index = idx - 48; // long absences catch up at most two days
+    while (g.hour_index < idx && n++ < 48) {
+      g.hour_index++;
+      const hour = ((g.hour_index % 24) + 7) % 24, day = Math.floor(g.hour_index / 24) + 1;
+      const plants = PigPowerGrid.plantsOf(G.buildings), loads = gridLoads();
+      const r = PigPowerGrid.step(g, { loads, plants, hour, day });
+      (g.recent = g.recent || []).push(r.reading); if (g.recent.length > 24) g.recent.shift();
+      for (const l of r.started) { trackEvent('power_outage', null, { cause: 'shortfall' }, l.b); }
+      for (const l of r.ended) if (l.b) trackEvent('power_restored', null, {}, l.b);
+      if (r.started.length && g.warnedDay !== day) { g.warnedDay = day; toast(`⚡ ${PigPowerGrid.message(r.reading)} Build a plant or battery in the Power tab.`); }
+      if (hour === 6) { // the game day rolls over at 7:00; close the books
+        const s = PigPowerGrid.endDay(g, { plants, day });
+        trackEvent('grid_day', null, s);
+        if (day - g.last_bill_day >= PigPowerGrid.CONFIG.billing_days) {
+          const treasury = Math.round(G.coins * 100), res = PigPowerGrid.bill(g, { day, treasuryCents: treasury });
+          G.coins = (treasury - res.paid_cents) / 100;
+          const byId = new Map(loads.map(l => [l.id, l.b]));
+          for (const b of res.bills) { const bb = byId.get(b.id); if (bb) trackEvent('utility_bill', null, { kwh: b.kwh, amount_cents: b.amount_cents, paid_cents: res.total_cents ? Math.round(b.amount_cents * res.paid_cents / res.total_cents) : 0, in_grace: res.in_grace }, bb); }
+          if (!res.in_grace && res.total_cents) toast(`⚡ Utility bill: ${(res.paid_cents / 100).toFixed(2)} 🪙 paid${res.late_cents ? `, ${(res.late_cents / 100).toFixed(2)} late` : ''}.`);
+          hudRes();
+        }
+      }
+    }
+  }
+  function renderGrid() {
+    const g = G.grid, P = PigPowerGrid; if (!g) return;
+    const plants = P.plantsOf(G.buildings), last = (g.recent || [])[g.recent.length - 1], out = Object.keys(g.outages || {});
+    const counts = {}; for (const p of plants) counts[p.name] = (counts[p.name] || 0) + 1;
+    const bars = (g.recent || []).map((r, i) => { const m = Math.max(1, ...g.recent.map(x => Math.max(x.supply_kw, x.demand_kw))), x = 6 + i * 22; return `<rect x="${x}" y="${70 - 66 * r.supply_kw / m}" width="9" height="${66 * r.supply_kw / m}" fill="#6fae3e"/><rect x="${x + 10}" y="${70 - 66 * r.demand_kw / m}" width="9" height="${66 * r.demand_kw / m}" fill="${r.shortfall_kw > 0 ? '#e0483f' : '#f2b134'}"/>`; }).join('');
+    const names = out.map(id => { const [m, xy] = id.split(':'), [x, y] = xy.split(',').map(Number), b = (m === 'city' ? G.city : G.buildings).find(q => q.x === x && q.y === y); return b ? B[b.type].name : null; }).filter(Boolean);
+    $('gridBody').innerHTML = `<p style="margin:0 0 8px"><b>${P.message(last)}</b></p>`
+      + `<svg viewBox="0 0 ${6 + 24 * 22} 76" width="100%" height="76" role="img" aria-label="Supply versus demand, last 24 hours">${bars}</svg><div class="small">Green: supply · amber: demand · red: short · last 24 game hours</div>`
+      + `<div class="small" style="margin-top:8px">Plants: ${Object.keys(counts).length ? Object.entries(counts).map(([k, v]) => `${v}× ${k}`).join(', ') : 'none (a small town connection of ' + P.CONFIG.town_connection_kw + ' kW keeps the lights on)'}<br>Battery: ${Math.round(g.battery_kwh)} kWh · Utility balance: ${(g.utility_cents / 100).toFixed(2)} 🪙${g.late_cents ? ` · Late bills: ${(g.late_cents / 100).toFixed(2)} 🪙` : ''}${g.owed_cents ? ` · Plant costs owed: ${(g.owed_cents / 100).toFixed(2)} 🪙` : ''}<br>Billing every ${P.CONFIG.billing_days} game days; the first ${P.CONFIG.grace_days} days are free.</div>`
+      + `<div class="small" style="margin-top:8px"><b>${names.length ? 'Dark right now: ' + names.slice(0, 8).join(', ') : 'No outages right now.'}</b></div>`;
+  }
+  (function gridUi() {
+    const btn = $('gridBtn'); if (!btn) return; let was = null;
+    window.syncGridBtn = () => { btn.textContent = gridOn() ? '⚡ Open grid panel' : '⚡ Enable power grid'; btn.disabled = readOnly || saveLocked || !!life; $('gridStatus').textContent = gridOn() ? 'On for this town. Plants are in the ⚡ Power tab.' : 'Optional: plants, an evening peak, outages and bills. Export your town first.'; };
+    const open = () => { renderGrid(); was = paused; $('gridBox').hidden = false; $('gridClose').focus(); };
+    const close = () => { if ($('gridBox').hidden) return; $('gridBox').hidden = true; was = null; };
+    btn.addEventListener('click', async () => {
+      if (readOnly || saveLocked || life) return;
+      if (gridOn()) return open();
+      if (!await askYes('Turn on the experimental power grid for this town? Export a town backup first. Buildings will draw power and a bill is charged every few days after a free start. Turn it off any time.', 'Enable grid')) return;
+      if (readOnly || saveLocked || life || gridOn()) return;
+      try { archiveCurrent('before-grid'); } catch (e) { toast('Backup could not be saved. Export your town and free storage before enabling.'); return; }
+      if (!G.grid) G.grid = PigPowerGrid.newGrid(dayNum()); else { G.grid.on = true; G.grid.hour_index = null; G.grid.since_day = dayNum(); G.grid.last_bill_day = dayNum(); }
+      G.grid.hour_index = Math.floor((G.clock || 0) / (DAY / 24));
+      save(); drawTools(); renderBld(); window.syncGridBtn(); toast('Power grid on. The first days are free; build plants in the ⚡ Power tab.');
+    });
+    $('gridClose').addEventListener('click', close);
+    $('gridOff').addEventListener('click', () => { if (!G.grid) return; G.grid.on = false; G.grid.outages = {}; save(); close(); drawTools(); renderBld(); window.syncGridBtn(); toast('Power grid off. Nothing was removed.'); });
+    $('gridBox').addEventListener('click', e => { if (e.target === $('gridBox')) close(); });
+    $('gridBox').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
+    window.syncGridBtn();
+  })();
   function buildMansion() {
     if (readOnly || saveLocked || life) return toast('Open a writable town to build the mansion.');
     if (G.buildings.some(isMansion)) return toast('The Pig Mansion is already built.');
@@ -5368,7 +5454,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   }
 
   // ---------- views ----------
-  const curCats = () => view === 'park' ? PARK_CATS : view === 'city' ? CITY_CATS : view === 'inside' ? (isHome(insideB) ? HOUSE_CATS : IN_CATS) : CATS;
+  const curCats = () => view === 'park' ? PARK_CATS : view === 'city' ? CITY_CATS : view === 'inside' ? (isHome(insideB) ? HOUSE_CATS : IN_CATS) : CATS.filter(c => c[0] !== 'power' || (G.grid && G.grid.on));
   const TD = k => view === 'inside' ? F[k] : B[k];
   function drawTabs() {
     tabsEl.innerHTML = '';
@@ -7100,6 +7186,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if (VacationIsland.types.includes(b.type)) return b.type==='resorthotel' ? 140+L(b)*20 : ({casino:80,resortpool:30,showstage:60,palm:55,resortsign:85})[b.type];
     if (CloverCoast.types.includes(b.type)) return ({ lighthouse: 128, marina: 36, seafoodshop: 48, beachhome: 76 })[b.type];
     if (b.type === 'pigmansion') return 128;
+    if (PigPowerGrid && PigPowerGrid.BY_BUILDING[b.type]) return ({ gasplant: 70, solarfarm: 34, windfarm: 110, batterybank: 40, biomassplant: 62 })[b.type];
     const l = L(b) - 1;
     const H = ({ hutch: [80, 84, 116], hospital: [44, 56, 68], vet: [50, 50, 50], bank: [60, 70, 120], 'popcorn-kiosk': [52, 64, 72], 'clover-produce-stand': [52, 64, 72], 'sizzle-hotpot': [52, 64, 72], 'lantern-night-market': [48, 48, 48], cafe: [52, 64, 72], salon: [50, 62, 70], toys: [52, 64, 72], sitter: [36, 40, 44], roomba: [12, 12, 12], water: [48, 52, 50], hay: [10, 18, 30], garden: [10, 10, 30], park: [40, 40, 40], tree: [46, 46, 46], citytree: [46, 46, 46], flowers: [10, 10, 10], bench: [22, 22, 22], lantern: [42, 42, 42], streetlamp: [46, 46, 46], pond: [8, 8, 8], fountain: [32, 32, 32], office: [124, 148, 172], factory: [48, 50, 52], market: [30, 34, 36], sushi: [36, 40, 44], dealer: [32, 36, 40], pcse: [80, 92, 104], bbb: [180, 206, 232],
       finoffice: [72, 94, 116], hedge: [16, 16, 16], planter: [18, 18, 18], table: [30, 30, 30], busstop: [36, 36, 36], parkedcar: [18, 18, 18], mailbox: [22, 22, 22], trash: [18, 18, 18], coffeecart: [34, 34, 34], tunnel: [16, 16, 16], statue: [46, 46, 46], ticker: [44, 44, 44],
@@ -7288,6 +7375,41 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   }
 
   // ---------- the downtown landmarks ----------
+  // Power plants: simple readable shapes on a pale concrete pad.
+  function plantPad(c, o, shadowH) { poly(c, [IP(o, 0, 0), IP(o, 2, 0), IP(o, 2, 2), IP(o, 0, 2)], '#a8cb82', EDGE); shadowQ(c, o, .1, .1, 1.8, 1.8, shadowH); box(c, o, .08, .08, 1.84, 1.84, 0, 3, '#d9d5cc'); }
+  const PLANT_ART = {
+    gasplant(c, b, o) {
+      plantPad(c, o, 60); box(c, o, .25, .35, 1.5, 1.1, 3, 26, '#b9c2c9'); box(c, o, .25, 1.45, 1.5, .1, 3, 26, '#8f9aa2');
+      windowsL(c, o, 1.45, .35, 1.7, 10, 22, 4, 1, .15);
+      for (const u of [.5, 1.0]) { cyl(c, o, u, .8, .17, 29, 30, '#d7d2c8'); box(c, o, u - .17, .63, .34, .34, 59, 3, '#c0392b'); }
+      cyl(c, o, 1.55, 1.7, .22, 3, 18, '#9fb4c0'); const t = G.time || 0;
+      for (const u of [.5, 1.0]) { const [sx, sy] = IP(o, u, .8, 66 + (t * 8 + u * 9) % 14); c.fillStyle = 'rgba(235,235,235,.6)'; ell(c, sx, sy, 6, 4); c.fill(); }
+    },
+    solarfarm(c, b, o) {
+      plantPad(c, o, 24);
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const u = .2 + i * .6, v = .25 + j * .85;
+        poly(c, [IP(o, u, v, 10), IP(o, u + .5, v, 10), IP(o, u + .5, v + .7, 20), IP(o, u, v + .7, 20)], '#2c4a8a', EDGE);
+        c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = .8; const a = IP(o, u + .25, v, 10), d = IP(o, u + .25, v + .7, 20); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(d[0], d[1]); c.stroke(); }
+    },
+    windfarm(c, b, o) {
+      plantPad(c, o, 70); const t = G.time || 0;
+      for (const [u, v, k] of [[.6, .6, 1], [1.4, 1.3, .8]]) {
+        cyl(c, o, u, v, .06 * k, 3, 80 * k, '#f4f1ea'); const [hx, hy] = IP(o, u, v, 83 * k);
+        c.strokeStyle = '#f4f1ea'; c.lineWidth = 3; c.lineCap = 'round';
+        for (let i = 0; i < 3; i++) { const a = t * 1.6 + u * 3 + i * 2.094; c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx + Math.cos(a) * 24 * k, hy + Math.sin(a) * 24 * k); c.stroke(); }
+        c.fillStyle = '#d6d0c6'; ell(c, hx, hy, 3.5, 3.5); c.fill(); }
+    },
+    batterybank(c, b, o) {
+      plantPad(c, o, 34);
+      for (let i = 0; i < 3; i++) { const u = .2 + i * .6; box(c, o, u, .35, .5, .9, 3, 24, '#5aa774'); box(c, o, u + .05, 1.22, .4, .06, 8, 12, '#3f7d56'); const [lx, ly] = IP(o, u + .25, 1.28, 26); c.fillStyle = '#f2d04a'; c.font = 'bold 11px sans-serif'; c.textAlign = 'center'; c.fillText('⚡', lx, ly); }
+      box(c, o, .2, 1.5, 1.6, .3, 3, 10, '#c9ccd0');
+    },
+    biomassplant(c, b, o) {
+      plantPad(c, o, 52); cyl(c, o, .55, .65, .3, 3, 44, '#d9c07a'); cyl(c, o, .55, .65, .31, 47, 5, '#b99a4c');
+      box(c, o, 1.0, .3, .8, .9, 3, 22, '#cfd5d9'); cyl(c, o, 1.6, 1.55, .1, 3, 34, '#9fb4c0');
+      for (let i = 0; i < 3; i++) { const [hx, hy] = IP(o, .35 + i * .5, 1.55, 6 + i % 2 * 3); c.fillStyle = '#e8c65c'; ell(c, hx, hy, 9, 6); c.fill(); c.strokeStyle = INK; c.lineWidth = 1; c.stroke(); }
+    }
+  };
   const DT_ART = {
     // Bronson Bank: a navy tower with gold trim on a cream stone base, setbacks, a gold crown and spire,
     // a columned entrance on a little plaza with flags, and the gold pig medallion on both faces.
@@ -8521,7 +8643,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         for (let i = 0; i < 5; i++) { const [fx, fy] = IP(o, .1 + i * .2, .08, 2 + Math.sin(t * 3 + i) * 1); c.fillStyle = ['#f48fb1', '#f7d36b', '#9fe0ff', '#c4f0a0'][i % 4]; c.beginPath(); c.moveTo(fx, fy); c.lineTo(fx + 5, fy - 2); c.lineTo(fx, fy - 4); c.closePath(); c.fill(); }
         break;
       }
-      default: if (DT_ART[b.type]) DT_ART[b.type](c, b, o); else if (B[b.type] && B[b.type].unknown) drawMystery(c, o); else sprite(c, o, b, n);
+      default: if (PLANT_ART[b.type]) PLANT_ART[b.type](c, b, o); else if (DT_ART[b.type]) DT_ART[b.type](c, b, o); else if (B[b.type] && B[b.type].unknown) drawMystery(c, o); else sprite(c, o, b, n);
     }
     if (lv === 2 && !DECOR[b.type] && b.type !== 'hutch') { const [x, y] = IP(o, n / 2, n / 2, htOf(b) + 8); c.fillStyle = '#e9b93b'; c.save(); c.translate(x, y); star(c, 0, 0, 4); c.restore(); }
     if (lv === 3 && !DECOR[b.type]) { const [x, y] = IP(o, n / 2, n / 2, htOf(b) + 10); c.globalAlpha = .5 + .5 * Math.sin(t * 3 + b.x); c.font = '10px sans-serif'; c.textAlign = 'center'; c.fillText('✨', x + 10, y); c.globalAlpha = 1; }
@@ -12673,6 +12795,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   }
   simulation = new PigSimulation.Clock();
   simulation.every('production', .5, productionTick);
+  simulation.every('grid', 1, gridTick);
   simulation.every('arts', 1, artTick);
   simulation.every('enhancements', 1, dt => {
     if (gameSystemsReady) {

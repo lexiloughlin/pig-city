@@ -82,3 +82,7 @@ See [Feature dependencies](FEATURE_DEPENDENCIES.md), [Migration roadmap](DATABAS
 ## Daily Wheek (events log reuse)
 
 The Daily Wheek reuses `gameplay_events` as its event log and adds only `event_types` and `v_daily_headlines` ([migration](supabase/migrations/20261208080000_event_types_daily_wheek.sql)), drafted and tested locally, not applied to the hosted project. Headlines are derived from recorded events only; there is no backfill of history and no invented story. The "📰 Wheek" panel (`assets/js/daily-wheek.js`) reads the local event store, so it works offline and for signed-out play.
+
+## Power grid
+
+Built on the existing event log with one configuration table and three views ([migration](supabase/migrations/20261208090000_power_grid.sql)), tested locally, not applied to the hosted project. The simulation state lives in the town save (`G.grid`) and is opt-in; the log is client-reported like the rest of gameplay telemetry and is not a cheat-proof ledger.

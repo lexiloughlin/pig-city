@@ -41,3 +41,13 @@ Work through these gates in order. Link evidence from the feature change, and re
 | Backend and frontend | `daily-wheek.js` writer, "📰 Wheek" panel with archive by day, classifieds, pig of the week |
 | Tests | `test-daily-wheek.cjs`, `test-daily-wheek-db.cjs`, headless screenshot |
 | Not done | Hosted migration, two-device cloud check, weather box, stored issues (derived instead) |
+
+## Power grid
+
+| Step | Result |
+|---|---|
+| Design and database | `energy_sources`, views, rollback noted; hosted apply pending approval |
+| Logic | `power-grid.js`: supply, demand, priority shedding, battery, daily plant costs, billing with grace, late and owed amounts |
+| Frontend | Power tab (5 plants), grid panel with 24-hour chart, enable and turn-off |
+| Tests | `test-power-grid.cjs` (30-day conservation), `test-power-grid-db.cjs`, headless 30-day run and screenshots |
+| Not done | Building power-status chip and map overlay, darkened windows, Mayor Energy card, hosted migration, two-device check |

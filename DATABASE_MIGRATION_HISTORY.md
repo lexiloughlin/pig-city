@@ -111,3 +111,11 @@ The migration was verified against a disposable PostgreSQL database. Hosted roll
 - Local test: `scripts/test-daily-wheek-db.cjs` (PGlite, idempotent re-run, ranking, per-account isolation, read-only event types, signed-out denied) and `scripts/test-daily-wheek.cjs` (writer module and seed-versus-template match).
 - Rollback: `drop view public.v_daily_headlines; drop table public.event_types;`.
 - Hosted status: NOT applied to the hosted project. Apply only after approval and a backup.
+
+### 20261208090000: power grid and utility bills
+
+`20261208090000_power_grid.sql` adds `energy_sources` (plant configuration, read-only to players, seed equals `CONFIG` in `assets/js/power-grid.js`), four `event_types` rows, and three security-invoker views over the existing `gameplay_events` log: `v_grid_daily`, `v_utility_bills`, `v_grid_summary`. History is written through the existing ingestion path (event kinds `grid_day`, `utility_bill`, `power_outage`, `power_restored`), so there is no new write path.
+
+- Local test: `scripts/test-power-grid-db.cjs` (PGlite) and `scripts/test-power-grid.cjs` (engine).
+- Rollback: `drop view public.v_grid_summary, public.v_utility_bills, public.v_grid_daily; drop table public.energy_sources; delete from public.event_types where code in ('grid_day','utility_bill','power_outage','power_restored');`
+- Hosted status: NOT applied. Apply only after approval and a backup. Depends on the Daily Wheek migration (`event_types`).
