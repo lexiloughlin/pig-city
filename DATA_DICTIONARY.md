@@ -613,3 +613,7 @@ Save field: `G.progression = { v, mode, origin, level, marks, met, done, owned, 
 | `gameplay_city_need_status` (view) | Latest recorded status per need per town, with the need's name and icon | — | Same owner scoping. |
 
 Save field: `G.needs = { v, status: { need_key: 'met' | 'unmet' | 'off' } }` holds only the statuses last announced, so a change is recorded once and not again after a reload. It is not a stored total; the current status is always recomputed.
+
+### City Journey Level 11
+
+`city_level_requirements.metric = city_commuters` counts distinct numeric resident IDs assigned to eligible Job City workplace coordinates in the accepted checkpoint. `params.types` holds the hiring catalog. A `building_count` requirement with `params.map = city` reads the Job City building list. `towns.state.progression.rulesVersion` distinguishes catalog releases within save format 1. All fields use the existing town ownership, access, history and retention rules.

@@ -12878,6 +12878,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       PigCityJourney.start({
         getState: () => G, isReadOnly: () => readOnly || saveLocked, save, backup: reason => archiveCurrent(reason), toast, sfx, celebrate, askYes,
         track: (kind, data) => trackEvent(kind, null, data),
+        showResident: id => selectRenderedPig({ id }),
         catalog: { B, F }, hasThumb, thumb: (kind, key, cv) => (kind === 'furniture' ? furnThumb(key, cv) : bldThumb(key, cv)),
         needs: () => cityNeeds, needTypes: Object.fromEntries(PigCityNeeds.NEEDS.map(n => [n.key, n.types])),
         refresh: what => { hudRes(); if (what === 'all') { drawTools(); goalSig = ''; hudGoals(); syncBaby(); } },

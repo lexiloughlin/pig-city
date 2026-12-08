@@ -3,7 +3,7 @@
 // database definitions cannot drift from the rules the game runs.
 //
 //   node scripts/build-city-progression-sql.cjs            print the INSERT statements
-//   node scripts/build-city-progression-sql.cjs --write    write the three definition-row migrations
+//   node scripts/build-city-progression-sql.cjs --write    validate the immutable original migration files before writing
 const fs = require('node:fs');
 const path = require('node:path');
 const P = require('../assets/js/city-progression');
@@ -54,6 +54,11 @@ function build() {
 if (require.main === module) {
   const files = build();
   if (process.argv.includes('--write')) {
+    for (const [name, sql] of Object.entries(files)) {
+      const target = path.join(DIR, name);
+      if (fs.existsSync(target) && fs.readFileSync(target, 'utf8') !== sql)
+        throw Error('Applied definition files are immutable. Add a new versioned migration for rule changes.');
+    }
     for (const [name, sql] of Object.entries(files)) fs.writeFileSync(path.join(DIR, name), sql);
     console.log('city progression: wrote ' + Object.keys(files).join(', '));
   } else process.stdout.write(Object.values(files).join('\n'));

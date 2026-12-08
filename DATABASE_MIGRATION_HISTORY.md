@@ -97,3 +97,7 @@ Seven files, `20261207010000` to `20261207010600`, all additive: nine `city_*` d
 ## Hosted backup of 2026-12-06
 
 Schema `pigcity_backup_20261206` in the hosted project: a copy of each of the 31 `public` tables as they were before the three rollouts above (7,253 rows), and the tables `_functions`, `_policies`, `_triggers`, `_views`, `_migrations` and `_manifest`. RLS is on and no client role has access. The two towns and all 29 `town_versions` rows were compared with their copies and are identical. It is a point-in-time copy inside the same database, not an off-site backup. Drop it with `drop schema pigcity_backup_20261206 cascade;` once the release has settled.
+
+### Commuter Town · 20261208010000
+
+Prepared on the expansion branch and replayed against disposable PostgreSQL. Rules v2 activates Level 11, moves the market unlock to Level 10 and adds city-scoped workplace and building metrics. Deployment follows the Levels 1–10 release. Existing checkpoints, unlock records and reward claims are retained.

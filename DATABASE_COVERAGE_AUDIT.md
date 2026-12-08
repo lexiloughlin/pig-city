@@ -71,3 +71,5 @@ The active reporting path is independent of the save. `gameplay-tracking.js` emi
 - The browser pushes whole-save snapshots every thirty seconds when linked and dirty. Local saves run approximately every five seconds. Telemetry sync batches up to 200 events and retries. The push and telemetry writes are separate and can succeed independently. The adoption path must define ordering, restore invalidation, deduplication and conflict contracts before clients read a relational state as current.
 
 See [Feature dependencies](FEATURE_DEPENDENCIES.md), [Migration roadmap](DATABASE_EXPANSION_ROADMAP.md), [Master architecture](MASTER_DATABASE_ARCHITECTURE.md) and [Migration history](DATABASE_MIGRATION_HISTORY.md) for rollout, live verification and acceptance status.
+
+Commuter Town uses the existing versioned checkpoint, progression verification and reward-claim tables. Level 11 reads real city workplaces and occupied job assignments, with identical JavaScript and PostgreSQL fixtures. No new relation or persistent per-resident counter is required.
