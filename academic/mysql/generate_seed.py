@@ -149,14 +149,15 @@ accounts, acc_of_cit, acc_of_biz = [], {}, {}
 aid = 0
 for c in citizens:
     aid += 1; acc_of_cit[c[0]] = aid; accounts.append([aid, c[0], None, None, "checking", 0])
-for b in businesses:
-    aid += 1; acc_of_biz[b[0]] = aid; accounts.append([aid, None, b[0], None, "business", 0])
+for business in businesses:
+    aid += 1; acc_of_biz[business[0]] = aid; accounts.append([aid, None, business[0], None, "business", 0])
 treasury = {}
 for city in (1, 2, 3):
     aid += 1; treasury[city] = aid; accounts.append([aid, None, None, city, "treasury", 0])
 bal = {a[0]: 0 for a in accounts}
 
-txns, visits = [], []
+txns: list[tuple[int, int | None, int | None, str, int, int, str]] = []
+visits: list[tuple[int, int, int | None, int | None, int]] = []
 def txn(frm, to, kind, amt, day, memo):
     if frm is not None and bal[frm] < amt: return None
     if frm is not None: bal[frm] -= amt
@@ -164,18 +165,18 @@ def txn(frm, to, kind, amt, day, memo):
     txns.append((len(txns) + 1, frm, to, kind, amt, day, memo)); return len(txns)
 
 role_by_id = {r[0]: r for r in roles}
-prods_by_biz = {}
+prods_by_biz: dict[int, list[tuple]] = {}
 for p in products: prods_by_biz.setdefault(p[1], []).append(p)
 for city in (1, 2, 3): txn(None, treasury[city], "grant", 300 if city == 1 else 100, 1, "Founding grant")
 for c in citizens: txn(None, acc_of_cit[c[0]], "grant", 20, c[10], "Welcome coins")
-for b in businesses: txn(None, acc_of_biz[b[0]], "grant", 60, b[5], "Working capital")
+for business in businesses: txn(None, acc_of_biz[business[0]], "grant", 60, business[5], "Working capital")
 shoppers = [c[0] for c in citizens if c[1] == 1]
 for day in range(1, DAY + 1):
     for cit, role, start, end in employments:           # wages
         if start <= day and (end is None or day <= end):
             r = role_by_id[role]; txn(acc_of_biz[r[1]], acc_of_cit[cit], "wage", r[3], day, r[2] + " wage")
     for _ in range(15):                                  # purchases (skipped when the pig cannot afford it)
-        open_now = [b for b in businesses if b[5] <= day and b[0] in prods_by_biz and b[0] <= 12]   # sample-city businesses only
+        open_now = [business for business in businesses if business[5] <= day and business[0] in prods_by_biz and business[0] <= 12]   # sample-city businesses only
         if not open_now: continue
         cit = R.choice(shoppers); biz = R.choice(open_now)
         if next(c for c in citizens if c[0] == cit)[10] > day: continue
@@ -183,8 +184,8 @@ for day in range(1, DAY + 1):
         t = txn(acc_of_cit[cit], acc_of_biz[biz[0]], "purchase", p[3], day, p[2])
         visits.append((biz[0], cit, p[0] if t else None, t, day))
     if day % 3 == 0:                                     # business tax
-        for b in businesses:
-            if b[5] <= day and b[0] <= 12: txn(acc_of_biz[b[0]], treasury[1], "tax", 2, day, "Business tax")
+        for business in businesses:
+            if business[5] <= day and business[0] <= 12: txn(acc_of_biz[business[0]], treasury[1], "tax", 2, day, "Business tax")
 for bid, lv, _, c, day in upgrades:
     if bid < 25: txn(treasury[1], None, "upgrade", c, day, f"Upgrade building {bid} to level {lv + 1}")
 for a in accounts: a[5] = bal[a[0]]
@@ -213,7 +214,7 @@ daily = []
 tbal = 0
 for day in range(1, DAY + 1):
     pop = sum(1 for c in citizens if c[1] == 1 and c[10] <= day)
-    emp = len({cit for cit, role, s, e in employments if s <= day and (e is None or day <= e)})
+    emp = len({employment[0] for employment in employments if employment[2] <= day and (employment[3] is None or day <= employment[3])})
     for t in txns:
         if t[5] == day:
             if t[2] == treasury[1]: tbal += t[4]

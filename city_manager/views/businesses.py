@@ -25,7 +25,9 @@ def page() -> None:
         st.caption("Revenue = sales paid in. Expenses = wages and tax paid out. Profit = revenue − expenses. Start-up grants are not revenue.")
 
     names = {b["business_id"]: b["business_name"] for b in all_biz}
-    biz_id = st.selectbox("Business", list(names), format_func=names.get, key="biz_id")
+    biz_id = st.selectbox("Business", list(names), format_func=lambda business_id: names[business_id], key="biz_id")
+    if biz_id is None:
+        return
     biz = next(b for b in all_biz if b["business_id"] == biz_id)
     detail = crud.business_detail(user, city_id, biz_id)
     st.subheader(f"{biz['business_name']}")
@@ -49,13 +51,16 @@ def page() -> None:
             st.markdown("**Change price or stock**")
             if detail["products"]:
                 labels = {p["product_id"]: p["name"] for p in detail["products"]}
-                pid = st.selectbox("Product", list(labels), format_func=labels.get, key=f"prod_edit_{biz_id}")
-                cur = next(p for p in detail["products"] if p["product_id"] == pid)
+                pid = st.selectbox("Product", list(labels), format_func=lambda product_id: labels[product_id], key=f"prod_edit_{biz_id}")
+                if pid is None:
+                    return
+                selected_product_id: int = pid
+                cur = next(p for p in detail["products"] if p["product_id"] == selected_product_id)
                 with st.form(f"prod_update_{pid}"):
                     price = st.number_input("Price (coins)", 0, 10000, int(cur["price_coins"]))
                     stock = st.number_input("Stock", 0, 100000, int(cur["stock_qty"]))
                     if st.form_submit_button("Save", disabled=not ui.writable()):
-                        ui.attempt(lambda: crud.update_product(user, city_id, biz_id, pid, price, stock), "biz", f"{labels[pid]} was updated.")
+                        ui.attempt(lambda: crud.update_product(user, city_id, biz_id, selected_product_id, price, stock), "biz", f"{labels[selected_product_id]} was updated.")
             else:
                 st.caption("Nothing to change yet.")
         with add:
@@ -66,7 +71,7 @@ def page() -> None:
                     price = st.number_input("Price (coins)", 0, 10000, 3)
                     stock = st.number_input("Stock", 0, 100000, 10)
                     if st.form_submit_button("Add", disabled=not ui.writable()):
-                        ui.attempt(lambda: crud.create_product(user, city_id, biz_id, name, price, stock), "biz", f"{name.strip()} was added.")
+                        ui.attempt(lambda: crud.create_product(user, city_id, biz_id, name or "", price, stock), "biz", f"{(name or '').strip()} was added.")
             else:
                 st.caption("Only admins can add products.")
         with remove:
@@ -75,7 +80,9 @@ def page() -> None:
                 st.caption("Only admins can remove products.")
             elif detail["products"]:
                 labels = {p["product_id"]: p["name"] for p in detail["products"]}
-                pid = st.selectbox("Product", list(labels), format_func=labels.get, key=f"prod_del_{biz_id}")
+                pid = st.selectbox("Product", list(labels), format_func=lambda product_id: labels[product_id], key=f"prod_del_{biz_id}")
+                if pid is None:
+                    return
                 sure = st.checkbox("Yes, remove it", key=f"prod_sure_{pid}")
                 if st.button("Remove", disabled=not (sure and ui.writable()), key=f"prod_remove_{biz_id}"):
                     ui.attempt(lambda: crud.delete_product(user, city_id, biz_id, pid), "biz", f"{labels[pid]} was removed. Past sales are kept.")

@@ -1,0 +1,11 @@
+{
+  "extraPaths": [
+    "city_manager"
+  ],
+  "venvPath": ".",
+  "venv": ".venv",
+  "reportUnusedImport": "none",
+  "reportUnusedParameter": "none",
+  "reportUnusedVariable": "none",
+  "typeCheckingMode": "basic"
+}

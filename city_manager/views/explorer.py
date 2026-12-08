@@ -45,7 +45,7 @@ def page() -> None:
     with quality:
         counts = []
         for t in base:                                   # names come from information_schema, not from user input
-            counts.append({"table": t, "rows": db.one(f"SELECT COUNT(*) AS n FROM `{t}`")["n"]})
+            counts.append({"table": t, "rows": db.required_one(f"SELECT COUNT(*) AS n FROM `{t}`")["n"]})
         ui.table(counts)
         checks = {
             "Guinea pigs without a home": "SELECT COUNT(*) AS n FROM citizens WHERE household_id IS NULL",
@@ -57,4 +57,4 @@ def page() -> None:
                 (SELECT COALESCE(SUM(amount_coins), 0) FROM transactions WHERE to_account_id = a.account_id) - (SELECT COALESCE(SUM(amount_coins), 0) FROM transactions WHERE from_account_id = a.account_id)""",
         }
         st.subheader("Data quality checks (all cities)")
-        ui.table([{"check": label, "rows found": db.one(sql)["n"]} for label, sql in checks.items()])
+        ui.table([{"check": label, "rows found": db.required_one(sql)["n"]} for label, sql in checks.items()])

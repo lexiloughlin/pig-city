@@ -10,11 +10,11 @@ def page() -> None:
     user, city = ui.user(), ui.city()
     auth.require(user, "read", city["city_id"])
     p = {"city": city["city_id"]}
-    info = db.one("SELECT city_name, current_day, treasury_coins FROM v_cities WHERE city_id = :city", p)
+    info = db.required_one("SELECT city_name, current_day, treasury_coins FROM v_cities WHERE city_id = :city", p)
     jobs = db.one("SELECT population, employed, unemployed, unemployment_rate_pct FROM v_employment_summary WHERE city_id = :city", p) or {}
-    homes = db.one("""SELECT COUNT(*) AS buildings, COALESCE(SUM(housing_capacity), 0) AS capacity, COALESCE(SUM(residents), 0) AS housed
+    homes = db.required_one("""SELECT COUNT(*) AS buildings, COALESCE(SUM(housing_capacity), 0) AS capacity, COALESCE(SUM(residents), 0) AS housed
                       FROM v_buildings WHERE city_id = :city""", p)
-    businesses = db.one("SELECT COUNT(*) AS n FROM v_businesses WHERE city_id = :city", p)["n"]
+    businesses = db.required_one("SELECT COUNT(*) AS n FROM v_businesses WHERE city_id = :city", p)["n"]
 
     st.title(f"🐹 {info['city_name']}")
     st.caption(f"Simulation day {info['current_day']} · signed in as {user.display_name} ({user.role})")

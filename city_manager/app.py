@@ -48,7 +48,7 @@ with st.sidebar:
         st.stop()
     ids = [c["city_id"] for c in cities]
     labels = {c["city_id"]: f"{c['name']} {'(demo)' if c['is_demo'] else '🔒'}" for c in cities}
-    chosen = st.selectbox("City", ids, format_func=labels.get, key="city_id")
+    chosen = st.selectbox("City", ids, format_func=lambda city_id: labels[city_id], key="city_id")
     st.session_state["city"] = next(c for c in cities if c["city_id"] == chosen)
     st.caption("🔒 protected: read-only. Demo cities accept changes.")
     if st.button("Sign out"):

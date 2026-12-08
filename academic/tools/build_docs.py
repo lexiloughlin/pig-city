@@ -9,7 +9,6 @@ Outputs
 Run from the repository root after loading the SQL files:
   DB_USER=root DB_PASSWORD=... python academic/tools/build_docs.py
 """
-import os
 import re
 import subprocess
 import sys

@@ -16,6 +16,7 @@ import re
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any, cast
 
 import requests
 from sqlalchemy import text
@@ -171,7 +172,12 @@ def ingest(user: User | None = None) -> IngestReport:
         raise NotAllowed("Only admins can refresh the knowledge base.")
     started, report, root, col = time.perf_counter(), IngestReport(), Path(settings.knowledge_dir), _collection()
     known = {r["path"]: r for r in db.rows("SELECT document_id, path, content_hash, version FROM knowledge_documents")}
-    in_store = {m["doc_path"] for m in (col.get(include=["metadatas"])["metadatas"] or [])}
+    stored_metadata = col.get(include=["metadatas"])["metadatas"] or []
+    in_store = {
+        path
+        for metadata in stored_metadata
+        if isinstance(metadata, dict) and isinstance((path := metadata.get("doc_path")), str)
+    }
     files = []
     for path in sorted(root.rglob("*.md")):
         meta, body = parse(path, root)
@@ -197,7 +203,7 @@ def ingest(user: User | None = None) -> IngestReport:
         version = (old["version"] + (old["content_hash"] != digest)) if old else 1
         if passages:
             vectors = embed([f"{p.title}. {p.section}. {p.text}" for p in passages])
-            col.add(ids=[f"{meta['path']}#{i}" for i in range(len(passages))], embeddings=vectors, documents=[p.text for p in passages],
+            col.add(ids=[f"{meta['path']}#{i}" for i in range(len(passages))], embeddings=cast(Any, vectors), documents=[p.text for p in passages],
                     metadatas=[{"doc_path": p.doc_path, "title": p.title, "section": p.section, "category": p.category, "feature": p.feature,
                                 "status": p.status, "updated": p.updated, "version": version, "chunk": i} for i, p in enumerate(passages)])
         with db.app_engine().begin() as conn:
@@ -267,7 +273,7 @@ def retrieve(question: str, k: int | None = None) -> list[Source]:
     col = _collection()
     if col.count() == 0:
         return []
-    got = col.query(query_embeddings=embed([question]), n_results=min(k or settings.rag_top_k, col.count()), include=["documents", "metadatas", "distances"])
+    got = cast(Any, col.query(query_embeddings=cast(Any, embed([question])), n_results=min(k or settings.rag_top_k, col.count()), include=["documents", "metadatas", "distances"]))
     out = []
     for i, (doc, meta, dist) in enumerate(zip(got["documents"][0], got["metadatas"][0], got["distances"][0]), start=1):
         out.append(Source(i, meta["title"], meta["section"], meta["doc_path"], meta["status"], int(meta["version"]), round(max(0.0, min(1.0, 1 - dist)), 4), doc))
@@ -277,7 +283,7 @@ def retrieve(question: str, k: int | None = None) -> list[Source]:
 def ask(user: User, city_id: int, conversation_id: int, question: str) -> Answer:
     require(user, "read", city_id)
     ans = Answer(question=question.strip(), min_score=settings.rag_min_score or MIN_SCORE.get(settings.embeddings, 0.3))
-    tokens = (None, None)
+    tokens: tuple[int | None, int | None] = (None, None)
     try:
         t0 = time.perf_counter()
         ans.considered = retrieve(ans.question) if ans.question else []
