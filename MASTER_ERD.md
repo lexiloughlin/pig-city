@@ -12,6 +12,14 @@ erDiagram
     TOWNS ||--o{ TOWN_CITIZENS : "has current citizens"
     TOWNS ||--o{ TOWN_BUILDINGS : "has tracked current buildings"
     TOWNS ||--o{ TOWN_RESOURCE_BALANCES : "has current resource quantities"
+    TOWNS ||--o{ TOWN_LOCATIONS : "has location projections"
+    TOWN_LOCATIONS }o--|| LOCATION_DEFINITIONS : "uses definition"
+    TOWN_LOCATIONS ||--o{ TOWN_LOCATION_BUILDINGS : "contains current buildings"
+    AUTH_USERS ||--o{ TOWN_LOCATION_TOURISM_EVENTS : "owns tourism history"
+    TOWNS ||--o{ TOWN_LOCATIONS : "has location projections"
+    TOWN_LOCATIONS }o--|| LOCATION_DEFINITIONS : "uses definition"
+    TOWN_LOCATIONS ||--o{ TOWN_LOCATION_BUILDINGS : "contains current buildings"
+    GAMEPLAY_EVENTS ||--o{ TOWN_LOCATION_TOURISM_EVENTS : "projects coastal history"
     TOWNS ||--o{ TOWN_LEDGER_TRANSACTIONS : "has local-only purchase history"
     AUTH_USERS o|--o{ TOWN_LEDGER_TRANSACTIONS : "may act"
     TOWN_LEDGER_TRANSACTIONS ||--|{ TOWN_LEDGER_ENTRIES : "has coin postings"
@@ -59,6 +67,62 @@ erDiagram
         uuid town_id PK,FK
         text resource PK
         numeric quantity
+    }
+    LOCATION_DEFINITIONS {
+        text code PK
+        text name
+        integer version
+    }
+    TOWN_LOCATIONS {
+        uuid town_id PK,FK
+        text map PK
+        bigint location_id PK
+        uuid tracking_id UK
+        text definition_code FK
+    }
+    TOWN_LOCATION_BUILDINGS {
+        uuid town_id PK,FK
+        text map PK,FK
+        bigint location_id PK,FK
+        text building_key PK
+        uuid tracking_id
+        text building_type
+        numeric revenue_coins
+    }
+    TOWN_LOCATION_TOURISM_EVENTS {
+        uuid player_id PK,FK
+        text event_id PK
+        uuid location_tracking_id
+        text kind
+        numeric amount_coins
+    }
+    LOCATION_DEFINITIONS {
+        text code PK
+        text name
+        integer version
+    }
+    TOWN_LOCATIONS {
+        uuid town_id PK,FK
+        text map PK
+        bigint location_id PK
+        uuid tracking_id UK
+        text definition_code FK
+    }
+    TOWN_LOCATION_BUILDINGS {
+        uuid town_id PK,FK
+        text map PK,FK
+        bigint location_id PK,FK
+        text building_key PK
+        uuid tracking_id
+        text building_type
+        numeric revenue_coins
+    }
+    TOWN_LOCATION_TOURISM_EVENTS {
+        uuid player_id PK,FK
+        text event_id PK
+        uuid location_tracking_id
+        text kind
+        numeric amount_coins
     }
     TOWN_LEDGER_TRANSACTIONS {
         uuid town_id PK,FK
@@ -108,6 +172,8 @@ erDiagram
 - The `players` trigger sets `updated_at` when an owner updates their profile. The field is nullable for profiles whose first recorded update is still pending.
 - The citizen and resource tables describe the current accepted checkpoint. They are relational projections, and data from prior versions remains in the checkpoint history. The numeric citizen ID is scoped to the town. Tracking ID, when present, helps reconcile the citizen with observed history.
 - `town_buildings` is a checked-in, locally tested projection migration, not a deployed object. It uses existing building tracking UUIDs and current checkpoint fields; missing IDs are not fabricated. `district_id` is not a foreign key because relational district and island entities do not yet exist.
+- Clover Coast migration `20261208064000` leaves `towns.state` authoritative. Stable coastal UUIDs map checkpoint island/building instances; tourism history is trigger-derived from the idempotent gameplay event path and cannot award currency independently.
+- Clover Coast location tables are checked-in, locally tested read projections of accepted checkpoint state. Their tourism event rows copy the idempotent gameplay observations; they do not authorize new balances or replace checkpoint writes.
 - The market ledger tables are in a checked-in, locally tested migration only. Composite town/transaction keys scope receipts, postings, and movements; authenticated owners have read access and ordinary clients have no direct writes. They currently record only the proposed market RPC and explicit restore adjustments; they are not yet deployed or integrated with the game, and existing checkpoint writes remain active.
 - `gameplay_events` uses `(player_id, town_id)` as a composite foreign key and deduplicates by `(player_id, event_id)`. Entity IDs within events are optional references in the record payload. They do not enforce a foreign key to current citizens or buildings.
 - `town_population_summary`, `gameplay_daily`, `gameplay_pig_snapshots` and `gameplay_latest_pigs` are invoker-security read models. They follow the underlying owner visibility policies.

@@ -184,7 +184,7 @@ async function main() {
     const assistantReportMarker = '-- After deploying and indexing the RAG assistant';
     const assistantReportAt = reportSql.indexOf(assistantReportMarker);
     const reports = await db.exec(reportSql.slice(0, assistantReportAt));
-    assert.deepEqual(reports.slice(-5).map(report => report.rows.length), [3, 0, 0, 0, 1]);
+    assert.deepEqual(reports.slice(-5).map(report => report.rows.length), [0, 0, 0, 0, 1]);
     assert.deepEqual(reports[reports.length - 1].rows, [{pigcity_sql_chat_report: null}]);
     await db.exec('reset role');
     const assistantReports = await db.exec(reportSql.slice(assistantReportAt));
@@ -369,6 +369,7 @@ async function main() {
     for (const table of [
       'town_citizens', 'town_resource_balances', 'town_buildings', 'town_ledger_transactions',
       'town_ledger_entries', 'town_resource_movements', 'town_population_summary',
+      'town_locations', 'town_location_buildings', 'town_location_tourism_events', 'town_location_tourism_history',
     ]) {
       assert.deepEqual(await rows('select * from public.' + table), []);
     }
@@ -377,15 +378,46 @@ async function main() {
       rows('select public.purchase_town_market_supply($1, 1, $2, $3, 10)', [marketTown, '40000000-0000-0000-0000-000000000006', 'hay_bundle']),
       /not_found/,
     );
-    await rows('insert into public.towns (id, player_id, state) values ($1, $2, $3::jsonb)', [secondTown, bob, JSON.stringify(accepted)]);
+    const coastTracking = '40000000-0000-0000-0000-000000000001';
+    const marinaTracking = '40000000-0000-0000-0000-000000000002';
+    const bobCoast = {
+      ...accepted,
+      tracking: { town_id: secondTown },
+      islands: { home: [{ id: 9101, trackingId: coastTracking, kind: 'coast', name: 'Clover Coast', x: 42, y: 4, w: 12, h: 12 }] },
+      buildings: [
+        ...accepted.buildings,
+        { type: 'marina', trackingId: marinaTracking, x: 50, y: 5, lvl: 2, rev: 27, cust: 9 },
+      ],
+    };
+    await rows('insert into public.towns (id, player_id, state) values ($1, $2, $3::jsonb)', [secondTown, bob, JSON.stringify(bobCoast)]);
     assert.deepEqual(await rows('select town_id, citizen_id::int from public.town_citizens'), [{ town_id: secondTown, citizen_id: 1 }]);
+    assert.deepEqual(await rows('select location_id::int, tracking_id, definition_code, name from public.town_locations'), [{
+      location_id: 9101, tracking_id: coastTracking, definition_code: 'clover_coast', name: 'Clover Coast',
+    }]);
+    assert.deepEqual(await rows('select building_type, tracking_id, level, revenue_coins::int as revenue, customer_count from public.town_location_buildings'), [{
+      building_type: 'marina', tracking_id: marinaTracking, level: 2, revenue: 27, customer_count: 9,
+    }]);
+    const coastEvent = '50000000-0000-0000-0000-000000000001';
+    await rows('select public.ingest_gameplay($1, $2::jsonb, $3)', [
+      secondTown,
+      JSON.stringify([{
+        id: coastEvent, town_id: secondTown, kind: 'customer_payment',
+        entity_id: null, game_day: 1, game_time: 10, occurred_at: '2026-12-08T00:00:00Z',
+        data: { building_id: marinaTracking, amount: 2 },
+      }]),
+      bob,
+    ]);
+    assert.deepEqual(await rows(
+      'select event_id, kind, amount_coins::int as amount from public.town_location_tourism_history'
+    ), [{ event_id: coastEvent, kind: 'customer_payment', amount: 2 }]);
     assert.deepEqual(await rows('select town_id, count(*)::int as count from public.town_buildings group by town_id'), [
-      { town_id: secondTown, count: 3 },
+      { town_id: secondTown, count: 4 },
     ]);
     assert.deepEqual(await rows('select town_id, tracking_id from public.town_buildings order by tracking_id'), [
       { town_id: secondTown, tracking_id: buildingTrackingId },
       { town_id: secondTown, tracking_id: cityBuildingTrackingId },
       { town_id: secondTown, tracking_id: rideTrackingId },
+      { town_id: secondTown, tracking_id: marinaTracking },
     ]);
     const malformed = { pigs: {}, coins: -1, hay: '7', water: null, veg: 0 };
     await rows('select public.save_town($1, 1, $2::jsonb)', [secondTown, JSON.stringify(malformed)]);
@@ -395,11 +427,14 @@ async function main() {
     await db.exec('reset role');
     assert.deepEqual(await rows('select town_id from public.town_resource_balances where town_id = $1', [secondTown]), []);
     assert.deepEqual(await rows('select town_id from public.town_buildings where town_id = $1', [secondTown]), []);
+    assert.deepEqual(await rows('select town_id from public.town_locations where town_id = $1', [secondTown]), []);
+    assert.deepEqual(await rows('select town_id from public.town_location_tourism_history where town_id = $1', [secondTown]), []);
 
     await setRole('anon');
     for (const table of [
       'town_citizens', 'town_resource_balances', 'town_buildings', 'town_ledger_transactions',
       'town_ledger_entries', 'town_resource_movements', 'town_population_summary',
+      'town_locations', 'town_location_buildings', 'town_location_tourism_events', 'town_location_tourism_history',
     ]) {
       await assert.rejects(rows('select * from public.' + table), /permission denied/);
     }

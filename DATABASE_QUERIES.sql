@@ -100,6 +100,25 @@ join public.towns t on t.id = r.town_id
 where t.player_id = (select auth.uid())
 order by r.town_id, r.resource;
 
+-- Clover Coast (checked-in migration 20261208064000; deploy before using).
+-- Current venues and cumulative observed revenue from the accepted checkpoint.
+select l.town_id as cloud_town_id, l.name, l.location_id, l.tracking_id,
+       b.building_type, b.level, b.revenue_coins, b.customer_count, b.updated_at
+from public.town_locations l
+join public.town_location_buildings b
+  on b.town_id = l.town_id and b.map = l.map and b.location_id = l.location_id
+join public.towns t on t.id = l.town_id
+where l.definition_code = 'clover_coast'
+  and t.player_id = (select auth.uid())
+order by l.name, b.building_type;
+
+-- Owner-scoped idempotent tourism history from the gameplay event log.
+select town_id, location_name, event_id, kind, game_day, game_time,
+       amount_coins, occurred_at
+from public.town_location_tourism_history
+where player_id = (select auth.uid())
+order by occurred_at, event_id;
+
 -- Run after 20261208062000_town_buildings_projection is authorized and deployed.
 -- Only tracked current buildings are represented; this is not construction history.
 select b.town_id as cloud_town_id, b.tracking_id, b.building_type, b.map,
@@ -133,6 +152,23 @@ from public.town_resource_movements m
 join public.towns t on t.id = m.town_id
 where t.player_id = (select auth.uid())
 order by m.town_id, m.occurred_at, m.transaction_id, m.line_number;
+
+-- Clover Coast (checked-in migration 20261208064000; deploy before using).
+select l.town_id as cloud_town_id, l.name, l.location_id, l.tracking_id,
+       b.building_type, b.level, b.revenue_coins, b.customer_count, b.updated_at
+from public.town_locations l
+join public.town_location_buildings b
+  on b.town_id = l.town_id and b.map = l.map and b.location_id = l.location_id
+join public.towns t on t.id = l.town_id
+where l.definition_code = 'clover_coast'
+  and t.player_id = (select auth.uid())
+order by l.name, b.building_type;
+
+select town_id, location_name, event_id, kind, game_day, game_time,
+       amount_coins, occurred_at
+from public.town_location_tourism_history
+where player_id = (select auth.uid())
+order by occurred_at, event_id;
 
 -- SQL Chat uses the same accepted checkpoint projections through a narrow RPC.
 -- It is checked in but not deployed. Replace the town UUID with an owned town;
