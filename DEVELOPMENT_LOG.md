@@ -51,6 +51,10 @@
 - `index.html` only, two small edits: (1) Adam's TCB party no longer starts by itself and its button is gone; a party saved mid-way ends on load. The party code is still in the file but nothing triggers it. (2) A bouncing pink arrow is drawn over the player's Main Pig, and over the pig being played in Pig Life.
 - Tested: inline scripts parse; Main Pig, simulation, game-bugs, wellbeing, cloud-save, city-chunks tests pass; checked in Chrome (no party, no button, arrow visible, no page errors).
 
+## 2026-12-07 — Retire Adam’s party
+
+Removed the TCB gathering, banner, hats, confetti and debug trigger. Adam no longer gets a town birthday party. Other residents can still celebrate on the same day. When a playable checkpoint opens, the game discards the old gathering and marks it finished for older clients. The existing checkpoint format supports this change. Archived versions and previously earned coins and party counts are preserved.
+
 ## 2026-12-01 — Real-town profiles (data and rules only)
 
 - Implemented: `assets/js/real-towns.js` with Census QuickFacts figures (vintage 2023) for the United States, Dallas, Highland Park, Midland and Fredericksburg; indices against the national figures; translation rules for wage, rent, price and visitor multipliers; a town-mix calculator. `docs/REAL_TOWNS.md` documents sources, cautions and proposed use.

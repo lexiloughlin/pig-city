@@ -30,6 +30,14 @@
     if ((s.schema || 1) > SCHEMA) return s;
     // Versions 1–6 are deliberately additive: initExtras retains the existing
     // building/room/job migrations. Preserve unknown fields and tracking IDs.
+    // Retired Adam event data lives only in the playable checkpoint.
+    delete s.bash;
+    s.tcbParty = true; // Older builds use this flag to skip their automatic party.
+    if (Array.isArray(s.party?.ids)) {
+      const adamIds = new Set(s.pigs.filter(pig => pig.adam).map(pig => pig.id));
+      s.party.ids = s.party.ids.filter(id => !adamIds.has(id));
+      if (!s.party.ids.length) s.party = null;
+    }
     if (s.clock === undefined) s.clock = 0;
     if (s.time === undefined) s.time = 0;
     s.schema = SCHEMA;
