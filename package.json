@@ -57,6 +57,8 @@
     "test:store": "node scripts/test-store-inventory.cjs",
     "test:store:db": "node scripts/test-store-db.cjs",
     "test:store:browser": "electron scripts/test-store-browser.cjs",
+    "test:wallet": "node scripts/test-resident-wallets.cjs",
+    "test:wallet:db": "node scripts/test-resident-wallets-db.cjs",
     "test:mill-post:db": "node scripts/test-mill-post-history-db.cjs",
     "test:progression": "node scripts/test-city-progression.cjs",
     "test:progression:browser": "electron scripts/test-city-journey-browser.cjs",

@@ -32,6 +32,57 @@
     p.todayPay += paid;
     return { xp, coins: paid, level: level(p), advanced: level(p) > previous };
   }
+  function wallet(town, pig, create = true) {
+    const data = town.pigLife ||= { lastPig: null, residents: {} };
+    if (!pig?.trackingId) return null;
+    data.wallets ||= {};
+    if (!data.wallets[pig.trackingId] && create) {
+      data.wallets[pig.trackingId] = {
+        balance: profile(town, pig.id).coins,
+        openingBalance: profile(town, pig.id).coins,
+        operations: [],
+      };
+    }
+    return data.wallets[pig.trackingId] || null;
+  }
+  function awardWallet(town, pig, amount, kind = 'reward', operationId = null) {
+    if (!Number.isSafeInteger(amount) || amount <= 0 || !['wage', 'reward'].includes(kind)) return null;
+    const w = wallet(town, pig);
+    if (!w) return null;
+    const id = operationId || (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `${pig.trackingId}-${kind}-${town.time || Date.now()}`);
+    if (w.operations.some(operation => operation.id === id)) return w.operations.find(operation => operation.id === id);
+    w.balance += amount;
+    profile(town, pig.id).coins = w.balance;
+    const operation = { id, kind, amount, walletAfter: w.balance };
+    w.operations.push(operation);
+    if (w.operations.length > 200) w.operations.shift();
+    return operation;
+  }
+  function spendWallet(town, pig, amount, kind = 'purchase', operationId = null) {
+    if (!Number.isSafeInteger(amount) || amount <= 0) return null;
+    const w = wallet(town, pig);
+    if (!w || w.balance < amount) return null;
+    const id = operationId || (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `${pig.trackingId}-spend-${town.time || Date.now()}`);
+    if (w.operations.some(operation => operation.id === id)) return w.operations.find(operation => operation.id === id);
+    w.balance -= amount;
+    profile(town, pig.id).coins = w.balance;
+    const operation = { id, kind, amount: -amount, walletAfter: w.balance };
+    w.operations.push(operation);
+    if (w.operations.length > 200) w.operations.shift();
+    return operation;
+  }
+  function recordWalletOperation(town, pig, amount, kind = 'reward', operationId = null) {
+    if (!Number.isSafeInteger(amount) || amount <= 0) return null;
+    const w = wallet(town, pig);
+    if (!w) return null;
+    const id = operationId || (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `${pig.trackingId}-${kind}-${town.time || Date.now()}`);
+    if (w.operations.some(operation => operation.id === id)) return w.operations.find(operation => operation.id === id);
+    w.balance = profile(town, pig.id).coins;
+    const operation = { id, kind, amount, walletAfter: w.balance };
+    w.operations.push(operation);
+    if (w.operations.length > 200) w.operations.shift();
+    return operation;
+  }
   function needs(p, dt, moving) {
     p.meals = clamp(p.meals - dt * (moving ? .18 : .1));
     p.water = clamp(p.water - dt * (moving ? .23 : .13));
@@ -177,5 +228,5 @@
     row.taxPaidThroughDay = town.lastHouseholdTaxDay || row.taxPaidThroughDay;
     return paid;
   }
-  root.PigLife = { levels, jobs, clamp, profile, level, reward, needs, speed, households, uuid, ensureTrackingId, reconcile, upkeep, generateChores, completeChore, payPropertyTax };
+  root.PigLife = { levels, jobs, clamp, profile, level, reward, wallet, awardWallet, spendWallet, recordWalletOperation, needs, speed, households, uuid, ensureTrackingId, reconcile, upkeep, generateChores, completeChore, payPropertyTax };
 })(globalThis);
