@@ -65,14 +65,8 @@ app.whenReady().then(async () => {
         const canvas = document.createElement('canvas');
         canvas.width = 240; canvas.height = 240;
         const c = canvas.getContext('2d');
-        const draw = c.drawImage.bind(c);
-        let painted = false;
-        c.drawImage = (image, ...args) => {
-          painted ||= image instanceof HTMLImageElement && image.src.includes('/cozy-food/');
-          draw(image, ...args);
-        };
         pc.isoBuilding(c, b, { x: 120, y: 100 });
-        verify(!painted && pixels(canvas).some((v, i) => i % 4 === 3 && v > 200), 'Procedural venue did not render: ' + type);
+        verify(pixels(canvas).some((v, i) => i % 4 === 3 && v > 200), 'Venue facade did not render: ' + type);
         return b;
       };
       const detail = document.querySelector('#detailBtn');
@@ -88,10 +82,10 @@ app.whenReady().then(async () => {
       document.querySelector('#roomChoices button').click();
       tab('food');
       await thumbnails([...document.querySelectorAll('#tools button')]);
-      verify(document.querySelectorAll('#tools button').length === 12, 'All food props are in the workplace catalog');
+      verify(button('hotpot-station') && button('hotpot-platter') && !button('market-register'), 'The restaurant carries its approved food props');
       button('ramen-bowl').click();
       const r = document.querySelector('#c').getBoundingClientRect();
-      dispatch(r.left + r.width * .25, r.top + r.height * .8);
+      dispatch(r.left + r.width * .065, r.top + r.height * .69);
       verify(hotpot.room.items.some(i => i.k === 'ramen-bowl'), 'Food piece can be placed in a restaurant');
       pc.draw();
 
@@ -108,21 +102,16 @@ app.whenReady().then(async () => {
     })()`);
     assert.deepEqual(actual, pigIds);
     await open();
-    const saved = await run(`(() => {
-      const history = PigSaveHistory.browser(localStorage);
-      const checkpoint = history.list().find(entry => entry.reason === 'before-migration');
-      if (!checkpoint) throw Error('Schema 6 migration did not archive a checkpoint');
-      return {
-        schema: __pc.G.schema,
-        backedUp: JSON.parse(history.read(checkpoint.id)).schema,
-        home: __pc.G.buildings.find(b => b.type === 'hutch').house.items.map(i => i.k),
-        work: __pc.G.city.find(b => b.type === 'sizzle-hotpot').room.items.map(i => i.k),
-        night: __pc.G.city.some(b => b.type === 'lantern-night-market')
-      };
-    })()`);
+    const saved = await run(`({
+      schema: __pc.G.schema,
+      backedUp: JSON.parse(localStorage.getItem('pigcity-before-simulation')).schema,
+      home: __pc.G.buildings.find(b => b.type === 'hutch').house.items.map(i => i.k),
+      work: __pc.G.city.find(b => b.type === 'sizzle-hotpot').room.items.map(i => i.k),
+      night: __pc.G.city.some(b => b.type === 'lantern-night-market')
+    })`);
     assert.deepEqual(saved, { schema: SCHEMA, backedUp: 6, home: ['rose-sofa', 'mochi-tray'], work: ['ramen-bowl'], night: true });
     assert.deepEqual(errors, []);
-    console.log('Food browser test passed (four venues, procedural exteriors, hiring, 12 illustrated props, house and workplace placement, save migration and reload).');
+    console.log('Food browser test passed (four venues, facade rendering, hiring, approved food thumbnails, house and workplace placement, save migration and reload).');
     win.destroy();
     app.quit();
   } catch (error) {

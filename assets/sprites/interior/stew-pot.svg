@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 111 84" width="111" height="84" stroke-linejoin="round" stroke-linecap="round">
+<defs><linearGradient id="c0" x2=".24" y2="1"><stop stop-color="#f7d780"/><stop offset="1" stop-color="#bd8a45"/></linearGradient>
+<linearGradient id="c1" x2=".24" y2="1"><stop stop-color="#c7deaf"/><stop offset="1" stop-color="#789c73"/></linearGradient>
+<linearGradient id="c2" x2=".24" y2="1"><stop stop-color="#eaaf8d"/><stop offset="1" stop-color="#b26655"/></linearGradient></defs>
+<ellipse cx="56" cy="77" rx="43" ry="4" fill="#815846" stroke="none" stroke-width="0" opacity=".14"/>
+<ellipse cx="54" cy="76" rx="33.54" ry="2.64" fill="#815846" stroke="none" stroke-width="0" opacity=".12"/>
+<ellipse cx="57" cy="43" rx="40" ry="14" fill="url(#c0)" stroke="#674637" stroke-width="1.2" />
+<path d="M25 45 Q24 57 32 69 Q57 79 81 68 Q90 58 89 45Z" fill="url(#c1)" stroke="#674637" stroke-width="1.45" />
+<ellipse cx="57" cy="43" rx="32" ry="13" fill="url(#c1)" stroke="#674637" stroke-width="1.2" />
+<ellipse cx="57" cy="43" rx="28" ry="9" fill="url(#c0)" stroke="#674637" stroke-width="1.2" />
+<rect x="41" y="41" width="5" height="4" rx="1" fill="url(#c2)" stroke="#674637" stroke-width="0.4" />
+<path d="M39 41 q-3 -4 2 -4" fill="none" stroke="#779b61" stroke-width="1" />
+<rect x="50" y="46" width="5" height="4" rx="1" fill="url(#c2)" stroke="#674637" stroke-width="0.4" />
+<path d="M48 46 q-3 -4 2 -4" fill="none" stroke="#779b61" stroke-width="1" />
+<rect x="61" y="39" width="5" height="4" rx="1" fill="url(#c2)" stroke="#674637" stroke-width="0.4" />
+<path d="M59 39 q-3 -4 2 -4" fill="none" stroke="#779b61" stroke-width="1" />
+<rect x="71" y="45" width="5" height="4" rx="1" fill="url(#c2)" stroke="#674637" stroke-width="0.4" />
+<path d="M69 45 q-3 -4 2 -4" fill="none" stroke="#779b61" stroke-width="1" />
+<path d="M25 47 H13 Q9 47 13 54 H27 M89 48 H101 Q105 48 101 55 H88" fill="none" stroke="#674637" stroke-width="3" />
+<path d="M30 56 q3 8 9 10 M62 65 q9 0 17 -4" fill="none" stroke="#fff8e6" stroke-width="1.2" opacity=".61"/>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 82" width="100" height="82" stroke-linejoin="round" stroke-linecap="round">
+<defs><linearGradient id="c0" x2=".24" y2="1"><stop stop-color="#e9b27b"/><stop offset="1" stop-color="#ae6949"/></linearGradient>
+<linearGradient id="c1" x2=".24" y2="1"><stop stop-color="#f4b6b5"/><stop offset="1" stop-color="#b96c7f"/></linearGradient>
+<linearGradient id="c2" x2=".24" y2="1"><stop stop-color="#c7deaf"/><stop offset="1" stop-color="#789c73"/></linearGradient>
+<linearGradient id="c3" x2=".24" y2="1"><stop stop-color="#dcd0e5"/><stop offset="1" stop-color="#9877a0"/></linearGradient>
+<linearGradient id="c4" x2=".24" y2="1"><stop stop-color="#f7d780"/><stop offset="1" stop-color="#bd8a45"/></linearGradient></defs>
+<ellipse cx="50" cy="75" rx="38" ry="4" fill="#815846" stroke="none" stroke-width="0" opacity=".14"/>
+<ellipse cx="48" cy="74" rx="29.64" ry="2.64" fill="#815846" stroke="none" stroke-width="0" opacity=".12"/>
+<rect x="15" y="35" width="69" height="7" rx="2" fill="url(#c0)" stroke="#674637" stroke-width="1.45" />
+<path d="M18 37 H81" fill="none" stroke="#fff8e6" stroke-width="1.2" opacity=".61"/>
+<path d="M21 37 h16 v30 q-9 4 -16 1Z" fill="url(#c1)" stroke="#674637" stroke-width="1.45" />
+<path d="M22 58 h14 m-14 3 h14" fill="none" stroke="#ffeed6" stroke-width="1.1" />
+<path d="M24 40 v20" fill="none" stroke="#fff8e6" stroke-width="1.2" opacity=".61"/>
+<path d="M41 39 h16 v30 q-9 4 -16 1Z" fill="url(#c2)" stroke="#674637" stroke-width="1.45" />
+<path d="M42 60 h14 m-14 3 h14" fill="none" stroke="#ffeed6" stroke-width="1.1" />
+<path d="M44 42 v20" fill="none" stroke="#fff8e6" stroke-width="1.2" opacity=".61"/>
+<path d="M62 37 h16 v30 q-9 4 -16 1Z" fill="url(#c3)" stroke="#674637" stroke-width="1.45" />
+<path d="M63 58 h14 m-14 3 h14" fill="none" stroke="#ffeed6" stroke-width="1.1" />
+<path d="M65 40 v20" fill="none" stroke="#fff8e6" stroke-width="1.2" opacity=".61"/>
+<ellipse cx="19" cy="39" rx="2" ry="1.82" fill="url(#c4)" stroke="#674637" stroke-width="0.7" />
+<ellipse cx="18.64" cy="38.58" rx="0.68" ry="0.56" fill="#fff9ca" stroke="none" stroke-width="1.2" />
+<ellipse cx="81" cy="39" rx="2" ry="1.82" fill="url(#c4)" stroke="#674637" stroke-width="0.7" />
+<ellipse cx="80.64" cy="38.58" rx="0.68" ry="0.56" fill="#fff9ca" stroke="none" stroke-width="1.2" />
+</svg>

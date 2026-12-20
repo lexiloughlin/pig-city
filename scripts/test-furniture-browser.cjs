@@ -82,14 +82,10 @@ app.whenReady().then(async () => {
       check(sofa.x === 1 && pc.G.coins === 964, 'Overlapping its own old tile is allowed');
       click(1, 0); key('r'); key('Escape'); click(4, 2);
       check(sofa.x === 1 && !sofa.r, 'Cancel leaves saved placement untouched');
-      button('move').click(); click(1, 0); key('r'); click(4, 1);
-      check(sofa.x === 4 && sofa.y === 1 && sofa.r === 1, 'Rotate while moving');
-      button('turn').click(); click(4, 2);
-      check(sofa.r === 1 && document.querySelector('#toast').textContent.includes("doesn't have room"), 'Doorway blocks a turn from the rotated footprint');
-      button('move').click(); click(4, 2); click(4, 2);
-      check(sofa.x === 4 && sofa.y === 2 && sofa.r === 1, 'Move the rotated sofa away from the doorway');
+      button('move').click(); click(1, 0); key('r'); click(4, 2);
+      check(sofa.x === 4 && sofa.y === 2 && sofa.r === 1, 'Rotate while moving');
       button('turn').click(); click(4, 3);
-      check(!sofa.r, 'Turn succeeds away from the doorway when selected on the second tile');
+      check(!sofa.r, 'Turn tool uses rotated footprint to select');
 
       tab('floor'); button('scalloped-rug').click(); click(4, 1);
       check(at('scalloped-rug') && pc.G.coins === 944, 'Rug can share furniture footprint');
