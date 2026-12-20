@@ -32,33 +32,16 @@ Work through these gates in order. Link evidence from the feature change, and re
 
 **Local completion status.** Gameplay and isolated-database behavior are complete locally. Hosted release remains incomplete until the migration is applied to an authorized target and cross-device restore/security checks run there.
 
-## Daily Wheek (events log reuse)
+## Corporate towers evidence (checked-in feature)
 
-| Step | Result |
-|---|---|
-| Inspect | Existing append-only log, idempotent ingestion and RLS found; extended, not duplicated |
-| Design and migration | `event_types`, `v_daily_headlines`; rollback noted; hosted apply pending approval |
-| Backend and frontend | `daily-wheek.js` writer, "📰 Wheek" panel with archive by day, classifieds, pig of the week |
-| Tests | `test-daily-wheek.cjs`, `test-daily-wheek-db.cjs`, headless screenshot |
-| Not done | Hosted migration, two-device cloud check, weather box, stored issues (derived instead) |
-
-## Power grid
-
-| Step | Result |
-|---|---|
-| Design and database | `energy_sources`, views, rollback noted; hosted apply pending approval |
-| Logic | `power-grid.js`: supply, demand, priority shedding, battery, daily plant costs, billing with grace, late and owed amounts |
-| Frontend | Power tab (5 plants), grid panel with 24-hour chart, enable and turn-off |
-| Tests | `test-power-grid.cjs` (30-day conservation), `test-power-grid-db.cjs`, headless 30-day run and screenshots |
-| Not done | Building power-status chip and map overlay, darkened windows, Mayor Energy card, hosted migration, two-device check |
-
-## Pig hospital
-
-| Step | Result |
-|---|---|
-| Design and database | `hospital_levels`, event types, two views, rollback noted; hosted apply pending approval |
-| Logic | `pig-hospital.js`: dispatch (walk inside coverage, ambulance outside), nearest free bed, waiting line, sickest-first, patient records |
-| Frontend | Hospital panel shows beds, coverage, town records and latest patients; popups for waiting, ambulance, check-in |
-| Daily Wheek | "leaves the hospital healthy", "waits for a free hospital bed", "An ambulance fetches {pig}" |
-| Tests | `test-pig-hospital.cjs`, `test-pig-hospital-db.cjs`, Daily Wheek tests, headless run with 5 sick pigs and 3 beds |
-| Not done | Staff effect on healing, hospital fees, hosted migration, two-device check |
+| Gate | Evidence |
+| --- | --- |
+| A. Design | 30 Job City office towers: nine silhouettes, 17 sectors, sector jobs, a lobby-and-office interior per tower, Job City build tab. Instances are normal `G.city` buildings; towers add no new currency and no new saved fields. |
+| B. Inspect | Reuses `town_buildings`, `JOBS`, `PROFILE`, `WORKPLACES`, `DT_ART`, `PigWorkplaceInteriors`; no second save writer. Checkpoint building types are free text, so no foreign key to the catalogue. |
+| C. Model | `corporate_tower_definitions` with checks on code, type, sector, silhouette, floors, jobs and colours, unique type and order; security-invoker view `town_corporate_towers`; RLS and explicit grants. |
+| D. Migrate | `20261208070000_corporate_towers.sql`; full chain, seed versus runtime, owner and anonymous isolation and constraint rejection passed on PGlite. Not deployed to staging or production. Rollback: drop view then table. |
+| E. Backend | Reuses the accepted checkpoint and `town_buildings` projection; catalogue is read-only to clients. |
+| F. Frontend | Build tab, thumbnails, 3D exteriors for all 30 at levels 1–3, jobs, upgrades, lobby and office interiors with reception controls. Verified in headless Chrome: all 30 draw at three levels without errors, interiors open with staff, a tower placed from the menu is charged, and it survives save and reload. |
+| G. History | No new history. Placement, jobs and wages use the existing building and wage paths. |
+| H. Verify | `scripts/test-corporate-towers.cjs`, `scripts/test-corporate-towers-db.cjs`, and the existing simulation, save-history, district, vacation, coast, economy and city-needs suites passed locally. Cloud sign-in and another-device restore were not run. |
+| I. Document | Coverage audit, architecture, ERD, dictionary, roadmap, dependencies, economy, queries and migration history updated. |

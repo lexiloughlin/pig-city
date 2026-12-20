@@ -260,6 +260,10 @@
     'clover-produce-stand': ['Check the farm produce', 264, 126, 'supplies']
   };
 
+  // Corporate towers add their own lobby-and-office rooms and reception controls.
+  const towers = root.CorporateTowers || (typeof require === 'function' ? require('./corporate-towers') : null);
+  if (towers) { Object.assign(rooms, towers.rooms); Object.assign(fixtures, towers.fixtures); }
+
   function fixtureFor(type) { return Object.hasOwn(fixtures, type) ? fixtures[type] : null; }
   function hit(type, x, y) {
     const f = fixtureFor(type);
