@@ -1394,7 +1394,6 @@ const PigHospital = window.PigHospital || null;
     G.prod = G.prod || {};
     for (const p of G.pigs) if (p.name === 'Masaki' && p.age >= 999 && p.skin && p.skin.suit) p.banker = true;
     G.stats = Object.assign({ ups: 0, scoop: 0, poop: 0, pets: 0, treats: 0, built: 0, healed: 0, hires: 0, jobPay: 0, decor: 0, parties: 0, events: 0, friendT: 0 }, G.stats);
-    PigStoreInventory?.state(G);
     if (G.clock === undefined) G.clock = 0;
     G.weather = G.weather || { k: 'sun', t: 60 };
     G.lastDay = G.lastDay || dayNum();
@@ -13575,22 +13574,6 @@ const PigHospital = window.PigHospital || null;
       if (view === 'inside' || !canEnter(b)) {
         if (lifeWorkplaces().includes(b)) actions.push(['Start ' + (['garden', 'hay', 'water', 'clover-produce-stand'].includes(b.type) ? 'produce shift' : 'café shift'),
           () => lifeShift(['garden', 'hay', 'water', 'clover-produce-stand'].includes(b.type) ? 'garden' : 'cafe', b)]);
-        if (PigStoreInventory) {
-          for (const [sku, product] of Object.entries(PigStoreInventory.catalog)) {
-            if (!product.shops.includes(b.type)) continue;
-            const stock = PigStoreInventory.shopStock(G, b, true)?.[sku] || 0;
-            actions.push([`Buy ${product.name} · ${product.price} coins · ${stock} in stock`,
-              () => {
-                const sale = PigStoreInventory.buy(G, p, b, sku, crypto.randomUUID());
-                if (!sale) { lifeMessage('Sold out or not enough personal coins.'); return; }
-                trackEvent('resident_purchase', life.pig, { source: 'store', item: sku, quantity: 1, amount: sale.amount, shop_tracking_id: b.trackingId || null, operation_id: sale.id });
-                G.stats.storePurchases = (G.stats.storePurchases || 0) + 1;
-                lifeMessage(`Bought ${sale.name} ${sale.ic} · kept in your inventory.`);
-                save();
-              },
-              stock < 1 || p.coins < product.price]);
-          }
-        }
         if (level >= 2 && lifeBakery().includes(b)) actions.push(['Start bakery shift', () => lifeShift('bakery', b), economyBakery(b) && !bakeryPlayerOpen(b)]);
         if (view === 'inside' && economyBakery(b)) {
           const e=PigEconomy.state(b), count=e?.stock.berry_bun ?? 0, price=e?.price ?? 4;
@@ -13606,22 +13589,6 @@ const PigHospital = window.PigHospital || null;
       }
       if ((view === 'inside' || !canEnter(b)) && PigPlaytime.gamesAt(b).some(game => game !== 'gallery')) actions.push(['Open Playtime here', () => openPlaytime(b, G)]);
       if (!p.discoveries[lifeKey(b)] && !canEnter(b)) actions.push(['Explore ' + lvName(b), () => lifeDiscover(b)]);
-    }
-    if (PigStoreInventory) {
-      const bag = PigStoreInventory.pigBag(G, p);
-      if (bag) for (const [sku, quantity] of Object.entries(bag)) {
-        if (!quantity) continue;
-        const product = PigStoreInventory.catalog[sku];
-        if (!product) continue;
-        actions.push([`Use ${product.ic} ${product.name} · ${quantity} owned`,
-          () => {
-            const used = PigStoreInventory.consume(G, p, sku);
-            if (!used) { lifeMessage('Nothing to use.'); return; }
-            trackEvent('resident_purchase_consumed', life.pig, { item: sku, quantity: 1, meals: used.meals });
-            lifeMessage(`Enjoyed ${used.name} ${used.ic}.`);
-            save();
-          }]);
-      }
     }
     if (view === 'inside') {
       const leave = ['Leave building', lifeLeave];
