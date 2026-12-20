@@ -34,6 +34,74 @@
   }
   const linked = () => !sharedId && user && link && link.user === user.id;
   const linkIsCurrent = expected => user?.id === expected.user && link === expected;
+  const STORE_COMMANDS = new Set(['purchase_town_store_product', 'consume_town_store_product', 'restock_town_grocery_product']);
+  const storePendingKey = expected => `pigcity-store-operation:${expected.user}:${expected.town}`;
+  function pendingStore(expected = link) {
+    if (!expected) return null;
+    const raw = localStorage.getItem(storePendingKey(expected));
+    if (!raw) return null;
+    const pending = JSON.parse(raw);
+    if (!STORE_COMMANDS.has(pending.name) || pending.args?.p_town_id !== expected.town || !validShareId(pending.args?.p_operation_id)
+        || !Number.isSafeInteger(pending.args?.p_expected_version)) throw Error('A pending shop operation needs recovery.');
+    return pending;
+  }
+  function hasPendingStore() {
+    try { return !!(link && localStorage.getItem(storePendingKey(link))); } catch (error) { return false; }
+  }
+  const sendTownCheckpoint = (expected, text, summary) => sb.rpc('save_town', {
+    p_town_id: expected.town, p_expected_version: expected.version, p_state: JSON.parse(text),
+    p_name: summary.name, p_pig_count: summary.pigs, p_building_count: summary.buildings, p_coins: summary.coins, p_device: desktop ? 'mac' : 'web',
+  });
+  async function settleStoreCommand(name, request) {
+    await clientReady;
+    if (!STORE_COMMANDS.has(name) || !sb || !linked() || leaving || locked()) throw Error('Link your town before making a cloud shop transaction.');
+    if (busy) throw Error('Cloud save is in progress. Try again in a moment.');
+    let expected = link, pending = pendingStore(expected);
+    const recovering = !!pending;
+    const sameRequest = !pending || (pending.name === name && ['p_sku', 'p_pig_tracking_id', 'p_shop_tracking_id'].every(key => pending.args[key] === request[key]));
+    busy = true;
+    try {
+      if (!pending) {
+        // Establish the resident's current accepted profile and tracked shop before
+        // purchasing. The same lock prevents the background autosave racing the RPC.
+        const text = T.text();
+        if (text !== lastSent) {
+          const { data, error } = await sendTownCheckpoint(expected, text, T.summary());
+          if (!linkIsCurrent(expected) || leaving) throw Error('Your active town changed.');
+          if (error) throw error;
+          setLink({ ...expected, version: data });
+          expected = link;
+          lastSent = text;
+          window.PigAccount?.townSaved?.(expected.user, expected.town, JSON.parse(text));
+          window.PigCityJourney?.cloudSaved?.({ client: sb, userId: expected.user, townId: expected.town, version: data });
+        }
+        pending = { name, args: { ...request, p_town_id: expected.town, p_expected_version: expected.version } };
+        // Persist the exact operation before sending it. Retry with the original
+        // version and operation ID even if the response was lost after commit.
+        localStorage.setItem(storePendingKey(expected), JSON.stringify(pending));
+      }
+      let receipt;
+      try { receipt = await window.pigCloud.rpc(pending.name, pending.args); }
+      catch (error) {
+        // SQLSTATE means the server rejected the transaction. A transport/unknown
+        // failure leaves the original request available for idempotent recovery.
+        if (typeof error.code === 'string' && /^[0-9A-Z]{5}$/.test(error.code)) localStorage.removeItem(storePendingKey(expected));
+        throw error;
+      }
+      if (!linkIsCurrent(expected) || leaving) throw Error('Your active town changed. The shop transaction will be recovered when you reopen this town.');
+      if (!receipt || receipt.town_id !== expected.town || receipt.operation_id !== pending.args.p_operation_id
+          || !Number.isSafeInteger(receipt.result_version) || receipt.result_version <= pending.args.p_expected_version) throw Error('The shop receipt could not be verified. Retry the same operation.');
+      let result = null;
+      if (expected.version <= receipt.result_version) {
+        result = T.applyStoreReceipt(pending.name, receipt);
+        setLink({ ...expected, version: receipt.result_version });
+        lastSent = null; // Local observations and the wallet mirror can be saved on the next checkpoint.
+      }
+      localStorage.removeItem(storePendingKey(expected));
+      savedAt = Date.now(); status = ''; clearRetry(); render();
+      return { receipt, result, recovered: recovering && !sameRequest };
+    } finally { busy = false; }
+  }
   // Local imports, recovery and resets must never autosave over a linked cloud town.
   window.pigCloud = {
     detach() {
@@ -50,7 +118,7 @@
     },
     async rpc(name, args) {
       await clientReady;
-      if (!sb || !linked() || leaving) throw new Error('Sign in and link a cloud town before changing household records.');
+      if (!sb || !linked() || leaving) throw new Error('Sign in and link a cloud town before changing town records.');
       const sessionResult = await sb.auth.getSession();
       if (sessionResult.error) throw sessionResult.error;
       const session = sessionResult.data?.session;
@@ -71,6 +139,7 @@
       status = 'saved';
       render();
     },
+    storeCommand: settleStoreCommand,
   };
   // a town saved by a newer Pig City is open read-only: never upload it from here (older games lack these hooks)
   const locked = () => !!(T.readOnly && T.readOnly());
@@ -140,6 +209,7 @@
     $('cloudStatus').textContent =
       !user ? 'Sign in to keep your town safe in the cloud and play it in any browser.' :
       status === 'saving' ? 'Saving to the cloud…' :
+      hasPendingStore() ? 'A shop transaction is awaiting confirmation. Reopen the shop or reconnect to retry.' :
       status === 'recovery' ? 'Cloud restore is saved. Reopen the town to load it on this device.' :
       status === 'offline' ? 'Offline. Your town is saved here and goes to the cloud when you reconnect.' :
       status === 'error' ? `Cloud save failed${lastError ? ' (' + lastError + ')' : ''}. Trying again soon.` :
@@ -219,7 +289,17 @@
       if (error) throw error;
       if (user?.id !== owner || leaving) return;
       const mine = link && link.user === user.id && towns.find(t => t.id === link.town);
-      if (mine) { if (mine.version !== link.version) await conflict(mine); else { clearRetry(); status = ''; render(); if (T.tracking) T.tracking.sync(); } return; }
+      if (mine) {
+        const recoveringStore = hasPendingStore();
+        if (recoveringStore) {
+          const pending = pendingStore();
+          await settleStoreCommand(pending.name, pending.args);
+        }
+        if (!linked() || leaving || user?.id !== owner) return;
+        if (mine.version !== link.version && (!recoveringStore || mine.version > link.version)) await conflict(mine);
+        else { clearRetry(); status = ''; render(); if (T.tracking) T.tracking.sync(); }
+        return;
+      }
       if (towns.length) {
         const t = towns[0];
         const play = await T.askYes(`You have a town in the cloud: ${t.name}, with ${t.pig_count} pigs and ${t.building_count} buildings, saved ${ago(t.updated_at)}. Play it here? Cancel keeps this browser's town and saves it to the cloud as a new town.`, 'Play cloud town');
@@ -268,6 +348,7 @@
   }
   async function openCloudHistory() {
     if (!linked() || locked() || leaving) return;
+    if (hasPendingStore()) return T.toast('Confirm the pending shop transaction before restoring a checkpoint.');
     if (busy) return T.toast('Cloud save is in progress. Try again in a moment.');
     const expected = link;
     let restoredInCloud = false;
@@ -335,17 +416,14 @@
   }
   async function push(force) {
     if (sharedId) return;
-    if (!linked() || busy || leaving || locked()) return;
+    if (!linked() || busy || leaving || locked() || hasPendingStore()) return;
     const text = T.text();
     if (text === lastSent && !force) return;
     const s = T.summary(), expected = link;
     busy = true; status = 'saving'; render();
     try {
       const state = JSON.parse(text);
-      const { data, error } = await sb.rpc('save_town', {
-        p_town_id: expected.town, p_expected_version: expected.version, p_state: state,
-        p_name: s.name, p_pig_count: s.pigs, p_building_count: s.buildings, p_coins: s.coins, p_device: desktop ? 'mac' : 'web',
-      });
+      const { data, error } = await sendTownCheckpoint(expected, text, s);
       if (!linkIsCurrent(expected) || leaving) return;
       if (error) {
         busy = false;
@@ -370,12 +448,13 @@
       const state = JSON.parse(T.text());
       if (!T.valid(state)) throw Error('Your city could not be validated for sharing.');
       const preview = T.summary();
-      if (!(await T.askYes('Publish a view-only snapshot of ' + preview.name + ' (' + preview.buildings + ' home buildings, ' + preview.pigs + ' residents)? Anyone with the link can view this copy. Your private mailbox and postal accounts are omitted.', 'Create link'))) return;
+      if (!(await T.askYes('Publish a view-only snapshot of ' + preview.name + ' (' + preview.buildings + ' home buildings, ' + preview.pigs + ' residents)? Anyone with the link can view this copy. Your private mailbox, postal accounts and grocery inventory are omitted.', 'Create link'))) return;
       // Immutable snapshot; no personal account identifiers, auth data, or gameplay tracking sent.
       delete state.tracking;
       // The owner checkpoint can contain private letters and delivery details. Publish only a copy
       // with the postal state removed; the playable town and its history are unchanged.
       delete state.postV1;
+      delete state.storeV1;
       for (const pig of state.pigs) delete pig.mailRun;
       for (const list of [state.buildings, state.city, state.park?.rides]) {
         if (!Array.isArray(list)) continue;
@@ -433,9 +512,9 @@
       if (user && user.id !== was && !sharedId) setTimeout(connect, 0);
       if (!user) { clearRetry(); status = ''; savedAt = 0; lastSent = null; }
     });
-    setInterval(() => { push(); render(); }, 30000);
+    setInterval(() => { if (linked() && hasPendingStore() && !busy && navigator.onLine !== false) connect(); else push(); render(); }, 30000);
     document.addEventListener('visibilitychange', () => { if (document.hidden) push(); });
-    addEventListener('online', () => { if (linked()) push(true); else if (user) connect(); });
+    addEventListener('online', () => { if (linked() && !hasPendingStore()) push(true); else if (user) connect(); });
   };
   // If the sign-in library cannot load (offline, blocked), still show the header button and say why.
   lib.onerror = () => {

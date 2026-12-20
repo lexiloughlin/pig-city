@@ -295,3 +295,20 @@ flowchart LR
 ```
 
 The design reference is persisted on the island. Current layout and history projections are owner-scoped read views and do not create additional state writers.
+
+## Grocery shop and resident inventory
+
+```mermaid
+erDiagram
+    store_product_catalog ||--o| grocery_product_definitions : describes
+    towns ||--o{ town_store_inventory : stocks
+    towns ||--o{ town_resident_inventory : holds
+    towns ||--o{ town_store_operations : purchases
+    towns ||--o{ town_store_consumptions : uses
+    towns ||--o{ town_grocery_restock_operations : replenishes
+    towns ||--o{ town_resident_wallets : wallets
+    grocery_product_definitions ||--o{ town_grocery_restock_operations : sku
+    town_ledger_transactions ||--o{ town_ledger_entries : posts
+```
+
+The current stock and bag for imported products are sparse accepted-checkpoint projections. Purchase and wholesale replenishment record balanced exact financial entries; inventory consumption is a separate immutable quantity history.

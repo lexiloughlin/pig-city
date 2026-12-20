@@ -301,7 +301,7 @@ async function main() {
     const assistantReportMarker = '-- After deploying and indexing the RAG assistant';
     const assistantReportAt = reportSql.indexOf(assistantReportMarker);
     const reports = await db.exec(reportSql.slice(0, assistantReportAt));
-    assert.deepEqual(reports.slice(-7).map(report => report.rows.length), [0, 0, 0, 0, 0, 0, 1]);
+    assert.deepEqual(reports.slice(-11).map(report => report.rows.length), [0, 0, 0, 0, 0, 0, 108, 0, 0, 0, 1]);
     assert.deepEqual(reports[reports.length - 1].rows, [{pigcity_sql_chat_report: null}]);
     await db.exec('reset role');
     const assistantReports = await db.exec(reportSql.slice(assistantReportAt));
@@ -327,6 +327,7 @@ async function main() {
       [marketTown],
     ), [
       { account_code: 'checkpoint_restore_adjustment', owner_kind: 'system', owner_key: 'checkpoint_restore_adjustment', currency_code: 'coin' },
+      { account_code: 'coin_issuance', owner_kind: 'system', owner_key: 'coin_issuance', currency_code: 'coin' },
       { account_code: 'market_supplier', owner_kind: 'system', owner_key: 'market_supplier', currency_code: 'coin' },
       { account_code: 'property_tax_revenue', owner_kind: 'system', owner_key: 'property_tax_revenue', currency_code: 'coin' },
       { account_code: 'town_wallet', owner_kind: 'town', owner_key: marketTown, currency_code: 'coin' },

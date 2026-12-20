@@ -1,5 +1,11 @@
 # Development log
 
+## 2026-12-20 — Workbook grocery markets
+
+- Imported all 1,510 grocery product identities as a browsable catalog from the supplied workbook, with exact department, category, unit and source row. Blank source inventory and price data are represented by explicitly configured game values.
+- Added actual resident purchases, saved individual bags, consumption, stock levels, reorder filters and wholesale replenishment through the existing grocery buildings. Both maps use the shared store, wallet, checkpoint and balanced ledger contracts. Pending cloud operations retain the original operation ID for recovery.
+- Verified source regeneration, local and real browser purchase/use/replenishment and reload, full PostgreSQL replay, both hosted role/retry/restore fixtures and exact catalog parity. All existing hosted towns and historical checkpoints were preserved.
+
 ## 2026-12-20 — Distinct island city designs
 
 - Added five distinct 14×14 island city blueprints and an accessible color-coded layout chooser showing the exact construction price, preview geometry and editable island name. New streets and buildings use existing gameplay, saved identities and the standard bridge/site planner.

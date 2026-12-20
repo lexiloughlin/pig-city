@@ -1388,6 +1388,7 @@ const PigHospital = window.PigHospital || null;
     if (!browserOK || (desk && !desktopOK)) saveProblem = 'Save needs attention. Export your town now to keep a copy.';
     else saveProblem = '';
     if (tracking) tracking.flush().catch(e => tracking.fail(e));
+    return browserOK || desktopOK;
   }
   function initExtras(fresh) {
     if(G.economyBeta===undefined && (G.farmV1||G.supplyV1||G.warehouseV1||G.buildings?.some(b=>b.economy||b.type==='warehouse')||G.city?.some(b=>b.economy||b.type==='warehouse'))) G.economyBeta=true;
@@ -3454,6 +3455,7 @@ const PigHospital = window.PigHospital || null;
   // hooks for cloud saves (assets/cloud.js, web version only)
   window.pigTown = {
     character: mainPigBridge,
+    applyStoreReceipt,
     text: townText,
     summary: () => ({ name: (G.townName || 'Pig City').slice(0, 40), pigs: G.pigs.length, buildings: G.buildings.length, coins: Math.round(G.coins) }),
     valid: validTown, use: useTown, preview: previewTown, toast, ask, askText, askYes, tellBox,
@@ -3638,6 +3640,11 @@ const PigHospital = window.PigHospital || null;
     if (view === 'park' && pSel !== b) { pSel = b; parkPanelSig = ''; renderParkPanel(); } // the Squealtopia sidebar list follows the map selection
     $('bldPanel').hidden = !b; $('bArts').hidden = !isArts(b);
     $('bPlaytime').hidden = !PigPlaytime.gamesAt(b).length;
+    const groceryButton = $('bGrocery');
+    if (groceryButton) {
+      groceryButton.hidden = !b || !window.PigStoreInventory?.productsForShop?.(b.type).some(product => PigStoreInventory.isGrocery(product.sku));
+      groceryButton.onclick = () => { if (selBld === b) openGroceryShop(b, null, 'browse', true); };
+    }
     if (!b) return;
     if (b.map === 'park') { if ($('millBox')) $('millBox').remove(); renderParkBld(b); return; }
     const l = L(b);
@@ -13364,8 +13371,26 @@ const PigHospital = window.PigHospital || null;
     renderLife();
     save();
   }
-  function lifeAward(xp, coins, label, observe) {
+  function lifeAward(xp, coins, label, observe, walletKind = 'reward') {
     const award = PigLife.reward(life.profile, xp, coins, dayNum());
+    if (award.coins > 0) {
+      const operationId = crypto.randomUUID();
+      PigLife.recordWalletOperation(G, life.pig, award.coins, walletKind, operationId);
+      const rpcContext = window.pigCloud?.rpcContext?.();
+      if (rpcContext && life.pig.trackingId) {
+        window.pigCloud.rpc('grant_town_resident_wallet', {
+          p_town_id: rpcContext.townId,
+          p_expected_version: rpcContext.expectedVersion,
+          p_operation_id: operationId,
+          p_pig_tracking_id: life.pig.trackingId,
+          p_amount_coins: award.coins,
+          p_kind: walletKind,
+          p_simulation_time: G.time,
+        }).then(receipt => window.pigCloud.acceptRPCResult(receipt)).catch(error => {
+          lifeMessage('Wallet reward saved locally; cloud sync needs a retry: ' + error.message);
+        });
+      }
+    }
     if (observe) observe(award);
     const unlocked = award.advanced ? ' · Level ' + award.level + ' unlocked ' + PigLife.levels[award.level - 1].unlock : '';
     sfx(award.advanced ? 'goal' : 'coin');
@@ -13511,7 +13536,7 @@ const PigHospital = window.PigHospital || null;
     profile.joy = PigLife.clamp(profile.joy + 6);
     if (profile.tutorial === 'work') profile.tutorial = 'unlock';
     else if (profile.tutorial === 'unlock' && shift.kind === 'bakery') profile.tutorial = 'rest';
-    lifeAward(job.xp, job.coins, job.name + ' complete', shift.kind === 'bakery' && shift.venue.type === 'mochibakery' ? award => trackEvent('interior_shift_completed', life.pig, { job_kind: shift.kind, completed_steps: shift.step, xp_awarded: award.xp, coins_awarded: award.coins }, shift.venue) : null);
+    lifeAward(job.xp, job.coins, job.name + ' complete', shift.kind === 'bakery' && shift.venue.type === 'mochibakery' ? award => trackEvent('interior_shift_completed', life.pig, { job_kind: shift.kind, completed_steps: shift.step, xp_awarded: award.xp, coins_awarded: award.coins }, shift.venue) : null, shift.kind === 'bakery' ? 'wage' : 'reward');
   }
   function lifeRest() {
     const p = life.profile;
@@ -13560,6 +13585,91 @@ const PigHospital = window.PigHospital || null;
     trackEvent('founder_home_activity', life.pig, { preset: PigFounderHome.PRESET, activity: key, before, after: { joy: p.joy, water: p.water } }, b);
     lifeMessage(action.name + ' · a little time for yourself.');
   }
+  function storeActivity(name, move) {
+    if (!move) return;
+    const actor = G.pigs.find(p => p.trackingId === (name === 'purchase_town_store_product' ? move.to : move.from));
+    const shop = allB().find(b => b.trackingId === (name === 'restock_town_grocery_product' ? move.to : move.from));
+    if (name === 'purchase_town_store_product') {
+      G.stats.storePurchases = (G.stats.storePurchases || 0) + 1;
+      trackEvent('resident_purchase', actor, { source: 'store', item: move.sku, quantity: move.quantity, amount: move.amount, shop_tracking_id: move.from, operation_id: move.id }, shop, move.id);
+    } else if (name === 'consume_town_store_product') {
+      trackEvent('resident_purchase_consumed', actor, { item: move.sku, quantity: move.quantity, meals: move.meals, water: move.water, operation_id: move.id }, null, move.id);
+    } else {
+      trackEvent('grocery_restocked', null, { item: move.sku, quantity: move.quantity, amount: move.amount, shop_tracking_id: move.to, operation_id: move.id }, shop, move.id);
+    }
+  }
+  function applyStoreReceipt(name, receipt) {
+    if (readOnly || saveLocked) throw Error('Town saving is locked.');
+    const seen = PigStoreInventory.state(G, false)?.moves?.some(move => move.id === receipt.operation_id);
+    const move = PigStoreInventory.acceptReceipt(G, name, receipt);
+    if (!seen) storeActivity(name, move);
+    if (!save()) throw Error('The cloud shop operation succeeded. Free local save space and retry confirmation.');
+    hudRes();
+    return move;
+  }
+  function storeMessage(name, move) {
+    if (!move) return 'Your previous shop transaction was confirmed.';
+    if (name === 'purchase_town_store_product') return `Bought ${move.name} · kept in your bag.`;
+    if (name === 'consume_town_store_product') return `Enjoyed ${move.name}.`;
+    return `Restocked ${move.quantity} × ${move.name} for ${move.amount} coins.`;
+  }
+  async function runStoreAction(name, fields, localOperation) {
+    if (readOnly || saveLocked) return { ok: false, message: 'Your town is read-only or saving is locked.' };
+    const operationId = crypto.randomUUID();
+    try {
+      if (window.pigCloud?.rpcContext?.()) {
+        if (!window.pigCloud.storeCommand) throw Error('Refresh Pig City to use cloud groceries.');
+        const response = await window.pigCloud.storeCommand(name, { ...fields, p_operation_id: operationId, p_simulation_time: G.time });
+        return { ok: true, message: response.recovered ? 'Previous transaction confirmed. Choose your next item.' : storeMessage(name, response.result) };
+      }
+      const move = localOperation(operationId);
+      if (!move) return { ok: false, message: 'Stock, available coins or inventory changed. Refresh the shop.' };
+      storeActivity(name, move);
+      const saved = save();
+      hudRes();
+      return { ok: true, message: storeMessage(name, move) + (saved ? '' : ' Your local save needs attention.') };
+    } catch (error) {
+      return { ok: false, message: error.message || 'The shop transaction could not finish.' };
+    }
+  }
+  function openGroceryShop(building, pig = life?.pig, initialTab = 'browse', manage = false) {
+    if (!window.PigGroceryShop || !window.PigStoreInventory?.productsForShop) { toast('Refresh Pig City to open the grocery shop.'); return; }
+    if (building && !allB().includes(building)) return;
+    if (pig && !G.pigs.includes(pig)) return;
+    if (!readOnly && !saveLocked && (building && !building.trackingId || pig && !pig.trackingId)) trackCheckpoint();
+    const profile = pig ? PigLife.profile(G, pig.id) : null, previousPaused = paused, town = G;
+    const liveTown = () => G === town && !readOnly && !saveLocked;
+    const currentPig = () => liveTown() && life?.pig === pig && !!pig?.trackingId && G.pigs.includes(pig);
+    const currentShop = () => liveTown() && !!building?.trackingId && allB().includes(building);
+    const map = building?.map === 'city' ? 'city' : 'home';
+    const island = building && landRectAt(map, building.x, building.y);
+    const cityName = island && !island.main ? isleName(map, island) : map === 'city' ? 'Job City' : 'Home Town';
+    const options = {
+      shopName: building ? lvName(building) : 'Personal grocery bag', cityName, residentName: pig?.name, initialTab,
+      getProducts: () => building ? PigStoreInventory.productsForShop(building.type) : [],
+      getStock: sku => building ? PigStoreInventory.stockFor(G, building, sku) : null,
+      getProduct: sku => { const product = PigStoreInventory.productFor(sku); return product && { sku, ...product }; },
+      getTownCoins: () => G.coins,
+      canBuy: () => !manage && currentPig() && currentShop(),
+      canRestock: () => manage && currentShop(),
+      canUse: sku => currentPig() && PigStoreInventory.canConsume(sku),
+      onClose: () => { if (G === town) { paused = previousPaused; syncSpeed(); keysDown.clear(); if (life) renderLife(); } },
+    };
+    if (pig) Object.assign(options, {
+      getWallet: () => profile.coins,
+      getBag: () => PigStoreInventory.pigBag(G, pig) || {},
+      buy: sku => currentPig() && currentShop()
+        ? runStoreAction('purchase_town_store_product', { p_pig_tracking_id: pig.trackingId, p_shop_tracking_id: building.trackingId, p_sku: sku }, id => PigStoreInventory.buy(G, pig, building, sku, id))
+        : Promise.resolve({ ok: false, message: 'Visit the shop as your pig to buy groceries.' }),
+      consume: sku => currentPig()
+        ? runStoreAction('consume_town_store_product', { p_pig_tracking_id: pig.trackingId, p_sku: sku }, id => PigStoreInventory.consume(G, pig, sku, id))
+        : Promise.resolve({ ok: false, message: 'Enter Pig Life to use the resident bag.' }),
+    });
+    if (manage) options.restock = sku => currentShop()
+      ? runStoreAction('restock_town_grocery_product', { p_shop_tracking_id: building.trackingId, p_sku: sku }, id => PigStoreInventory.restock(G, building, sku, id))
+      : Promise.resolve({ ok: false, message: 'Select an owned shop to reorder stock.' });
+    if (PigGroceryShop.open(options)) { paused = true; keysDown.clear(); syncSpeed(); if (!readOnly && !saveLocked) save(); }
+  }
   function lifeActions() {
     if (!life) return [];
     const { profile: p, shift } = life, home = lifeHome(), level = PigLife.level(p), actions = [];
@@ -13575,35 +13685,8 @@ const PigHospital = window.PigHospital || null;
       if (view === 'inside' || !canEnter(b)) {
         if (lifeWorkplaces().includes(b)) actions.push(['Start ' + (['garden', 'hay', 'water', 'clover-produce-stand'].includes(b.type) ? 'produce shift' : 'café shift'),
           () => lifeShift(['garden', 'hay', 'water', 'clover-produce-stand'].includes(b.type) ? 'garden' : 'cafe', b)]);
-        if (PigStoreInventory) {
-          for (const [sku, product] of Object.entries(PigStoreInventory.catalog)) {
-            if (!product.shops.includes(b.type)) continue;
-            const stock = PigStoreInventory.shopStock(G, b, true)?.[sku] || 0;
-            actions.push([`Buy ${product.name} · ${product.price} coins · ${stock} in stock`,
-              () => {
-                const sale = PigStoreInventory.buy(G, p, b, sku, crypto.randomUUID());
-                if (!sale) { lifeMessage('Sold out or not enough personal coins.'); return; }
-                trackEvent('resident_purchase', life.pig, { source: 'store', item: sku, quantity: 1, amount: sale.amount, shop_tracking_id: b.trackingId || null, operation_id: sale.id });
-                G.stats.storePurchases = (G.stats.storePurchases || 0) + 1;
-                lifeMessage(`Bought ${sale.name} ${sale.ic} · kept in your inventory.`);
-                const rpcContext = window.pigCloud?.rpcContext?.();
-                if (rpcContext && b.trackingId && life.pig.trackingId) {
-                  window.pigCloud.rpc('purchase_town_store_product', {
-                    p_town_id: rpcContext.townId,
-                    p_expected_version: rpcContext.expectedVersion,
-                    p_operation_id: sale.id,
-                    p_pig_tracking_id: life.pig.trackingId,
-                    p_shop_tracking_id: b.trackingId,
-                    p_sku: sku,
-                    p_simulation_time: G.time,
-                  }).then(receipt => window.pigCloud.acceptRPCResult(receipt)).catch(error => {
-                    lifeMessage('Store purchase saved locally; cloud sync needs a retry: ' + error.message);
-                  });
-                }
-                save();
-              },
-              stock < 1 || p.coins < product.price]);
-          }
+        if (window.PigStoreInventory?.productsForShop?.(b.type).length) {
+          actions.push(['🛍️ Browse shop', () => openGroceryShop(b, life.pig)]);
         }
         if (level >= 2 && lifeBakery().includes(b)) actions.push(['Start bakery shift', () => lifeShift('bakery', b), economyBakery(b) && !bakeryPlayerOpen(b)]);
         if (view === 'inside' && economyBakery(b)) {
@@ -13621,22 +13704,7 @@ const PigHospital = window.PigHospital || null;
       if ((view === 'inside' || !canEnter(b)) && PigPlaytime.gamesAt(b).some(game => game !== 'gallery')) actions.push(['Open Playtime here', () => openPlaytime(b, G)]);
       if (!p.discoveries[lifeKey(b)] && !canEnter(b)) actions.push(['Explore ' + lvName(b), () => lifeDiscover(b)]);
     }
-    if (PigStoreInventory) {
-      const bag = PigStoreInventory.pigBag(G, p);
-      if (bag) for (const [sku, quantity] of Object.entries(bag)) {
-        if (!quantity) continue;
-        const product = PigStoreInventory.catalog[sku];
-        if (!product) continue;
-        actions.push([`Use ${product.ic} ${product.name} · ${quantity} owned`,
-          () => {
-            const used = PigStoreInventory.consume(G, p, sku);
-            if (!used) { lifeMessage('Nothing to use.'); return; }
-            trackEvent('resident_purchase_consumed', life.pig, { item: sku, quantity: 1, meals: used.meals });
-            lifeMessage(`Enjoyed ${used.name} ${used.ic}.`);
-            save();
-          }]);
-      }
-    }
+    if (window.PigStoreInventory?.pigBag) actions.push(['🧺 My grocery bag', () => openGroceryShop(null, life.pig, 'bag')]);
     if (view === 'inside') {
       const leave = ['Leave building', lifeLeave];
       if (p.tutorial === 'leave') actions.unshift(leave);

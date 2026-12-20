@@ -275,6 +275,17 @@ from public.town_city_layouts order by town_id, built_day, location_id;
 select town_id, design_code, count(*) as builds, sum(cost) as observed_construction_cost
 from public.gameplay_city_layout_history group by town_id, design_code;
 
+-- Imported grocery catalog, source units and game configuration.
+select department, category, count(*) as products, min(price_coins) as low_game_price, max(price_coins) as high_game_price
+from public.grocery_product_definitions group by department, category order by department, category;
+-- Explicit owner stock changes and reorder levels. Unchanged SKUs use the catalog opening quantity.
+select i.town_id, i.shop_tracking_id, d.display_name, d.department, d.unit, i.quantity, d.reorder_at
+from public.town_store_inventory i join public.grocery_product_definitions d using(sku)
+where i.quantity <= d.reorder_at order by i.quantity, d.display_name;
+-- Owner-confirmed grocery operation histories and actual costs.
+select * from public.town_grocery_restock_operations order by occurred_at desc;
+select * from public.town_store_consumptions order by occurred_at desc;
+
 -- SQL Chat uses the same accepted checkpoint projections through a narrow RPC.
 -- It is checked in but not deployed. Replace the town UUID with an owned town;
 -- the RPC enforces its fixed report catalog and 25-row maximum.

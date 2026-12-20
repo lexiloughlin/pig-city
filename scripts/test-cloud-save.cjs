@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync(require('node:path').join(__dirname, '..', 'assets', 'cloud.js'), 'utf8');
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
-function harness({link = null, towns = [], rpc, pull, use = () => true, history, archive = () => {}, prepareRestore = () => {}, publishShare = () => {}}) {
+function harness({link = null, towns = [], rpc, pull, use = () => true, history, archive = () => {}, prepareRestore = () => {}, publishShare = () => {}, applyStoreReceipt = () => ({})}) {
   const values = new Map(link ? [['pigcity-cloud', JSON.stringify(link)]] : []);
   const timers = new Map(), intervals = [], handlers = {}, elements = {};
   let nextTimer = 0, auth, state = {pigs:[],buildings:[]};
@@ -14,7 +14,7 @@ function harness({link = null, towns = [], rpc, pull, use = () => true, history,
     elements[id] = { textContent: '', hidden: true, addEventListener(name, listener) { this[name] = listener; } };
   }
   const client = {
-    auth: {onAuthStateChange(callback){auth = callback;}},
+    auth: {onAuthStateChange(callback){auth = callback;}, getSession: async () => ({ data: { session: { access_token: "test-token", user: { id: "user-a" } } } })},
     from(table){
       if (table === 'city_shares') return { insert(row) { publishShare(row); return { select: () => ({ single: async () => ({data: {id: 'share-id'}, error: null}) }) }; } };
       if (table === 'town_versions') return { select(columns) {
@@ -34,7 +34,7 @@ function harness({link = null, towns = [], rpc, pull, use = () => true, history,
     askYes:async()=>true, valid:()=>true, use, toast(){},
     tellBox(message) { handlers.message = message; },
     chooseCheckpoint: async (title, entries) => entries[0],
-    prepareRestore, archive,
+    prepareRestore, archive, applyStoreReceipt,
     describe: () => ({ name: 'Checkpoint', pigs: 0, buildings: 0 }),
 
   };
@@ -61,6 +61,7 @@ function harness({link = null, towns = [], rpc, pull, use = () => true, history,
   vm.runInNewContext(source,context);
   return {
     elements, values, timers, intervals, handlers,
+    storeCommand: (name, args) => context.window.pigCloud.storeCommand(name,args),
     detach: () => context.window.pigCloud.detach(),
     publish: () => context.window.pigCityShare.publish(),
     setState(value){state=value;},
@@ -165,6 +166,7 @@ async function main() {
     city: [{ type: 'post', post: { accepted: 4 } }],
     park: { rides: [{ type: 'post', post: { delivered: 1 } }] },
     postV1: { items: [{ text: 'PRIVATE DELIVERY', from: { name: 'Sender' }, to: { name: 'Recipient' } }] },
+    storeV1: { version: 1, shops: { privateShop: { berry_bun: 3 } }, pigs: { privatePig: { berry_bun: 1 } }, moves: [] },
     tracking: { town_id: 'tracking-town' },
   };
   let published;
@@ -180,6 +182,37 @@ async function main() {
   assert.equal(privateTown.postV1.items[0].text, 'PRIVATE DELIVERY');
   assert.equal(privateTown.pigs[0].mailRun.ids[0], 7);
   assert.equal(privateTown.buildings[0].post.cash, 23);
+  assert.equal(privateTown.storeV1.pigs.privatePig.berry_bun, 1);
+  // A request whose response is lost after commit must replay the same operation
+  // and expected version, without posting a later autosave or a second debit.
+  let storeAttempts = 0, applications = 0, storeSaves = 0, requestBefore;
+  const operationId = '12345678-1234-4234-8234-123456789abc';
+  const groceries = harness({
+    link: {user:'user-a',town:'town-a',version:1}, towns:[town],
+    applyStoreReceipt(name, receipt) { applications++; assert.equal(name,'purchase_town_store_product'); assert.equal(receipt.operation_id,operationId); return { id: operationId }; },
+    rpc: async (name, payload) => {
+      if (name === 'save_town') {storeSaves++; return {data:2,error:null};}
+      assert.equal(name,'purchase_town_store_product');
+      if (++storeAttempts === 1) { requestBefore = {...payload}; return { error:{message:'Network response lost'} }; }
+      assert.deepEqual({...payload},requestBefore);
+      return {data:{town_id:'town-a',operation_id:operationId,result_version:3,replayed:true},error:null};
+    }
+  });
+  groceries.signIn();groceries.runTimer();await settle();
+  const purchaseArgs={p_operation_id:operationId,p_pig_tracking_id:'pig-a',p_shop_tracking_id:'store-a',p_sku:'grocery_test',p_simulation_time:0};
+  await assert.rejects(groceries.storeCommand('purchase_town_store_product',purchaseArgs), error => error.message === 'Network response lost');
+  assert.equal(applications,0);
+  assert.equal(storeSaves,1);
+  const persisted=JSON.parse(groceries.values.get('pigcity-store-operation:user-a:town-a'));
+  assert.equal(persisted.args.p_expected_version,2);
+  const acknowledged=await groceries.storeCommand('purchase_town_store_product',{...purchaseArgs,p_operation_id:'87654321-1234-4234-8234-123456789abc'});
+  assert.equal(acknowledged.receipt.replayed,true);
+  assert.equal(acknowledged.result.id,operationId);
+  assert.equal(storeAttempts,2);
+  assert.equal(applications,1);
+  assert.equal(storeSaves,1);
+  assert.equal(groceries.values.has('pigcity-store-operation:user-a:town-a'),false);
+  assert.equal(JSON.parse(groceries.values.get('pigcity-cloud')).version,3);
   console.log('PASS cloud saves: failed save retry, pending changes, and failed cloud restore preserves link, validated cloud restore, quota and future checkpoints, local detach, private mailbox omitted from share');
 }
 

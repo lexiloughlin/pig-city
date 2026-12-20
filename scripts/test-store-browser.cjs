@@ -42,31 +42,45 @@ app.whenReady().then(async () => {
       document.getElementById('tutorial').hidden = true;
       const pig = G.pigs[0];
       if (!pig.trackingId) pig.trackingId = crypto.randomUUID();
+      const placeShop = (type, map, trackingId) => {
+        const size = __pc.sz(type), roads = G.roads[map], paths = G.paths[map];
+        for (let y = 2; y < 10; y++) for (let x = 2; x < 30; x++) {
+          let clear = true;
+          for (let i = 0; i < size; i++) for (let j = 0; j < size; j++) {
+            const tile = (x+i) + ',' + (y+j);
+            if (__pc.at(map,x+i,y+j) || roads.includes(tile) || paths.includes(tile)) clear = false;
+          }
+          if (!clear) continue;
+          const shop = { trackingId, type, x, y, t: 0, ...(map === 'city' ? {map} : {}) };
+          (map === 'city' ? G.city : G.buildings).push(shop);
+          return shop;
+        }
+        throw Error('No free plot for ' + type);
+      };
       const shops = {
-        berry_bun: { trackingId: '40000000-0000-4000-8000-000000000011', type: 'mochibakery' },
-        hay_latte: { trackingId: '40000000-0000-4000-8000-000000000012', type: 'cafe' },
-        ramen_bowl: { trackingId: '40000000-0000-4000-8000-000000000013', type: 'tokiramen' },
-        veggie_basket: { trackingId: '40000000-0000-4000-8000-000000000014', type: 'misomarket' },
-        flower_bouquet: { trackingId: '40000000-0000-4000-8000-000000000015', type: 'store' },
+        berry_bun: placeShop('mochibakery','city','40000000-0000-4000-8000-000000000011'),
+        hay_latte: placeShop('cafe','home','40000000-0000-4000-8000-000000000012'),
+        ramen_bowl: placeShop('tokiramen','city','40000000-0000-4000-8000-000000000013'),
+        veggie_basket: placeShop('misomarket','city','40000000-0000-4000-8000-000000000014'),
+        flower_bouquet: placeShop('store','home','40000000-0000-4000-8000-000000000015'),
       };
       G.storeV1 = { version: 1, shops: {}, pigs: {}, moves: [] };
-      G.pigLife = G.pigLife || { residents: {} };
-      G.pigLife.residents[pig.id] = G.pigLife.residents[pig.id] || { coins: 100, meals: 50, joy: 70 };
-      G.pigLife.residents[pig.id].coins = 100;
-      G.pigLife.residents[pig.id].trackingId = pig.trackingId;
-      pig.coins = 100;
+      const resident = PigLife.profile(G,pig.id);
+      Object.assign(resident,{coins:100, meals:50, joy:70});
+      Object.assign(PigLife.wallet(G,pig),{balance:100,openingBalance:100,operations:[]});
       const purchases = [];
       for (const [sku, shop] of Object.entries(shops)) {
-        const sale = PigStoreInventory.buy(G, G.pigLife.residents[pig.id], shop, sku, crypto.randomUUID());
+        const sale = PigStoreInventory.buy(G, pig, shop, sku, crypto.randomUUID());
         if (!sale) throw Error('Could not buy ' + sku);
-        purchases.push({ sku, amount: sale.amount, stock: PigStoreInventory.shopStock(G, shop)[sku], bag: PigStoreInventory.pigBag(G, G.pigLife.residents[pig.id])[sku] });
+        purchases.push({ sku, amount: sale.amount, stock: PigStoreInventory.shopStock(G, shop)[sku], bag: PigStoreInventory.pigBag(G, pig)[sku] });
       }
       __pc.save();
-      return { purchases, coinBalance: G.pigLife.residents[pig.id].coins };
+      return { purchases, coinBalance: resident.coins, walletBalance:PigLife.wallet(G,pig).balance };
     })()`);
 
     assert.equal(before.purchases.length, 5);
     assert.equal(before.coinBalance, 100 - 4 - 5 - 7 - 6 - 8);
+    assert.equal(before.walletBalance,before.coinBalance);
     const initial = { berry_bun: 6, hay_latte: 8, ramen_bowl: 5, veggie_basket: 8, flower_bouquet: 5 };
     for (const purchase of before.purchases) {
       assert.equal(purchase.stock, initial[purchase.sku] - 1);

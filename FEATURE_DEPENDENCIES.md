@@ -70,3 +70,7 @@ The explicit preset, account/device identity, stable tracked personal home and r
 ## Island city designs
 
 The New town chooser previews versioned 14×14 authored designs, uses the existing rotatable preset engine, shoreline/bridge siting and bulk-builder price, and produces ordinary editable district and building instances. Existing housing, jobs, businesses, street paths, neighborhood activity and automatic checkpoint synchronization continue to apply. The current island and observed construction are separately reportable by the existing cloud and telemetry IDs.
+
+## Grocery markets
+
+General Store and Miso Market carry the imported 1,510 products; Veggie Market and Clover Produce Stand carry produce. The grocery browser reuses existing Pig Life, tracked shops, personal wallets, current checkpoint, owner ledger and stable receipt contracts. Product search, modal filters and pagination stay in memory. Replenishment checks capacity and costs, while use from the resident bag changes simulated needs only when an actual unit is consumed.

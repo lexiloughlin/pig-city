@@ -109,3 +109,7 @@ Lexi’s optional founder preset reuses the account Main Pig and its stable resi
 ## Versioned city designs
 
 `city_layout_definitions` stores public read-only versioned geometry and descriptive metadata for the five authored new island plans. The accepted checkpoint contains the selected definition code/version, stable island UUID and ordinary district/building and infrastructure records; the same save and restore RPCs retain authority. An owner-only invoker view resolves current layouts and counts tracked buildings by island footprint. A second invoker view reports actual construction events by telemetry town and event ID. Preview state is runtime-only. See [City layouts](docs/CITY_LAYOUTS.md).
+
+## Grocery inventory and wallet
+
+`grocery_product_definitions` holds versioned workbook metadata and separate simulated configuration. The existing private store catalog remains the transaction lookup, seeded from the public authored definitions. Accepted checkpoint stock and bag changes project only explicitly present grocery rows into the prior inventory relations. Owner-validated purchase, consume and wholesale restock commands serialize with town save versions and use stable operation UUIDs. Purchases settle resident-to-store and restocks town-to-supplier balanced entries. Consumption records a quantity movement and actual bounded profile updates. The browser persists pending cloud command identity before sending, retries the same request after uncertain responses, and applies absolute acknowledged receipts. The shop interface is runtime-only.

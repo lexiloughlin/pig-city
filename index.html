@@ -204,7 +204,7 @@
           <p class="small" id="bDesc" style="margin:0 0 6px"></p>
           <p class="small" id="bInfo" style="margin-top:0"></p>
           <p class="small" id="bNext"></p>
-          <div class="btns"><button class="btn alt" id="goInBtn" hidden>Go inside 🚪</button><button class="btn ghost" id="styleBtn" hidden title="Switch this home to the next house look">🎨 New look</button><button class="btn ghost" id="rotBtn" hidden title="Turn this building to face the other way (R)">↻ Rotate</button><button class="btn" id="upBtn">Upgrade</button><button class="btn alt" id="bPlaytime" hidden>🎮 Play</button><button class="btn ghost" id="bArts" hidden>Manage arts</button><button class="btn ghost" id="bClose">Close</button></div>
+          <div class="btns"><button class="btn alt" id="goInBtn" hidden>Go inside 🚪</button><button class="btn ghost" id="styleBtn" hidden title="Switch this home to the next house look">🎨 New look</button><button class="btn ghost" id="rotBtn" hidden title="Turn this building to face the other way (R)">↻ Rotate</button><button class="btn" id="upBtn">Upgrade</button><button class="btn alt" id="bPlaytime" hidden>🎮 Play</button><button class="btn ghost" id="bArts" hidden>Manage arts</button><button class="btn ghost" id="bGrocery" hidden>🛒 Grocery stock</button><button class="btn ghost" id="bClose">Close</button></div>
         </aside>
         <div class="buildbar" id="buildBar"><button class="btn" id="builderBtn" aria-pressed="false" title="Builder mode: move buildings around (B)">🏗️ Builder mode</button><button class="btn" id="growBtn" title="Fill the empty land of Job City with streets and city blocks" hidden>🏙️ Grow city</button><button class="btn" id="newTownBtn" title="Choose a city design with its own streets, landmarks, neighborhoods and a bridge">🏘️ New town designs</button><button class="btn" id="squeakvilleBtn">🏝️ Squeakville Island</button><button class="btn" id="cloverCoastBtn" title="Build or visit a lighthouse coast with a marina, seafood shop, beach home and harbor visitors">🌊 Clover Coast</button><button class="btn" id="vacationBtn" title="Build or visit a complete Vegas-inspired resort island">🌴 Vacation island</button><button class="btn" id="detailBtn" aria-pressed="true" title="When on, new shops, offices and homes come with a few matching props nearby (paid, removable)">✨ Auto-details: on</button><span class="buildtip" id="buildTip" hidden>Click a building to pick it up, then click where it should go. <b>Esc</b> puts it back. Whole districts move from the Neighborhoods panel.</span></div>
         <div class="zoombar" id="zoombar"><button class="ibtn" id="zStreet" title="Street view: walk around on foot (V)" aria-label="Street view" aria-pressed="false">🚶</button><button class="ibtn" id="zIn" title="Zoom in" aria-label="Zoom in">+</button><button class="ibtn" id="zOut" title="Zoom out" aria-label="Zoom out">−</button><button class="ibtn" id="zHome" title="Back to the middle" aria-label="Recenter">⌖</button><button class="ibtn" id="zBig" title="Big map: hide the side panels" aria-label="Big map">⛶</button><button class="ibtn" id="zMap" title="Planning overlays: neighborhoods, services, happiness" aria-label="Planning overlays">🗺️</button><button class="ibtn" id="zWalls" title="Walls up / cutaway / down" aria-label="Change wall view" hidden>🧱</button></div>
@@ -510,6 +510,50 @@
     </footer>
   </form>
 </dialog>
+<dialog id="groceryShopDialog" aria-labelledby="groceryShopTitle" aria-describedby="groceryShopLocation">
+  <div class="grocery-shop-frame">
+    <header class="grocery-shop-header">
+      <div class="grocery-shop-identity">
+        <span class="grocery-shop-mark" aria-hidden="true">🛒</span>
+        <div><h2 id="groceryShopTitle">Grocery shop</h2><p id="groceryShopLocation"></p></div>
+      </div>
+      <div class="grocery-shop-header-right">
+        <div id="groceryShopWalletBox" class="grocery-shop-wallet" hidden><span id="groceryShopWalletLabel">Wallet</span><strong id="groceryShopWallet"></strong></div>
+        <button type="button" class="ibtn grocery-shop-close" id="groceryShopClose" aria-label="Close grocery shop">×</button>
+      </div>
+    </header>
+    <div class="grocery-shop-tabs" role="group" aria-label="Shop views">
+      <button type="button" id="groceryShopBrowseTab" aria-pressed="true">🛍️ Shop shelves</button>
+      <button type="button" id="groceryShopBagTab" aria-pressed="false" hidden>🧺 My bag <span id="groceryShopBagCount"></span></button>
+      <span id="groceryShopMode" class="grocery-shop-mode"></span>
+    </div>
+    <div class="grocery-shop-main">
+      <aside class="grocery-shop-sidebar" id="groceryShopSidebar" aria-label="Departments">
+        <h3>Departments</h3>
+        <div id="groceryShopDepartments"></div>
+      </aside>
+      <section class="grocery-shop-inventory" aria-label="Grocery items">
+        <div class="grocery-shop-toolbar">
+          <label class="grocery-shop-field grocery-shop-search">Search groceries<input type="search" id="groceryShopSearch" placeholder="Search by item, category or unit" autocomplete="off"></label>
+          <label class="grocery-shop-field grocery-shop-department-field" id="groceryShopDepartmentField">Department<select id="groceryShopDepartment"></select></label>
+          <label class="grocery-shop-field" id="groceryShopCategoryField">Category<select id="groceryShopCategory"></select></label>
+          <label class="grocery-shop-field" id="groceryShopAvailabilityField">Availability<select id="groceryShopAvailability"><option value="all">All stock</option><option value="in_stock">In stock</option><option value="low_stock">Reorder needed</option><option value="out_of_stock">Sold out</option></select></label>
+        </div>
+        <div class="grocery-shop-results">
+          <h3 id="groceryShopSection">All groceries</h3><span id="groceryShopCount" role="status"></span>
+        </div>
+        <div class="grocery-shop-scroll" id="groceryShopScroll">
+          <ul id="groceryShopProducts" class="grocery-shop-products" aria-label="Grocery items"></ul>
+          <div id="groceryShopEmpty" class="grocery-shop-empty" hidden></div>
+        </div>
+        <footer class="grocery-shop-footer">
+          <p id="groceryShopStatus" role="status" aria-live="polite"></p>
+          <div class="grocery-shop-pages"><button type="button" id="groceryShopPrev" class="btn ghost" aria-label="Previous grocery page">‹ Previous</button><span id="groceryShopPage"></span><button type="button" id="groceryShopNext" class="btn ghost" aria-label="Next grocery page">Next ›</button></div>
+        </footer>
+      </section>
+    </div>
+  </div>
+</dialog>
 <script src="assets/js/playtime-arcade.js"></script>
 <script src="assets/js/playtime-town.js"></script>
 <script src="assets/js/playtime.js"></script>
@@ -523,6 +567,7 @@
 <script src="assets/js/workplace-interiors.js"></script>
 <script src="assets/js/workplace-props.js"></script>
 <script src="assets/js/market-supplies.js"></script>
+<script src="assets/js/grocery-catalog.js"></script>
 <script src="assets/js/store-inventory.js"></script>
 <script src="assets/js/business-economy.js"></script>
 <script src="assets/js/supply-logistics.js"></script>
@@ -556,6 +601,7 @@
 <script src="assets/js/opening-scene.js"></script>
 <script src="assets/js/city-layouts.js"></script>
 <script src="assets/js/city-layout-picker.js"></script>
+<script src="assets/js/grocery-shop-ui.js"></script>
 <script src="assets/js/game-core.js"></script>
 <script src="assets/js/gameplay-ui.js"></script>
 <script src="assets/js/cloud-auth.js"></script>

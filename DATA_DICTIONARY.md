@@ -17,6 +17,12 @@ The checked-in migration `20261220060000_town_households.sql` adds `town_househo
 
 Every table cascades from `towns.id`, uses owner RLS and grants SELECT only to authenticated owners. `town_household_operations` records replay-safe assignment, chore and tax actions. `20261220061400_household_authority.sql` adds owner-authorized RPCs that validate capacity and update the town checkpoint and tax ledger atomically. Offline and signed-out play still keeps household state in the local checkpoint until a later cloud RPC reconcile.
 
+### Ledger transaction checks and checkpoint path helper
+
+`town_ledger_transactions_shape_check` defines the allowed column shape per `kind`: `market_purchase` requires product, resource, quantity, amount and actor; `checkpoint_restore_adjustment` requires product, resource, quantity and amount to be null; `property_tax_payment` and `store_purchase` require a null product, resource and quantity and a non-null amount and actor. `town_ledger_transactions_version_order_check` requires `result_version > expected_version`. Both are named by `20261220070000_household_store_write_repairs.sql`, which replaced the auto-named `town_ledger_transactions_check1` and `town_ledger_transactions_household_check` and restored the version-order check removed by `20261220061400`. Production still has the old constraints until that migration is applied.
+
+`pigcity_private.jsonb_set_path(target jsonb, path text[], value jsonb, create_missing boolean default true)` is an immutable, strict, owner-only helper used by the household and store RPCs to write into `towns.state`. It creates missing intermediate objects, keeps existing objects and arrays, and raises `invalid_save` when a path segment is a scalar.
+
 ### `players`
 
 Current cloud identity linked to Supabase Auth. Player owns the profile through `id = auth.uid()`. A signup trigger inserts the profile. `deleted_at` marks a deletion request. An automatic 30-day purge was not identified in audited SQL.
@@ -721,3 +727,15 @@ The existing versioned checkpoint owns `building.founderManager` and the tracked
 | `gameplay_city_layout_history` | Observed construction, existing player/event identity and telemetry town namespace | Stable island event UUID, numeric location ID, design code/version, map, exact cost, placed building/decor count, road/path/bridge tile counts, rotation, district ID, coordinates, game day/time, occurrence and ingestion times. Partial owner/town/time index for construction events. |
 
 Both views use invoker security and authenticated-only SELECT. Current instances use the original checkpoint and shared building projection. Existing version retention and gameplay journal retention apply; restoring older saves changes current results while retaining recorded construction history. No earlier island is assigned a new design or invented history.
+
+## Workbook grocery catalog and transactions (migration 20261220072300)
+
+| Object | Purpose and identity | Fields and constraints |
+|---|---|---|
+| `grocery_product_definitions` | Public read-only source catalog, SKU text PK and FK to the private store lookup | Definition version, exact name/department/category/unit, source workbook/sheet/row, icon, validated shop-types array, positive retail/wholesale coin prices, capacity, reorder_at ≤ capacity, bounded fictional meal/joy/water boosts, created_at; unique source/version; department/category/name index. |
+| `town_store_inventory`, `town_resident_inventory` | Existing owner-scoped sparse stock and bag projections | Existing town/shop/SKU and town/pig/SKU keys. Explicit changed grocery quantities project from accepted checkpoints on save/restore; unopened products use the catalog opening quantity. Legacy rows and identities retained. |
+| `town_store_operations` | Existing immutable purchase receipts | Tracks one validated operation UUID, actor, shop/pig/SKU, quantity and amount, accepted revision and time. Purchase updates tracked shop and resident bag, wallet, and balanced store-revenue ledger rows. |
+| `town_store_consumptions` | Append-only use history, PK (town_id, operation_id) | Actor, pig tracking UUID, SKU FK, unit quantity = 1, resulting bag quantity, bounded boosts and resulting need levels, expected/result versions, game time, wall time, receipt JSONB; town/pig/time index. |
+| `town_grocery_restock_operations` | Append-only wholesale orders, PK (town_id, operation_id) | Actor, shop tracking UUID, grocery SKU FK, quantity, unit cost and exact total, resulting stock, version pair, game time, wall time and receipt; town/shop/time index. |
+
+All new tables have RLS. Definitions grant public SELECT; operation histories grant authenticated owner SELECT only. The existing private catalog mirrors authorized public definition changes in the versioned migration. Validated town-owner RPCs lock the accepted checkpoint and verify same-town home/city entities, result versions, known catalog and quantities, wallet agreement and idempotency. Restore reconciles sparse current groceries while retaining durable operation/ledger history. Game-only values are configurable defaults because the workbook contains no entered costs, counts or prices.

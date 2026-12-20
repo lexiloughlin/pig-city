@@ -16,6 +16,20 @@ Work through these gates in order. Link evidence from the feature change, and re
 
 **Release gate.** A feature with missing required persistence, security, history, restore, or validation remains incomplete. State whether checks ran locally, in staging, or in production. Do not claim remote deployment or cross-device verification from a local test.
 
+## Resident personal wallets (December 20)
+
+| Gate | Evidence |
+| --- | --- |
+| A. Design | Pig Life balances become opening wallet balances. Wages and rewards create idempotent pig-ledger operations and update the resident balance. Store purchases subtract from the same wallet through the local checkpoint and store RPC. |
+| B. Inspect | Reuses stable pig tracking UUIDs, `towns.state`, Pig Life profiles, `town_accounts`, `town_ledger_transactions` and existing owner RLS. |
+| C. Model | `town_resident_wallets` stores opening/current coins. `town_resident_wallet_operations` stores stable wage/reward receipts. Ledger entries debit wage expense or issuance and credit the resident account. |
+| D. Migrate | `20261220072200_resident_wallets.sql` is checked in and PGlite replay-tested. Production deployment is pending. |
+| E. Backend | The grant RPC validates owner/version/pig/amount/kind and returns replay receipts. Legacy balances seed opening values and are not retroactive wage history. |
+| F. Frontend | Pig Life wages/rewards update the local profile and wallet operation list. Signed-in cloud RPC grants will reconcile the same pig balance. |
+| G. History | Operation IDs preserve wage/reward retries. Ledger entries use pig resident, town wallet or issuance accounts. |
+| H. Verify | Unit wallet and PGlite wage/reward/replay/owner-RLS tests pass. Real sign-in and cross-device checks remain unavailable. |
+| I. Document | Economy configuration and migration history record wallet opening balances, operations and remaining live checks. |
+
 ## Household assignments, chores and property tax (December 20)
 
 | Gate | Evidence |
@@ -23,14 +37,14 @@ Work through these gates in order. Link evidence from the feature change, and re
 | A. Design | Every pig receives a stable property assignment when an available home exists. Each home tracks cleanliness, maintenance and accrued property tax. One daily chore is assigned to each occupant; completing it restores upkeep. Taxes are accrued by house level and can be paid from town coins. |
 | B. Inspect | Reuses stable pig and building tracking UUIDs, existing `towns.state` checkpoints, `town_citizens`, `town_buildings`, and gameplay event infrastructure. It does not infer missing identities or recreate historical tax charges. |
 | C. Model | The migrations define pig/property assignment, upkeep, chore and assessment tables, operation replay, occupied-bed checks, composite owner scope, indexes and RLS. |
-| D. Migrate | `20261220060000_town_households.sql` and `20261220061400_household_authority.sql` are deployed to production. PGlite RPC/replay tests pass locally. |
+| D. Migrate | `20261220060000_town_households.sql` and `20261220061400_household_authority.sql` are deployed to production. PGlite RPC/replay tests pass locally. Live rollback-only checks on December 20 found the production ledger rejects every tax payment and the RPCs did not write into checkpoints saved before this release. `20261220070000_household_store_write_repairs.sql` fixes both; it is applied and verified on staging and **not yet applied to production**. |
 | E. Backend | Assignment, chore completion and property-tax RPCs validate owners, versions, identities and capacity. Tax payment writes balanced town-wallet and tax-revenue entries. Direct table writes remain revoked. |
 | F. Frontend | The pig profile shows assigned home, cleanliness, maintenance and tax owed. Signed-in chores and taxes use cloud RPCs; signed-out/offline play retains checkpoint fallback behavior. |
 | G. History | Operation IDs replay assignments, chores and taxes. Stable assessments and ledger transaction IDs preserve tax history. |
-| H. Verify | Runtime, PGlite projection/RLS, replay and Electron two-home tests pass. Live sign-in, restore and cross-device checks remain unavailable. |
+| H. Verify | Runtime, PGlite projection/RLS, replay and Electron two-home tests pass. PGlite now uses the original auto-named ledger checks and a pre-household checkpoint, and fails without the repair. Rollback-only hosted checks: on production (main town, before the repair) assignment, move, replay, idempotency conflict, stale version, capacity, chores and ownership passed once a `households` object existed; tax payment failed on `town_ledger_transactions_check1`. On staging (after the repair, legacy-shaped town) every household, tax and store check passed with balanced postings and no rows left behind. Not verified: signed-in browser clicks on the live site, sign-out/sign-in and second-device restore. |
 | I. Document | Coverage, dictionary and migration history document the RPC authority boundary and remaining deed/transfer and repair writers. |
 
-**Local completion status.** The playable household loop is complete locally. Hosted migration application and live cross-device restore verification remain release gaps.
+**Completion status.** The playable household loop is complete locally and verified on staging. Production needs `20261220070000` applied and a repeat of the rollback-only fixture; live browser sign-in and cross-device restore remain unverified.
 
 ## Restored Hay Mill, Pig Post and City Journey (December 20)
 
@@ -140,3 +154,15 @@ Work through these gates in order. Link evidence from the feature change, and re
 | G. History | One construction event keyed by island UUID, recording exact cost and placed geometry; shared checkpoint economy retained. |
 | H. Verify | Five catalog designs in 20 total rotations, exact SQL parity, two different cities created and reopened in one real isolated browser, no-site and affordability, cancel, duplicate-site rejection, exact preserved original buildings and local construction events. Cloud sign-in and another-device play remain unverified. |
 | I. Document | Catalog, coverage, architecture, ERD, dictionary, dependencies, economy, queries, migration history and design guide updated. |
+
+## Workbook grocery commerce (December 20)
+
+| Gate | Evidence |
+| --- | --- |
+| A. Design | 1,510 exact workbook items across 17 departments and 108 department/category pairs; game-only price, wholesale, stock and needs rules. Grocery catalog, stock manager, bag, purchase/use and restock. |
+| B–C. Inspect and model | Private legacy product catalog, accepted checkpoint, owner inventory, existing ledger and wallet; public normalized definitions, durable consumption and restock receipts, stable UUIDs, RLS and exact constraints. |
+| D. Migrate | Full-chain isolated tests and both hosted rollback fixtures verified; existing 3 towns / 37 versions identical. [Migration history](DATABASE_MIGRATION_HISTORY.md#grocery-product-catalog-and-commerce-december-20). |
+| E–F. Backend and frontend | Authorized versioned operations, sparse defaults, absolute acknowledged receipts, pending request recovery, accessible search/category/paging, personal bag, builder stock and replenishment. |
+| G. History | Balanced purchase and replenishment settlements, consumed unit and resulting needs, actual simulation and wall times, preserved prior operations. |
+| H. Verify | Source regeneration, local purchase/use/restock and receipt idempotency, real game browser transactions and reopen, app shell and full npm suite, hosted owner and retry fixtures. Live account/browser second-device play unverified. |
+| I. Document | [Grocery market](docs/GROCERY_MARKET.md), data dictionary, architecture, ERD, roadmap, feature dependencies, economy, queries, migration history and coverage. |
