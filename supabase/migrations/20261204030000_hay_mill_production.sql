@@ -55,16 +55,11 @@ insert into public.building_level_configs values
   ('haymill', 2, 1, 'Expanded Hay Mill', 4, 48, 24, 16, 2, '{"processor":2,"baler":1,"scale":1}'),
   ('haymill', 3, 1, 'Agricultural Distribution Center', 6, 96, 60, 12, 4, '{"processor":2,"baler":2,"scale":1,"packing":1}');
 
-create table public.furniture_definitions (
-  furniture_key text primary key check (furniture_key ~ '^[a-z0-9-]{2,60}$'),
-  name text not null check (length(name) between 1 and 60),
-  building_type text check (building_type is null or length(building_type) between 1 and 40),
-  asset_path text not null check (asset_path ~ '^assets/sprites/[a-z0-9/-]+\.png$'),
-  width_tiles integer not null check (width_tiles between 1 and 4),
-  cost_coins integer not null check (cost_coins >= 0),
-  coziness integer not null default 0 check (coziness between 0 and 10)
-);
-comment on column public.furniture_definitions.building_type is 'Null means any room; otherwise the building whose catalog sells it.';
+-- The earlier shared interior catalog owns stable furniture keys and artwork.
+-- Extend it with an optional building-specific catalog scope, preserving every existing row.
+alter table public.furniture_definitions add column building_type text
+  check (building_type is null or length(building_type) between 1 and 40);
+comment on column public.furniture_definitions.building_type is 'Null means no building-specific catalog restriction; otherwise the building whose catalog sells it.';
 
 create table public.furniture_interactions (
   furniture_key text not null references public.furniture_definitions (furniture_key) on delete cascade,
@@ -75,19 +70,24 @@ create table public.furniture_interactions (
   primary key (furniture_key, station_kind)
 );
 
-insert into public.furniture_definitions values
-  ('mill-hay-processor', 'Hay Processing Machine', 'haymill', 'assets/sprites/hay-mill/mill-hay-processor.png', 3, 70, 2),
-  ('mill-hay-baler', 'Hay Baler', 'haymill', 'assets/sprites/hay-mill/mill-hay-baler.png', 3, 60, 2),
-  ('mill-loose-hay', 'Loose Hay Pile', 'haymill', 'assets/sprites/hay-mill/mill-loose-hay.png', 2, 12, 3),
-  ('mill-bale-stack', 'Packaged Hay Bales', 'haymill', 'assets/sprites/hay-mill/mill-bale-stack.png', 2, 16, 3),
-  ('mill-storage-rack', 'Wooden Storage Rack', 'haymill', 'assets/sprites/hay-mill/mill-storage-rack.png', 2, 28, 2),
-  ('mill-weighing-scale', 'Weighing Scale', 'haymill', 'assets/sprites/hay-mill/mill-weighing-scale.png', 2, 30, 2),
-  ('mill-packaging-table', 'Packaging Table', 'haymill', 'assets/sprites/hay-mill/mill-packaging-table.png', 3, 26, 2),
-  ('mill-delivery-crates', 'Delivery Crates', 'haymill', 'assets/sprites/hay-mill/mill-delivery-crates.png', 2, 18, 2),
-  ('mill-sales-counter', 'Mill Sales Counter', 'haymill', 'assets/sprites/hay-mill/mill-sales-counter.png', 3, 34, 3),
-  ('mill-inventory-shelf', 'Inventory Shelf', 'haymill', 'assets/sprites/hay-mill/mill-inventory-shelf.png', 1, 24, 2),
-  ('mill-break-bench', 'Break Bench & Tea', 'haymill', 'assets/sprites/hay-mill/mill-break-bench.png', 3, 22, 4),
-  ('mill-harvest-barrel', 'Harvest Barrel', 'haymill', 'assets/sprites/hay-mill/mill-harvest-barrel.png', 1, 14, 3);
+insert into public.furniture_definitions
+  (furniture_key, display_name, category, placement_layer, tile_width, tile_depth, price_coins, comfort, building_type) values
+  ('mill-hay-processor', 'Hay Processing Machine', 'floor', 'floor', 3, 1, 70, 2, 'haymill'),
+  ('mill-hay-baler', 'Hay Baler', 'floor', 'floor', 3, 1, 60, 2, 'haymill'),
+  ('mill-loose-hay', 'Loose Hay Pile', 'floor', 'floor', 2, 1, 12, 3, 'haymill'),
+  ('mill-bale-stack', 'Packaged Hay Bales', 'floor', 'floor', 2, 1, 16, 3, 'haymill'),
+  ('mill-storage-rack', 'Wooden Storage Rack', 'floor', 'floor', 2, 1, 28, 2, 'haymill'),
+  ('mill-weighing-scale', 'Weighing Scale', 'floor', 'floor', 2, 1, 30, 2, 'haymill'),
+  ('mill-packaging-table', 'Packaging Table', 'floor', 'floor', 3, 1, 26, 2, 'haymill'),
+  ('mill-delivery-crates', 'Delivery Crates', 'floor', 'floor', 2, 1, 18, 2, 'haymill'),
+  ('mill-sales-counter', 'Mill Sales Counter', 'floor', 'floor', 3, 1, 34, 3, 'haymill'),
+  ('mill-inventory-shelf', 'Inventory Shelf', 'floor', 'floor', 1, 1, 24, 2, 'haymill'),
+  ('mill-break-bench', 'Break Bench & Tea', 'floor', 'floor', 3, 1, 22, 4, 'haymill'),
+  ('mill-harvest-barrel', 'Harvest Barrel', 'floor', 'floor', 1, 1, 14, 3, 'haymill');
+
+insert into public.furniture_artwork (furniture_key, variant_key, revision, sprite_path, render_width, anchor_y)
+select furniture_key, 'default', 1, 'assets/sprites/hay-mill/' || furniture_key || '.png', tile_width * 38, 0.93
+from public.furniture_definitions where building_type = 'haymill';
 
 insert into public.furniture_interactions values
   ('mill-hay-processor', 'processor', 'Feeding hay into the processor', 1, true),
@@ -100,17 +100,15 @@ insert into public.furniture_interactions values
 alter table public.commodity_products enable row level security;
 alter table public.production_recipes enable row level security;
 alter table public.building_level_configs enable row level security;
-alter table public.furniture_definitions enable row level security;
 alter table public.furniture_interactions enable row level security;
 create policy "commodity products are readable" on public.commodity_products for select to anon, authenticated using (true);
 create policy "production recipes are readable" on public.production_recipes for select to anon, authenticated using (true);
 create policy "building level configs are readable" on public.building_level_configs for select to anon, authenticated using (true);
-create policy "furniture definitions are readable" on public.furniture_definitions for select to anon, authenticated using (true);
 create policy "furniture interactions are readable" on public.furniture_interactions for select to anon, authenticated using (true);
 revoke all on public.commodity_products, public.production_recipes, public.building_level_configs,
-  public.furniture_definitions, public.furniture_interactions from anon, authenticated;
+  public.furniture_interactions from public, anon, authenticated;
 grant select on public.commodity_products, public.production_recipes, public.building_level_configs,
-  public.furniture_definitions, public.furniture_interactions to anon, authenticated;
+  public.furniture_interactions to anon, authenticated;
 
 -- History views (security_invoker: each player sees only their own events).
 create view public.gameplay_mill_batches with (security_invoker = true) as

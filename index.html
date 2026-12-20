@@ -252,6 +252,7 @@
             <button class="btn ghost" id="renameBtn">Rename</button>
             <button class="btn ghost" id="carBtn" hidden>New car</button>
             <button class="btn ghost" id="pigPlaytime" hidden>Ask about a mini-game</button>
+            <button class="btn ghost" id="pigActivity" type="button" aria-haspopup="dialog" hidden>Lifetime Activity</button>
           </div>
         </div>
       </div>
@@ -383,6 +384,30 @@
   <button type="button" class="btn ghost" data-menu>Playtime menu</button>
   <button type="button" class="btn ghost" data-pause hidden>Pause</button>
 </dialog>
+<dialog id="pigActivityDialog" aria-labelledby="pigActivityTitle" aria-describedby="pigActivityStatus">
+  <header>
+    <h2 id="pigActivityTitle">Lifetime Activity</h2>
+    <form method="dialog"><button class="mini" aria-label="Close lifetime activity" autofocus>Close</button></form>
+  </header>
+  <p class="small" id="pigActivityStatus" role="status"></p>
+  <div class="kpis" id="pigActivitySummary" hidden></div>
+  <div id="pigActivityHistory" hidden>
+    <div class="pig-activity-filters" role="group" aria-label="Filter activity">
+      <button class="mini" type="button" data-activity="all" aria-pressed="true">All</button>
+      <button class="mini" type="button" data-activity="police" aria-pressed="false">Police</button>
+      <button class="mini" type="button" data-activity="fire" aria-pressed="false">Fire &amp; rescue</button>
+      <button class="mini" type="button" data-activity="purchase" aria-pressed="false">Shopping</button>
+    </div>
+    <ol id="pigActivityList" aria-label="Recorded activity, newest first" role="list"></ol>
+    <footer>
+      <span class="small" id="pigActivityPage" role="status"></span>
+      <div>
+        <button class="mini" type="button" id="pigActivityPrevious" aria-label="Previous activity page">Previous</button>
+        <button class="mini" type="button" id="pigActivityNext" aria-label="Next activity page">Next</button>
+      </div>
+    </footer>
+  </div>
+</dialog>
 <dialog id="assistantDialog" aria-labelledby="assistantTitle">
   <header>
     <h2 id="assistantTitle">Pig City chat</h2>
@@ -450,6 +475,7 @@
 <script src="assets/js/theme-music.js"></script>
 <script src="assets/js/gameplay-store.js"></script>
 <script src="assets/js/gameplay-tracking.js"></script>
+<script src="assets/js/pig-activity-ui.js"></script>
 <script src="assets/js/game-systems.js?v=2"></script>
 <script src="assets/js/game-systems-integration.js?v=2"></script>
 <script src="assets/js/guided-tour.js"></script>

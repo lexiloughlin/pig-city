@@ -66,10 +66,11 @@ erDiagram
 - The `players` trigger sets `updated_at` when an owner updates their profile. The field is nullable for profiles whose first recorded update is still pending.
 - The citizen and resource tables describe the current accepted checkpoint. They are relational projections, and data from prior versions remains in the checkpoint history. The numeric citizen ID is scoped to the town. Tracking ID, when present, helps reconcile the citizen with observed history.
 - `gameplay_events` uses `(player_id, town_id)` as a composite foreign key and deduplicates by `(player_id, event_id)`. Entity IDs within events are optional references in the record payload. They do not enforce a foreign key to current citizens or buildings.
+- `gameplay_pig_activity` derives typed response and purchase rows from `gameplay_events` under the same owner policy. It retains the telemetry town, pig and event keys and optional affected or selling building UUID. Historical rows remain available outside the lifetime of the current checkpoint’s citizen or building rows. The view and its partial source index were verified on staging and production. [Migration history](DATABASE_MIGRATION_HISTORY.md#resident-lifetime-activity).
 - `town_population_summary`, `gameplay_daily`, `gameplay_pig_snapshots` and `gameplay_latest_pigs` are invoker-security read models. They follow the underlying owner visibility policies.
 - The recovered `city_shares` migration matches the hosted source. Its owner refers to Auth. `get_shared_city` looks up a published snapshot by its share ID. [Data dictionary](DATA_DICTIONARY.md) and [migration history](DATABASE_MIGRATION_HISTORY.md).
 
-## City Development Pathway (migrations 20261207010000–010600, applied to hosted Supabase 2026-12-06)
+## City Development Pathway (migrations 20261207032148–033017, applied to hosted Supabase 2026-12-06)
 
 ```mermaid
 erDiagram

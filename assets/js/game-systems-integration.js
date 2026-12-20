@@ -37,18 +37,19 @@ const GameSystemsIntegration = {
   },
 
   // Called every tick from the main game loop
-  update(town, pigs, deltaSeconds) {
+  update(town, pigs, deltaSeconds, controlledPig = null) {
+    const autonomousPigs = controlledPig ? pigs.filter(pig => pig !== controlledPig) : pigs;
     // Update pig needs
-    for (const pig of pigs) {
+    for (const pig of autonomousPigs) {
       GameSystems.updatePigNeeds(pig, deltaSeconds);
       GameSystems.decayRelationships(pig, deltaSeconds);
-      GameSystems.updateSocialInteractions(pig, pigs, deltaSeconds);
+      GameSystems.updateSocialInteractions(pig, autonomousPigs, deltaSeconds);
     }
 
     // Check for random events (approximately once per day)
     if (town.nextEventTime && Date.now() > town.nextEventTime) {
       const event = GameSystems.selectRandomEvent();
-      GameSystems.triggerRandomEvent(town, pigs, event);
+      GameSystems.triggerRandomEvent(town, autonomousPigs, event);
       this.notify(`${event.name}: ${event.desc}`);
       town.nextEventTime = Date.now() + (3600 + Math.random() * 3600) * 1000;
     }

@@ -1,6 +1,6 @@
 # City Development Pathway
 
-**Levels 1–10 release record (2026-12-06).** Levels 1 to 10 are implemented, tested and played from start to finish. Levels 11 to 50 are defined and visible on the pathway but cannot be completed yet. The database migrations (`20261207010000` to `20261207010600`) are **applied to the hosted Supabase project** and verified against the checked-in SQL. The game code is on the `city-development-pathway` branch and is **not yet merged into `main`**, so the published game does not use it yet (see "Release status" at the end).
+**Levels 1–10 release record (2026-12-06).** Levels 1 to 10 are implemented, tested and played from start to finish. Levels 11 to 50 are defined and visible on the pathway but cannot be completed yet. The database migrations (`20261207032148` to `20261207033017`) are **applied to the hosted Supabase project** and verified against the checked-in SQL. The game code is on the `city-development-pathway` branch and is **not yet merged into `main`**, so the published game does not use it yet (see "Release status" at the end).
 
 ## Commuter Town expansion
 
@@ -55,12 +55,12 @@ City level is separate from the other progression in the game and shares no XP w
 | `assets/js/city-journey.js` | Screens: button, side card, pathway, celebration, catalog locks, mode choice, cloud sync call. |
 | `assets/js/city-journey-art.js` | Hand-drawn SVG milestone icons and map scenery. |
 | `assets/css/city-journey.css` | Styles. |
-| `supabase/migrations/20261207010000_city_progression_definitions.sql` | The nine definition tables and their read policies. |
-| `…010100_city_progression_levels.sql`, `…010200_city_progression_objectives.sql`, `…010300_city_progression_unlocks_and_xp.sql` | Definition rows. Generated; do not edit by hand. |
-| `…010400_city_progression_state.sql` | The six per-town tables and their owner-read policies. |
-| `…010500_city_progression_functions.sql` | Metric functions, `sync_city_progression`, the two reporting views. |
-| `…010600_city_progression_furniture_assessment.sql` | One correction found by testing on the real towns (see "Existing towns"). |
-| `scripts/build-city-progression-sql.cjs` | Generates the three definition-row migrations from the JS definitions (`npm run build:progression-sql`). |
+| `supabase/migrations/20261207032148_city_progression_definitions.sql` | The nine definition tables and their read policies. |
+| `…032236_city_progression_levels.sql`, `…032337_city_progression_objectives.sql`, `…032436_city_progression_unlocks_and_xp.sql` | Definition rows. Generated; do not edit by hand. |
+| `…032459_city_progression_state.sql` | The six per-town tables and their owner-read policies. |
+| `…032610_city_progression_functions.sql` | Metric functions, `sync_city_progression`, the two reporting views. |
+| `…033017_city_progression_furniture_assessment.sql` | One correction found by testing on the real towns (see "Existing towns"). |
+| `scripts/build-city-progression-sql.cjs` | Prints definition-row SQL from the current JS definitions (`node scripts/build-city-progression-sql.cjs`). Version 1 registry files are immutable. Use a new migration for later versions. |
 | `scripts/test-city-progression.cjs` | Engine tests and migration tests (PGlite). |
 | `scripts/test-city-journey-browser.cjs`, `scripts/test-city-journey-chrome.cjs`, `scripts/city-journey-page-scripts.cjs` | Browser checks (Electron and headless Chrome share the page scripts). |
 | `scripts/test-cloud-progression-chrome.cjs` | The signed-in cloud flow: the real page and `assets/cloud.js` against the real SQL in a throwaway PostgreSQL. |
@@ -141,7 +141,7 @@ Nothing is reset. The first time an older save is opened:
 6. Before any of this, the device keeps a checkpoint of the town exactly as it was (`before-migration`, in the existing local checkpoint list).
 7. No building, pig, furniture, coin or other field of the save is changed. The only additions are `progression` and, for brand-new Campaign towns, piglets switched on.
 
-The Level 7 furniture objective is not held against an existing town either: older saves cannot tell hand-placed furniture from the starter set. This was found by running the server placement on the two real cloud towns in a transaction that was rolled back: the larger one (24 residents, Town Hall, 121 furniture items, 5,747 coins of wages) met every lasting objective of Levels 1–10 except that counter, which read 4. With the correction (`…010600`) it is placed at Level 10; the smaller one (8 residents) is placed at Level 3 and needs 10 residents for Level 4.
+The Level 7 furniture objective is not held against an existing town either: older saves cannot tell hand-placed furniture from the starter set. This was found by running the server placement on the two real cloud towns in a transaction that was rolled back: the larger one (24 residents, Town Hall, 121 furniture items, 5,747 coins of wages) met every lasting objective of Levels 1–10 except that counter, which read 4. With the correction (`…033017`) it is placed at Level 10; the smaller one (8 residents) is placed at Level 3 and needs 10 residents for Level 4.
 
 The next level is then earned normally, with its reward. "Start a new town" still keeps a checkpoint of the current town first, as before.
 

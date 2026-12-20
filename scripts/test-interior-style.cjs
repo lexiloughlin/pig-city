@@ -1,5 +1,5 @@
-const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),S=require('../assets/js/interior-style.js');
-const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+const assert=require('node:assert/strict'),S=require('../assets/js/interior-style.js');
+const html=require('./lib/game-source.cjs').readGameScript();
 const slice=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
 const F=new Function(slice('  const F = {','  const FOOD_CAT =')+'\nreturn F')();
 const getPlan=new Function('L',"const FOOD_CAT=['food','Food'];\n"+slice('  const PLANS = {','  function ensureHouse(b)')+'\nreturn planOf')(b=>b.lvl);

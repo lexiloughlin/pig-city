@@ -86,16 +86,25 @@ async function main() {
   assert.equal(Object.hasOwn(calls[2].body, 'report'), false);
   assert.equal(Object.hasOwn(calls[2].body, 'context'), false);
 
-  const lastIntent = {report: 'resident_rankings', metric: 'food', direction: 'asc', limit: 3, map: 'home'};
-  await town.askSqlAssistant('And in Job City?', undefined, lastIntent);
+  const lastContext = {
+    reports: [
+      {turn: 1, plan: {report: 'resident_rankings', metric: 'food', direction: 'asc', limit: 3, map: 'home'}},
+      {turn: 2, plan: {report: 'overview', limit: 1, fields: []}}
+    ],
+    signature: 'test-signature'
+  };
+  const followUp = 'Back to the hunger list, but in Job City?';
+  await town.askSqlAssistant(followUp, undefined, lastContext);
   assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1).body)), {
-    question: 'And in Job City?', mode: 'sql', townId: 'town-a', context: lastIntent
+    question: followUp, mode: 'sql', townId: 'town-a', context: lastContext
   });
 
   await assert.rejects(town.askSqlAssistant('Show resident needs', 'resident_needs'), /requested report was unavailable/);
   returnedReport = 'resident_needs';
-  assert.equal((await town.askSqlAssistant('Show resident needs', 'resident_needs', lastIntent)).report, 'resident_needs');
-  assert.equal(Object.hasOwn(calls.at(-1).body, 'context'), false, 'Quick reports must not send conversational context.');
+  assert.equal((await town.askSqlAssistant('Show resident needs', 'resident_needs', lastContext)).report, 'resident_needs');
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1).body)), {
+    question: 'Show resident needs', mode: 'sql', townId: 'town-a', report: 'resident_needs', context: lastContext
+  });
 
   let resolveReport;
   pendingReply = new Promise(resolve => { resolveReport = resolve; });
@@ -111,7 +120,7 @@ async function main() {
   await assert.rejects(report, /cloud town changed/);
   await assert.rejects(town.askSqlAssistant('Show resident needs', 'resident_needs'), /Sign in and link a cloud town/);
   assert.equal(calls.length, 7);
-  console.log('PASS assistant client: guide consent, context only for typed SQL, quick reports, and authenticated town scope');
+  console.log('PASS assistant client: guide consent, opaque context for typed and quick reports, and authenticated town scope');
 }
 
 main().catch(error => {

@@ -1,5 +1,13 @@
 # Development log
 
+## 2026-12-20 — Saved work and merge reconciliation
+
+- Reconciled the three December 8 Git stashes with the current split-file game. Restored the resident Lifetime Activity profile, terminal police and fire events, attributable personal purchases, the scoped background uploader, and six-report SQL Chat history. Kept the original stashes available for recovery.
+- Database review confirmed production's `20261208201135` activity migration, invoker-security view and explicit read grants. The live SQL Chat Edge Function already matches the restored source. The seven registered City Development Pathway migrations are retained, and seven unregistered duplicate files were retired from the active local chain. Undeployed Hay Mill and Pig Post reference migrations now share the existing furniture catalog and preserve its keys. No hosted database changes were made.
+- Fixed the split-page test reader, refreshed the debug resident selection used by the hostile-label regression, and honored the existing player-controlled pig exclusion in the enhancement update. These changes reuse the current saved resident fields and require no schema or save-format change.
+- Verified `npm test`, the Hay Mill module and isolated SQL tests, all 23 Deno assistant tests, the Edge Function type check, and isolated Electron tests for the app shell, Lifetime Activity, SQL Chat, save recovery and Pig Life. The Lifetime Activity browser test used a mock cloud account to verify fresh-profile restoration and sign-out isolation. No actual player save was used or changed.
+- Existing feature integration gaps found during the checks are recorded in the migration history and City Progression guide. The Hay Mill and Pig Post gameplay hooks and the City Progression workplace definitions need further reconciliation. The restored activity feature was verified against the hosted catalog, with real cross-device use still unverified.
+
 ## 2026-12-08 — Page split applied (branch `claude/modernize-pig-city-split` only)
 
 - `node scripts/split-index.cjs` moved the inline stylesheet and the inline game script out of `index.html`, byte for byte, to `assets/css/game.css` and `assets/js/game-core.js`. `index.html` went from about 1.17 MB to about 36 KB of markup. No game code changed; the game script is still one closure.

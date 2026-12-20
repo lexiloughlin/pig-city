@@ -33,7 +33,13 @@
       if(this.pending.has(event.id))return event.id;
       this.pending.set(event.id,event);
       try{this.storage.setItem(JOURNAL+event.id,JSON.stringify(event));}catch(e){this.fail(new Error('Gameplay journal is full or unavailable. Keep the game open and export your data.'));}
-      if(!this.timer)this.timer=setTimeout(()=>{this.timer=null;this.flush().catch(e=>this.fail(e));},100);
+      if (entity_id && pigActivityKinds.includes(kind)) this.activitySyncPending = true;
+      if (!this.timer) this.timer = setTimeout(() => {
+        this.timer = null;
+        const syncActivity = this.activitySyncPending;
+        this.activitySyncPending = false;
+        this.flush().then(() => { if (syncActivity) return this.sync(); }).catch(e => this.fail(e));
+      }, 100);
       return event.id;
     }
     record(kind,pig,data={},building=null,id=null) {
@@ -121,15 +127,29 @@
       return result;
     }
     async sync() {
-      if(this.syncing||this.isReadOnly()||!this.cloud)return;
+      if (this.syncPromise) return this.syncPromise;
+      if(this.isReadOnly()||!this.cloud)return;
       const context=this.cloud();if(!context||!context.userId||!context.canSync)return;
-      this.syncing=true;
+      const state = this.getState(), town = this.ensure(state);
+      this.syncing = true;
+      this.syncPromise = this.syncTown(context, state, town).finally(() => {
+        this.syncing = false;
+        this.syncPromise = null;
+      });
+      return this.syncPromise;
+    }
+    async syncTown(context, state, town) {
+      const isCurrent = () => {
+        const now = this.cloud?.();
+        return !this.isReadOnly() && this.getState() === state && state.tracking?.town_id === town &&
+          now?.userId === context.userId && now.canSync && now.client === context.client;
+      };
       try {
-        await this.flush();const town=this.ensure(this.getState());
+        await this.flush();
+        if (!isCurrent()) return;
         if(!await this.store.claim(town,context.userId))throw Error('This town’s tracking data belongs to a different signed-in account. Export it before switching accounts.');
-        for(let n=0;n<20;n++) {
-          const now=this.cloud();if(!now || now.userId!==context.userId || !now.canSync)break;
-          const rows=await this.store.rows(town,context.userId,200);if(!rows.length)break;
+        for(let n=0;n<20 && isCurrent();n++) {
+          const rows=await this.store.rows(town,context.userId,200);if(!rows.length || !isCurrent())break;
           const batch=rows.map(root.GameplayStore.strip);
           const {data,error}=await context.client.rpc('ingest_gameplay',{p_town_id:town,p_events:batch,p_player_id:context.userId});
           if(error)throw error;
@@ -142,7 +162,7 @@
           catch(e){this.metadataError='Gameplay history synced, but this device could not save the last-sync time.';}
         }
         this.error='';this.onStatus('');
-      }catch(e){this.fail(e);}finally{this.syncing=false;}
+      }catch(e){this.fail(e);}
     }
     async prepareCloudState(G, cloudTownId) {
       // Two devices importing the same pre-tracking cloud save must assign identical IDs.
@@ -191,7 +211,11 @@
     return {id:p.trackingId,game_id:p.id,name:p.name,age_game_seconds:p.age??null,happiness:p.joy??null,health:p.health??null,health_status:p.state==='admitted'?'hospitalized':!Number.isFinite(p.health)?'unknown':p.health<60?'unwell':'healthy',food:p.food??null,water:p.water??null,trait:p.trait??null,favorite_snack:p.fav??null,job:job||null,home:ctx.homes.get(p.trackingId)||null,location:p.loc||'home'};
   }
   const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  const label = (value, limit) => typeof value === 'string' ? value.trim().slice(0, limit) || null : null;
+  function label(value, limit) {
+    if (typeof value !== 'string') return null;
+    const text = value.replace(/^ +| +$/g, '');
+    return Array.from(text).slice(0, limit).join('') || null;
+  }
   function toPigActivity(event) {
     if (!pigActivityKinds.includes(event.kind) || !UUID.test(event.id) || !UUID.test(event.entity_id)) return null;
     const data = event.data;

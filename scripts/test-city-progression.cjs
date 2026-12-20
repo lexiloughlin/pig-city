@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const P = require('../assets/js/city-progression');
 
-const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+const html = require('./lib/game-source.cjs').readGameScript();
 // Catalog keys and flags, read from the game's own definitions.
 function catalog(startMarker, endMarker) {
   const a = html.indexOf(startMarker), b = html.indexOf(endMarker, a);

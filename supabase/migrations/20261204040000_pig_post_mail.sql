@@ -66,19 +66,24 @@ insert into public.building_level_configs (building_type, level, config_version,
   ('post', 2, 1, 'Expanded Post Office', 5, '{"counter":2,"sorter":1,"carrier":2}', 12, 6),
   ('post', 3, 1, 'Central Postal Distribution Center', 7, '{"counter":2,"sorter":2,"carrier":3}', 24, 10);
 
-insert into public.furniture_definitions values
-  ('post-service-counter', 'Postal Service Counter', 'post', 'assets/sprites/pig-post/post-service-counter.png', 3, 44, 3),
-  ('post-sorting-desk', 'Letter Sorting Desk', 'post', 'assets/sprites/pig-post/post-sorting-desk.png', 3, 38, 2),
-  ('post-mail-cubbies', 'Wooden Mail Cubbies', 'post', 'assets/sprites/pig-post/post-mail-cubbies.png', 2, 30, 3),
-  ('post-package-shelf', 'Package Storage Shelf', 'post', 'assets/sprites/pig-post/post-package-shelf.png', 2, 28, 2),
-  ('post-wrapping-station', 'Wrapping Station', 'post', 'assets/sprites/pig-post/post-wrapping-station.png', 3, 26, 3),
-  ('post-stamp-display', 'Stamp Display', 'post', 'assets/sprites/pig-post/post-stamp-display.png', 2, 20, 3),
-  ('post-writing-desk', 'Writing Desk', 'post', 'assets/sprites/pig-post/post-writing-desk.png', 2, 24, 3),
-  ('post-mailbox', 'Pig Post Mailbox', 'post', 'assets/sprites/pig-post/post-mailbox.png', 1, 16, 2),
-  ('post-delivery-bag', 'Delivery Bag', 'post', 'assets/sprites/pig-post/post-delivery-bag.png', 1, 12, 2),
-  ('post-postal-sign', 'Postal Sign', 'post', 'assets/sprites/pig-post/post-postal-sign.png', 1, 14, 2),
-  ('post-waiting-bench', 'Customer Waiting Bench', 'post', 'assets/sprites/pig-post/post-waiting-bench.png', 3, 22, 4),
-  ('post-parcel-cart', 'Parcel Cart', 'post', 'assets/sprites/pig-post/post-parcel-cart.png', 2, 32, 2);
+insert into public.furniture_definitions
+  (furniture_key, display_name, category, placement_layer, tile_width, tile_depth, price_coins, comfort, building_type) values
+  ('post-service-counter', 'Postal Service Counter', 'floor', 'floor', 3, 1, 44, 3, 'post'),
+  ('post-sorting-desk', 'Letter Sorting Desk', 'floor', 'floor', 3, 1, 38, 2, 'post'),
+  ('post-mail-cubbies', 'Wooden Mail Cubbies', 'floor', 'floor', 2, 1, 30, 3, 'post'),
+  ('post-package-shelf', 'Package Storage Shelf', 'floor', 'floor', 2, 1, 28, 2, 'post'),
+  ('post-wrapping-station', 'Wrapping Station', 'floor', 'floor', 3, 1, 26, 3, 'post'),
+  ('post-stamp-display', 'Stamp Display', 'floor', 'floor', 2, 1, 20, 3, 'post'),
+  ('post-writing-desk', 'Writing Desk', 'floor', 'floor', 2, 1, 24, 3, 'post'),
+  ('post-mailbox', 'Pig Post Mailbox', 'floor', 'floor', 1, 1, 16, 2, 'post'),
+  ('post-delivery-bag', 'Delivery Bag', 'floor', 'floor', 1, 1, 12, 2, 'post'),
+  ('post-postal-sign', 'Postal Sign', 'floor', 'floor', 1, 1, 14, 2, 'post'),
+  ('post-waiting-bench', 'Customer Waiting Bench', 'floor', 'floor', 3, 1, 22, 4, 'post'),
+  ('post-parcel-cart', 'Parcel Cart', 'floor', 'floor', 2, 1, 32, 2, 'post');
+
+insert into public.furniture_artwork (furniture_key, variant_key, revision, sprite_path, render_width, anchor_y)
+select furniture_key, 'default', 1, 'assets/sprites/pig-post/' || furniture_key || '.png', tile_width * 38, 0.93
+from public.furniture_definitions where building_type = 'post';
 
 insert into public.furniture_interactions values
   ('post-service-counter', 'counter', 'Taking letters and postage', 1, true),
