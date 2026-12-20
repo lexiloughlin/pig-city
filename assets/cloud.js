@@ -90,7 +90,7 @@
     if (!linked() || leaving) throw new Error('Sign in and link a cloud town before using SQL Chat.');
     const body = { question: question.trim(), mode: 'sql', townId: link.town };
     if (report !== undefined) body.report = report;
-    if (context && typeof context === 'object' && !Array.isArray(context)) body.context = context;
+    else if (context && typeof context === 'object' && !Array.isArray(context)) body.context = context;
     const result = await invokeAssistant(body, scopeVersion);
     if (scopeVersion !== assistantScopeVersion) throw new Error('Your cloud town changed. Run the report again for your current town.');
     if (report !== undefined && result.report !== report) throw new Error('The requested report was unavailable. Try asking a question instead.');

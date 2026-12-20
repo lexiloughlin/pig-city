@@ -62,20 +62,9 @@ app.whenReady().then(async () => {
       const calls = [];
       const sqlCalls = [];
       const typedAnswer = 'The saved resident <strong>Mochi</strong> has 0 food.';
-      const ranking = {report: 'resident_rankings', metric: 'food', direction: 'asc', limit: 3};
-      const homeTurn = {turn: 1, plan: {...ranking, map: 'home'}};
-      const homeContext = {reports: [homeTurn], signature: 'initial-signature'};
-      const overviewContext = {
-        reports: [homeTurn, {turn: 2, plan: {report: 'overview', limit: 1, fields: []}}],
-        signature: 'overview-signature'
-      };
-      const cityContext = {
-        reports: [...overviewContext.reports, {turn: 3, plan: {...ranking, map: 'city'}}],
-        signature: 'earlier-topic-signature'
-      };
-      const staleContext = {reports: [{turn: 1, plan: {...ranking, map: 'park'}}], signature: 'old-town-signature'};
-      const earlierQuestion = 'Back to the hunger list, but in Job City?';
-      const sameContext = (actual, expected) => JSON.stringify(actual) === JSON.stringify(expected);
+      const homeIntent = {report: 'resident_rankings', metric: 'food', direction: 'asc', limit: 3, map: 'home'};
+      const cityIntent = {...homeIntent, map: 'city'};
+      const staleIntent = {...homeIntent, map: 'park'};
       let linked = true;
       let finishPendingReport;
       pigTown.assistantAccess = () => ({signedIn: true, cloudTownLinked: linked});
@@ -104,14 +93,12 @@ app.whenReady().then(async () => {
           return new Promise(resolve => { finishPendingReport = resolve; });
         }
         if (text === 'Fail this request') throw new Error('Report unavailable');
-        if (text === 'What about the earlier one?') throw new Error('Which earlier report did you mean?');
         if (report === 'resources') return {
           title: 'Resource balances', columns: ['resource'], sql: 'select $1 limit $2;', rows: [], rowLimit: 25
         };
         return {
           title: 'Residents',
-          ...(report === 'overview' ? {context: overviewContext} : {}),
-          ...(report == null ? {answer: typedAnswer, context: text === earlierQuestion ? cityContext : homeContext} : {}),
+          ...(report == null ? {answer: typedAnswer, context: text === 'And in Job City?' ? cityIntent : homeIntent} : {}),
           columns: ['name', 'food', 'water'],
           sql: 'select c.name, c.food from public.town_citizens c where c.town_id = $1 limit $2;',
           rows: [{name: '<img src=x>', food: 0, water: null}],
@@ -203,7 +190,7 @@ app.whenReady().then(async () => {
       townChanged();
       check(!send.disabled && !reportButton('overview').disabled, 'Linking a town did not reenable SQL Chat.');
 
-      const sqlQuestion = 'Show the three hungriest pigs in Home Town.';
+      const sqlQuestion = 'Show me residents with their food.';
       check(await askSql(sqlQuestion) == null, 'The first typed question sent context.');
       check(transcript.querySelector('article[data-role="user"]')?.textContent === sqlQuestion, 'The typed question did not appear in the chat.');
       const sqlMessage = lastResponse();
@@ -224,32 +211,29 @@ app.whenReady().then(async () => {
       check(!sqlMessage.querySelector('img'), 'Report rows were interpreted as HTML.');
       check(/requested maximum of 1 row/i.test(reportDetails.textContent), 'The report row limit was not explained within the report details.');
 
-      chooseReport('overview');
-      await afterResponse();
-      const overviewRequest = sqlCalls.at(-1);
-      check(overviewRequest.report === 'overview' && sameContext(overviewRequest.context, homeContext), 'Quick report did not forward the existing signed context.');
-      check(sameContext(await askSql(earlierQuestion), overviewContext), 'The follow-up did not send the unmodified history of both earlier topics.');
-      check(sameContext(await askSql('What about the earlier one?'), cityContext), 'A successful follow-up did not update the existing history.');
-      check(lastResponse().textContent === 'Which earlier report did you mean?', 'The ambiguous follow-up was not shown.');
-      check(sameContext(await askSql('Fail this request'), cityContext), 'An unsupported follow-up cleared the earlier reports.');
-      check(lastResponse().textContent === 'Report unavailable', 'The request failure was not shown.');
-
+      check(JSON.stringify(await askSql('And in Job City?')) === JSON.stringify(homeIntent), 'The follow-up did not send the last successful intent.');
+      check(JSON.stringify(await askSql('Still in Job City?')) === JSON.stringify(cityIntent), 'The newest successful reply did not replace the earlier intent.');
       chooseReport('resources');
       await afterResponse();
       const resourceRequest = sqlCalls.at(-1);
-      check(resourceRequest.report === 'resources' && sameContext(resourceRequest.context, cityContext), 'A failed request cleared the existing earlier reports.');
+      check(resourceRequest.report === 'resources' && resourceRequest.context == null, 'The quick action should send only its fixed report ID.');
       const emptyReport = lastResponse();
       check(/no (saved |matching )?(rows|results|records)|0 rows/i.test(emptyReport.textContent) && !emptyReport.querySelector('table'), 'An empty report did not explain that it had no results.');
 
+      check(await askSql('Show resident food again') == null, 'A quick reply without intent left the prior typed context active.');
       submitSql('Wait for the report');
-      check(typeof finishPendingReport === 'function' && sameContext(sqlCalls.at(-1).context, cityContext), 'A reply without context replaced the existing earlier reports.');
+      check(typeof finishPendingReport === 'function' && JSON.stringify(sqlCalls.at(-1).context) === JSON.stringify(homeIntent), 'The pending follow-up did not use the current intent.');
       townChanged();
       check(!transcript.textContent.includes('<img src=x>'), 'A town change left previous town results visible.');
-      finishPendingReport({title: 'Previous town report', columns: ['name'], rows: [{name: 'Previous town resident'}], sql: 'select $1;', rowLimit: 1, context: staleContext});
+      finishPendingReport({title: 'Previous town report', columns: ['name'], rows: [{name: 'Previous town resident'}], sql: 'select $1;', rowLimit: 1, context: staleIntent});
       await new Promise(resolve => setTimeout(resolve, 0));
       await afterResponse();
       check(!transcript.textContent.includes('Previous town'), 'A delayed report appeared after its town changed.');
       check(await askSql('Show residents in this town') == null, 'A town change or stale reply left old context active.');
+
+      check(JSON.stringify(await askSql('Fail this request')) === JSON.stringify(homeIntent), 'The failing request did not start with context.');
+      check(lastResponse().textContent === 'Report unavailable', 'The request failure was not shown.');
+      check(await askSql('Recover the report') == null, 'A failed SQL request left old context active.');
 
       guideMode.click();
       sqlMode.click();
@@ -275,7 +259,7 @@ app.whenReady().then(async () => {
       return 'passed';
     })()`);
     assert.equal(result, 'passed');
-    console.log('PASS assistant browser: chat controls, guide consent, safe report details, and scoped multi-turn SQL context');
+    console.log('PASS assistant browser: keyboard composer, guide consent, chat modes, safe report details, and scoped SQL follow-ups');
   } catch (error) {
     console.error(error);
     code = 1;
