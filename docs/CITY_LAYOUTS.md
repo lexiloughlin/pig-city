@@ -1,6 +1,6 @@
 # Island city designs
 
-The New town action creates a complete named island off a clear Home Town shoreline road. Select a design using a preview of its actual streets and buildings. Each newly built island has a connected road entrance, residential capacity, economic buildings, public destinations and open space appropriate to its design. The original Squeakville starter plan remains available.
+The **New town designs** action creates a complete named island off a clear Home Town shoreline road. Select a design using a preview of its actual streets and buildings. Each newly built island has a connected road entrance, residential capacity, economic buildings, public destinations and open space appropriate to its design. The original Squeakville starter plan remains available.
 
 The five version-1 designs are Rosewood Gardens (garden ring), Maple Market (market spine), Riverside Quays (waterfront promenade), Sunset Creatives (creative courtyards) and Capital Square (civic avenues). The layout preview and placement share the same versioned blueprint. The existing rotation and shoreline siting contract turns the whole blueprint toward its bridge. The chosen town name is editable. Newly placed buildings remain ordinary editable, upgradeable buildings with their existing gameplay.
 
@@ -14,4 +14,4 @@ The five version-1 designs are Rosewood Gardens (garden ring), Maple Market (mar
 
 ## Verification
 
-The catalog, current accepted-island read projection and observed history use the existing RLS security boundary. Isolated replay tests verify blueprint parity, older save preservation, valid and malformed placements, authorizations, restore and event retries. Browser checks exercise selection, cancellation, affordability, actual bridge and buildings, stable identity, reopen and legacy saves. Hosted status is maintained in [migration history](../DATABASE_MIGRATION_HISTORY.md).
+The catalog, current accepted-island read projection and observed history use the existing RLS security boundary. Isolated replay tests verify blueprint parity, older save preservation, valid and malformed placements, authorizations, restore and event retries. Browser checks exercise selection, cancellation, affordability, actual bridge and buildings, stable identity, reopen and legacy saves. Both hosted database environments passed the rollback-only role, retry and restore fixture and have exact catalog parity. Browser tests built Rosewood Gardens and Maple Market in the same synthetic town and verified both after reload. Real account and cross-device restore remain unverified. Hosted status is maintained in [migration history](../DATABASE_MIGRATION_HISTORY.md).

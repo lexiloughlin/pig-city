@@ -1,5 +1,11 @@
 # Development log
 
+## 2026-12-20 — Distinct island city designs
+
+- Added five distinct 14×14 island city blueprints and an accessible color-coded layout chooser showing the exact construction price, preview geometry and editable island name. New streets and buildings use existing gameplay, saved identities and the standard bridge/site planner.
+- Verified all 20 rotations, safe funds and site checks, a real browser building and reopening two different cities in one town, one event per construction, and full original building preservation.
+- The versioned design catalog and owner-only projection/history views are deployed on staging and production. The rollback fixtures passed, all five blueprints match the browser data, and existing production towns and historical snapshots retained identical fingerprints. Real account and another-device gameplay remain unverified.
+
 ## 2026-12-20 — Playable Lexi founder
 
 - Added the opt-in Lexi founder identity, character card, distinct coat and wardrobe, animated poses and a personal nine-room cottage with its own furniture and activities. Explicit business management applies the 10% productivity skill to supported businesses.

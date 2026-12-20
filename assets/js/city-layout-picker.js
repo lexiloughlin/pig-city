@@ -185,7 +185,7 @@
   function makeCard(design, options, selected) {
     const card = el('label', 'city-layout-card'); card.dataset.code = design.code;
     const radio = el('input', 'city-layout-radio'); radio.type = 'radio'; radio.name = 'cityLayoutDesign'; radio.value = design.code; radio.checked = selected;
-    const preview = el('canvas', 'city-layout-preview'); preview.width = 480; preview.height = 270; preview.setAttribute('aria-hidden', 'true');
+    const preview = el('canvas', 'city-layout-preview'); preview.width = 480; preview.height = 224; preview.setAttribute('aria-hidden', 'true');
     const check = el('span', 'city-layout-check'); check.setAttribute('aria-hidden', 'true');
     const copy = el('span', 'city-layout-card-copy');
     const title = el('strong', 'city-layout-card-name', design.name);

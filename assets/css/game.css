@@ -556,9 +556,9 @@ body.pig-life #gamesMenu { display: none !important; }
 .founder-profile blockquote { margin: 8px 0 0; padding-left: 8px; border-left: 2px solid #e5afc1; color: var(--wood-dark); font-size: 13px; }
 
 /* New island town blueprints. The dialog is independent of the map's app-shell dimensions. */
-#cityLayoutDialog { width: min(1080px, calc(100vw - 28px)); max-width: none; max-height: min(90dvh, 820px); padding: 0; border: 1px solid var(--line-strong); border-radius: 22px; background: #fffbf6; color: var(--ink); box-shadow: var(--shadow-2); overflow: hidden; }
+#cityLayoutDialog { width: min(1080px, calc(100vw - 28px)); max-width: none; max-height: min(94dvh, 850px); padding: 0; border: 1px solid var(--line-strong); border-radius: 22px; background: #fffbf6; color: var(--ink); box-shadow: var(--shadow-2); overflow: hidden; }
 #cityLayoutDialog::backdrop { background: rgba(43, 38, 42, .54); }
-#cityLayoutDialog > form { display: flex; flex-direction: column; max-height: min(90dvh, 820px); margin: 0; }
+#cityLayoutDialog > form { display: flex; flex-direction: column; max-height: min(94dvh, 850px); margin: 0; }
 #cityLayoutDialog .city-layout-header { flex: none; align-items: flex-start; flex-wrap: nowrap; padding: 17px 22px 12px; border-bottom: 1px solid var(--line); }
 .city-layout-header h2 { margin: 0 0 4px; font: 29px/1.15 var(--font-display); letter-spacing: -.1px; }
 .city-layout-header p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.4; }
@@ -581,7 +581,7 @@ body.pig-life #gamesMenu { display: none !important; }
 .city-layout-card:hover { border-color: var(--hay-deep); box-shadow: var(--shadow-1); }
 .city-layout-card:has(.city-layout-radio:checked) { border-color: #6f9951; box-shadow: 0 0 0 2px #9dc67b; background: #fbfff6; }
 .city-layout-card:has(.city-layout-radio:focus-visible) { outline: 2px solid #466b2e; outline-offset: 3px; }
-.city-layout-preview { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #cfe8eb; }
+.city-layout-preview { display: block; width: 100%; height: auto; aspect-ratio: 15 / 7; background: #cfe8eb; }
 .city-layout-check { position: absolute; right: 9px; top: 9px; width: 24px; height: 24px; border: 1.5px solid #6e8069; border-radius: 50%; background: #fffdfb; display: grid; place-items: center; box-shadow: var(--shadow-1); }
 .city-layout-card:has(.city-layout-radio:checked) .city-layout-check { background: #5e8c42; border-color: #5e8c42; }
 .city-layout-card:has(.city-layout-radio:checked) .city-layout-check::after { content: ''; width: 10px; height: 6px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: translateY(-1px) rotate(-45deg); }

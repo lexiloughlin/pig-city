@@ -128,3 +128,15 @@ Work through these gates in order. Link evidence from the feature change, and re
 | G. History | Account selection history, stable cottage grant, room activities, management assignment/release and observed work; normal checkpoint settlements unchanged. |
 | H. Verify | Isolated DB, actual browser selection/adoption, management rate and reload, cottage navigation and reload, hosted rollback-only role and restore fixtures, full npm suite and fresh/legacy household compatibility checks. Real signed-in browser and second-device restore are still unverified. |
 | I. Document | Dictionary, architecture, ERD, coverage, economy, migration history, queries, [Main Pig](docs/MAIN_PIG.md) and [Founder cottage](docs/FOUNDER_HOME.md). |
+
+## Distinct island city layouts (December 20)
+
+| Gate | Evidence |
+| --- | --- |
+| A. Design | Five author-designed full town plans with different routes, civic destinations, homes, businesses and green space, plus the original classic plan. [City designs](docs/CITY_LAYOUTS.md). |
+| B–C. Inspect and model | Reused versioned checkpoint, tracked building projection, island/district relationships and telemetry; versioned catalog, owner invoker views and partial event index. Staging and production RLS verified. |
+| D. Migrate | Isolated migration chain and legacy-save/restore/retry checks; staged and production rollback-only fixtures passed. Production town and version fingerprints preserved. [Migration history](DATABASE_MIGRATION_HISTORY.md#distinct-island-city-layouts-december-20). |
+| E–F. Backend and frontend | Existing shore/bridge and price contract, backup, validation, saved version and stable UUID, accessible color-coded actual plan chooser and current island tabs. |
+| G. History | One construction event keyed by island UUID, recording exact cost and placed geometry; shared checkpoint economy retained. |
+| H. Verify | Five catalog designs in 20 total rotations, exact SQL parity, two different cities created and reopened in one real isolated browser, no-site and affordability, cancel, duplicate-site rejection, exact preserved original buildings and local construction events. Cloud sign-in and another-device play remain unverified. |
+| I. Document | Catalog, coverage, architecture, ERD, dictionary, dependencies, economy, queries, migration history and design guide updated. |

@@ -21,6 +21,9 @@ app.whenReady().then(async () => {
     const run = code => wc.executeJavaScript(code);
     const load = () => win.loadFile(path.join(__dirname, '../index.html'), { query: { debug: '1', paused: '1' } });
     await load();
+    // A synthetic northbound road gives this isolated town two clear shoreline sites.
+    await run(`__pc.pause(); __pc.G.progression.mode = 'sandbox'; for(let y=0;y<12;y++) __pc.G.roads.home.push('20,'+y); __pc.save();`);
+    await load();
     await run(`__pc.pause(); PigOpening.run = () => false; PigOpening.stop(); document.getElementById('tutorial').hidden = true; __pc.G.progression.mode = 'sandbox';`);
     const result = await run(`(async () => {
       const p = __pc, $ = id => document.getElementById(id);
@@ -41,6 +44,9 @@ app.whenReady().then(async () => {
       verify($('cityLayoutDialog').open, 'Layout chooser did not open');
       verify(document.querySelectorAll('#cityLayoutOptions .city-layout-radio').length === 6, 'Five new and one classic layout expected');
       choose('capital_square'); verify($('cityLayoutBuild').disabled, 'Insufficient funds allowed');
+      verify($('cityLayoutName').value === 'Capital Square', 'Name suggestion did not follow the selected design');
+      $('cityLayoutName').value = 'My City'; $('cityLayoutName').dispatchEvent(new Event('input', { bubbles: true }));
+      choose('maple_market'); verify($('cityLayoutName').value === 'My City', 'An edited name was overwritten');
       $('cityLayoutCancel').click(); await settle();
       verify(p.G.coins === oldCoins && JSON.stringify(p.G.buildings) === oldBuildings && !p.G.islands.home.length, 'Cancel changed town');
 
@@ -81,8 +87,36 @@ app.whenReady().then(async () => {
           visited.add(k);
         }
       }
-      p.save();
-      return { id: island.id, trackingId: island.trackingId, buildings: placed.map(b => b.trackingId), cost: expected };
+      const secondSite = p.planSqueakville();
+      verify(secondSite, 'Second clear shoreline site unavailable');
+      const secondCost = p.squeakvilleCost(secondSite, null, 'maple_market');
+      const secondLayout = p.presetLayout('maple_market', secondSite.rot);
+      const rosewoodSnapshot = JSON.stringify(placed);
+      $('newTownBtn').click(); await settle(); choose('maple_market');
+      $('cityLayoutBuild').click(); await settle();
+      const second = p.G.islands.home.find(i => i.designCode === 'maple_market');
+      verify(second && second.name === 'Maple Market' && second.trackingId !== island.trackingId, 'Second design failed');
+      const secondHood = p.hoods('home').find(h => h.island === second.id);
+      const secondPieces = p.G.buildings.filter(b => b.did === secondHood.id);
+      verify(secondPieces.length === secondLayout.items.length && JSON.stringify(placed) === rosewoodSnapshot, 'Second design changed first design or did not follow its blueprint');
+      verify(p.G.coins === 100000 - expected - secondCost && p.G.islands.home.length === 2, 'Second design charged incorrectly or replaced existing island');
+      verify(secondSite.bridge.every(tile => p.G.bridges.home.includes(tile.join(','))), 'Second bridge missing');
+      verify(!p.planSqueakville(), 'Synthetic fixture should have used both available shoreline sites');
+      $('newTownBtn').click(); await settle();
+      verify($('cityLayoutDialog').open && $('cityLayoutBuild').disabled && $('cityLayoutStatus').textContent.includes('shoreline'), 'Preview unavailable after all valid sites were occupied');
+      $('cityLayoutCancel').click(); await settle();
+      const store = new GameplayStore.BrowserStore();
+      let history = [];
+      for (let attempt = 0; attempt < 20; attempt++) {
+        history = (await store.rows(p.G.tracking.town_id)).filter(e => e.kind === 'city_layout_built');
+        if (history.length >= 2) break;
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+      verify(history.length === 2 && history.some(e => e.id === island.trackingId && e.data.cost === expected && e.data.building_count === placed.length) &&
+        history.some(e => e.id === second.trackingId && e.data.cost === secondCost && e.data.building_count === secondPieces.length), 'Construction history was not recorded exactly once per actual island');
+      p.goIsland('home', island); p.save();
+      return { id: island.id, trackingId: island.trackingId, buildings: placed.map(b => b.trackingId), cost: expected,
+        secondId: second.id, secondTrackingId: second.trackingId, secondCost, secondCount: secondPieces.length };
     })()`);
 
     if (process.argv[2]) {
@@ -94,8 +128,10 @@ app.whenReady().then(async () => {
     await run(`__pc.pause(); PigOpening.run = () => false; PigOpening.stop(); document.getElementById('tutorial').hidden = true;`);
     const restored = await run(`(()=>{const p=__pc,i=p.G.islands.home.find(i=>i.id===${result.id}),h=p.hoods('home').find(h=>h.island===i.id);return {trackingId:i.trackingId,designCode:i.designCode,designVersion:i.designVersion,buildCost:i.buildCost,buildings:p.G.buildings.filter(b=>b.did===h.id).map(b=>b.trackingId)};})()`);
     assert.deepEqual(restored, { trackingId: result.trackingId, designCode: 'rosewood_gardens', designVersion: 1, buildCost: result.cost, buildings: result.buildings });
+    const other = await run(`(()=>{const p=__pc,i=p.G.islands.home.find(i=>i.id===${result.secondId}),h=p.hoods('home').find(h=>h.island===i.id);return {trackingId:i.trackingId,designCode:i.designCode,cost:i.buildCost,count:p.G.buildings.filter(b=>b.did===h.id).length};})()`);
+    assert.deepEqual(other, {trackingId:result.secondTrackingId,designCode:'maple_market',cost:result.secondCost,count:result.secondCount});
     assert.deepEqual(errors, []);
-    console.log('PASS City designs browser: chooser, funds, cancel, exact blueprint placement, linked bridge, original town preservation, stable identities, all rotations, rejected overlap and reload', result);
+    console.log('PASS City designs browser: chooser, funds, cancel, two independent designs, exact blueprint placement, bridges, original town preservation, stable identities, all rotations, rejected overlap and reload', { firstCost: result.cost, secondCost: result.secondCost, totalBuildings: result.buildings.length + result.secondCount });
   } catch (error) {
     console.error(error, errors); exitCode = 1;
   } finally {

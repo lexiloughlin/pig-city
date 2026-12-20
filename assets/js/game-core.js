@@ -490,6 +490,8 @@ const PigHospital = window.PigHospital || null;
       ['eat', 10.5, 8.5], ['sit', 11.5, 8.5], ['photo', 2, 8.5], ['stroll', 8.5, 11.5]],
     conns: [['W', 7, 'road'], ['E', 7, 'road'], ['N', 7, 'path'], ['S', 7, 'road']]
   };
+  const cityLayouts = window.PigCityLayouts?.catalog || {};
+  Object.assign(DISTRICTS, cityLayouts);
   // each preset shows up as a tool in the Districts tab; it costs what its parts cost, with a 20% bulk-builder discount
   for (const [k, P] of Object.entries(DISTRICTS)) {
     if(P.islandOnly)continue;
@@ -1392,6 +1394,7 @@ const PigHospital = window.PigHospital || null;
     G.prod = G.prod || {};
     for (const p of G.pigs) if (p.name === 'Masaki' && p.age >= 999 && p.skin && p.skin.suit) p.banker = true;
     G.stats = Object.assign({ ups: 0, scoop: 0, poop: 0, pets: 0, treats: 0, built: 0, healed: 0, hires: 0, jobPay: 0, decor: 0, parties: 0, events: 0, friendT: 0 }, G.stats);
+    PigStoreInventory?.state(G);
     if (G.clock === undefined) G.clock = 0;
     G.weather = G.weather || { k: 'sun', t: 60 };
     G.lastDay = G.lastDay || dayNum();
@@ -11828,32 +11831,41 @@ const PigHospital = window.PigHospital || null;
   function planSqueakville() {
     return islandBlueprintSites('home')[0] || null;
   }
-  function squeakvilleCost(site, source) {
-    const layout = presetLayout('squeakville', site.rot);
+  function squeakvilleCost(site, source, designCode = 'squeakville') {
+    if (designCode !== 'squeakville' && !Object.hasOwn(cityLayouts, designCode)) throw Error('Unknown town design.');
+    const layout = presetLayout(designCode, site?.rot || 0);
     const parts = layout.items.reduce((sum, item) => sum + B[item.type].cost, 0) +
       layout.roads.length * B.road.cost + layout.paths.length * B.path.cost;
-    return (source ? 0 : B.island.cost) + Math.round(parts * .8 / 5) * 5 + site.bridge.length * B.bridge.cost;
+    return (source ? 0 : B.island.cost) + Math.round(parts * .8 / 5) * 5 + (site?.bridge.length ?? 2) * B.bridge.cost;
   }
-  function buildSqueakville(site, source, townName) {
+  function buildSqueakville(site, source, townName, designCode = 'squeakville') {
     if (readOnly || saveLocked) throw Error('Save recovery or an update is needed before building this island.');
+    if (designCode !== 'squeakville' && (!Object.hasOwn(cityLayouts, designCode) || source || !townName)) throw Error('Unknown or invalid town design.');
+    const design = cityLayouts[designCode];
     if (!townName && islandsOf('home').some(island => isSqueakville('home', island))) throw Error('Squeakville already has a Home Town island.');
     if (!islandBlueprintSites('home').some(candidate => sameIslandSite(candidate, site))) throw Error('That shoreline is no longer clear.');
     if (source && (source !== legacySqueakville() || !canRelocateSqueakville(source))) throw Error('The old island has been developed. Open Squeakville again to choose a separate Home Town site.');
-    const cost = squeakvilleCost(site, source);
-    if (G.coins < cost) throw Error(`You need ${cost} 🪙 to build Squeakville.`);
-    const layout = presetLayout('squeakville', site.rot);
+    const cost = squeakvilleCost(site, source, designCode);
+    if (G.coins < cost) throw Error(`You need ${cost} 🪙 to build ${design?.name || 'Squeakville'}.`);
+    const layout = presetLayout(designCode, site.rot);
     const used = new Set(['home', 'city'].flatMap(map => [...islandsOf(map), ...hoodsOf(map)]).map(r => r.id));
     let id = Date.now() % 1e9;
     while (used.has(id) || used.has(id + 1)) id += 2;
     const { x, y, w, h, rot } = site;
     const island = { id: source ? source.id : id, name: townName || SQUEAKVILLE, x, y, w, h, kind: townName ? 'town' : 'squeakville' };
-    const hood = { id: id + 1, island: island.id, name: townName || SQUEAKVILLE, x, y, w, h, zone: 'res', preset: 'squeakville', rot,
+    const hood = { id: id + 1, island: island.id, name: townName || SQUEAKVILLE, x, y, w, h, zone: design?.zone || 'res', preset: designCode, rot,
       roads: [], paths: [], xw: [],
       spots: layout.spots.map(spot => ({ ...spot, x: x + spot.x, y: y + spot.y })),
       conns: layout.conns.map(conn => ({ ...conn, x: x + conn.x, y: y + conn.y })) };
+    if (design) {
+      Object.assign(island, { trackingId: crypto.randomUUID(), designCode, designVersion: design.version,
+        rotation: rot, builtDay: dayNum(), builtTime: G.time || 0, buildCost: cost });
+      hood.character = design.character;
+    }
     const tiles = list => list.map(([u, v]) => (x + u) + ',' + (y + v));
     const buildings = layout.items.map(item => {
       const building = { type: item.type, x: x + item.x, y: y + item.y, t: 0, did: hood.id };
+      if (design) building.trackingId = crypto.randomUUID();
       if (item.v !== undefined) building.v = item.v;
       if (item.type === 'hutch') building.room = { wall: 0, floor: 0, items: [] };
       return building;
@@ -11879,7 +11891,13 @@ const PigHospital = window.PigHospital || null;
     if (!source) G.stats.islands = (G.stats.islands || 0) + 1;
     G.stats.hoods = (G.stats.hoods || 0) + 1;
     G.stats.districts = (G.stats.districts || 0) + 1;
-    markGround(); zoneT = 0; hoodSig = ''; walkCache.clear(); save(); hudRes();
+    if (design) trackEvent('city_layout_built', null, {
+      design_code: designCode, design_version: design.version, location_id: island.trackingId,
+      numeric_location_id: island.id, district_id: hood.id, map: 'home', cost,
+      building_count: buildings.length, road_tiles: hood.roads.length, path_tiles: hood.paths.length,
+      bridge_tiles: site.bridge.length, rotation: rot, coordinate_x: x, coordinate_y: y
+    }, null, island.trackingId);
+    markGround(); zoneT = 0; hoodSig = ''; isleSig = ''; walkCache.clear(); save(); hudRes();
     return island;
   }
   $('squeakvilleBtn').addEventListener('click', async () => {
@@ -11903,18 +11921,41 @@ const PigHospital = window.PigHospital || null;
 
   // A whole new home town on its own island. Works from Job City too: the island rises off the Home Town shore.
   $('newTownBtn').addEventListener('click', async () => {
+    if (readOnly || saveLocked) { toast('Save recovery or an update is needed before building a new town.'); return; }
     const site = planSqueakville();
-    if (!site) { toast('A new town needs a clear 14×14 patch of water next to a Home Town shoreline road. Run a road to the shore and try again.'); return; }
-    const cost = squeakvilleCost(site, null);
-    if (G.coins < cost) { toast(`A new island town costs ${cost} 🪙, including the island, starter town and bridge.`); return; }
     const used = new Set(['home', 'city'].flatMap(map => [...islandsOf(map), ...hoodsOf(map)]).map(r => String(r.name).toLowerCase()));
     const idea = ['Carrot Isle', 'Hay Harbor', 'Pellet Point', 'Clover Key', 'Wheek Island', 'Popcorn Bay', 'Mochi Atoll', 'Timothy Shores', 'Squeak Cay', 'Fluff Reef'].find(n => !used.has(n.toLowerCase())) || 'New Town';
-    let name = await ask({ title: `Name your new town · ${cost} 🪙 includes the island, homes, shops and bridge`, text: idea, max: 22, yes: 'Build new town', no: 'Cancel' });
-    if (name === null) return;
-    name = String(name).trim().slice(0, 22) || idea;
+    const suggest = base => {
+      let name = base, n = 2;
+      while (used.has(name.toLowerCase())) { const suffix = ' ' + n++; name = base.slice(0, 22 - suffix.length) + suffix; }
+      return name;
+    };
+    const noSite = 'Run a road to a clear Home Town shoreline with room for a 14×14 island.';
+    let selection;
+    if (window.PigCityLayoutPicker) {
+      const designs = [...Object.keys(cityLayouts), 'squeakville'].map(code => {
+        const P = DISTRICTS[code], price = squeakvilleCost(site, null, code);
+        return { code, name: code === 'squeakville' ? 'Classic Squeakville' : P.name,
+          summary: P.summary || 'The original cross-street village with homes, farms, services and a town center.',
+          suggestedName: code === 'squeakville' ? idea : suggest(P.name),
+          layout: presetLayout(code, site?.rot || 0), price, affordable: !!site && G.coins >= price,
+          unavailableReason: !site ? noSite : G.coins < price ? `You need ${price.toLocaleString()} coins.` : '' };
+      });
+      selection = await PigCityLayoutPicker.choose({ designs, suggestedName: designs[0].suggestedName, size: sz });
+    } else {
+      // A cached page can briefly have the older shell after a release.
+      if (!site) { toast(noSite); return; }
+      const price = squeakvilleCost(site, null);
+      if (G.coins < price) { toast(`A new island town costs ${price} 🪙.`); return; }
+      const name = await ask({ title: `Name your new town · ${price} 🪙`, text: idea, max: 22, yes: 'Build new town', no: 'Cancel' });
+      if (name !== null) selection = { code: 'squeakville', name };
+    }
+    if (!selection || !site) return;
+    const code = selection.code;
+    let name = String(selection.name).trim().slice(0, 22) || idea;
     if (/^squeakville/i.test(name)) name = idea;
     try {
-      const island = buildSqueakville(site, null, name);
+      const island = buildSqueakville(site, null, name, code);
       goIsland('home', island); sfx('goal'); celebrate(); toast(`🏘️ ${island.name} is open! It is a home town on its own island. Find it any time from the island tabs.`);
     } catch (error) { toast(error.message); }
   });
@@ -11954,7 +11995,9 @@ const PigHospital = window.PigHospital || null;
     const before = $('mayorTab');
     for (const a of all) {
       const b = document.createElement('button'); b.className = 'vtab isle'; b.setAttribute('role', 'tab');
-      b.textContent = (a.isl.kind==='vacation'?'🌴 ':a.isl.kind==='coast'?'🌊 ':'🏝️ ') + a.name; b.title = `${a.name}, an island town off ${a.m === 'city' ? 'Job City' : 'Home Town'}`;
+      const design = cityLayouts[a.isl.designCode];
+      b.textContent = (design ? design.ic + ' ' : a.isl.kind==='vacation'?'🌴 ':a.isl.kind==='coast'?'🌊 ':'🏝️ ') + a.name;
+      b.title = `${a.name}${design ? ' · ' + design.name : ''}, an island town off ${a.m === 'city' ? 'Job City' : 'Home Town'}`;
       b.setAttribute('aria-selected', view === a.m && isleFocus === a.isl.id ? 'true' : 'false');
       b.addEventListener('click', () => { goIsland(a.m, a.isl); sfx('tap'); });
       $('viewtabs').insertBefore(b, before);
@@ -13532,6 +13575,22 @@ const PigHospital = window.PigHospital || null;
       if (view === 'inside' || !canEnter(b)) {
         if (lifeWorkplaces().includes(b)) actions.push(['Start ' + (['garden', 'hay', 'water', 'clover-produce-stand'].includes(b.type) ? 'produce shift' : 'café shift'),
           () => lifeShift(['garden', 'hay', 'water', 'clover-produce-stand'].includes(b.type) ? 'garden' : 'cafe', b)]);
+        if (PigStoreInventory) {
+          for (const [sku, product] of Object.entries(PigStoreInventory.catalog)) {
+            if (!product.shops.includes(b.type)) continue;
+            const stock = PigStoreInventory.shopStock(G, b, true)?.[sku] || 0;
+            actions.push([`Buy ${product.name} · ${product.price} coins · ${stock} in stock`,
+              () => {
+                const sale = PigStoreInventory.buy(G, p, b, sku, crypto.randomUUID());
+                if (!sale) { lifeMessage('Sold out or not enough personal coins.'); return; }
+                trackEvent('resident_purchase', life.pig, { source: 'store', item: sku, quantity: 1, amount: sale.amount, shop_tracking_id: b.trackingId || null, operation_id: sale.id });
+                G.stats.storePurchases = (G.stats.storePurchases || 0) + 1;
+                lifeMessage(`Bought ${sale.name} ${sale.ic} · kept in your inventory.`);
+                save();
+              },
+              stock < 1 || p.coins < product.price]);
+          }
+        }
         if (level >= 2 && lifeBakery().includes(b)) actions.push(['Start bakery shift', () => lifeShift('bakery', b), economyBakery(b) && !bakeryPlayerOpen(b)]);
         if (view === 'inside' && economyBakery(b)) {
           const e=PigEconomy.state(b), count=e?.stock.berry_bun ?? 0, price=e?.price ?? 4;
@@ -13547,6 +13606,22 @@ const PigHospital = window.PigHospital || null;
       }
       if ((view === 'inside' || !canEnter(b)) && PigPlaytime.gamesAt(b).some(game => game !== 'gallery')) actions.push(['Open Playtime here', () => openPlaytime(b, G)]);
       if (!p.discoveries[lifeKey(b)] && !canEnter(b)) actions.push(['Explore ' + lvName(b), () => lifeDiscover(b)]);
+    }
+    if (PigStoreInventory) {
+      const bag = PigStoreInventory.pigBag(G, p);
+      if (bag) for (const [sku, quantity] of Object.entries(bag)) {
+        if (!quantity) continue;
+        const product = PigStoreInventory.catalog[sku];
+        if (!product) continue;
+        actions.push([`Use ${product.ic} ${product.name} · ${quantity} owned`,
+          () => {
+            const used = PigStoreInventory.consume(G, p, sku);
+            if (!used) { lifeMessage('Nothing to use.'); return; }
+            trackEvent('resident_purchase_consumed', life.pig, { item: sku, quantity: 1, meals: used.meals });
+            lifeMessage(`Enjoyed ${used.name} ${used.ic}.`);
+            save();
+          }]);
+      }
     }
     if (view === 'inside') {
       const leave = ['Leave building', lifeLeave];
