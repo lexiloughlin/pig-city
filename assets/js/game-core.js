@@ -1413,7 +1413,6 @@ const PigHospital = window.PigHospital || null;
     for (const b of G.buildings) if ((b.type === 'hutch' || b.type === 'beachhome' || b.type === 'pigmansion') && !b.room) b.room = { wall: 0, floor: 0, items: [] };
     for (const b of G.buildings) if ((b.type === 'hutch' || b.type === 'beachhome') && b.v === undefined) b.v = (((b.x * 7 + b.y * 13) % HOUSE_STYLES.length) + HOUSE_STYLES.length) % HOUSE_STYLES.length; // older towns: give each home one of the house looks
     for (const p of G.pigs) if (p.loc === 'city' && !G.city.length) p.loc = 'home';
-    residents();
     if (!G.goalsDone) { G.goalsDone = []; if (!fresh) { G.catchup = true; G.stats.built = Math.max(G.stats.built, G.buildings.length - 5); } }
   }
   // Arts visits use the same door coordinates and citizen movement as local jobs.
