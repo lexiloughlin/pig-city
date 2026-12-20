@@ -23,7 +23,7 @@ Work through these gates in order. Link evidence from the feature change, and re
 | A. Design | Every pig receives a stable property assignment when an available home exists. Each home tracks cleanliness, maintenance and accrued property tax. One daily chore is assigned to each occupant; completing it restores upkeep. Taxes are accrued by house level and can be paid from town coins. |
 | B. Inspect | Reuses stable pig and building tracking UUIDs, existing `towns.state` checkpoints, `town_citizens`, `town_buildings`, and gameplay event infrastructure. It does not infer missing identities or recreate historical tax charges. |
 | C. Model | The migrations define pig/property assignment, upkeep, chore and assessment tables, operation replay, occupied-bed checks, composite owner scope, indexes and RLS. |
-| D. Migrate | `20261220060000_town_households.sql` is deployed. `20261220061400_household_authority.sql` is checked in and PGlite RPC/replay-tested; production deployment is pending. |
+| D. Migrate | `20261220060000_town_households.sql` and `20261220061400_household_authority.sql` are deployed to production. PGlite RPC/replay tests pass locally. |
 | E. Backend | Assignment, chore completion and property-tax RPCs validate owners, versions, identities and capacity. Tax payment writes balanced town-wallet and tax-revenue entries. Direct table writes remain revoked. |
 | F. Frontend | The pig profile shows assigned home, cleanliness, maintenance and tax owed. Signed-in chores and taxes use cloud RPCs; signed-out/offline play retains checkpoint fallback behavior. |
 | G. History | Operation IDs replay assignments, chores and taxes. Stable assessments and ledger transaction IDs preserve tax history. |
