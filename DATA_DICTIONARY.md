@@ -6,6 +6,17 @@ All relations below are in `public` unless shown otherwise. SQL Auth tables are 
 
 ## Active cloud and telemetry tables
 
+### Household projection tables
+
+The checked-in migration `20261220060000_town_households.sql` adds `town_household_assignments`, `town_household_upkeep`, `town_household_chores`, and `town_property_tax_assessments`. These rows are owner-scoped projections of explicit `G.households` checkpoint data:
+
+- `town_household_assignments` maps a stable pig tracking UUID to a stable property building UUID, with `resident` or `owner` role.
+- `town_household_upkeep` stores cleanliness, maintenance, accrued tax and the latest paid game day per property.
+- `town_household_chores` stores stable daily chore IDs, assigned pig and property, chore key, game day and completion timestamp.
+- `town_property_tax_assessments` stores stable daily property-tax assessments and paid or owed status.
+
+Every table cascades from `towns.id`, uses owner RLS and grants SELECT only to authenticated owners. The town checkpoint remains authoritative; these tables are not an independent property, ledger or chore writer yet.
+
 ### `players`
 
 Current cloud identity linked to Supabase Auth. Player owns the profile through `id = auth.uid()`. A signup trigger inserts the profile. `deleted_at` marks a deletion request. An automatic 30-day purge was not identified in audited SQL.
@@ -591,6 +602,18 @@ Full design and rules: [docs/MAIN_PIG.md](docs/MAIN_PIG.md).
 
 Relationships in words: a player has at most one active Main Pig. A character has exactly one appearance, many interests, many owned items and at most one equipped item per slot. A character can be a member of many of its player's towns, and in each town it is represented by exactly one citizen.
 
+### Lexi founder preset (migration 20261220054531)
+
+| Object | Purpose | Key | Columns, relationships and constraints |
+|---|---|---|---|
+| `character_presets` | Shared versioned preset/configuration catalog | `code text` | `display_name`, `definition_version integer > 0`, `role_title`, `favorite_color_name`, `favorite_flower`, `dream`, `signature_dialogue`, `personality_notes text[]`, `business_skill_name`, `business_productivity_bps integer 0–10000`, `default_config jsonb` object, `created_at timestamptz`. Code is `lexi_founder_v1`. Public catalog read-only RLS. |
+| `player_characters.preset_code` | Character's optional preset association | nullable `text` FK to `character_presets(code)` | Existing character UUID, player owner and main-character uniqueness retained. Indexed for selected presets. |
+| `character_preset_wardrobe` | Definitions of the four free starter grants associated with the preset | (`preset_code`, `item_code`) | FK to preset and composite FK (`item_code`,`slot`) to wardrobe, unique preset/slot. Public read-only definitions. |
+| `character_preset_history` | Selection and removal transitions | `change_id uuid` | `character_id` FK, `changed_by` player FK, nullable previous/current preset codes with distinctness check, `changed_at timestamptz`, character/time index. Authenticated owner SELECT only. Account-level changes have wall time. History is retained with the account. |
+
+`save_main_pig` remains the account write authority and records selection transitions idempotently under the row lock. `character_items` remains wardrobe ownership and acquisition history. `link_main_pig_to_town` validates a matching accepted checkpoint citizen ID and account character UUID. The local resident caches `preset_code` and `presetProfile` version 1 preferences within the normal checkpoint, along with the prior `mainPig` identity, `mainBirthday` and tracking identity. Animation is runtime-only.
+
+
 ## City Development Pathway (migrations 20261207032148–033017, deployed; rules v2 migration 20261220052404 deployed)
 
 Definitions: readable by `anon` and `authenticated`, written only by migrations. Generated from `assets/js/city-progression.js`.
@@ -667,4 +690,15 @@ Save fields: `b.mill = { version, cash, raw, bales, nextBatch, batches[{id, trac
 | `gameplay_postal_transactions` (view) | Validated postal money observations | Owner and `event_id` | `entry_type` postage/transfer_to_town, office, mail id/UUID, amount, game and wall time |
 
 Save fields: `G.postV1 = { version, nextId, items[{id, trackingId?, transitionIndex?, feeSettled?, kind, from{type,id,name}, to{type,id,name}, text, gift{item,qty}|null, fee, day, created, status, statusAt, office, carrier, read, ready?, sortedAt?}] }` (finished items beyond the newest 300 are trimmed; unread player mail is kept); `b.post = { version, cash, revenue, accepted, sorted, delivered, returned, collected, sortBudget }` on each post office; `p.mailRun = { office, ids, i }` on a carrier out on a round. New mail carries immutable UUID `trackingId`; each status action also carries the persisted `transitionIndex`. Numeric IDs remain usable within the checkpoint; legacy items without UUID/index retain the numeric fallback. New recipient/sender pig references use saved tracking UUIDs; prior numeric references remain readable within their original save. A requeued item keeps `feeSettled` to avoid crediting its postage twice. The public Share My City copy omits `postV1`, carrier rounds and office account records; private saves retain them. Mail text lives in the private checkpoint; the append-only cloud event log records event metadata and text length.
+
+## Founder cottage (migration 20261220054600)
+
+| Object | Purpose and key | Columns and constraints |
+|---|---|---|
+| `founder_home_presets` | Optional founder-home definition. Primary key `preset_code` → `character_presets(code)` | Unique validated text `building_type`, nonempty `display_name` text, `capacity` smallint = 1, positive `template_revision` smallint, `grant_cost_coins` integer = 0, `created_at` timestamptz. RLS allows public SELECT. Client writes denied. |
+| `furniture_definitions`, `furniture_artwork`, `interior_templates`, `interior_template_furniture`, `interior_template_slots` | Shared catalogs extended with 13 cottage furnishings (nine sprite variants), nine rooms and 43 initial slots | Existing keys and public read-only catalog security, version-1 room and object definitions. Room-local tile coordinates, layer, style, starter flag and wall orientation use common placement data. |
+| `town_founder_homes` (view) | Current owner-scoped cottage reservation, keyed by cloud town and building UUID | `town_id`, `building_id`, `resident_tracking_id` UUID, nullable current `citizen_id` bigint, `preset_code`, `map`, `x`, `y`, `level`, `capacity`, nullable `furniture_count`, `projected_at`, `projection_updated_at`. Joins accepted checkpoint, existing tracked `town_buildings`, matching catalog and current citizen identity. |
+| `gameplay_founder_home_history` (view) | Observed grant and room activity events, keyed by player and event identity | `player_id`, telemetry `town_id`, `resident_tracking_id` text (validated UUID form), `event_id`, `kind`, `building_id` UUID, `preset_code`, `activity`, `game_day`, `game_time`, `occurred_at`, `data` jsonb. Uses existing event indexes and retention; event ID deduplicates retries. |
+
+Both views use `security_invoker`, are SELECT-only to authenticated users, and inherit owner scoping. The cloud checkpoint remains authoritative for `b.lexiHome = {version:1,preset:'lexi_founder_v1',residentTrackingId}` and the existing `b.house` furniture placements and styles. Retention follows the original checkpoint/version and event journal policies. Restoring older versions removes current reservations without deleting observed history. No backfill or retroactive grant is made. SQL/runtime catalog parity, isolated PostgreSQL ownership tests and rollback fixture are verified locally. Deployment status is in [migration history](DATABASE_MIGRATION_HISTORY.md). Gameplay details are in [Founder cottage](docs/FOUNDER_HOME.md).
 

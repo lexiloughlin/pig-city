@@ -51,3 +51,5 @@ See [Database migration history](DATABASE_MIGRATION_HISTORY.md) for actual imple
 A future dependency group describes a relationship to design when funded by an actual feature. It does not create schema ahead of gameplay.
 
 The Hay Mill and Pig Post reference catalogs and owner-scoped history views are deployed. Their checkpoint state and local operation contracts are restored and verified, providing the current bridge for future authoritative production, inventory, business account, postage and delivery settlement commands. Commuter Town is active with deployed rules v2. Level 12 remains a preview.
+
+The Lexi founder preset introduces an opt-in account character association and read-only definitions for a personal cottage and managed-business productivity. Reuse the verified founder, occupant, property and assignment identities when generalizing properties and employment. Migrate existing checkpoint operations to same-town authoritative commands when the adopted property and economy domains are ready.

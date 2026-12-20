@@ -101,3 +101,7 @@ This is a runtime-only query interaction: no schema stores conversations, prompt
 ### Mayor checkpoint projection
 
 The owner-only security-invoker view `town_mayor_status` reads the Mayor policy and decision history from `towns.state.mayorV1`. Policy, home levels, coins and supplies commit through the existing versioned checkpoint path. The local game works offline. A checkpoint restore restores its policy and decision history together.
+
+## Founder character, home and business management
+
+Lexi’s optional founder preset reuses the account Main Pig and its stable resident membership. The personal cottage reserves one existing founder bed with a stable property and resident tracking ID. Free starter furniture is recorded as a one-time grant and has no resale proceeds. Business Genius is a 1,000-basis-point productivity multiplier on explicit eligible building assignments. It advances existing work, resource production, batch, mail sorting or logistics operations at 1.1× rate. Normal inputs, prices, costs and work settlements apply. Owner-readable views project validated management and home relationships from accepted checkpoints and meaningful events. Pose selection, animation timers and props are runtime-only. [Main Pig](docs/MAIN_PIG.md).

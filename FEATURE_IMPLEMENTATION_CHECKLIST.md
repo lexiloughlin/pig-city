@@ -16,6 +16,22 @@ Work through these gates in order. Link evidence from the feature change, and re
 
 **Release gate.** A feature with missing required persistence, security, history, restore, or validation remains incomplete. State whether checks ran locally, in staging, or in production. Do not claim remote deployment or cross-device verification from a local test.
 
+## Household assignments, chores and property tax (December 20)
+
+| Gate | Evidence |
+| --- | --- |
+| A. Design | Every pig receives a stable property assignment when an available home exists. Each home tracks cleanliness, maintenance and accrued property tax. One daily chore is assigned to each occupant; completing it restores upkeep. Taxes are accrued by house level and can be paid from town coins. |
+| B. Inspect | Reuses stable pig and building tracking UUIDs, existing `towns.state` checkpoints, `town_citizens`, `town_buildings`, and gameplay event infrastructure. It does not infer missing identities or recreate historical tax charges. |
+| C. Model | The migration defines pig/property assignment, upkeep, chore and assessment tables, composite owner scope, checks, indexes and RLS. The accepted checkpoint is the current write authority and SQL tables are projections. |
+| D. Migrate | `20261220060000_town_households.sql` is checked in. Runtime and PGlite owner-RLS tests pass. Hosted staging or production deployment was not performed. |
+| E. Backend | The local save contract reconciles legacy assignments, stable identities, chores and tax records. No independent SQL write RPC exists; direct table writes are revoked. |
+| F. Frontend | The pig profile shows assigned home, cleanliness, maintenance and tax owed. It exposes a daily chore action and a property-tax payment action. |
+| G. History | Chores and tax assessments use stable IDs. Property tax remains a checkpoint balance and assessment projection, not an authoritative balanced ledger. |
+| H. Verify | `scripts/test-households.cjs` covers assignments, upkeep, chores and tax payment. `scripts/test-households-db.cjs` covers projection and cross-owner RLS. Live sign-in, restore and cross-device checks remain unavailable. |
+| I. Document | Coverage, dictionary and migration history identify the projection and its unfinished independent deed/tax backend. |
+
+**Local completion status.** The playable household loop is complete locally. Hosted migration application and live cross-device restore verification remain release gaps.
+
 ## Restored Hay Mill, Pig Post and City Journey (December 20)
 
 | Gate | Evidence |

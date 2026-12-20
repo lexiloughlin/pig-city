@@ -29,16 +29,17 @@
   function canStart(b){
     const e=state(b);return !!e&&!e.batch&&e.nextBatch<Number.MAX_SAFE_INTEGER&&e.stock[recipe.output]+recipe.quantity<=capacity(b)&&ingredients.every(k=>e.stock[k]>=recipe.inputs[k]);
   }
-  function start(b,now){
+  function start(b,now,productivityRate=1){
     const e=state(b);if(!e||!Number.isFinite(now)||now<0||!canStart(b))return null;
     for(const k of ingredients)e.stock[k]-=recipe.inputs[k];
-    e.batch={id:e.nextBatch++,recipe:recipe.id,readyAt:now+recipe.duration,quantity:recipe.quantity};
+    const speed=productivityRate===1.1?productivityRate:1;
+    e.batch={id:e.nextBatch++,recipe:recipe.id,readyAt:now+recipe.duration/speed,quantity:recipe.quantity};
     return {...e.batch,inputs:{...recipe.inputs}};
   }
   function complete(b,now){
     const e=state(b);if(!e?.batch||!Number.isFinite(now)||now<e.batch.readyAt||e.stock[recipe.output]+e.batch.quantity>capacity(b)||!integer(e.produced+e.batch.quantity))return null;
     const batch=e.batch;e.stock[recipe.output]+=batch.quantity;e.produced+=batch.quantity;e.batch=null;
-    return {id:batch.id,recipe:batch.recipe,output:recipe.output,quantity:batch.quantity};
+    return {id:batch.id,recipe:batch.recipe,output:recipe.output,quantity:batch.quantity,...(batch.founderProductivity?{founderProductivity:batch.founderProductivity}:{})};
   }
   function inventory(profile,create=false){
     if(!profile)return null;

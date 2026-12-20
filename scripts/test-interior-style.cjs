@@ -1,8 +1,9 @@
 const assert=require('node:assert/strict'),S=require('../assets/js/interior-style.js');
 const html=require('./lib/game-source.cjs').readGameScript();
+const FounderHome=require('../assets/js/founder-home.js');
 const slice=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
-const F=new Function(slice('  const F = {','  const FOOD_CAT =')+'\nreturn F')();
-const getPlan=new Function('L',"const FOOD_CAT=['food','Food'];\n"+slice('  const PLANS = {','  function ensureHouse(b)')+'\nreturn planOf')(b=>b.lvl);
+const F=new Function('PigFounderHome',slice('  const F = {','  const FOOD_CAT =')+'\nreturn F')(FounderHome);
+const getPlan=new Function('L','PigFounderHome',"const FOOD_CAT=['food','Food'];\n"+slice('  const PLANS = {','  function ensureHouse(b)')+'\nreturn planOf')(b=>b.lvl, FounderHome);
 const fitsFor=(pl,items,k,x,y,r)=>{const d=F[k],w=r?(d.d||1):(d.w||1),h=r?(d.w||1):(d.d||1),room=pl.rooms.find(q=>x>=q.x&&y>=q.y&&x<q.x+q.w&&y<q.y+q.h);
  if(!room||x+w>room.x+room.w||y+h>room.y+room.h)return false;
  const inside=(u,v)=>u>=x&&v>=y&&u<x+w&&v<y+h;

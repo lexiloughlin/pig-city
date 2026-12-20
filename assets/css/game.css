@@ -266,6 +266,8 @@ body.pig-life .main { grid-template-columns: minmax(0, 1fr); }
 body.pig-life .side, body.pig-life #viewtabs, body.pig-life #buildBar, body.pig-life #buildPanel, body.pig-life #zoombar,
 body.pig-life #playtimeCenter, body.pig-life #playtimeInventory, body.pig-life #pigPlaytime,
 body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-life #importBtn, body.pig-life #roomBack, body.pig-life #roomChoices { display: none !important; }
+body.pig-life.lexi-cottage-life #roomBack:not([hidden]) { display: inline-flex !important; }
+body.pig-life.lexi-cottage-life #roomChoices:not([hidden]) { display: flex !important; }
 #playtimeDialog { width: min(650px, calc(100% - 24px)); max-height: 90dvh; overflow: auto; border: 1.5px solid var(--line-strong); border-radius: 20px; padding: 16px; background: #fffaf2; color: var(--ink); box-shadow: var(--shadow-2); }
 #playtimeDialog::backdrop { background: rgba(46, 33, 49, .56); }
 #playtimeDialog header { align-items: center; }
@@ -538,3 +540,17 @@ body.pig-life #gamesMenu { display: none !important; }
   .buildbar .btn { font-size: 12px; padding: 5px 8px; }
   .toast { font-size: 12px; white-space: normal; text-align: center; border-radius: 14px; }
 }
+
+/* Founder business controls stay in the existing building panel. */
+.founder-business { margin-top: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.founder-business .mini { margin-top: 6px; }
+
+/* Founder profile in the existing pig rail. */
+.founder-profile { margin: 9px 0; padding: 10px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-1); }
+.founder-profile h3 { font-family: var(--font-display); font-size: 18px; font-weight: 400; margin: 0; }
+.founder-profile > p { margin: 5px 0; }
+.founder-profile dl { margin: 8px 0; display: grid; gap: 5px; }
+.founder-profile dl div { display: grid; grid-template-columns: minmax(80px, auto) 1fr; gap: 8px; }
+.founder-profile dt { font-size: 12px; color: var(--muted); }
+.founder-profile dd { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
+.founder-profile blockquote { margin: 8px 0 0; padding-left: 8px; border-left: 2px solid #e5afc1; color: var(--wood-dark); font-size: 13px; }

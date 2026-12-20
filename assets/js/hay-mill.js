@@ -149,7 +149,7 @@
   }
 
   // Start batches at free processing stations that have a worker standing at them.
-  function startBatches(b, now, workersPresent) {
+  function startBatches(b, now, workersPresent, productivityRate = 1) {
     const m = state(b);
     if (!m || !Number.isFinite(now) || !integer(workersPresent)) return [];
     const lv = levelOf(b), st = stations(b), started = [];
@@ -159,7 +159,8 @@
       const occupied = new Set(m.batches.map(batch => batch.station));
       const station = Array.from({ length: processors }, (_, i) => 'processor-' + (i + 1)).find(key => !occupied.has(key));
       if (!station) break;
-      const batch = { id: m.nextBatch++, trackingId: root.crypto.randomUUID(), recipe: RECIPE.id, station, readyAt: now + lv.duration };
+      const speed = productivityRate === 1.1 ? productivityRate : 1;
+      const batch = { id: m.nextBatch++, trackingId: root.crypto.randomUUID(), recipe: RECIPE.id, station, readyAt: now + lv.duration / speed };
       m.raw -= RECIPE.inputQty; m.processed += RECIPE.inputQty;
       m.batches.push(batch);
       started.push({ batch_id: batch.id, batch_tracking_id: batch.trackingId, station, raw_used: RECIPE.inputQty, ready_at: batch.readyAt });
@@ -179,7 +180,8 @@
       if (m.bales + RECIPE.outputQty > levelOf(b).baleCap) continue;
       m.batches.splice(i, 1);
       m.bales += RECIPE.outputQty; m.made += RECIPE.outputQty;
-      done.push({ batch_id: batch.id, ...(batch.trackingId ? { batch_tracking_id: batch.trackingId } : {}), station: batch.station, bales: RECIPE.outputQty });
+      done.push({ batch_id: batch.id, ...(batch.trackingId ? { batch_tracking_id: batch.trackingId } : {}), station: batch.station, bales: RECIPE.outputQty,
+        ...(batch.founderProductivity ? { founderProductivity: batch.founderProductivity } : {}) });
     }
     return done;
   }

@@ -62,3 +62,7 @@ Always on (no opt-in). Reads hospital buildings, pig health and position; writes
 ## Pig school
 
 Always on (no opt-in). Reads school buildings, teachers (pigs with a school job), pig age, job and health; writes `G.school` and three event kinds to the gameplay log. Pupils are piglets and adult pigs without a job. A pupil in class is hidden from the map like a hospital patient; sick pigs go to the hospital first. The Daily Wheek reads the events. City needs still count the school building for the School need.
+
+## Lexi founder
+
+The explicit preset, account/device identity, stable tracked personal home and reserved resident, nine-room furnishings and actual home activity all reuse the existing saved town. Property reservation and the starter grant use the resident and building IDs. Business Genius uses one validated manager-to-building assignment with a 1,000-basis-point rate bonus for supported work, harvest, production, postal sorting and deliveries. The checkpoint remains the sole current writer and action observations use the gameplay log. Future shared property, inventory and ledger commands can adopt these identities without duplicate payouts.

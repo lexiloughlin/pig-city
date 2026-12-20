@@ -9,8 +9,8 @@
     fire: ['building_fire', 'kitchen_fire', 'cat_rescue'],
   };
   class Recorder {
-    constructor({store, storage=root.localStorage, getState, isReadOnly=()=>false, onStatus=()=>{}}) {
-      this.store=store;this.storage=storage;this.getState=getState;this.isReadOnly=isReadOnly;this.onStatus=onStatus;
+    constructor({store, storage=root.localStorage, getState, getHomeAssignments=null, isReadOnly=()=>false, onStatus=()=>{}}) {
+      this.store=store;this.storage=storage;this.getState=getState;this.getHomeAssignments=getHomeAssignments;this.isReadOnly=isReadOnly;this.onStatus=onStatus;
       this.pending=new Map();this.tail=Promise.resolve();this.knownPigs=new Map();this.knownBuildings=new Map();this.lastDay=null;this.town=null;this.cloud=null;this.syncing=false;this.error='';this.journalError='';this.metadataError='';this.lastSyncKey='';this.lastSyncedAt=null;
       // Each event has its own journal key: two tabs never overwrite a shared queue.
       for(let i=0;i<storage.length;i++) {
@@ -52,7 +52,7 @@
       const G=this.getState(),town=this.ensure(G),day=gameDay(G);
       for(const p of G.pigs||[])if(!p.trackingId)p.trackingId=uuid();
       for(const [,list]of buildingLists(G))for(const b of list)if(!b.trackingId)b.trackingId=uuid();
-      const ctx=entityContext(G);
+      const ctx=entityContext(G,this.getHomeAssignments?.());
       const initial=this.town!==town;
       if(initial){this.knownPigs.clear();this.knownBuildings.clear();this.lastDay=null;this.town=town;}
       const pigs=new Map(),buildings=new Map();
@@ -199,11 +199,18 @@
   function buildingLists(G){return [['home',G.buildings||[]],['city',G.city||[]],['park',G.park&&G.park.rides||[]]];}
   // DAY is 240 simulation seconds in this game; the clock, not wall time, defines a game day.
   function gameDay(G){return Math.floor((G.clock||0)/240)+1;}
-  function entityContext(G){
+  function entityContext(G, assignment){
     const jobs=new Map(),homes=new Map();
     for(const [map,list]of buildingLists(G))for(const b of list)jobs.set(map+':'+b.x+','+b.y,{building_id:b.trackingId,type:b.type,map});
-    const huts=(G.buildings||[]).filter(b=>b.type==='hutch');let h=0,n=0;
-    for(const p of G.pigs||[]){while(huts[h]&&n>=[4,6,8][(huts[h].lvl||1)-1]){h++;n=0;}if(huts[h]){homes.set(p.trackingId,huts[h].trackingId);n++;}}
+    if (assignment) {
+      for (const pig of G.pigs || []) {
+        const home = assignment.get(pig.id);
+        if (home?.trackingId) homes.set(pig.trackingId, home.trackingId);
+      }
+    } else {
+      const huts=(G.buildings||[]).filter(b=>b.type==='hutch');let h=0,n=0;
+      for(const p of G.pigs||[]){while(huts[h]&&n>=[4,6,8][(huts[h].lvl||1)-1]){h++;n=0;}if(huts[h]){homes.set(p.trackingId,huts[h].trackingId);n++;}}
+    }
     return {jobs,homes};
   }
   function pigState(p,G,ctx){

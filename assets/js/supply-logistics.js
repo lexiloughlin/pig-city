@@ -19,13 +19,13 @@
   return s;
  }
  function pending(t,b,k){return state(t)?.active.find(o=>o.destination===id(b)&&o.product===k)||null;}
- function dispatch(t,source,b,k,qty,route,now,stock,capacity,farms=null,warehouses=null){
+ function dispatch(t,source,b,k,qty,route,now,stock,capacity,farms=null,warehouses=null,productivityRate=1){
   if(!Object.hasOwn(products,k)||!(source?.type===products[k]||(warehouses&&source?.type==='warehouse'))||!(b?.type==='mochibakery'||(warehouses&&b?.type==='warehouse'&&source?.type!== 'warehouse'))||!id(source)||!id(b)||id(source)===id(b)||!integer(qty)||qty<1||!integer(stock)||!integer(capacity)||!Number.isFinite(now)||now<0||!Array.isArray(route)||!route.length||route.length>10000||!route.every(validPoint) )return null;
   const warehouseSource=source.type==='warehouse',warehouseDestination=b.type==='warehouse';
   const available=warehouseSource?warehouses.site(t,source)?.stock[k]:farms?farms.site(t,source)?.stock:t[k];if(!Number.isFinite(available)||available<1)return null;
   const s=state(t,true);if(!s||s.nextId>=Number.MAX_SAFE_INTEGER||pending(t,b,k)||s.active.length>=1000)return null;
   const n=Math.min(qty,Math.floor(available),capacity-stock);if(n<1)return null;
-  const duration=Math.max(4,route.length*.65);
+  const duration=Math.max(4,route.length*.65)/(productivityRate===1.1?productivityRate:1);
   const o={id:s.nextId,sourceKind:warehouseSource?'warehouse':farms?'farm':'pool',destinationKind:warehouseDestination?'warehouse':'bakery',source:id(source),destination:id(b),sourceAnchor:anchor(source),destinationAnchor:anchor(b),product:k,quantity:n,startedAt:now,readyAt:now+duration,route:route.map(p=>p.slice())};
   if(warehouseSource){if(!warehouses.take(t,source,k,n))return null;}else if(farms){if(!farms.take(t,source,k,n))return null;}else t[k]-=n;s.nextId++;s.active.push(o);return o;
  }

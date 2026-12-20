@@ -111,12 +111,12 @@
 
   // One step of the postal day for every post office. exists(party) says whether a recipient is still there.
   // workersAt(b) -> { counter, sorter, carrier }: how many of each role are at work right now.
-  function advance(town, offices, now, dt, exists, workersAt) {
+  function advance(town, offices, now, dt, exists, workersAt, productivityRate = () => 1) {
     const s = state(town);
-    if (!s || !Number.isFinite(now)) return { events: [], payments: [] };
-    const events = [], payments = [];
+    if (!s || !Number.isFinite(now)) return { events: [], payments: [], sorted: [] };
+    const events = [], payments = [], sorted = [];
     const open = offices.filter(b => office(b, true));
-    if (!open.length) return { events, payments };
+    if (!open.length) return { events, payments, sorted };
     for (const b of open) {
       const o = office(b), lv = levelOf(b), at = workersAt(b) || {}, cap = staff(b), id = b.trackingId || null;
       // counter: accept waiting mail (any office can accept new mail)
@@ -130,11 +130,12 @@
       // sorting: limited by sorting stations staffed and the level's speed
       const sorters = Math.min(at.sorter || 0, cap.sorter);
       if (sorters > 0) {
-        b.post.sortBudget = Math.min(lv.sortPerMinute, (Number.isFinite(b.post.sortBudget) ? b.post.sortBudget : 0) + lv.sortPerMinute * sorters * dt / 60);
+        const speed = productivityRate(b) === 1.1 ? 1.1 : 1;
+        b.post.sortBudget = Math.min(lv.sortPerMinute, (Number.isFinite(b.post.sortBudget) ? b.post.sortBudget : 0) + lv.sortPerMinute * sorters * dt * speed / 60);
         for (const m of s.items) {
           if (m.office !== id) continue;
           if (m.status === 'accepted') { events.push(move(m, 'sorting', now)); continue; }
-          if (m.status === 'sorting' && !m.ready && b.post.sortBudget >= 1 && now - m.statusAt >= 2) { b.post.sortBudget -= 1; o.sorted++; m.sortedAt = now; m.ready = true; }
+          if (m.status === 'sorting' && !m.ready && b.post.sortBudget >= 1 && now - m.statusAt >= 2) { b.post.sortBudget -= 1; o.sorted++; m.sortedAt = now; m.ready = true; sorted.push({ building: b, mail_id: m.id, mail_tracking_id: m.trackingId }); }
         }
       }
     }
@@ -153,7 +154,7 @@
       const drop = new Set(done.sort((a, z) => a.statusAt - z.statusAt).slice(0, done.length - KEEP_DONE).filter(m => m.to.type !== 'player' || m.read).map(m => m.id));
       s.items = s.items.filter(m => !drop.has(m.id));
     }
-    return { events, payments };
+    return { events, payments, sorted };
   }
 
   // The post van takes sorted mail to addresses outside a carrier's walking route.

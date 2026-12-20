@@ -30,7 +30,7 @@ for (const breed of M.BREEDS) for (const pattern of M.PATTERNS) {
   cfg.appearance.markings = M.MARKINGS.map(m => m.code); cfg.appearance.hair_tuft = 'spiky'; cfg.appearance.ear_shape = 'droopy';
   const skin = M.toSkin(cfg);
   assert.ok(/^#[0-9a-f]{6}$/.test(skin.base) && skin.look.breed === breed.code && skin.look.pattern === pattern.code);
-  for (const item of [{ code: '' }, ...M.ITEMS]) {
+  for (const item of [{ code: '' }, ...M.itemsFor(cfg)]) {
     if (item.code) { cfg.equipment = { [item.slot]: item.code }; }
     const dressed = M.toSkin(cfg);
     L.begin(ctx, dressed); L.back(ctx, dressed); L.coat(ctx, dressed); L.clothes(ctx, dressed); L.ear(ctx, dressed); L.front(ctx, dressed, {}); L.end(ctx, dressed);
@@ -107,5 +107,46 @@ for (let i = 0; i < 200; i++) { const r = M.random(rnd); assert.deepStrictEqual(
   M.place(town, M.normalize({ name: 'Waffles' }), id, mk); // the account name changed
   assert.strictEqual(town.pigs[0].name, 'Waffles', 'a changed account name still applies');
   assert.strictEqual(town.pigs.length, 1, 'still one pig');
+}
+// Lexi uses the same renderer and account/citizen model, with an explicitly selected preset.
+{
+  const config = M.lexiPreset(), first = M.toSkin(config);
+  assert.equal(config.preset_code, M.LEXI_PRESET_CODE);
+  assert.equal(config.breed, 'silkie');
+  assert.deepEqual([config.birthday_month, config.birthday_day], [9, 28]);
+  assert.equal(config.favorite_food, 'Strawberries');
+  assert.equal(config.favorite_place, 'Home office');
+  assert.equal(first.look.preset_code, M.LEXI_PRESET_CODE);
+  assert.deepEqual(first.look.wear, config.equipment);
+  for (const item of M.itemsFor(config).filter(entry => entry.preset_code)) {
+    const skin = M.toSkin({ ...config, equipment: { [item.slot]: item.code } });
+    L.begin(ctx, skin); L.back(ctx, skin); L.coat(ctx, skin); L.clothes(ctx, skin); L.ear(ctx, skin); L.front(ctx, skin, {}); L.end(ctx, skin);
+  }
+  const state = { pigs: [{ id: 1, name: 'Lexi Loughlin', skin: founder }] };
+  const make = (name, skin) => ({ id: 2, name, skin, trackingId: 'retained-id', job: { x: 2, y: 3, map: 'home' } });
+  const resident = M.place(state, config, { localId: 'local:founder' }, make).pig;
+  assert.ok(M.isLexi(resident));
+  assert.equal(M.profileFor(resident).favorite_food, 'Strawberries');
+  assert.equal(M.profileFor(resident).favorite_color_label, 'Ballet slipper pink');
+  assert.equal(M.profileFor(resident).birthday_day, 28);
+  assert.equal(resident.bday, 9);
+  assert.equal(M.isLexi(state.pigs[0]), false, 'name alone never grants the founder role');
+  const restored = M.place(state, config, { id: 'account-character', localId: 'local:founder' }, make).pig;
+  assert.equal(restored, resident, 'adopting the device founder preserves her town citizen identity');
+  assert.equal(restored.id, 2);
+  assert.equal(restored.trackingId, 'retained-id');
+  assert.deepEqual(restored.job, { x: 2, y: 3, map: 'home' });
+  assert.equal(restored.mainPig, 'account-character');
+  M.place(state, { ...config, favorite_food: 'Carrots', favorite_place: 'Library', favorite_color: '#ff90ad' }, { id: 'account-character' }, make);
+  assert.equal(M.profileFor(restored).favorite_food, 'Carrots');
+  assert.equal(M.profileFor(restored).favorite_color_label, '#ff90ad');
+  assert.equal(M.profileFor(restored).favorite_place, 'Library');
+  assert.throws(() => M.place(state, config, { id: 'another-account' }, make), /already has a Lexi founder/);
+  assert.equal(state.pigs.length, 2);
+  M.place(state, { ...config, preset_code: null }, { id: 'account-character' }, make);
+  assert.equal(state.pigs.length, 2);
+  assert.equal(M.isLexi(restored), false, 'explicitly changing preset removes the role without replacing the citizen');
+  assert.equal(restored.skin.look.preset_code, undefined);
+  assert.deepEqual(M.normalize({ name: 'T', equipment: config.equipment }).equipment, {}, 'the special wardrobe requires the chosen preset');
 }
 console.log('PASS Main Pig: customization and database round trip, isolated account citizens, stable offline and legacy identity');

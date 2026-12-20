@@ -66,3 +66,7 @@ Beds 3/4/6, coverage 10/14/20 tiles, healing 1x/1.5x/2x by level: `hospital_leve
 ## Pig school
 
 Seats 4/6/8, teacher slots 2/3/4, coverage 10/14/20 tiles, learning 1x/1.5x/2x by level: `school_levels` and `CONFIG` in `assets/js/pig-school.js`. Open weekdays 8:00-14:00 game time. Learning is 1.2 points per second times teaching quality (30% with no teacher on duty, up to 100% with a full staff) times the level multiplier; 100 points graduates. Bus 6 tiles per second plus 4 seconds dispatch. No money is created or moved and wages are unchanged. First-guess values, not yet tuned by play.
+
+## Founder benefits
+
+`lexi_founder_v1` provides a 1,000-basis-point productivity bonus at eligible explicitly managed sites. Existing work, harvest, production batches, postal sorting or warehouse deliveries advance at 1.1× rate. The management assignment itself transfers no currency or stock. Normal work payment amounts, inputs, output quantities, capacities, prices and fees are retained. Management removal or an absent founder restores 1× for new work. Completed work and production events preserve assignment context. Lexi’s optional cottage is a one-time zero-cost grant realizing her reserved bed. Starter pieces have no resale proceeds. Subsequent purchases use the ordinary payment path.

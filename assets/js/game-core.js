@@ -45,15 +45,17 @@
     c.restore();
     if (!skin.fluffy && !PigLooks.furry(skin)) { c.lineWidth = 2.5; c.strokeStyle = INK; c.stroke(body); }
     if (!PigLooks.ear(c, skin)) { c.fillStyle = skin.ear; ell(c, 17, -18, 7, 5, -0.5); c.fill(); c.lineWidth = 2; c.strokeStyle = INK; c.stroke(); }
-    if (o.sad) {
-      c.beginPath(); c.moveTo(21, -10); c.lineTo(28, -4); c.moveTo(21, -4); c.lineTo(28, -10);
-      c.lineWidth = 2; c.strokeStyle = skin.dark ? '#fff' : INK; c.stroke();
-    } else {
-      if (o.sleep) { c.beginPath(); c.arc(24.5, -8, 3.6, .2, Math.PI - .2); c.lineWidth = 2; c.strokeStyle = skin.dark ? '#fff' : INK; c.stroke(); }
-      else {
-        c.fillStyle = skin.eye || '#0b0809'; ell(c, 24.5, -7, 3.6, 3.6); c.fill();
-        if (skin.dark) { c.lineWidth = 1; c.strokeStyle = '#6b5a5f'; c.stroke(); }
-        c.fillStyle = '#fff'; ell(c, 25.8, -8.3, 1.3, 1.3); c.fill();
+    if (!PigLooks.lexiEyes(c, skin, o)) {
+      if (o.sad) {
+        c.beginPath(); c.moveTo(21, -10); c.lineTo(28, -4); c.moveTo(21, -4); c.lineTo(28, -10);
+        c.lineWidth = 2; c.strokeStyle = skin.dark ? '#fff' : INK; c.stroke();
+      } else {
+        if (o.sleep) { c.beginPath(); c.arc(24.5, -8, 3.6, .2, Math.PI - .2); c.lineWidth = 2; c.strokeStyle = skin.dark ? '#fff' : INK; c.stroke(); }
+        else {
+          c.fillStyle = skin.eye || '#0b0809'; ell(c, 24.5, -7, 3.6, 3.6); c.fill();
+          if (skin.dark) { c.lineWidth = 1; c.strokeStyle = '#6b5a5f'; c.stroke(); }
+          c.fillStyle = '#fff'; ell(c, 25.8, -8.3, 1.3, 1.3); c.fill();
+        }
       }
     }
     if (skin.beret) {
@@ -73,12 +75,14 @@
       ell(c, 24.5, -7, 5.2, 5.2); c.stroke();
       c.beginPath(); c.moveTo(19.3, -7); c.lineTo(13, -9); c.stroke();
     }
-    c.fillStyle = skin.nose || '#e07a7a'; ell(c, 35.5, 1, 2.8, 2.2); c.fill();
-    c.beginPath(); c.moveTo(33.5, 4.5); c.quadraticCurveTo(31.5, 8 + chew, 28.5, 7);
-    c.lineWidth = 1.5; c.strokeStyle = skin.dark ? '#9a8a8f' : INK; c.stroke();
-    c.beginPath(); c.moveTo(33, 0); c.lineTo(45, -3); c.moveTo(33, 2); c.lineTo(45, 4);
-    c.lineWidth = 1; c.strokeStyle = skin.dark ? '#cfc6c8' : INK; c.stroke();
-    if (!skin.dark) { c.fillStyle = 'rgba(240,130,130,.4)'; ell(c, 22, 4, 5, 3); c.fill(); }
+    if (!PigLooks.lexiMuzzle(c, skin, o)) {
+      c.fillStyle = skin.nose || '#e07a7a'; ell(c, 35.5, 1, 2.8, 2.2); c.fill();
+      c.beginPath(); c.moveTo(33.5, 4.5); c.quadraticCurveTo(31.5, 8 + chew, 28.5, 7);
+      c.lineWidth = 1.5; c.strokeStyle = skin.dark ? '#9a8a8f' : INK; c.stroke();
+      c.beginPath(); c.moveTo(33, 0); c.lineTo(45, -3); c.moveTo(33, 2); c.lineTo(45, 4);
+      c.lineWidth = 1; c.strokeStyle = skin.dark ? '#cfc6c8' : INK; c.stroke();
+      if (!skin.dark) { c.fillStyle = 'rgba(240,130,130,.4)'; ell(c, 22, 4, 5, 3); c.fill(); }
+    }
     PigLooks.front(c, skin, o); PigLooks.end(c, skin);
   }
 
@@ -237,6 +241,7 @@ const PigHospital = window.PigHospital || null;
     windfarm:{name:'Wind Farm',ic:'🌬️',cat:'power',cost:500,desc:'2×2 · up to 70 kW, uneven from day to day, clean.'},
     batterybank:{name:'Battery Bank',ic:'🔋',cat:'power',cost:350,desc:'2×2 · stores 150 kWh of surplus power for the evening peak.'},
     biomassplant:{name:'Hay Biomass Plant',ic:'🌾',cat:'power',cost:400,desc:'2×2 · steady 60 kW, a little pollution.'},
+    'lexi-cottage': { name: 'Lexi’s Cottage', ic: '🏡', cat: 'home', cost: 0, prize: 'lexi-home', desc: 'Lexi’s personal white and dusty-pink cottage, with nine furnished rooms and a flower balcony.' },
     pigmansion:{name:'Pig Mansion',ic:'🏯',cat:'home',cost:0,prize:'mansion',desc:'A giant 3×3 palace home for Toki, Mochi, Poke and Miso Soup'},
     beachhome:{name:'Clover Beach Home',ic:'🏖️',cat:'home',cost:95,desc:'A 2×2 coastal home for four pigs with full interior decorating'}
   });
@@ -715,6 +720,7 @@ const PigHospital = window.PigHospital || null;
     'post-waiting-bench': { name: 'Customer Waiting Bench', w: 3, cost: 22, cozy: 4 },
     'post-parcel-cart': { name: 'Parcel Cart', w: 2, cost: 32, cozy: 2, desc: 'Adds a carrier station.' }
   })) F[id] = { cat: 'floor', hcat: 'post', ic: '📮', sprite: { dir: 'pig-post', width: item.w * 38, anchorY: 0.93 }, ...item };
+  for (const [key, definition] of Object.entries(PigFounderHome.FURNITURE)) F[key] = { ...definition, house: true };
   const FOOD_CAT = ['food', '🍜 Food & shop'];
   const IN_CATS = [['floor', '🛋️ Furniture'], FOOD_CAT, ['wall', '🖼️ Wall decor'], ['style', '🎨 Walls & floor'], ['tool', '🛠️ Tools']];
   const WALLS = [['#f7dfe2', 'Pink'], ['#e3efd9', 'Mint'], ['#dfe8f7', 'Sky'], ['#f6ead0', 'Butter'], ['#e8dcf2', 'Lilac'], ['#2f3440', 'Night'], ['#b9bdc4', 'Steel'], ['#f4f6f8', 'White'], ['#f5e6d3', 'Cream'], ['#ffe8a3', 'Lemon']];
@@ -784,7 +790,7 @@ const PigHospital = window.PigHospital || null;
   const isMansion = b => !!b && b.type === 'pigmansion';
   const MANSION_PIGS = ['Toki', 'Mochi', 'Poke', 'Miso Soup'];
   const isMansionPig = p => MANSION_PIGS.includes(p.name) && !p.mainPig;
-  const capOf = b => isMansion(b) ? 4 : CAP[L(b) - 1];
+  const capOf = b => PigFounderHome.isCottage(b) ? (PigFounderHome.ownerFor(G, b) ? 1 : 0) : isMansion(b) ? 4 : CAP[L(b) - 1];
   const slotsOf = b => (JOBS[b.type].slots || SLOT_N)[L(b) - 1];
   const upCost = b => Math.max(1, B[b.type].cost * L(b) - (G.playtime?.materials > 0 ? 8 : 0));
   const lvlSum = t => G.buildings.filter(b => b.type === t).reduce((n, b) => n + L(b), 0);
@@ -823,7 +829,7 @@ const PigHospital = window.PigHospital || null;
     { n: ['Garden Cottage', 'Garden Villa'] }
   ];
   const houseStyle = b => (b.v || 0) % HOUSE_STYLES.length;
-  const lvName = (b, l = L(b)) => isMansion(b) ? 'Pig Mansion' : (b.type === 'hutch' || b.type === 'beachhome') && l < 3 ? (b.type === 'beachhome' ? ['Clover Beach Home', 'Clover Beach House'][l - 1] : HOUSE_STYLES[houseStyle(b)].n[l - 1]) : ((LV_NAMES[b.type] || [B[b.type].name])[l - 1] || B[b.type].name);
+  const lvName = (b, l = L(b)) => PigFounderHome.isCottage(b) ? 'Lexi’s Cottage' : isMansion(b) ? 'Pig Mansion' : (b.type === 'hutch' || b.type === 'beachhome') && l < 3 ? (b.type === 'beachhome' ? ['Clover Beach Home', 'Clover Beach House'][l - 1] : HOUSE_STYLES[houseStyle(b)].n[l - 1]) : ((LV_NAMES[b.type] || [B[b.type].name])[l - 1] || B[b.type].name);
   function perkText(t, l) {
     const every = k => +(RATE[k] / MULT[l - 1]).toFixed(1) + 's';
     switch (t) {
@@ -831,6 +837,7 @@ const PigHospital = window.PigHospital || null;
       case 'haymill': { const M = PigHayMill.LEVELS[l]; return `${M.workers} millers · ${M.rawCap} raw hay and ${M.baleCap} bales of storage · a batch every ${M.duration}s`; }
       case 'hutch': case 'beachhome': return `Room for ${CAP[l - 1]} pigs`;
       case 'pigmansion': return 'Room for the four original pigs';
+      case 'lexi-cottage': return 'Personal home · one reserved bed · nine rooms';
       case 'hay': return `+1 🌾 every ${every('hay')}`;
       case 'warehouse': return `${24*l} units per ingredient · distribution storage`;
       case 'water': return `+1 💧 every ${every('water')}`;
@@ -1402,9 +1409,11 @@ const PigHospital = window.PigHospital || null;
     for (const b of G.city) b.map = 'city';
     G.jd = G.jd || { day: dayNum(), place: {}, pig: {}, total: 0 };
     G.jobHist = G.jobHist || [];
+    PigLife.households(G);
     for (const b of G.buildings) if ((b.type === 'hutch' || b.type === 'beachhome' || b.type === 'pigmansion') && !b.room) b.room = { wall: 0, floor: 0, items: [] };
     for (const b of G.buildings) if ((b.type === 'hutch' || b.type === 'beachhome') && b.v === undefined) b.v = (((b.x * 7 + b.y * 13) % HOUSE_STYLES.length) + HOUSE_STYLES.length) % HOUSE_STYLES.length; // older towns: give each home one of the house looks
     for (const p of G.pigs) if (p.loc === 'city' && !G.city.length) p.loc = 'home';
+    residents();
     if (!G.goalsDone) { G.goalsDone = []; if (!fresh) { G.catchup = true; G.stats.built = Math.max(G.stats.built, G.buildings.length - 5); } }
   }
   // Arts visits use the same door coordinates and citizen movement as local jobs.
@@ -2113,10 +2122,15 @@ const PigHospital = window.PigHospital || null;
     for (const p of G.pigs) if (!p.mainPig && OLD_NAMES.has(p.name)) { const n = NAMES.find(n => !used.has(n)); if (n) { used.add(n); p.name = n; } }
   }
 
-  const SIZE = { warehouse:2, 'lantern-night-market': 2, artstudio: 2, artgallery: 2, resorthotel:2, casino:2, resortpool:2, showstage:2, marina:2, beachhome:2, pigmansion:3, gasplant:2, solarfarm:2, windfarm:2, batterybank:2, biomassplant:2, police: 2, fire: 2, church: 2, school: 2, townhall: 2, hutch: 2, hospital: 2, office: 2, pcse: 2, bbb: 2, bronsonbank: 2, misomarket: 2, wheekcoffee: 2, ...CorporateTowers.registry().SIZE };
+  const SIZE = { warehouse:2, 'lantern-night-market': 2, artstudio: 2, artgallery: 2, resorthotel:2, casino:2, resortpool:2, showstage:2, marina:2, beachhome:2, 'lexi-cottage':2, pigmansion:3, gasplant:2, solarfarm:2, windfarm:2, batterybank:2, biomassplant:2, police: 2, fire: 2, church: 2, school: 2, townhall: 2, hutch: 2, hospital: 2, office: 2, pcse: 2, bbb: 2, bronsonbank: 2, misomarket: 2, wheekcoffee: 2, ...CorporateTowers.registry().SIZE };
   const sz = t => SIZE[t] || 1;
   const PER_CASTLE = 4;
-  const capacity = () => G.buildings.filter(b => b.type === 'hutch' || b.type === 'beachhome' || b.type === 'pigmansion').reduce((n, b) => n + capOf(b), 0) + (G.pigs.some(p => p.mainPig) ? 1 : 0); // +1: a reserved bed for the player's Main Pig
+  const capacity = () => {
+    const ordinary = G.buildings.filter(b => b.type === 'hutch' || b.type === 'beachhome' || b.type === 'pigmansion').reduce((n, b) => n + capOf(b), 0);
+    const owners = new Set(G.buildings.filter(PigFounderHome.isCottage).map(b => PigFounderHome.ownerFor(G, b)?.id).filter(id => id != null));
+    const reserved = G.pigs.some(p => p.mainPig && !owners.has(p.id)) ? 1 : 0;
+    return ordinary + owners.size + reserved;
+  }; // A founder cottage realizes the existing reserved Main Pig bed without counting it twice.
   const count = t => allB().filter(b => b.type === t).length;
   const covers = (b, x, y) => x >= b.x && x < b.x + sz(b.type) && y >= b.y && y < b.y + sz(b.type);
   const at = (x, y) => bl().find(b => covers(b, x, y));
@@ -2161,15 +2175,6 @@ const PigHospital = window.PigHospital || null;
     else if(p.resortShift){p.leaveH=7.3+Math.random()*.9;p.backH=16.8+Math.random()*.9;delete p.resortShift;}
     p.job = { x: b.x, y: b.y, slot, map: b.map || 'home' }; p.workT = 0; p.noJob = false; G.stats.hires++;
     if (!quiet) { toast(`${p.name} got a job as ${/^[AEIOU]/.test(jobTitle(p, b)) ? 'an' : 'a'} ${jobTitle(p, b)} at ${JOBS[b.type].place}! ${JOBS[b.type].emoji}`); popup(p.x, p.y - 22, 'Hired! ' + JOBS[b.type].emoji, '#1f2f5c'); }
-    
-    // Easter egg: Lexi Loughlin hire makes FUNPIG stock jump!
-    if (p.name && p.name.toLowerCase().includes('lexi') && G.mkt && G.mkt.st && G.mkt.st.FUNPIG) {
-      G.mkt.st.FUNPIG.shock += 2.5;
-      if (!quiet) {
-        toast('📰 BREAKING: Squealtopia hires legendary intern Lexi Loughlin! FUNPIG 📈🚀');
-        G.mkt.news = '🎢 SQUEALTOPIA HIRES LEXI LOUGHLIN as Director of Fun! New roller coaster coming soon? FUNPIG SURGES +18% on hiring news! 🚀🐷';
-      }
-    }
     trackCheckpoint();
     return true;
   }
@@ -2417,28 +2422,69 @@ const PigHospital = window.PigHospital || null;
   function renderPig(redraw) {
     const visitor = selectedGuest?.id === selected ? selectedGuest : null;
     const p = visitor ? { name: visitor.guest.name, skin: visitor.skin, id: visitor.id } : G.pigs.find(q => q.id === selected);
+    const lexiProfile = !visitor && PigMainPig.profileFor(p), profilePanel = $('lexiProfile');
+    if (profilePanel.hidden !== !lexiProfile) { profilePanel.hidden = !lexiProfile; resize(); }
+    if (lexiProfile) {
+      const signature = JSON.stringify(lexiProfile);
+      if (profilePanel.dataset.sig !== signature) {
+        profilePanel.dataset.sig = signature;
+        const birthday = lexiProfile.birthday_month ? new Date(Date.UTC(2000, lexiProfile.birthday_month - 1, 1)).toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' }) + ' ' + lexiProfile.birthday_day : '—';
+        $('lexiProfileRole').textContent = lexiProfile.role_title;
+        $('lexiProfilePersonality').textContent = lexiProfile.personality_notes.join(' · ');
+        $('lexiProfileBirthday').textContent = birthday;
+        $('lexiProfileColor').textContent = lexiProfile.favorite_color_label;
+        $('lexiProfileFood').textContent = lexiProfile.favorite_food || '—';
+        $('lexiProfileFlower').textContent = lexiProfile.favorite_flower;
+        $('lexiProfilePlace').textContent = lexiProfile.favorite_place || '—';
+        $('lexiProfileSkill').textContent = `${lexiProfile.business_skill_name} (+${lexiProfile.business_productivity_bps / 100}% managed-business productivity)`;
+        $('lexiProfileDream').textContent = lexiProfile.dream;
+        $('lexiProfileQuote').textContent = '“' + lexiProfile.signature_dialogue + '”';
+      }
+    }
     $('pigDismiss').hidden = !p;
     $('pigActivity').hidden = !p?.trackingId || !!visitor || readOnly || !tracking?.pigActivity;
+    const founderCottage = !visitor && p && PigFounderHome.find(G, p);
+    const homeButton = $('lexiHomeBtn');
+    homeButton.hidden = !p || !!visitor || readOnly || saveLocked || (!founderCottage && !PigMainPig.isLexi(p));
+    homeButton.textContent = founderCottage ? '🏡 Visit Lexi’s Cottage' : '🏡 Build Lexi’s Cottage';
     $('pigPanel').classList.toggle('profile-open', !!p);
     $('pigEmpty').hidden = !!p; $('pigInfo').hidden = !p;
     if (!p) return;
     const info = $('pigInfo');
     info.classList.toggle('guest-profile', !!visitor);
-    if (redraw || $('pName').dataset.id != p.id) {
+    if (redraw || $('pName').dataset.id != p.id || PigLooks.isLexi(p.skin)) {
       $('pName').dataset.id = p.id; $('pName').textContent = p.name;
       const c = $('pigcanvas').getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 240, 160);
-      c.translate(118, 86); c.scale(2.6, 2.6); drawPig(c, p.skin);
+      const sc = PigLooks.isLexi(p.skin) ? 2.25 : 2.6;
+      c.translate(118, 86); c.scale(sc, sc); drawPig(c, p.skin, { lexi: PigLooks.lexiPose(p, { reducedMotion }) });
     }
     if (visitor) { $('pTag').textContent = visitor.guest.activity(); return; }
+    const pigId = PigLife.ensureTrackingId(p);
+    const households = PigLife.households(G);
+    const assignment = households.assignments.find(a => a.pigTrackingId === pigId);
+    const home = assignment ? G.buildings.find(b => b.trackingId === assignment.propertyTrackingId) : null;
+    const upkeep = home ? households.upkeep.find(u => u.propertyTrackingId === home.trackingId) : null;
+    const chore = households.chores.find(c => c.pigTrackingId === pigId && c.gameDay === dayNum() && !c.completed);
+    if (home) {
+      const choreNames = { sweep: 'Sweep the floors', 'make-bed': 'Make the bed', 'water-plants': 'Water the plants' };
+      $('pHousehold').textContent = `🏠 ${lvName(home)} · Clean ${Math.round(upkeep?.cleanliness ?? 100)}% · Maintenance ${Math.round(upkeep?.maintenance ?? 100)}% · Tax owed ${upkeep?.taxOwedCoins ?? 0} 🪙`;
+      $('choreBtn').hidden = readOnly || saveLocked || !chore;
+      $('choreBtn').textContent = chore ? `🏠 ${choreNames[chore.choreKey] || 'Do house chore'}` : 'Do house chore';
+      $('houseTaxBtn').hidden = readOnly || saveLocked || !(upkeep?.taxOwedCoins > 0);
+    } else {
+      $('pHousehold').textContent = '🏠 Homeless · This pig needs an available real house.';
+      $('choreBtn').hidden = true;
+      $('houseTaxBtn').hidden = true;
+    }
     const age = p.age < 90 ? 'Baby 🍼' : p.age >= 999 && !p.emma ? 'Founder' : 'Grown up';
     const jb = jobOf(p);
     $('pTag').innerHTML = age + (jb ? ` · ${jobTitle(p, jb)} at ${JOBS[jb.type].place} ${JOBS[jb.type].emoji}` + (p.working ? '' : ' (on break)') : '') + (p.state === 'admitted' ? ' · <span class="sick">In the hospital 🏥</span>' : p.state ? ' · Heading to the hospital' : '') + (!p.state && p.health < 50 ? ' · <span class="sick">Feeling sick</span>' : '') + (p.joy < 30 ? ' · Lonely' : '');
     const tr = TRAITS[p.trait], fd = FOODS[p.fav], fr = friendOf(p), isBday = yearDay(dayNum()) === p.bday;
-    const trSig = p.id + p.trait + p.fav + (fr ? fr.id + fr.name : '') + p.bday + isBday + p.car.m + p.car.c + (p.age < 90);
+    const trSig = p.id + p.trait + p.fav + (fr ? fr.id + fr.name : '') + p.bday + isBday + p.car.m + p.car.c + (p.age < 90) + !!lexiProfile;
     if ($('pTraits').dataset.sig !== trSig) {
       $('pTraits').dataset.sig = trSig;
-      $('pTraits').innerHTML = `<span class="pill" title="${tr.desc}">${tr.e} ${tr.name}</span><span class="pill" title="Favorite snack">${fd[0]} Loves ${fd[1]}</span>` +
-        `<span class="pill" title="Birthday">${isBday ? '🎉 Birthday today!' : '🎂 ' + bdayLabel(p.bday)}</span>` +
+      $('pTraits').innerHTML = `<span class="pill" title="${tr.desc}">${tr.e} ${tr.name}</span>` +
+        (lexiProfile ? (isBday ? '<span class="pill">🎉 Birthday today!</span>' : '') : `<span class="pill" title="Favorite snack">${fd[0]} Loves ${fd[1]}</span><span class="pill" title="Birthday">${isBday ? '🎉 Birthday today!' : '🎂 ' + bdayLabel(p.bday)}</span>`) +
         `<span class="pill" title="${p.age < 90 ? 'Too young to drive' : 'Drives to Job City'}">${p.age < 90 ? '🛴 Scooter' : '🚗 ' + carName(p.car)}</span>` +
         (fr ? `<button class="pill link" id="friendBtn" title="Go to best friend">💞 Best friend: ${escH(fr.name)}</button>` : '');
       $('pTraitDesc').textContent = tr.desc;
@@ -2515,7 +2561,8 @@ const PigHospital = window.PigHospital || null;
   $('petBtn').addEventListener('click', () => {
     const p = G.pigs.find(q => q.id === selected); if (!p || p.petCd > 0) return;
     const before = p.joy;
-    p.joy = Math.min(100, p.joy + 20); p.petCd = 4; p.hop = .6; p.nap = 0; G.stats.pets++; popup(p.x, p.y - 22, '♥', '#e07a9a'); sfx('wheek'); renderPig();
+    p.joy = Math.min(100, p.joy + 20); p.petCd = 4; p.hop = .6; p.nap = 0; G.stats.pets++; popup(p.x, p.y - 22, '♥', '#e07a9a'); sfx('wheek');
+    if (PigLooks.triggerLexi(p, 'kiss')) renderPig(true); else renderPig();
     trackEvent('care', p, { action: 'pet', happiness_before: before, happiness_after: p.joy });
   });
   $('treatBtn').addEventListener('click', () => {
@@ -2525,6 +2572,25 @@ const PigHospital = window.PigHospital || null;
     G.veg--; G.stats.treats++; p.joy = Math.min(100, p.joy + boost); p.food = Math.min(100, p.food + 15); p.hop = .6; p.nap = 0;
     trackEvent('care', p, { action: 'treat', happiness_before: before, happiness_after: p.joy });
     popup(p.x, p.y - 22, `Wheek! ${FOODS[p.fav][0]}`, '#5f8f2e'); sfx('wheek'); renderPig(); hudRes();
+  });
+  $('choreBtn').addEventListener('click', () => {
+    const p = G.pigs.find(q => q.id === selected); if (!p || readOnly || saveLocked) return;
+    const chore = PigLife.completeChore(G, p, new Date().toISOString());
+    if (!chore) return;
+    p.joy = Math.min(100, p.joy + 6);
+    trackEvent('care', p, { action: 'house_chore', chore: chore.choreKey, property_tracking_id: chore.propertyTrackingId });
+    popup(p.x, p.y - 22, 'House chore complete! 🧹', '#7d9a55');
+    sfx('tap'); renderPig(); save();
+  });
+  $('houseTaxBtn').addEventListener('click', () => {
+    const p = G.pigs.find(q => q.id === selected); if (!p || readOnly || saveLocked) return;
+    const assignment = PigLife.households(G).assignments.find(a => a.pigTrackingId === p.trackingId);
+    if (!assignment) return;
+    const paid = PigLife.payPropertyTax(G, assignment.propertyTrackingId);
+    if (!paid) { toast('No coins available to pay this property tax.'); return; }
+    trackEvent('property_tax_paid', p, { amount: paid, property_tracking_id: assignment.propertyTrackingId });
+    toast(`Paid ${paid} 🪙 in property tax`);
+    sfx('coin'); hudRes(); renderPig(); save();
   });
   $('carBtn').addEventListener('click', () => {
     const p = G.pigs.find(q => q.id === selected); if (!p || G.coins < 80 || !count('dealer')) return;
@@ -3231,6 +3297,56 @@ const PigHospital = window.PigHospital || null;
     toast(`The Pig Mansion is open! ${pigs.map(p => p.name).join(', ')} now live there together.`);
   }
   (function mansionBtn(){ const e=$('mansionBtn'); if(e) e.addEventListener('click',buildMansion); })();
+  function validFounderFurnishing(b) {
+    const original = b.house.items;
+    const draft = { ...b, house: { ...b.house, items: [] } };
+    for (const item of original) {
+      if (!F[item.k]) return false;
+      if (item.wall) {
+        const spot = wallSpot(draft, item.k, item.x, item.y);
+        if (!spot || spot.wall !== item.wall) return false;
+      } else if (!houseFits(draft, item.k, item.x, item.y, item.r)) return false;
+      draft.house.items.push(item);
+    }
+    return true;
+  }
+  function visitFounderCottage(b) {
+    if (!allB().includes(b) || readOnly || saveLocked || life) return;
+    if (street) stopStreet();
+    goInside(b);
+  }
+  async function buildFounderCottage(p) {
+    if (readOnly || saveLocked || life || !G.pigs.includes(p)) return;
+    const existing = PigFounderHome.find(G, p);
+    if (existing) return visitFounderCottage(existing);
+    if (!PigMainPig.isLexi(p)) return;
+    const town = G;
+    if (!await askYes('Create Lexi’s personal furnished cottage on a clear Home Town plot at no coin cost? Her current neighbors and their furniture stay as they are.', 'Build Lexi’s Cottage')) return;
+    if (G !== town || readOnly || saveLocked || life || !G.pigs.includes(p) || !PigMainPig.isLexi(p)) return;
+    const current = PigFounderHome.find(G, p);
+    if (current) return visitFounderCottage(current);
+    if (!PigFounderHome.uuid(p.trackingId)) trackCheckpoint();
+    if (!PigFounderHome.uuid(p.trackingId)) return toast('Lexi needs a valid saved resident identity before her cottage can be reserved.');
+    if (street) stopStreet();
+    setView('home');
+    const oldHome = residents().get(p.id), spots = [];
+    for (let y = 0; y < ROWS - 1; y++) for (let x = 0; x < COLS - 1; x++) if (fits(PigFounderHome.TYPE, x, y)) spots.push([x, y]);
+    spots.sort((a, b) => Math.hypot(a[0] - (oldHome?.x ?? p.x / T), a[1] - (oldHome?.y ?? p.y / T)) - Math.hypot(b[0] - (oldHome?.x ?? p.x / T), b[1] - (oldHome?.y ?? p.y / T)));
+    if (!spots.length) return toast('Lexi’s Cottage needs a clear 2×2 plot in Home Town.');
+    const cottage = PigFounderHome.create(G, p, ...spots[0], crypto.randomUUID());
+    if (!cottage || !validFounderFurnishing(cottage)) return toast('The cottage template could not be placed safely. Your town was not changed.');
+    G.buildings.push(cottage);
+    trackEvent('founder_home_granted', p, { preset: PigFounderHome.PRESET, capacity: 1, amount: 0, furniture_count: cottage.house.items.length }, cottage, cottage.trackingId);
+    save(); markGround(); hudRes(); syncTools(); renderPig(true);
+    PigLooks.triggerLexi(p, 'delivery');
+    visitFounderCottage(cottage);
+    toast('Lexi’s Cottage is ready! Choose a room to explore.');
+  }
+  $('lexiHomeBtn').addEventListener('click', () => {
+    const pig = G.pigs.find(p => p.id === selected);
+    if (pig) buildFounderCottage(pig);
+  });
+
   (function realTownPicker(){
     const sel=$('realTownSel'); if(!sel||!TownEco) return;
     for(const o of TownEco.options()){const e=document.createElement('option');e.value=o.id;e.textContent=o.name;sel.appendChild(e);}
@@ -3257,6 +3373,11 @@ const PigHospital = window.PigHospital || null;
       if (!this.writable()) throw Error('This town is read-only, so your pig was not placed here.');
       const h = G.buildings.find(b => b.type === 'hutch'), x = h ? h.x * T + T + 40 : 320, y = h ? (h.y + 2) * T + 34 : 262;
       const r = PigMainPig.place(G, config, identity, (name, skin) => { const p = makePig(name, skin, x, y, true); p.joy = 100; return p; });
+      const founderProfile = PigMainPig.profileFor(r.pig);
+      if (founderProfile) {
+        const favorite = FOODS.findIndex(food => food[1].toLowerCase() === founderProfile.favorite_food.toLowerCase());
+        if (favorite >= 0) r.pig.fav = favorite;
+      }
       if (r.created) { pickFriends(); trackCheckpoint(); popup(r.pig.x, r.pig.y - 24, r.pig.name + ' moved in! 🏡', '#b0486f'); }
       save(); hudList(); renderPig(true);
       return r;
@@ -3309,6 +3430,7 @@ const PigHospital = window.PigHospital || null;
   let selBld = null;
   function upgrade(b) {
     const l = L(b);
+    if (PigFounderHome.isCottage(b)) { toast('Lexi’s Cottage already has its complete nine-room layout.'); return false; }
     if (B[b.type] && B[b.type].unknown) { toast('This building comes from a newer version of Pig City. Update the game to upgrade it.'); return false; }
     if (DECOR[b.type]) { toast('Decorations are already perfect just the way they are. 🌷'); return false; }
     if (readOnly || saveLocked) { toast('Town is read-only or saving is locked.'); return false; }
@@ -3409,6 +3531,59 @@ const PigHospital = window.PigHospital || null;
     }
     $('goInBtn').hidden = true; $('upBtn').hidden = true; // rides don't upgrade, and there is nothing inside them to visit
   }
+  function founderRate(b, kind) {
+    return !readOnly && !saveLocked && PigFounderBusiness.mode(G, b) === kind ? PigFounderBusiness.rate(G, b) : 1;
+  }
+  function founderMeta(b, kind, units = 1) {
+    return founderRate(b, kind) > 1 ? PigFounderBusiness.metadata(G, b, units) : null;
+  }
+  function founderSuccess(meta) {
+    if (!meta) return;
+    const founder = G.pigs.find(p => PigFounderBusiness.isFounder(p) && p.trackingId === meta.founder_manager_id);
+    if (founder) window.PigLooks?.triggerLexi?.(founder, 'popcorn');
+  }
+  function founderAssignmentEvent(kind, b, a) {
+    if (!a) return;
+    const actor = G.pigs.find(p => p.trackingId === a.manager_tracking_id && PigFounderBusiness.isFounder(p));
+    trackEvent(kind, actor || null, { ...a, founder_assignment_id: a.assignment_id, founder_manager_id: a.manager_tracking_id,
+      founder_citizen_id: a.manager_citizen_id, founder_rate_bps: a.rate_bps, founder_units: 1 }, b);
+  }
+  function endFounderManagement(b) {
+    if (readOnly || saveLocked || !b?.founderManager) return;
+    founderAssignmentEvent('founder_management_ended', b, PigFounderBusiness.release(G, b));
+  }
+  function renderFounderBusiness(b) {
+    if (!PigFounderBusiness.eligible(b)) return;
+    const manager = PigFounderBusiness.manager(G, b), founder = G.pigs.find(PigFounderBusiness.isFounder);
+    const assignment = PigFounderBusiness.record(b);
+    const line = document.createElement('div'); line.className = 'small founder-business';
+    const title = document.createElement('b'); title.textContent = '🎀 Business Genius'; line.append(title);
+    const kind = PigFounderBusiness.mode(G, b), service = { harvest: 'harvests', batch: 'production', sorting: 'mail sorting', logistics: 'deliveries', work: 'staff work' }[kind];
+    line.append(document.createElement('br'), manager ? `${manager.name} manages this business · +10% ${service} rate` : assignment ? 'Founder assignment is inactive' : `Assign Lexi for +10% ${service} rate`);
+    if (assignment || founder) {
+      const button = document.createElement('button'); button.className = 'mini'; button.type = 'button';
+      button.textContent = assignment ? 'Remove founder management' : 'Let Lexi manage this business';
+      button.disabled = readOnly || saveLocked || !!life || (!assignment && b.founderManager !== undefined);
+      button.onclick = () => {
+        if (readOnly || saveLocked || life || !allB().includes(b)) return;
+        if (assignment) endFounderManagement(b);
+        else {
+          const currentFounder = G.pigs.find(PigFounderBusiness.isFounder);
+          if (!currentFounder || currentFounder !== founder) return;
+          if (!currentFounder.trackingId) currentFounder.trackingId = crypto.randomUUID();
+          if (!b.trackingId) b.trackingId = crypto.randomUUID();
+          const a = PigFounderBusiness.assign(G, b, currentFounder, dayNum(), G.time);
+          if (!a) return toast('The founder assignment could not be saved.');
+          founderAssignmentEvent('founder_management_started', b, a);
+          window.PigLooks?.triggerLexi?.(currentFounder, 'planning');
+          toast(`${currentFounder.name} is managing ${lvName(b)}.`);
+        }
+        save(); renderBld();
+      };
+      line.append(document.createElement('br'), button);
+    } else line.append(document.createElement('br'), 'Create your founder in Settings.');
+    $('bDesc').append(line);
+  }
   function renderBld() {
     const b = selBld && (bl().includes(selBld) || (view === 'inside' && selBld === insideB && ['haymill', 'post'].includes(selBld.type) && allB().includes(selBld))) ? selBld : null;
     if (!b) selBld = null;
@@ -3475,6 +3650,7 @@ const PigHospital = window.PigHospital || null;
           const changed=PigEconomy.price(b,value); if(changed){trackEvent('economy_price_changed',null,changed,b);save();renderBld();}
         }; $('bDesc').append(document.createElement('br'),button);
       }
+      renderFounderBusiness(b);
     }
     renderBldCanvas(b);
     $('goInBtn').hidden = view === 'inside' || !canEnter(b);
@@ -3489,7 +3665,8 @@ const PigHospital = window.PigHospital || null;
       $('upBtn').textContent = rollerPlaysLeft > 0 ? '🎢 Play Game' : '🕐 Wait for Reset';
       $('upBtn').disabled = rollerPlaysLeft <= 0;
       $('upBtn').onclick = () => { if (rollerPlaysLeft > 0) startRollerCoaster(); };
-    } else if (DECOR[b.type]) { $('bLvl').textContent = 'Decoration'; $('bNext').textContent = ''; $('upBtn').hidden = true; }
+    } else if (PigFounderHome.isCottage(b)) { $('bLvl').textContent = 'Founder cottage'; $('bNext').textContent = 'Nine rooms, your own reserved bed and a flower balcony.'; $('upBtn').hidden = true; }
+    else if (DECOR[b.type]) { $('bLvl').textContent = 'Decoration'; $('bNext').textContent = ''; $('upBtn').hidden = true; }
     else if (l < 3) {
       $('bNext').innerHTML = `<b>Next: ${lvName(b, l + 1)}</b> · ${perkText(b.type, l + 1)}`;
       $('upBtn').hidden = false; $('upBtn').textContent = `Upgrade for ${upCost(b)} 🪙`; $('upBtn').disabled = G.coins < upCost(b);
@@ -3549,6 +3726,18 @@ const PigHospital = window.PigHospital || null;
     if (!guestIds.has(actor)) guestIds.set(actor, 'guest-' + ++guestNumber);
     return guestIds.get(actor);
   }
+  function lexiRenderPose(p, options = {}) {
+    if (!p || !PigLooks.isLexi(p.skin)) return null;
+    const profile = life?.pig === p ? life.profile : null;
+    const overwhelmed = profile ? profile.energy < 18 || profile.joy < 24 : p.joy < 24;
+    return PigLooks.lexiPose(p, { ...options, overwhelmed: !!overwhelmed && !options.moving, reducedMotion });
+  }
+  function lexiFurnitureDelivery(building) {
+    if (readOnly || saveLocked) return;
+    const pig = G.pigs.find(p => PigLooks.isLexi(p.skin) && (life?.pig === p && insideB === building ||
+      residents().get(p.id) === building || jobOf(p) === building));
+    if (pig) PigLooks.triggerLexi(pig, 'delivery');
+  }
   function pigSprite(c, id, skin, options, top = -24, guest = null) {
     if (id === selected) {
       c.save();
@@ -3557,7 +3746,7 @@ const PigHospital = window.PigHospital || null;
       c.restore();
     }
     drawPig(c, skin, options);
-    registerPig(c, id, skin, top, guest);
+    registerPig(c, id, skin, PigLooks.isLexi(skin) ? Math.min(top, -35) : top, guest);
   }
   function pigHeadTarget(c, id, skin, x, y, rx, ry, guest = null) {
     c.save(); c.translate(x, y);
@@ -3921,10 +4110,12 @@ const PigHospital = window.PigHospital || null;
     $('leaveBuilding').focus({ preventScroll: true });
   }
   function drawStreetPig(c) {
-    const P = iso(street.x, street.y), bob = street.moving ? Math.abs(Math.sin(street.step)) * 2 : 0;
+    const P = iso(street.x, street.y), actor = life?.pig || G.pigs.find(p => p.id === street.id);
+    const pose = lexiRenderPose(actor, { moving: street.moving });
+    const bob = (street.moving && (!pose || !reducedMotion) ? Math.abs(Math.sin(street.step)) * 2 : 0) + (pose?.jump || 0);
     c.save(); c.translate(P.x, P.y); c.fillStyle = 'rgba(0,0,0,.18)'; ell(c, 1, 7, 11, 3); c.fill();
     c.strokeStyle = '#e9b93b'; c.lineWidth = 1.6; ell(c, 1, 7, 13, 4.2); c.stroke();
-    c.translate(0, -bob); c.scale(street.face * .3, .3); pigSprite(c, street.id, street.skin, {}, street.skin.beret ? -30 : -24); c.restore();
+    c.translate(0, -bob); c.scale(street.face * .3, .3); pigSprite(c, street.id, street.skin, { lexi: pose }, street.skin.beret ? -30 : -24); c.restore();
     c.font = 'bold 8px Nunito, sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#fff'; c.strokeText(street.name, P.x, P.y - 15 - bob); c.fillStyle = INK; c.fillText(street.name, P.x, P.y - 15 - bob);
   }
   for (const button of streetControls.querySelectorAll('[data-street-key]')) {
@@ -3962,7 +4153,7 @@ const PigHospital = window.PigHospital || null;
   // Takes one building out of its list. Workers lose that job and art on display goes back to its owner.
   // Returns the refund; the caller adds it to the town's coins.
   function removeBuilding(b, list) {
-    closeMill(b); closePost(b);
+    endFounderManagement(b); closeMill(b); closePost(b);
     for (const q of workersAt(b)) { q.job = null; q.working = false; }
     if (b.type === PigArts.gallery) {
       const event = activeArtEvent();
@@ -3995,9 +4186,12 @@ const PigHospital = window.PigHospital || null;
     const list = listOf(m), inBox = b => b.x < x + w && b.x + sz(b.type) > x && b.y < y + h && b.y + sz(b.type) > y;
     const hits = list.filter(b => B[b.type] && inBox(b));
     let room = capacity() - G.pigs.length, keptHomes = 0;
-    const homes = hits.filter(isHome).sort((a, b) => CAP[L(a) - 1] - CAP[L(b) - 1]);
+    const homes = hits.filter(isHome).sort((a, b) => capOf(a) - capOf(b));
     const keep = new Set();
-    for (const home of homes) { if (CAP[L(home) - 1] <= room) room -= CAP[L(home) - 1]; else { keep.add(home); keptHomes++; } }
+    for (const home of homes) {
+      if (PigFounderHome.ownerFor(G, home) || capOf(home) > room) { keep.add(home); keptHomes++; }
+      else room -= capOf(home);
+    }
     const buildings = hits.filter(b => !keep.has(b));
     const tiles = [];
     for (let ty = y; ty < y + h; ty++) for (let tx = x; tx < x + w; tx++) {
@@ -4070,6 +4264,7 @@ const PigHospital = window.PigHospital || null;
     if (tool === 'broom' || tool === 'road' || tool === 'path' || tool === 'zone' || tool === 'bridge' || tool === 'island') return;
     if (tool === 'bulldoze') {
       const b = pickBuilding(s) || at(tx, ty); if (!b) { if (removeRoadAt(mapOfView(), tx, ty)) { popup(tx * T + T / 2, ty * T + 10, 'Cleared!', INK, view); sfx('tap'); hudRes(); save(); } return; }
+      if (PigFounderHome.ownerFor(G, b)) { toast('Lexi lives here. You can move her cottage in Builder mode.'); return; }
       if (isHome(b) && (capacity() - capOf(b)) < G.pigs.length) { toast("Can't remove that home, your pigs need the room!"); return; }
       const refund = removeBuilding(b, bl()); G.coins += refund; dropEmptyDistricts(mapOfView()); pruneTodayEarnings();
       popup(b.x * T + T / 2, b.y * T + 10, '+' + refund + ' 🪙', INK, view); sfx('tap'); hudRes(); syncTools(); save(); return;
@@ -4175,7 +4370,7 @@ const PigHospital = window.PigHospital || null;
     'clover-produce-stand': { wall: 1, floor: 0 },
     artstudio: {wall:0,floor:7}, artgallery: {wall:8,floor:6}, resorthotel:{wall:0,floor:6},casino:{wall:8,floor:6},resortpool:{wall:1,floor:1},showstage:{wall:8,floor:5},office: { wall: 2, floor: 1 }, factory: { wall: 6, floor: 4 }, market: { wall: 1, floor: 1 }, sushi: { wall: 3, floor: 0 }, dealer: { wall: 7, floor: 5 }, pcse: { wall: 5, floor: 6 }, bbb: { wall: 8, floor: 6 },
     bronsonbank: { wall: 8, floor: 6 }, tokiramen: { wall: 3, floor: 0 }, mochibakery: { wall: 0, floor: 7 }, misomarket: { wall: 1, floor: 1 }, wheekcoffee: { wall: 9, floor: 0 }, adamlaw: { wall: 8, floor: 6 } };
-  const isHome = b => !!b && (b.type === 'hutch' || b.type === 'townhouse' || b.type === 'beachhome' || b.type === 'pigmansion');
+  const isHome = b => !!b && (b.type === 'hutch' || b.type === 'townhouse' || b.type === 'beachhome' || b.type === 'pigmansion' || PigFounderHome.isCottage(b));
   const canEnter = b => !!b && (isHome(b) || Object.hasOwn(WORKPLACES, b.type) || Object.hasOwn(JOBS, b.type) ||
     Object.hasOwn(PigWorkplaceInteriors.rooms, b.type));
   const isWork = b => !!b && !isHome(b) && canEnter(b);
@@ -4624,15 +4819,18 @@ const PigHospital = window.PigHospital || null;
     for (const s of occupants) {
       const p = s.p;
       items.push({ y: s.y + (s.sleep ? 40 : work ? -.5 : 10), f: (c) => {
-        c.save(); c.translate(s.x, s.y); c.fillStyle = 'rgba(0,0,0,.12)'; ell(c, 0, 12, 18, 4); c.fill();
-        if (p.id === selected) { c.strokeStyle = '#fff'; c.lineWidth = 2.5; ell(c, 0, 12, 24, 7); c.stroke(); }
         const painting = p.artVisit?.kind === 'lesson' || p.artVisit?.kind === 'teaching';
+        const pose = lexiRenderPose(p, { moving: !!s.moving, sleep: s.sleep, painting: isArts(insideB) && (painting || p.working),
+          typing: work && p.working && ['office', 'bank', 'pcse', 'finoffice', 'adamlaw', 'bbb'].includes(insideB.type) });
+        const jump = pose?.jump || 0;
+        c.save(); c.translate(s.x, s.y - jump); c.fillStyle = 'rgba(0,0,0,.12)'; ell(c, 0, 12 + jump, 18, 4); c.fill();
+        if (p.id === selected) { c.strokeStyle = '#fff'; c.lineWidth = 2.5; ell(c, 0, 12, 24, 7); c.stroke(); }
         const sc = p.age < 90 ? .34 : .46;
-        if (painting && isArts(insideB)) {
+        if (painting && isArts(insideB) && !pose) {
           c.strokeStyle = '#916346'; c.lineWidth = 2; c.beginPath();
           c.moveTo(s.face * 10, 5); c.lineTo(s.face * 19, -2 + Math.sin(G.time * 7 + p.id) * 3); c.stroke();
         }
-        c.scale(s.face * sc, sc); (preview ? drawPig(c, p.skin, { sleep: s.sleep }) : pigSprite(c, p.id, p.skin, { sleep: s.sleep, painting: isArts(insideB) && (painting || p.working) }, insideB.type === 'sushi' ? -50 : work ? -38 : p.skin.beret ? -30 : -24)); if (work) drawHat(c, insideB.type, p);
+        c.scale(s.face * sc, sc); (preview ? drawPig(c, p.skin, { sleep: s.sleep }) : pigSprite(c, p.id, p.skin, { sleep: s.sleep, painting: isArts(insideB) && (painting || p.working), lexi: pose }, insideB.type === 'sushi' ? -50 : work ? -38 : p.skin.beret ? -30 : -24)); if (work) drawHat(c, insideB.type, p);
         c.restore();
         if (!preview && work && p.working && JOBS[jobOf(p)?.type]) {
           const jb = jobOf(p); 
@@ -4798,6 +4996,7 @@ const PigHospital = window.PigHospital || null;
       if (!furnFits(tool, tx, ty)) { toast(F[tool].cat === 'wall' ? 'Wall decor goes on the wall (the top part of the room).' : 'Furniture goes on the floor, and that spot is taken.'); return; }
       if (G.coins < F[tool].cost) { toast(`You need ${F[tool].cost} 🪙 for a ${F[tool].name}.`); return; }
       G.coins -= F[tool].cost; R.items.push({ k: tool, x: tx, y: ty }); G.stats.furn = (G.stats.furn || 0) + 1; sfx('build');
+      lexiFurnitureDelivery(insideB);
       popup(tx * T + (F[tool].w || 1) * T / 2, ty * T + 6, `Cozy! +${F[tool].cozy} 🛋️`, '#c96a85', 'inside');
       hudRes(); syncTools(); renderCozy(); save(); return;
     }
@@ -5303,6 +5502,10 @@ const PigHospital = window.PigHospital || null;
   function newDay() {
     trackCheckpoint();
     const d = dayNum(), yd = yearDay(d);
+    const householdHomes = G.buildings.filter(isHome);
+    PigLife.upkeep(G, householdHomes, d);
+    PigLife.generateChores(G, householdHomes, d);
+    G.lastHouseholdTaxDay = d;
     if (!readOnly && !saveLocked && (G.hayMarket !== undefined || allB().some(PigHayMill.supports))) {
       const moved = PigHayMill.updatePrice(G, d, G.pigs.length, allB(), economyEnabled() ? PigFarms : null);
       if (moved) {
@@ -5394,18 +5597,29 @@ const PigHospital = window.PigHospital || null;
     else { p.x = tr.x; p.y = tr.y; p.tx = p.x; p.ty = p.y; p.wait = 1; popup(p.x, p.y - 20, 'Home! 🏡', '#5f8f2e'); }
   }
   function residents() {
-    const hs = G.buildings.filter(isHome);
+    const hs = G.buildings.filter(b => isHome(b) && !PigFounderHome.isCottage(b));
+    const allHomes = G.buildings.filter(isHome);
     // each castle keeps its place in line, so moving one doesn't shuffle who lives where
     { let top = hs.reduce((mx, b) => Math.max(mx, b.ord ?? -1), -1); for (const b of hs.filter(b => b.ord === undefined).sort((a, b) => a.y - b.y || a.x - b.x)) b.ord = ++top; }
-    const map = new Map(), castles = hs.sort((a, b) => (isMansion(b) ? 1 : 0) - (isMansion(a) ? 1 : 0) || a.ord - b.ord);
+    let map = new Map(), castles = hs.sort((a, b) => (isMansion(b) ? 1 : 0) - (isMansion(a) ? 1 : 0) || a.ord - b.ord);
     let ci = 0, n = 0;
     const hasMansion = castles.some(isMansion), order = hasMansion ? [...G.pigs.filter(isMansionPig), ...G.pigs.filter(p => !isMansionPig(p))] : G.pigs;
     for (const p of order) { while (castles[ci] && n >= capOf(castles[ci])) { ci++; n = 0; } if (!castles[ci]) break; map.set(p.id, castles[ci]); n++; }
+    map = PigFounderHome.applyAssignments(G, map, capOf);
+    const priority = G.pigs.filter(isMansionPig);
+    const founderPig = G.pigs.find(p => PigMainPig.isLexi(p));
+    if (founderPig) priority.push(founderPig);
+    const result = PigLife.reconcile(G, allHomes, capOf,
+      priority,
+      new Set(G.buildings.filter(PigFounderHome.isCottage)));
+    // The computed map remains the gameplay source of truth until a property writer replaces it.
     return map;
   }
   const cozyOf = b => { const its = b && (isHome(b) && b.house ? b.house.items : b.room ? b.room.items : null); return its ? its.reduce((s, it) => s + (F[it.k] ? F[it.k].cozy : 0), 0) + (isMansion(b) ? 12 : 0) : 0; };
   function logPay(p, b, pay) {
-    trackEvent('wage_paid', p, { amount: pay }, b);
+    const managed = founderMeta(b, 'work');
+    trackEvent('wage_paid', p, { amount: pay, ...managed }, b);
+    founderSuccess(managed);
     const J = G.jd; J.total += pay; J.pig[p.id] = (J.pig[p.id] || 0) + pay;
     if (!isArts(b)) bankPay(p, pay);
     else { const a = bankAcc(p); a.inc = r2(a.inc + pay); }
@@ -5449,15 +5663,22 @@ const PigHospital = window.PigHospital || null;
       if (b.type === 'water' && sn === 'Summer' && wk === 'sun') wx = .85;
       if (zoneBonus.get(b) === 'farm') wx *= 1.25;
       const rt = RATE[b.type] / MULT[L(b) - 1] / wx;
-      b.t += dt;
+      b.t += dt * founderRate(b, 'harvest');
       while (b.t >= rt) {
         b.t -= rt;
         const cx = b.x * T + T / 2, cy = b.y * T + 6;
-        if (PigFarms.product(b) && !economyEnabled()) {const k=PigFarms.product(b);G[k]++;popup(cx,cy,'+1 '+({hay:'🌾',veg:'🫑',water:'💧'})[k],k==='water'?'#3c7ab8':'#5f8f2e');}
+        if (PigFarms.product(b) && !economyEnabled()) {
+          const k = PigFarms.product(b), managed = founderMeta(b, 'harvest');
+          G[k]++; popup(cx,cy,'+1 '+({hay:'🌾',veg:'🫑',water:'💧'})[k],k==='water'?'#3c7ab8':'#5f8f2e');
+          if (managed) { trackEvent('founder_productivity', null, { product: k, quantity: 1, ...managed }, b); founderSuccess(managed); }
+        }
         else if (PigFarms.product(b)) {
           const h=PigFarms.harvest(G,b);
           if(h){const icon={hay:'🌾',veg:'🫑',water:'💧'}[h.product];popup(cx,cy,'+1 '+icon+(h.reserved?' 📦':''),h.product==='water'?'#3c7ab8':'#5f8f2e');
-            if(h.tracked)trackEvent('farm_harvest',null,h,b);}
+            const managed = founderMeta(b, 'harvest');
+            if(h.tracked)trackEvent('farm_harvest',null,{...h,...managed},b);
+            else if(managed)trackEvent('founder_productivity',null,{product:h.product,quantity:1,...managed},b);
+            founderSuccess(managed);}
         }
         if (b.type === 'bank') { G.coins += 2; popup(cx, cy, '+2 🪙', '#1f2f5c'); }
       }
@@ -5627,10 +5848,14 @@ const PigHospital = window.PigHospital || null;
         if (p) p.mailRun = null;
       }
     }
-    const { events, payments } = PigPost.advance(G, offices, G.time, step, partyExists, postWorkers);
-    let changed = events.length > 0;
+    const { events, payments, sorted } = PigPost.advance(G, offices, G.time, step, partyExists, postWorkers, b => founderRate(b, 'sorting'));
+    let changed = events.length > 0 || sorted.length > 0;
     for (const ev of events) postEvent(ev, offices.find(b => b.trackingId === ev.office_id) || null);
     for (const pay of payments) receiveGift(pay.to, pay.gift);
+    for (const item of sorted) {
+      const managed = founderMeta(item.building, 'sorting');
+      if (managed) { trackEvent('founder_productivity', null, { mail_id: item.mail_id, mail_tracking_id: item.mail_tracking_id, ...managed }, item.building); founderSuccess(managed); }
+    }
     const s = PigPost.state(G);
     for (const b of offices) {
       const id = b.trackingId;
@@ -5769,8 +5994,17 @@ const PigHospital = window.PigHospital || null;
         const bought = PigHayMill.buyRaw(G, b, G.pigs.length, farms, list);
         if (bought) { millEvent('mill_raw_purchased', b, bought); changed = true; }
       }
-      for (const started of PigHayMill.startBatches(b, G.time, workers)) { millEvent('mill_batch_started', b, started); changed = true; }
-      for (const done of PigHayMill.finishBatches(b, G.time, workers)) { millEvent('mill_batch_completed', b, done); changed = true; }
+      const managedBatch = founderMeta(b, 'batch', PigHayMill.RECIPE.outputQty);
+      for (const started of PigHayMill.startBatches(b, G.time, workers, founderRate(b, 'batch'))) {
+        const batch = m.batches.find(q => q.trackingId === started.batch_tracking_id);
+        if (managedBatch && batch) batch.founderProductivity = managedBatch;
+        millEvent('mill_batch_started', b, { ...started, ...managedBatch }); changed = true;
+      }
+      for (const done of PigHayMill.finishBatches(b, G.time, workers)) {
+        const { founderProductivity, ...result } = done;
+        const managed = PigFounderBusiness.context(founderProductivity, done.bales);
+        millEvent('mill_batch_completed', b, { ...result, ...managed }); founderSuccess(managed); changed = true;
+      }
       const sold = PigHayMill.sellToHouseholds(G, b, G.pigs.length);
       if (sold) { millEvent('mill_bales_sold', b, sold); changed = true; if (view === 'home') popup(b.x * T + T, b.y * T, `🌾 +${sold.hay_delivered}`, '#a77c4c'); }
     }
@@ -5975,7 +6209,7 @@ const PigHospital = window.PigHospital || null;
           p.working = true; if (!walkingMail) p.face = p.job.slot % 2 ? -1 : 1; p.tx = p.x; p.ty = p.y;
           p.joy -= .2 * dt;
           const J = JOBS[wb.type];
-          p.workT = (p.workT || 0) + dt;
+          p.workT = (p.workT || 0) + dt * founderRate(wb, 'work');
           if (p.workT >= J.every) {
             p.workT -= J.every;
             let pay = J.pay * (ceoOf(p) === wb.type ? 2 : 1);
@@ -6917,6 +7151,7 @@ const PigHospital = window.PigHospital || null;
     if (VacationIsland.types.includes(b.type)) return b.type==='resorthotel' ? 140+L(b)*20 : ({casino:80,resortpool:30,showstage:60,palm:55,resortsign:85})[b.type];
     if (CloverCoast.types.includes(b.type)) return ({ lighthouse: 128, marina: 36, seafoodshop: 48, beachhome: 76 })[b.type];
     if (b.type === 'pigmansion') return 128;
+    if (PigFounderHome.isCottage(b)) return 76;
     if (PigPowerGrid && PigPowerGrid.BY_BUILDING[b.type]) return ({ gasplant: 70, solarfarm: 34, windfarm: 110, batterybank: 40, biomassplant: 62 })[b.type];
     const l = L(b) - 1;
     const H = ({ hutch: [80, 84, 116], hospital: [44, 56, 68], vet: [50, 50, 50], bank: [60, 70, 120], 'popcorn-kiosk': [52, 64, 72], 'clover-produce-stand': [52, 64, 72], 'sizzle-hotpot': [52, 64, 72], 'lantern-night-market': [48, 48, 48], cafe: [52, 64, 72], salon: [50, 62, 70], toys: [52, 64, 72], sitter: [36, 40, 44], roomba: [12, 12, 12], water: [48, 52, 50], hay: [10, 18, 30], garden: [10, 10, 30], park: [40, 40, 40], tree: [46, 46, 46], citytree: [46, 46, 46], flowers: [10, 10, 10], bench: [22, 22, 22], lantern: [42, 42, 42], streetlamp: [46, 46, 46], pond: [8, 8, 8], fountain: [32, 32, 32], office: [124, 148, 172], factory: [48, 50, 52], market: [30, 34, 36], sushi: [36, 40, 44], dealer: [32, 36, 40], pcse: [80, 92, 104], bbb: [180, 206, 232],
@@ -8069,11 +8304,43 @@ const PigHospital = window.PigHospital || null;
     }
   }
 
+  function drawLexiCottage(c, o) {
+    const white = '#fff5eb', pink = '#ce8da5', rose = '#e5adc0', gold = '#c99b4b';
+    poly(c, [IP(o,0,0), IP(o,2,0), IP(o,2,2), IP(o,0,2)], '#b4ca92', EDGE);
+    shadowQ(c,o,.10,.12,1.75,1.60,62);
+    box(c,o,.18,.14,1.58,1.22,0,39,white);
+    gableV(c,o,.11,.07,1.72,1.36,39,21,'#ae7189',white);
+    // Window glass and individual rose shutters on both visible façades.
+    for (const u of [.42,1.38]) {
+      qL(c,o,1.365,u-.28,u+.28,10,31,'#fffdf9',true);
+      qL(c,o,1.37,u-.15,u+.15,12,29,'#b8d9e0',true);
+      qL(c,o,1.38,u-.27,u-.16,10,31,pink,true); qL(c,o,1.38,u+.16,u+.27,10,31,pink,true);
+      qL(c,o,1.385,u-.015,u+.015,12,29,white); qL(c,o,1.385,u-.15,u+.15,20,21,white);
+    }
+    qR(c,o,1.765,.42,.91,13,33,white,true); qR(c,o,1.77,.55,.80,15,31,'#b8d9e0',true);
+    qR(c,o,1.78,.43,.54,13,33,pink,true); qR(c,o,1.78,.81,.92,13,33,pink,true);
+    kdoor(c,o,'L',1.367,.75,1.08,21,rose);
+    // Cream covered porch, steps, flower boxes and slender columns.
+    box(c,o,.36,1.36,1.22,.43,0,3,'#d9c5aa'); box(c,o,.67,1.80,.55,.15,0,1.4,'#e9d6bf');
+    for (const u of [.45,1.47]) cyl(c,o,u,1.72,.026,3,29,'#fff8ef');
+    box(c,o,.31,1.34,1.31,.46,29,3,rose);
+    for (const u of [.22,1.72]) {
+      box(c,o,u-.10,1.55,.20,.28,0,5,'#e8d1b2');
+      const [x,y]=IP(o,u,1.69,7);
+      for(const [dx,dy] of [[-6,0],[6,0],[-3,-5],[4,-6]]) { c.fillStyle='#6e9a70'; ell(c,x+dx,y+dy,5,4); c.fill(); }
+      for (let i=0;i<4;i++) { const a=i*Math.PI/2, cx=x+Math.cos(a)*5, cy=y-7+Math.sin(a)*4; c.fillStyle=i%2?'#b79bc7':'#df9db5'; for(let j=0;j<5;j++){ const q=j*Math.PI*2/5; ell(c,cx+Math.cos(q)*2.2,cy+Math.sin(q)*2.2,2.2,1.8);c.fill(); }c.fillStyle='#fff1dc';ell(c,cx,cy,1.4,1.2);c.fill(); }
+    }
+    // Gold-L mailbox at the edge of the porch.
+    box(c,o,1.76,1.68,.05,.05,0,13,gold);
+    box(c,o,1.69,1.62,.19,.19,12,8,pink);
+    const [mx,my]=IP(o,1.785,1.825,17); c.fillStyle='#f2d193';c.font='bold 7px Nunito, sans-serif';c.textAlign='center';c.fillText('L',mx,my+2);
+  }
   function isoBuilding(c, b, o) {
     const lv = L(b), n = sz(b.type), t = G.time || 0;
     c.save(); c.lineJoin = 'round';
     const art = b.type === 'hutch' ? null : spriteArt(b);
-    if (b.type === 'warehouse') {
+    if (PigFounderHome.isCottage(b)) drawLexiCottage(c, o);
+    else if (b.type === 'warehouse') {
       const h=34+lv*5;
       shadowQ(c,o,.1,.1,1.8,1.8,h);box(c,o,.1,.14,1.8,1.72,0,h,'#a7c6bb');
       cornice(c,o,.06,.10,1.88,1.8,h,'#f2cf9a',4);
@@ -8825,8 +9092,9 @@ const PigHospital = window.PigHospital || null;
   const isHouse = () => view === 'inside' && isHome(insideB);
   const planCache = {};
   function planOf(b) {
-    const lv = L(b); if (planCache[lv]) return planCache[lv];
-    const P = PLANS[lv], rooms = P.rooms.map(([name, x, y, w, h]) => ({ name, x, y, w, h }));
+    const lv = L(b), key = PigFounderHome.isCottage(b) ? PigFounderHome.TYPE : lv;
+    if (planCache[key]) return planCache[key];
+    const P = PigFounderHome.isCottage(b) ? PigFounderHome.PLAN : PLANS[lv], rooms = P.rooms.map(([name, x, y, w, h]) => ({ name, x, y, w, h }));
     const doors = [];
     for (const a of rooms) for (const r of rooms) {
       if (a === r) continue;
@@ -8847,13 +9115,16 @@ const PigHospital = window.PigHospital || null;
       if (r.y + r.h === P.H) for (let u = r.x; u < r.x + r.w; u++) add('u', P.H, u, null);
       if (r.x + r.w === P.W) for (let v = r.y; v < r.y + r.h; v++) add('v', P.W, v, null);
     }
-    return (planCache[lv] = { W: P.W, H: P.H, rooms, doors, entry, segs });
+    return (planCache[key] = { W: P.W, H: P.H, rooms, doors, entry, segs });
   }
   const roomAt = (pl, x, y) => pl.rooms.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
   function ensureHouse(b) {
     if (b.house) return b.house;
     const H = b.house = { items: [], style: {}, sel: 'Living Room' };
-    for (const [n, s] of Object.entries(ROOM_STYLE)) H.style[n] = { wall: s[0], floor: s[1] };
+    if (PigFounderHome.isCottage(b)) {
+      H.starterChecked = true;
+      for (const [name, style] of Object.entries(PigFounderHome.STYLES)) H.style[name] = { ...style };
+    } else for (const [n, s] of Object.entries(ROOM_STYLE)) H.style[n] = { wall: s[0], floor: s[1] };
     // move anything bought for the old one-room interior into the living room
     if (b.room) {
       H.style['Living Room'] = { wall: b.room.wall || 0, floor: b.room.floor || 0 };
@@ -9105,6 +9376,12 @@ const PigHospital = window.PigHospital || null;
     if (h < z1) return; // wall is cut down, decor is hidden like in the Sims
     const q = (a0, a1, b0, b1, fill, st) => it.wall === 'u' ? qL(c, o, it.y + .07, it.x + a0, it.x + a1, b0, b1, fill, st) : qR(c, o, it.x + .07, it.y + a0, it.y + a1, b0, b1, fill, st);
     const P = (a, z) => it.wall === 'u' ? IP(o, it.x + a, it.y + .07, z) : IP(o, it.x + .07, it.y + a, z);
+    if (Number.isInteger(F[k].portrait)) {
+      q(.10,.90,z0-3,z1+6,'#c99b4b',true); q(.16,.84,z0,z1+2,'#fff5e7');
+      const [x,y] = P(.5,z0+12); c.save(); c.translate(x,y); c.scale(.22,.22); drawPig(c, FOUNDERS[F[k].portrait].skin); c.restore();
+      const [tx,ty] = P(.5,z0-1); c.font='bold 5px Nunito, sans-serif'; c.textAlign='center'; c.fillStyle='#79544d'; c.fillText(F[k].name.split(' ')[0],tx,ty);
+      return;
+    }
     switch (k) {
       case 'painting': q(.2, .8, z0, z1, '#c9a23a', true); q(.27, .73, z0 + 3, z1 - 3, '#f7dfe2'); { const [px, py] = P(.5, z0 + 11); c.save(); c.translate(px, py); c.scale(.17, .17); drawPig(c, FOUNDERS[(it.x + it.y) % FOUNDERS.length].skin); c.restore(); } break;
       case 'window': { const sky = darkness() > .5 ? '#1f2f5c' : seasonIdx() === 3 ? '#cfe0ee' : '#9fd3f2'; q(.15, .85, z0 - 4, z1 + 4, '#fff', true); q(.22, .78, z0, z1, sky); q(.48, .52, z0, z1, '#fff'); q(.22, .78, (z0 + z1) / 2 - 1, (z0 + z1) / 2 + 1, '#fff'); break; }
@@ -9219,7 +9496,7 @@ const PigHospital = window.PigHospital || null;
     const left = home ? 50 : 70, right = 580 - left, bottom = home ? 416 : 406;
     poly(c, [[right, top], [right + 20, top - 12], [right + 20, bottom - 12], [right, bottom]], '#d0a08e', EDGE, 2);
     c.fillStyle = '#d4a58e'; c.fillRect(left, top, right - left, bottom - top);
-    poly(c, [[left - 12, top + 2], [290, top - 51], [right + 12, top + 2], [right - 3, top + 10], [290, top - 36], [left + 3, top + 10]], home ? '#9276ab' : '#b47886', EDGE, 2);
+    poly(c, [[left - 12, top + 2], [290, top - 51], [right + 12, top + 2], [right - 3, top + 10], [290, top - 36], [left + 3, top + 10]], PigFounderHome.isCottage(insideB) ? '#ce8da5' : home ? '#9276ab' : '#b47886', EDGE, 2);
     if (home) {
       const H = ensureHouse(insideB);
       for (const entry of rooms) {
@@ -9262,6 +9539,7 @@ const PigHospital = window.PigHospital || null;
   const curRoom = () => houseRoom && isHome(insideB) ? planOf(insideB).rooms.find(r => r.name === houseRoom) || null : null;
   const inRoomR = (r, x, y) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
   function roomLabels() {
+    document.body.classList.toggle('lexi-cottage-life', !!(life && view === 'inside' && PigFounderHome.ownerFor(G, insideB) === life.pig));
     $('interiorNav').hidden = view !== 'inside';
     $('interiorArts').hidden = !isArts(insideB);
     $('insidePlaytime').hidden = !PigPlaytime.gamesAt(insideB).length;
@@ -9303,6 +9581,15 @@ const PigHospital = window.PigHospital || null;
     if (isHome(insideB)) {
       houseRoom = name;
       ensureHouse(insideB).sel = name;
+      if (life?.room && PigFounderHome.ownerFor(G, insideB) === life.pig) {
+        const r = curRoom(), current = roomAt(planOf(insideB), life.room.u, life.room.v);
+        if (r && r !== current) {
+          const tiles = [];
+          for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (!houseItemAt(insideB,x,y,false)) tiles.push({u:x+.5,v:y+.5});
+          tiles.sort((a,b) => Math.hypot(a.u-r.x-r.w/2,a.v-r.y-r.h/2) - Math.hypot(b.u-r.x-r.w/2,b.v-r.y-r.h/2));
+          if (tiles[0]) Object.assign(life.room, tiles[0], { sleep: false });
+        }
+      }
       houseCamRoom();
     } else { workRoom = true; if (isArts(insideB)) houseRoom = name; }
     roomLabels(); tool = null; furnitureMove = null; drawTools(); renderCozy(); sfx('wheek');
@@ -9482,10 +9769,12 @@ const PigHospital = window.PigHospital || null;
       const s = lifeControls(p) ? life.room : housePigs.get(p.id); if (!s) continue;
       if (RM && !inRoomR(RM, s.u, s.v)) continue;
       items.push({ d: s.u + s.v, f: (c) => {
-        const [px, py] = IP(o, s.u, s.v), sc = p.age < 90 ? .3 : .42, bob = s.moving ? Math.abs(Math.sin(t * 10 + p.id)) * 1.5 : 0;
+        const [px, py] = IP(o, s.u, s.v), sc = p.age < 90 ? .3 : .42;
+        const asleep = s.sleep && !s.path.length, pose = lexiRenderPose(p, { moving: !!s.moving, sleep: asleep, project: b.type === 'lexi-cottage' });
+        const bob = (s.moving && (!pose || !reducedMotion) ? Math.abs(Math.sin(t * 10 + p.id)) * 1.5 : 0) + (pose?.jump || 0);
         c.save(); c.translate(px, py - bob); c.fillStyle = 'rgba(0,0,0,.14)'; ell(c, 1, 9 + bob, 14, 3.5); c.fill();
         if (p.id === selected) { c.strokeStyle = '#fff'; c.lineWidth = 2.5; ell(c, 0, 9 + bob, 18, 6); c.stroke(); }
-        c.scale(s.face * sc, sc); pigSprite(c, p.id, p.skin, { sleep: s.sleep && !s.path.length }, p.skin.beret ? -30 : -24); c.restore();
+        c.scale(s.face * sc, sc); pigSprite(c, p.id, p.skin, { sleep: asleep, lexi: pose }, p.skin.beret ? -30 : -24); c.restore();
         c.textAlign = 'center';
         if (s.sleep && !s.path.length) { c.font = '11px Chewy, sans-serif'; c.fillStyle = '#1f2f5c'; const k2 = (t * .8 + p.id) % 1; c.globalAlpha = 1 - k2; c.fillText('z', px + 9 + k2 * 6, py - 12 - k2 * 10); c.fillText('Z', px + 14 + k2 * 4, py - 21 - k2 * 8); c.globalAlpha = 1; }
         else if (p.id === selected || !s.moving) { c.font = 'bold 9px Nunito, sans-serif'; c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.85)'; c.strokeText(p.name, px, py - 16); c.fillStyle = INK; c.fillText(p.name, px, py - 16); }
@@ -9565,6 +9854,7 @@ const PigHospital = window.PigHospital || null;
       if (d.cat === 'wall') { const spt = wallSpot(b, tool, tx, ty); if (!spt) { toast('Wall decor goes on a back wall: click a floor tile right next to the top-left or top-right wall of a room.'); return; } placed = Object.assign({ k: tool }, spt); }
       else { if (!houseFits(b, tool, tx, ty, placeRot)) { toast('That doesn\'t fit there. Furniture has to stay inside one room and not overlap. Try 🔄 Turn (R) to face it the other way.'); return; } placed = { k: tool, x: tx, y: ty }; if (placeRot) placed.r = 1; }
       G.coins -= d.cost; H.items.push(placed); G.stats.furn = (G.stats.furn || 0) + 1; sfx('build');
+      lexiFurnitureDelivery(b);
       pop(tx + .5, ty + .5, `Cozy! +${d.cozy} 🛋️`, '#c96a85');
       hudRes(); syncTools(); renderCozy(); save(); return;
     }
@@ -10140,12 +10430,13 @@ const PigHospital = window.PigHospital || null;
     crowds.delete(h.id); markGround(); hoodSig = ''; zoneT = 0; save(); return true;
   }
   async function demolishDistrict(m, h) {
-    const mem = districtMembers(m, h), homes = mem.filter(isHome).reduce((n, b) => n + CAP[L(b) - 1], 0);
+    const mem = districtMembers(m, h), homes = mem.filter(isHome).reduce((n, b) => n + capOf(b), 0);
+    if (mem.some(b => PigFounderHome.ownerFor(G,b))) return toast('Move Lexi’s Cottage outside this district before clearing it.');
     if (homes && capacity() - homes < G.pigs.length) { toast(`Can't demolish ${h.name}: pigs live in its homes. Build more cottages first.`); return; }
     const refund = Math.floor(mem.reduce((s, b) => s + B[b.type].cost * [1, 2, 4][L(b) - 1], 0) / 2);
     if (!await askYes(`Demolish ${h.name}? Its ${mem.length} pieces, streets and sidewalks go away and you get ${refund} 🪙 back.`, 'Demolish')) return;
     const list = listOf(m);
-    for (const b of mem) { closeMill(b); closePost(b); for (const q of workersAt(b)) { q.job = null; q.working = false; } list.splice(list.indexOf(b), 1); if (selBld === b) selBld = null; }
+    for (const b of mem) { endFounderManagement(b); closeMill(b); closePost(b); for (const q of workersAt(b)) { q.job = null; q.working = false; } list.splice(list.indexOf(b), 1); if (selBld === b) selBld = null; }
     liftStreets(m, h); G.hoods[m] = G.hoods[m].filter(q => q !== h); crowds.delete(h.id);
     G.coins += refund; markGround(); hoodSig = ''; zoneT = 0; sfx('tap'); hudRes(); save();
     toast(`🚜 ${h.name} was cleared. +${refund} 🪙`);
@@ -10500,8 +10791,8 @@ const PigHospital = window.PigHospital || null;
   function clearGrownCity(m = 'city') {
     const gen = genOf(m), keptRects = [], list = listOf(m), keeper = grownKeeper(m);
     for (const h of grownBlocks(m)) {
-      const mem = districtMembers(m, h), keep = mem.filter(keeper);
-      for (const b of mem) { if (keep.includes(b)) { delete b.did; continue; } closeMill(b); closePost(b); for (const q of workersAt(b)) { q.job = null; q.working = false; } list.splice(list.indexOf(b), 1); if (selBld === b) selBld = null; }
+      const mem = districtMembers(m, h), keep = mem.filter(b => keeper(b) || PigFounderHome.ownerFor(G,b));
+      for (const b of mem) { if (keep.includes(b)) { delete b.did; continue; } endFounderManagement(b); closeMill(b); closePost(b); for (const q of workersAt(b)) { q.job = null; q.working = false; } list.splice(list.indexOf(b), 1); if (selBld === b) selBld = null; }
       if (keep.length) keptRects.push(h); else liftStreets(m, h); // blocks with kept buildings keep their sidewalks
       G.hoods[m] = G.hoods[m].filter(q => q !== h); crowds.delete(h.id); walkCache.delete(h.id);
     }
@@ -10745,6 +11036,10 @@ const PigHospital = window.PigHospital || null;
   }
   function supplyEvent(kind,o,b,actor=null) {
     trackEvent(kind,actor,{shipment_id:o.id,product:o.product,quantity:o.quantity,source_id:o.source,source_kind:o.sourceKind||'pool',destination_kind:o.destinationKind||'bakery',destination_id:o.destination,started_at:o.startedAt,ready_at:o.readyAt},b);
+    if (kind === 'supply_delivered') {
+      const managed = PigFounderBusiness.context(o.founderProductivity, o.quantity), site = managed && allB().find(q => q.trackingId === o.founderBuildingId);
+      if (site) { trackEvent('founder_productivity', null, { shipment_id:o.id,product:o.product,quantity:o.quantity,...managed },site); founderSuccess(managed); }
+    }
   }
   function requestSupplies(b,targets,e,capacity,actor=null,allowWarehouse=false) {
     const destinations = supplyFrontages(b);
@@ -10770,8 +11065,10 @@ const PigHospital = window.PigHospital || null;
         const route = PigSupply.routeBetween(origins, destinations, supplyNeighbors);
         if (!route) continue;
         const { source } = byRoad.get(route[0].join(':'));
-        const order = PigSupply.dispatch(G, source, b, k, need, route, G.time, e.stock[k], capacity, PigFarms, PigWarehouse);
+        const managedSite = founderRate(source,'logistics') > 1 ? source : founderRate(b,'logistics') > 1 ? b : null;
+        const order = PigSupply.dispatch(G, source, b, k, need, route, G.time, e.stock[k], capacity, PigFarms, PigWarehouse, managedSite ? founderRate(managedSite,'logistics') : 1);
         if (order) {
+          if (managedSite) { order.founderProductivity = founderMeta(managedSite,'logistics',order.quantity); order.founderBuildingId = managedSite.trackingId; }
           shipped[k] = order.quantity;
           supplyEvent('supply_dispatched', order, b, actor);
           break;
@@ -10785,13 +11082,20 @@ const PigHospital = window.PigHospital || null;
     return requestSupplies(b,Object.fromEntries(Object.entries(PigEconomy.recipe.inputs).map(([k,v])=>[k,v*2])),e,PigEconomy.capacity(b),actor,true);
   }
   function bakeryStart(b, actor = null) {
-    const order = PigEconomy.start(b,G.time);
-    if (order) trackEvent('economy_batch_started',actor,order,b);
+    const managed = founderMeta(b, 'batch', PigEconomy.recipe.quantity);
+    const order = PigEconomy.start(b,G.time,founderRate(b, 'batch'));
+    if (order) {
+      if (managed) PigEconomy.state(b).batch.founderProductivity = managed;
+      trackEvent('economy_batch_started',actor,{...order,...managed},b);
+    }
     return order;
   }
   function bakeryComplete(b) {
     const order = PigEconomy.complete(b,G.time);
-    if (order) trackEvent('economy_batch_completed',null,order,b);
+    if (order) {
+      const { founderProductivity, ...result } = order, managed = PigFounderBusiness.context(founderProductivity, order.quantity);
+      trackEvent('economy_batch_completed',null,{...result,...managed},b); founderSuccess(managed);
+    }
     return order;
   }
   let bakeryTown = null, bakerySecond = -1;
@@ -11660,11 +11964,17 @@ const PigHospital = window.PigHospital || null;
     const previous = pigPoses.get(p), alpha = simulation ? simulation.pending / simulation.step : 1;
     const smooth = previous && !paused && previous.map === pigMap(p) && Math.hypot(previous.x - p.x, previous.y - p.y) < 100;
     const P = smooth ? iso(previous.x + (p.x - previous.x) * alpha, previous.y + (p.y - previous.y) * alpha) : iso(p.x, p.y), baby = p.age < 90, sc = baby ? .22 + .15 * Math.min(1, p.age / 90) : .4;
-    const hop = reducedMotion || !p.hop ? 0 : Math.abs(Math.sin(p.hop * 16)) * 5;
+    const pose = PigLooks.isLexi(p.skin) ? lexiRenderPose(p, {
+      moving: smooth && Math.hypot(previous.x - p.x, previous.y - p.y) > .01, sleep: p.nap > 0,
+      painting: p.artVisit?.kind === 'lesson' || p.artVisit?.kind === 'teaching',
+      typing: p.working && ['office', 'bank', 'pcse', 'finoffice', 'adamlaw', 'bbb'].includes(jobOf(p)?.type),
+      coffee: p.act === 'coffee' && p.actT > G.time
+    }) : null;
+    const hop = (reducedMotion || !p.hop ? 0 : Math.abs(Math.sin(p.hop * 16)) * 5) + (pose?.jump || 0);
     c.save(); c.translate(P.x, P.y - hop);
     c.fillStyle = 'rgba(0,0,0,.14)'; ell(c, 1, 9 + hop, 13 * sc / .36, 3.2); c.fill();
     if (p.id === selected) { c.strokeStyle = '#fff'; c.lineWidth = 2.5; ell(c, 0, 9 + hop, 17 * sc / .36, 6); c.stroke(); c.strokeStyle = '#e9b93b'; c.lineWidth = 1.2; c.stroke(); }
-    c.scale(p.face * sc, sc); pigSprite(c, p.id, p.skin, { sad: p.health < 35, sleep: p.nap > 0 }, partyHat(p) ? -50 : uniformOf(p) ? -35 : p.skin.beret ? -30 : -24);
+    c.scale(p.face * sc, sc); pigSprite(c, p.id, p.skin, { sad: p.health < 35, sleep: p.nap > 0, lexi: pose }, partyHat(p) ? -50 : uniformOf(p) ? -35 : p.skin.beret ? -30 : -24);
     { const uni = !baby && uniformOf(p); if (uni) drawUniform(c, uni, !(partyHat(p))); }
     if (partyHat(p)) {
       c.save(); c.translate(20, -20); c.rotate(.35); c.fillStyle = birthdayGuest(p) ? '#e07a9a' : '#7fc1ea';
@@ -12485,10 +12795,11 @@ const PigHospital = window.PigHospital || null;
     for (let i = 0; i < 6; i++) { const [x, y] = IP(iso(0, 0), PCOLS + .2, 3 + i * 4.2, 0), top = y - 46; c.strokeStyle = '#c9c3dd'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x, top); c.stroke(); const w = Math.sin(t * 4 + i) * 2; c.fillStyle = ['#e0483f', '#ffd36b', '#7cc35a', '#5aa9e0', '#c4b5ec', '#f48fb1'][i]; c.beginPath(); c.moveTo(x, top); c.lineTo(x + 16, top + 3 + w); c.lineTo(x, top + 10); c.closePath(); c.fill(); c.strokeStyle = EDGE; c.lineWidth = 1; c.stroke(); }
   }
   function drawAgent(c, a) {
-    const P = iso(a.x, a.y), sc = a.kid ? .26 : .34, hop = a.hop > 0 ? Math.abs(Math.sin(a.hop * 16)) * 5 : 0;
+    const P = iso(a.x, a.y), sc = a.kid ? .26 : .34, pose = lexiRenderPose(a.p, { moving: a.state === 'walk' });
+    const hop = (a.hop > 0 ? Math.abs(Math.sin(a.hop * 16)) * 5 : 0) + (pose?.jump || 0);
     c.save(); c.translate(P.x, P.y - hop); c.fillStyle = 'rgba(0,0,0,.14)'; ell(c, 1, 8 + hop, 12 * sc / .34, 3); c.fill();
     if (a.p && a.p.id === selected) { c.strokeStyle = '#fff'; c.lineWidth = 2.5; ell(c, 0, 8 + hop, 16, 5.5); c.stroke(); }
-    c.scale(a.face * sc, sc); pigSprite(c, a.p?.id ?? guestId(a), a.skin, {}, a.skin.beret ? -30 : -24, a.p ? null : parkGuest(a)); c.restore();
+    c.scale(a.face * sc, sc); pigSprite(c, a.p?.id ?? guestId(a), a.skin, { lexi: pose }, a.skin.beret ? -30 : -24, a.p ? null : parkGuest(a)); c.restore();
     c.textAlign = 'center';
     if (a.state === 'staff') { c.font = '11px sans-serif'; c.fillText('🎟️', P.x, P.y - 16 + Math.sin(G.time * 3 + a.id) * 1.2); }
     else if (a.p && (a.state === 'walk' || a.state === 'queue') && a.id % 3 === 0) { c.font = 'bold 9px Nunito, sans-serif'; c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.85)'; c.strokeText(a.p.name, P.x, P.y - 15); c.fillStyle = INK; c.fillText(a.p.name, P.x, P.y - 15); }
@@ -12935,7 +13246,7 @@ const PigHospital = window.PigHospital || null;
   };
 
   // Pig Life drives the street avatar while the selected resident's simulation is suspended.
-  const lifeKey = b => [b.map || 'home', b.type, b.x, b.y].join(':');
+  const lifeKey = b => PigFounderHome.binding(b) ? 'founder-home:' + b.trackingId : [b.map || 'home', b.type, b.x, b.y].join(':');
   const lifeHome = () => residents().get(life.pig.id) || G.buildings.find(b => b.type === 'hutch');
   const lifePlaces = types => allB().filter(b => (b.map || 'home') !== 'park' && types.includes(b.type));
   const lifeWorkplaces = () => {
@@ -12999,6 +13310,7 @@ const PigHospital = window.PigHospital || null;
         if (!houseItemAt(b, x, y, false)) floor.push({ u: x + .5, v: y + .5 });
       }
       life.room = { ...(floor.at(-1) || { u: room.x + .5, v: room.y + .5 }), face: 1, path: [] };
+      if (PigFounderHome.ownerFor(G, b) === life.pig) enterRoom(room.name);
     } else {
       life.room = { x: 200, y: 245, face: 1, sleep: false };
       if (showingOverview()) enterRoom(overviewRooms()[0].name);
@@ -13144,6 +13456,22 @@ const PigHospital = window.PigHospital || null;
     const n = sz(b.type), x = street.x / T, y = street.y / T;
     return Math.hypot(Math.max(b.x - x, 0, x - b.x - n), Math.max(b.y - y, 0, y - b.y - n));
   };
+  function founderHomeActivities(b) {
+    if (!life || PigFounderHome.ownerFor(G,b) !== life.pig || !life.room || readOnly || saveLocked) return [];
+    const pl=planOf(b), r=roomAt(pl,life.room.u,life.room.v), items=b.house?.items || [];
+    if (!r) return [];
+    return PigFounderHome.ACTIVITIES.filter(activity => items.some(item => activity.items.includes(item.k) && roomAt(pl,item.x,item.y) === r));
+  }
+  function founderHomeActivity(b, key) {
+    const action = founderHomeActivities(b).find(a => a.key === key);
+    if (!action) return;
+    const p = life.profile, before = { joy: p.joy, water: p.water };
+    p.joy = PigLife.clamp(p.joy + 6);
+    if (key === 'water') p.water = PigLife.clamp(p.water + 20);
+    if (action.pose) PigLooks.triggerLexi(life.pig, action.pose);
+    trackEvent('founder_home_activity', life.pig, { preset: PigFounderHome.PRESET, activity: key, before, after: { joy: p.joy, water: p.water } }, b);
+    lifeMessage(action.name + ' · a little time for yourself.');
+  }
   function lifeActions() {
     if (!life) return [];
     const { profile: p, shift } = life, home = lifeHome(), level = PigLife.level(p), actions = [];
@@ -13169,6 +13497,7 @@ const PigHospital = window.PigHospital || null;
       }
       if (view === 'inside' && b === home) {
         actions.unshift(['Rest in your cottage', lifeRest]);
+        for (const activity of founderHomeActivities(b)) actions.push([activity.name, () => founderHomeActivity(b, activity.key)]);
         if (level >= 4 && !p.pillows) actions.push(['Place cottage pillows', () => lifePillows(b)]);
       }
       if ((view === 'inside' || !canEnter(b)) && PigPlaytime.gamesAt(b).some(game => game !== 'gallery')) actions.push(['Open Playtime here', () => openPlaytime(b, G)]);
@@ -13192,7 +13521,7 @@ const PigHospital = window.PigHospital || null;
     const buns=PigEconomy.inventory(p)?.berry_bun ?? 0;
     if(buns) actions.push([`Eat purchased berry bun (${buns})`,()=>{const consumed=PigEconomy.consume(p); if(consumed){trackEvent('economy_consumed',life.pig,consumed);lifeMessage('Berry bun enjoyed.');}},p.meals>=100]);
     actions.push(['Eat a snack', () => { p.meals = PigLife.clamp(p.meals + 35); lifeMessage('Snack enjoyed.'); }, p.meals >= 99]);
-    actions.push(['Drink water', () => { p.water = PigLife.clamp(p.water + 45); lifeMessage('Thirst quenched.'); }, p.water >= 99]);
+    actions.push(['Drink water', () => { p.water = PigLife.clamp(p.water + 45); PigLooks.triggerLexi(life.pig, 'water'); lifeMessage('Thirst quenched.'); }, p.water >= 99]);
     if (view !== 'inside' && !home) actions.push(['Rest on the grass', lifeRest]);
     return actions;
   }
@@ -13292,6 +13621,10 @@ const PigHospital = window.PigHospital || null;
         const u = room.u + (x + y) * sp, v = room.v + (y - x) * sp;
         if (walk(u, room.v, 'v')) room.u = u;
         if (walk(room.u, v, 'u')) room.v = v;
+        if (PigFounderHome.ownerFor(G, insideB) === life.pig && houseRoom) {
+          const r = roomAt(plan, room.u, room.v);
+          if (r && r.name !== houseRoom) enterRoom(r.name);
+        }
       } else {
         const sp = 66 * motionDt * PigLife.speed(life.profile);
         const nx = Math.max(18, Math.min(382, room.x + x * sp)), ny = Math.max(98, Math.min(251, room.y + y * sp));
@@ -13329,6 +13662,7 @@ const PigHospital = window.PigHospital || null;
     stepLife(dt) { streetTick(dt); if (life) { lifeTick(dt, dt); renderLife(); } },
     themeMusic, artTick, artAt, artWallet, artBuy, openArts, enterRoom, planVacationIsland, vacationSiteOK, vacationCost, buildVacationIsland, planCloverCoast, cloverCoastSiteOK, cloverCoastCost, buildCloverCoast, planSqueakville, squeakvilleCost, buildSqueakville, residents, hire, parkSpot, roadRoute, goIsland, VacationIsland, CloverCoast, characterOf, buildingCharacter, districtProfile, activitySpots, actWeight, busyness, walkerLook, cityPlan, growTown, drawSprite, isoBuilding, markGround, renderHoods, lockSave() { saveLocked = true; }, pause(value = true) { paused = value; }, simulation, productionTick, useTown, get saveProblem() { return saveProblem; }, get streetState() { return street ? { map: street.m, x: street.x, y: street.y, facing: street.face } : null; }, selectPig(id) { selected = id; renderPig(true); }, B, DISTRICTS, setView, cams, cam, iso, T, save, crowds, presetLayout, checkLayout, sprites, kinds, chunkBuildings, districtStep, districtNear, draw, startStreet, stopStreet, streetTick, goInside, setBuilder, growCity,
     boxClearPlan, boxClear, pruneTodayEarnings, rotateBuilding, canRotate,
+    planOf, validFounderFurnishing,
     millTick, renderMillBox, curCats, workplaceLayout, postTick, sendMail, openMailbox, renderPostBox, postWorkers, dailyMail, mailRunTick, closePost,
     setHover(x, y) { hover = { x, y }; }, setTool(t) { tool = t; }, place(key) { placeDistrict(key); }, select(b) { selBld = b; renderBld(); },
     hoods: m => hoodsOf(m), at: (m, x, y) => listOf(m).find(b => covers(b, x, y)), walk: (m, h) => walkGrid(m, h), DECOR, sz, toScr: (tx, ty) => { const r = canvas.getBoundingClientRect(), p = isoToScr(iso(tx * T, ty * T)); return { x: p.x + r.left, y: p.y + r.top }; }, tick: (dt, n = 1) => { for (let i = 0; i < n; i++) simulation.advance(dt, 1, false, tick); }
@@ -13371,7 +13705,7 @@ const PigHospital = window.PigHospital || null;
         put: events => desk.gameplayPut(events), rows: (town, user, limit) => desk.gameplayRows(town, user, limit),
         claim: (town, user) => desk.gameplayClaim(town, user), ack: (ids, user) => desk.gameplayAck(ids, user),
       } : new GameplayStore.BrowserStore();
-      tracking = new GameplayTracking.Recorder({ store, getState: () => G, isReadOnly: () => readOnly,
+      tracking = new GameplayTracking.Recorder({ store, getState: () => G, getHomeAssignments: residents, isReadOnly: () => readOnly,
         onStatus: error => { const el = $('gameplayStatus'); if (el && error) el.textContent = 'Tracking needs attention: ' + error; } });
       trackCheckpoint(); save();
       trackEvent('session_started', null, { platform: desk ? 'mac' : 'web' });

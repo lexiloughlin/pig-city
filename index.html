@@ -240,8 +240,23 @@
           <div class="tag" id="pTag"></div>
           <div class="traits" id="pTraits"></div>
           <p class="small trait-desc" id="pTraitDesc"></p><p class="small art-profile" id="pArt" hidden></p>
+          <section class="founder-profile" id="lexiProfile" hidden aria-label="Founder profile">
+            <h3 id="lexiProfileRole"></h3>
+            <p class="small" id="lexiProfilePersonality"></p>
+            <dl>
+              <div><dt>Birthday</dt><dd id="lexiProfileBirthday"></dd></div>
+              <div><dt>Favorite color</dt><dd id="lexiProfileColor"></dd></div>
+              <div><dt>Favorite food</dt><dd id="lexiProfileFood"></dd></div>
+              <div><dt>Favorite flower</dt><dd id="lexiProfileFlower"></dd></div>
+              <div><dt>Favorite place</dt><dd id="lexiProfilePlace"></dd></div>
+              <div><dt>Special skill</dt><dd id="lexiProfileSkill"></dd></div>
+              <div><dt>Dream</dt><dd id="lexiProfileDream"></dd></div>
+            </dl>
+            <blockquote id="lexiProfileQuote"></blockquote>
+          </section>
           <div id="pFamily" class="small pfamily"></div>
           <div id="pBank" class="small pfamily" hidden></div>
+          <div id="pHousehold" class="small pfamily"></div>
           <div id="pBars"></div>
           <!-- Game Systems: Pig Needs Display -->
           <div id="pNeeds" class="small" style="margin-top:8px;padding:6px;background:#fff8f4;border-radius:6px;border-left:4px solid #d9455a"></div>
@@ -251,10 +266,13 @@
           <div class="btns">
             <button class="btn" id="petBtn">Pet</button>
             <button class="btn alt" id="treatBtn">Treat 🫑</button>
+            <button class="btn ghost" id="choreBtn" hidden>Do house chore</button>
+            <button class="btn ghost" id="houseTaxBtn" hidden>Pay property tax</button>
             <button class="btn ghost" id="renameBtn">Rename</button>
             <button class="btn ghost" id="carBtn" hidden>New car</button>
             <button class="btn ghost" id="pigPlaytime" hidden>Ask about a mini-game</button>
             <button class="btn ghost" id="pigActivity" type="button" aria-haspopup="dialog" hidden>Lifetime Activity</button>
+            <button class="btn ghost" id="lexiHomeBtn" type="button" hidden>Lexi’s Cottage</button>
           </div>
         </div>
       </div>
@@ -291,6 +309,7 @@
         <h2>How it works</h2>
         <p class="small" style="margin-top:0">Pigs eat 🌾 and drink 💧 on their own, so keep the fields and water towers going. Happy pigs earn 🪙, and every pig has a personality, a favorite snack, a best friend and a birthday. Seasons change every 3 days: rain helps gardens and water towers, winter slows the hay. Grown-up pigs can work at the Café, Salon, Toy Shop or Masaki Capital, and once Masaki Capital opens you can trade pig stocks. Click any building to upgrade it. Your town saves automatically.</p>
         <div class="btns"><button class="btn ghost" id="helpBtn2">How to play</button><button class="btn ghost" id="resetBtn">Start a new town</button></div>
+        <div class="small" style="margin-top:10px"><button class="btn ghost" id="lexiFounderBtn" type="button">🎀 Lexi · Founder character</button><div style="margin-top:4px">Create or customize your playable founder.</div></div>
         <div class="small" style="margin-top:10px"><button class="btn ghost" id="economyBetaBtn" type="button">Enable economy beta</button><div id="economyBetaStatus" style="margin-top:4px">Optional: farms, bakery stock and deliveries. Export your town first.</div></div>
         <div class="small" style="margin-top:10px"><button class="btn ghost" id="gridBtn" type="button">⚡ Enable power grid</button><div id="gridStatus" style="margin:4px 0 12px">Optional: plants, an evening peak, outages and bills. Export your town first.</div><button class="btn ghost" id="mansionBtn" type="button">👑 Build the Pig Mansion</button><div style="margin-top:4px">A fancy home for Toki, Mochi, Poke and Miso Soup. Free, a giant 3×3 palace-style home. Needs a clear patch in Home Town.</div></div>
         <div class="small" style="margin-top:10px"><label for="realTownSel"><b>Model on a real town</b></label><br><select id="realTownSel"><option value="none">None (default economy)</option></select><div id="realTownStatus" style="margin-top:4px"></div></div>
@@ -457,6 +476,8 @@
 <script src="assets/js/pig-life.js"></script>
 <script src="assets/js/pig-looks.js"></script>
 <script src="assets/js/main-pig.js"></script>
+<script src="assets/js/founder-home.js"></script>
+<script src="assets/js/founder-business.js"></script>
 <script src="assets/js/interior-actions.js"></script>
 <script src="assets/js/corporate-towers.js"></script>
 <script src="assets/js/workplace-interiors.js"></script>

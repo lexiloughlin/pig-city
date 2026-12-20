@@ -22,6 +22,7 @@ Supabase recorded city sharing as `20261115003103 shared_city_snapshots`. Git co
 | 20261126020013 | [Normalize town citizens and resource balances](supabase/migrations/20261126020013_normalize_town_citizens_and_resources.sql) | Owner-scoped relational rows from accepted town checkpoints, with backfill and ongoing projection, plus a caller-scoped population view | Applied to hosted Supabase. |
 | 20261126022048 | [Repair player profile timestamps](supabase/migrations/20261126022048_add_player_profile_update_timestamp.sql) | Adds the nullable `players.updated_at` field the existing trigger expects | Applied to hosted Supabase. |
 | 20261208201135 | [Resident lifetime activity](supabase/migrations/20261208201135_gameplay_pig_activity.sql) | Typed owner-scoped history of police and fire responses and personal purchases, with a partial index on the existing event stream | Deployed to production. Staging applied the same SQL under registry version `20261208200828`. |
+| 20261220060000 | [Town households](supabase/migrations/20261220060000_town_households.sql) | Pig-to-property assignments, property upkeep, daily chores and property-tax projections with owner RLS | Checked in and tested in PGlite; not deployed to hosted Supabase. |
 
 The original hosted registry contained `20261113014625`, `20261113015322`, `20261113015513`, and `20261115003103`. Recording the three verified legacy versions brought the registry to seven entries. The hosted dry run listed only `20261126020013` and `20261126022048`. Applying those versions brought the hosted registry to nine entries.
 
@@ -72,6 +73,12 @@ The stored town format version and the optimistic save revision are distinct. Mi
 - Local test: `scripts/test-main-pig-migration.sh` on PostgreSQL 16.
 - Hosted verification: nine new tables with Row Level Security on; 10 breeds, 15 interests and 17 wardrobe items; MD5 of both deployed function bodies equals the checked-in SQL. A transaction acting as an existing signed-in player saved a character twice (one row, same id, 17 starter items, appearance version 2), was refused a direct table update, and a different identity saw zero rows. The transaction was rolled back; `player_characters` holds zero rows afterwards. `players` (2) and `towns` (0) counts were unchanged.
 - Not verified: a real browser sign-in saving through the public API.
+
+## Lexi founder preset
+
+`20261220054531_lexi_founder_preset.sql` adds a shared read-only versioned `character_presets` catalog, nullable account character preset reference, wardrobe definition mapping and owner-scoped append-only selection history. It grants four free wardrobe definitions only to characters using the preset. The existing `save_main_pig(jsonb)` function retains the character UUID and validates preset selection, including old payload omission. The membership RPC now validates the accepted owner checkpoint's citizen and matching `mainPig` UUID. No existing town checkpoint is modified.
+
+Local verification on disposable PGlite PostgreSQL includes exact JS catalog/config parity, owner and anonymous privileges, stable account identity, invalid preset refusal, one-time wardrobe grants, history deduplication, old client outfit/preset preservation, valid checkpoint membership and retries, and cross-owner denial. Isolated Electron checks signed-out founder selection, the exact resident profile, local reopen, explicit account adoption retaining citizen/tracking IDs, refusal of another account's adoption or duplicate founder, and Pig Life. The migration is checked in and pending authorized hosted deployment. Keep original profile, wardrobe and selection history recoverable before any hosted rollout or forward repair.
 
 ## Versioned save recovery
 

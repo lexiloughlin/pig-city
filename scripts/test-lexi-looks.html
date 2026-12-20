@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Lexi founder visual regression</title>
+<style>
+body{margin:20px;background:#fff8ed;color:#543932;font:16px system-ui,sans-serif}h1{font-size:24px;margin:0 0 14px}#result{min-height:30px;margin:0 0 16px;font-size:14px;font-weight:600}#poses{display:grid;grid-template-columns:repeat(5, minmax(0,1fr));gap:10px}figure{margin:0;background:#fffdf7;border:1px solid #ead6c7;border-radius:14px;text-align:center;padding:8px;min-width:0}canvas{width:100%;height:auto}figcaption{font-weight:600;font-size:13px}.fixture-frame{position:absolute;left:-1600px;top:0;width:1280px;height:900px;border:0}#result[data-status=pass]{color:#2d784d}#result[data-status=fail]{color:#af3352}
+</style></head><body><h1>Lexi founder character · visual regression</h1><p id="result">Loading the game…</p><div id="poses"></div><iframe class="fixture-frame" title="Isolated game fixture"></iframe>
+<script>
+const result = document.getElementById('result');
+const frame = document.querySelector('iframe');
+const check = (condition, message) => { if (!condition) throw Error(message); };
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function run() {
+  const w = frame.contentWindow;
+  for (let i = 0; i < 100 && !w.__pc; i++) await delay(50);
+  check(w.__pc && w.PigMainPig && w.pigTown, 'Game did not initialize');
+  w.PigOpening?.stop(); w.GuidedTour?.stop(); w.__pc.pause();
+  const config = w.PigMainPig.lexiPreset(), skin = w.PigMainPig.toSkin(config);
+  check(w.PigLooks.isLexi(skin), 'The validated preset did not reach the renderer');
+  const draw = (label, options, customSkin = skin) => {
+    const figure = document.createElement('figure'), canvas = document.createElement('canvas'), text = document.createElement('figcaption');
+    canvas.width = 252; canvas.height = 164; text.textContent = label; figure.append(canvas, text); document.getElementById('poses').append(figure);
+    const c = canvas.getContext('2d'); c.translate(117, 85); c.scale(2.15, 2.15); w.pigTown.character.draw(c, customSkin, options);
+    const pixels = c.getImageData(0, 0, canvas.width, canvas.height).data;
+    let painted = 0, pink = 0, dark = 0;
+    for (let i = 0; i < pixels.length; i += 4) if (pixels[i+3]) {
+      painted++; if (pixels[i] > 210 && pixels[i+1] < 205 && pixels[i+2] > 150) pink++;
+      if (pixels[i] < 100 && pixels[i+1] < 75 && pixels[i+2] < 70) dark++;
+    }
+    check(painted > 1000 && pink > 100 && dark > 20, label + ' is missing coat, dress or facial details');
+    return canvas.toDataURL();
+  };
+  const neutral = draw('Signature outfit', {});
+  const kinds = [['Walking bow', {moving:true,time:.17,motion:true}], ['Popcorn jump', {kind:'popcorn',progress:.3,motion:true,time:1}], ['Furniture delivery', {kind:'delivery',progress:.4,motion:true,time:1}], ['Forehead kiss', {kind:'kiss',progress:.3,motion:true,time:1}], ['Laptop typing', {kind:'typing',motion:true,time:1}], ['Pink phone', {kind:'phone'}], ['Strawberry bottle', {kind:'water'}], ['Iced coffee', {kind:'coffee'}], ['Planner', {kind:'planning'}], ['Painting', {kind:'painting',motion:true,time:1}], ['Cozy blanket', {kind:'blanket',project:true}], ['Sleeping with projects', {kind:'blanket',sleep:true,project:true}]];
+  const signatures = kinds.map(([label, pose]) => draw(label, {lexi:pose,sleep:!!pose.sleep}));
+  check(new Set([neutral,...signatures]).size === kinds.length+1, 'Some visual poses are identical');
+  const identity = {localId:'local:lexi-visual-fixture'};
+  const {pig,created} = w.pigTown.character.apply(config, identity);
+  check(created && w.PigMainPig.isLexi(pig), 'The same preset did not place a playable resident');
+  w.__pc.selectPig(pig.id);
+  pig.petCd = 0;
+  const residentBeforePose = JSON.stringify(pig);
+  check(w.PigLooks.triggerLexi(pig,'planning'), 'Founder planning pose did not start');
+  check(JSON.stringify(pig) === residentBeforePose, 'The transient animation changed resident state');
+  w.document.getElementById('petBtn').click();
+  check(w.PigLooks.lexiPose(pig).kind === 'kiss', 'The real pet action did not animate a kiss');
+  check(w.pigTown.character.play(identity) && w.__pc.lifeState().pig === pig.id, 'Lexi did not enter Pig Life');
+  check(w.__pc.G.pigs.filter(p=>w.PigMainPig.isLexi(p)).length === 1, 'Preset was duplicated');
+  result.dataset.status = 'pass'; result.textContent = 'PASS · Real game rendering, 13 distinct poses, actual care action, playable resident and save isolation';
+}
+frame.onload = () => run().catch(e => {result.dataset.status='fail';result.textContent='FAIL · '+e.message;console.error(e);});
+frame.src = '../index.html?debug=1&paused=1';
+</script></body></html>

@@ -39,5 +39,143 @@
     p.joy = clamp(p.joy - dt * .07);
   }
   const speed = p => .62 + .38 * Math.min(1, Math.min(p.energy, p.water, p.meals) / 45);
-  root.PigLife = { levels, jobs, clamp, profile, level, reward, needs, speed };
+  function households(town) {
+    const state = town.households ||= { assignments: [], upkeep: [], chores: [], taxes: [] };
+    state.assignments ||= [];
+    state.upkeep ||= [];
+    state.chores ||= [];
+    state.taxes ||= [];
+    return state;
+  }
+  function uuid(value) {
+    return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+  }
+  function ensureTrackingId(entity) {
+    if (!uuid(entity?.trackingId) && globalThis.crypto?.randomUUID) entity.trackingId = globalThis.crypto.randomUUID();
+    return uuid(entity?.trackingId) ? entity.trackingId : null;
+  }
+  function reconcile(town, homes, cap, pigKeys, propertyKeys) {
+    const state = households(town);
+    const byPig = new Map();
+    for (const pig of town.pigs || []) {
+      const pigId = ensureTrackingId(pig);
+      if (pigId) byPig.set(pigId, pig);
+    }
+    const byProperty = new Map();
+    for (const home of homes) {
+      const propertyId = ensureTrackingId(home);
+      if (propertyId) byProperty.set(propertyId, home);
+    }
+    const existing = new Map();
+    for (const assignment of state.assignments) {
+      if (!assignment || !uuid(assignment.pigTrackingId) || !uuid(assignment.propertyTrackingId)) continue;
+      if (!byPig.has(assignment.pigTrackingId) || !byProperty.has(assignment.propertyTrackingId)) continue;
+      existing.set(assignment.pigTrackingId, assignment.propertyTrackingId);
+    }
+    const occupied = new Map();
+    for (const property of homes) occupied.set(property.trackingId, 0);
+    const assignmentArray = [];
+    const assign = (pig, property, role) => {
+      const pigId = pig.trackingId, propertyId = property.trackingId;
+      if (!pigId || !propertyId || occupied.get(propertyId) >= cap(property)) return false;
+      occupied.set(propertyId, occupied.get(propertyId) + 1);
+      assignmentArray.push({ pigTrackingId: pigId, propertyTrackingId: propertyId, role });
+      return true;
+    };
+    // Reserved cottages and owner assignments retain their stable occupant first.
+    const priority = pigKeys || [];
+    for (const pig of priority) {
+      const propertyId = existing.get(pig.trackingId);
+      if (propertyId && byProperty.has(propertyId)) assign(pig, byProperty.get(propertyId), 'owner');
+    }
+    for (const property of homes) {
+      for (const assignment of state.assignments) {
+        if (assignment.propertyTrackingId !== property.trackingId || assignment.role !== 'resident') continue;
+        const pig = byPig.get(assignment.pigTrackingId);
+        if (pig && !assignmentArray.some(a => a.pigTrackingId === pig.trackingId) && occupied.get(property.trackingId) < cap(property)) assign(pig, property, 'resident');
+      }
+    }
+    for (const pig of town.pigs || []) {
+      if (assignmentArray.some(a => a.pigTrackingId === pig.trackingId)) continue;
+      for (const property of homes) {
+        if (assign(pig, property, propertyKeys?.has(property) ? 'owner' : 'resident')) break;
+      }
+    }
+    state.assignments = assignmentArray;
+    return assignmentArray;
+  }
+  function upkeep(town, homes, day) {
+    const state = households(town), upkeepByProperty = new Map(state.upkeep.map(row => [row.propertyTrackingId, row]));
+    for (const home of homes) {
+      const id = ensureTrackingId(home);
+      if (!id) continue;
+      let row = upkeepByProperty.get(id);
+      if (!row) row = { propertyTrackingId: id, cleanliness: 100, maintenance: 100, taxOwedCoins: 0, taxPaidThroughDay: 0 };
+      row.cleanliness = clamp(row.cleanliness - 3);
+      row.maintenance = clamp(row.maintenance - 1);
+      const level = home.lvl || home.level || 1;
+      const tax = 1 + level * 2;
+      if (day > (row.taxPaidThroughDay || 0)) {
+        row.taxOwedCoins = (row.taxOwedCoins || 0) + tax;
+        state.taxes ||= [];
+        const assessmentId = globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `${id}-${day}`;
+        if (!state.taxes.some(t => t.propertyTrackingId === id && t.gameDay === day)) {
+          state.taxes.push({ assessmentId, propertyTrackingId: id, gameDay: day, amountCoins: tax, status: 'owed', paidAt: null });
+        }
+      }
+      const existing = state.upkeep.findIndex(r => r.propertyTrackingId === id);
+      if (existing >= 0) state.upkeep[existing] = row; else state.upkeep.push(row);
+      upkeepByProperty.set(id, row);
+    }
+  }
+  function generateChores(town, homes, day) {
+    const state = households(town);
+    state.chores ||= [];
+    const live = state.chores.filter(chore => chore.gameDay >= day - 7);
+    state.chores = live;
+    if (live.some(chore => chore.gameDay === day)) return;
+    const keys = ['sweep', 'make-bed', 'water-plants'];
+    for (const assignment of state.assignments) {
+      const home = homes.find(h => h.trackingId === assignment.propertyTrackingId);
+      if (!home) continue;
+      const key = keys[(town.pigs.findIndex(p => p.trackingId === assignment.pigTrackingId) + day) % keys.length];
+      state.chores.push({
+        choreId: globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `${assignment.pigTrackingId}-${day}-${key}`,
+        pigTrackingId: assignment.pigTrackingId,
+        propertyTrackingId: assignment.propertyTrackingId,
+        choreKey: key,
+        gameDay: day,
+        completed: false,
+        completedAt: null
+      });
+    }
+  }
+  function completeChore(town, pig, now) {
+    const state = households(town), pigId = ensureTrackingId(pig);
+    const chore = state.chores.find(c => c.pigTrackingId === pigId && !c.completed);
+    if (!chore) return null;
+    chore.completed = true;
+    chore.completedAt = now;
+    const row = state.upkeep.find(u => u.propertyTrackingId === chore.propertyTrackingId);
+    if (row) { row.cleanliness = clamp(row.cleanliness + 18); row.maintenance = clamp(row.maintenance + 4); }
+    return chore;
+  }
+  function payPropertyTax(town, propertyId) {
+    const state = households(town);
+    const row = state.upkeep.find(u => u.propertyTrackingId === propertyId);
+    if (!row || row.taxOwedCoins <= 0) return 0;
+    const paid = Math.min(town.coins || 0, row.taxOwedCoins);
+    if (!paid) return 0;
+    town.coins -= paid;
+    row.taxOwedCoins -= paid;
+    for (const tax of state.taxes) {
+      if (tax.propertyTrackingId === propertyId && tax.status === 'owed') {
+        tax.status = 'paid';
+        tax.paidAt = new Date().toISOString();
+      }
+    }
+    row.taxPaidThroughDay = town.lastHouseholdTaxDay || row.taxPaidThroughDay;
+    return paid;
+  }
+  root.PigLife = { levels, jobs, clamp, profile, level, reward, needs, speed, households, uuid, ensureTrackingId, reconcile, upkeep, generateChores, completeChore, payPropertyTax };
 })(globalThis);

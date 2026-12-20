@@ -149,6 +149,18 @@ erDiagram
 - Primary keys make each write idempotent: one completion per town and level, one reward claim per town, level and reward, one unlock record per town and item, one XP row per town, source and mark.
 - The sum of `city_xp_events.xp` for a town equals `city_progression.development_xp`.
 
+## Household projections (checked in, not yet hosted)
+
+```mermaid
+erDiagram
+    towns ||--o{ town_household_assignments : projects
+    towns ||--o{ town_household_upkeep : projects
+    towns ||--o{ town_household_chores : records
+    towns ||--o{ town_property_tax_assessments : assesses
+```
+
+`town_household_assignments` has one stable `(town_id, pig_tracking_id)` resident assignment. Upkeep is one `(town_id, property_tracking_id)` row. Chores and tax assessments use stable UUID primary keys for save projections and replay-safe history.
+
 ## Interior catalog, Hay Mill and Pig Post (deployed December 20)
 
 ```mermaid
@@ -250,3 +262,17 @@ flowchart TD
 ```
 
 Choose table names, primary keys, foreign keys and retention when each domain is implemented. See [the roadmap](DATABASE_EXPANSION_ROADMAP.md) for prerequisites.
+
+## Lexi founder character extension
+
+```mermaid
+erDiagram
+    character_presets ||--o{ player_characters : selected_by
+    character_presets ||--o{ character_preset_wardrobe : grants
+    wardrobe_items ||--o{ character_preset_wardrobe : defines
+    player_characters ||--o{ character_preset_history : records
+    character_presets ||--o| founder_home_presets : defines
+    character_presets ||--o{ founder_business_eligible_types : supports
+```
+
+`town_founder_homes` and `town_founder_managed_businesses` link accepted checkpoint fields to the existing same-town resident and building tracking identities. The owner-scoped invoker history views read meaningful cottage and management events from the telemetry stream. These read views own no gameplay writes.
