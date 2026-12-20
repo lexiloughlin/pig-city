@@ -81,14 +81,14 @@ Work through these gates in order. Link evidence from the feature change, and re
 | A. Design | 12×12 coastal island with lighthouse, marina, seafood shop and beach home; bridge/ferry access; staffed visitor payments; stable location/building UUIDs; `location_built`, `tourism_visit`, `customer_payment` history. |
 | B. Inspect | Reuses `G.islands`/`G.hoods`, building/job/visitor systems, `towns.state` and `gameplay_events`; no second save writer introduced. |
 | C. Model | Migration defines versioned `location_definitions`, town/location composite identities, building projections, event projection, checks, indexes, RLS and owner grants. |
-| D. Migrate | `20261208065000_clover_coast.sql`; complete migration chain, old checkpoints, RLS, idempotent event inserts and cross-owner isolation passed on PGlite PostgreSQL 19.0. Not deployed to staging or production. |
+| D. Migrate | `20261208065000_clover_coast.sql`; complete migration chain, old checkpoints, RLS, idempotent event inserts and cross-owner isolation passed on PGlite PostgreSQL 19.0. Deployed to production and staging. Repairs `20261220080000` (UUID pattern), `20261220081000` (one town per location event) and `20261220081300` are applied; see the migration history. |
 | E. Backend | Trigger projection runs in the accepted checkpoint transaction; gameplay event trigger derives history from the existing ingestion path; direct client table writes are revoked. |
 | F. Frontend | `CloverCoast` blueprint, construction button, custom renderers, jobs, beach home, visitor revenue, island tab, backup and duplicate prevention. Save schema advanced to 8. |
 | G. History | Stable action/event IDs preserve retries. Cumulative revenue remains checkpoint state; tourism history is an observed projection and not an independent ledger. |
 | H. Verify | Full Node/PGlite suite, save schema tests, and Electron construction/render/revenue/reload test passed locally. Cloud deployment, sign-out/in, and another-device restore are unavailable and remain release gaps. |
 | I. Document | Coverage audit, architecture, ERD, dictionary, dependency map, roadmap, economy, queries and migration history updated. |
 
-**Local completion status.** Gameplay and isolated-database behavior are complete locally. Hosted release remains incomplete until the migration is applied to an authorized target and cross-device restore/security checks run there.
+**Completion status.** Deployed with its December 20 repairs; a rolled-back production `tourism_visit` was recorded against the owner's town. Cross-device restore in a signed-in browser remains unverified. Production note (December 20): the Clover Coast district and its 19 buildings were removed from the main town between saved versions 109 (December 8) and 207 (December 9); seven have individual `building_removed` events, the other twelve and the district have none. The island remains, so no coast `customer_payment` rows are projected. Version 109 still holds the original layout; nothing was restored.
 
 ## Daily Wheek (events log reuse)
 
@@ -194,6 +194,20 @@ Work through these gates in order. Link evidence from the feature change, and re
 | G. History | Activation and employment records preserve town, external citizen and optional pig/building identities. |
 | H. Verify | PGlite confirms 1,000 citizens, 400 households, 675 jobs, 2,996 relationships and 1,000 favorites, with duplicate rerun protection and cross-owner denial. |
 | I. Document | Mapping, migration history and implementation tracking record counts and remaining activation work. |
+
+## Excel citizen activation authority (December 21)
+
+| Gate | Evidence |
+| --- | --- |
+| A. Design | Activation adds one workbook citizen to one town, requires an open tracked home, creates or reuses a stable pig UUID and creates a Pig Life profile. |
+| B. Inspect | Reuses existing town checkpoints, stable pig UUIDs, household assignments and the existing save authority. |
+| C. Model | Activation operation rows preserve town, operation, actor, external citizen, pig, property, expected/result version and replay receipt. |
+| D. Migrate | `20261222002000` is checked in and PGlite replay-tested. It is not deployed. |
+| E. Backend | The RPC rejects unauthenticated users, cross-owner towns, conflicts, full homes, duplicate pig identities and unverified special identities. |
+| F. Frontend | No automatic activation or UI spawn is enabled; existing gameplay remains unchanged. |
+| G. History | Activation and replay receipts preserve the stable IDs and town save version. |
+| H. Verify | PGlite passes replay, checkpoint pig/profile, household assignment, cross-owner isolation and seed rerun coverage. |
+| I. Document | Migration history, mapping and implementation tracking are updated. |
 
 ## December 20 accuracy repairs
 
