@@ -53,6 +53,7 @@
     "test:pig-post": "node scripts/test-pig-post.cjs",
     "test:pig-post:browser": "electron scripts/test-pig-post-browser.cjs",
     "test:households": "node scripts/test-households.cjs && node scripts/test-households-db.cjs",
+    "test:households:browser": "electron scripts/test-households-browser.cjs",
     "test:mill-post:db": "node scripts/test-mill-post-history-db.cjs",
     "test:progression": "node scripts/test-city-progression.cjs",
     "test:progression:browser": "electron scripts/test-city-journey-browser.cjs",
