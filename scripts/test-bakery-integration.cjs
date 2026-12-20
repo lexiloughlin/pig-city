@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path');
 const E=require('../assets/js/business-economy.js'), S=require('../assets/js/supply-logistics.js'), F=require('../assets/js/farm-economy.js'), W=require('../assets/js/warehouse-economy.js');
 const mayor = require('../assets/js/mayor-decisions');
-const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+const html=require('./lib/game-source.cjs').readGameHtml();
 const start=html.indexOf('  // Local-first bakery operations'),end=html.indexOf('  function serveCustomer',start);
 assert.ok(start>=0&&end>start);
 const b={type:'mochibakery',lvl:1,map:'city',x:5,y:1,trackingId:'bakery'}, G={economyBeta:true,time:0,hay:20,veg:20,water:20,coins:100,buildings:[],city:[b,...['hay','garden','water'].map((type,x)=>({type,x,y:1,map:'city',trackingId:type}))],stats:{}};

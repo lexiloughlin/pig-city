@@ -2,7 +2,7 @@
 // Usage: node scripts/render-pig-gallery.cjs > /tmp/pig-gallery.html
 const fs = require('fs'), path = require('path');
 const rootDir = path.join(__dirname, '..');
-const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+const html = require('./lib/game-source.cjs').readGameHtml();
 const start = html.indexOf('  function drawPig(c, skin, o = {}) {'), end = html.indexOf('  function drawPoop', start);
 if (start < 0 || end < 0) throw Error('drawPig not found');
 const read = f => fs.readFileSync(path.join(rootDir, f), 'utf8');

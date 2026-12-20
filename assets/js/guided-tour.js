@@ -59,6 +59,8 @@
   }
   function targetOf(step) {
     if (!step.target) return null;
+    // A target inside a side-panel tab that is not showing: bring that tab forward first (assets/js/app-shell.js).
+    if (window.PigShell && !step.target.includes(',')) window.PigShell.reveal(step.target);
     for (const sel of step.target.split(',')) { const el = document.querySelector(sel.trim()); if (visible(el)) return el; }
     return null;
   }

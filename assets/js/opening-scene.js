@@ -31,12 +31,12 @@
     styleEl = document.createElement('style');
     styleEl.textContent =
       '.open-banner{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:6;max-width:min(560px,calc(100% - 24px));display:flex;gap:10px;align-items:center;' +
-      'background:#fffaf2;border:2px solid var(--ink,#3a2a33);border-radius:14px;box-shadow:0 3px 0 var(--ink,#3a2a33);padding:7px 12px;font-weight:700;font-size:13px;transition:opacity .5s;}' +
+      'background:#fffaf2;border:1px solid var(--line-strong,#dcc3b6);border-radius:14px;box-shadow:var(--shadow-2,0 12px 30px rgba(59,42,26,.13));padding:7px 12px;font-weight:700;font-size:13px;transition:opacity .5s;}' +
       '.open-banner .tag{background:#1f2f5c;color:#fff;border-radius:8px;padding:2px 7px;font-size:11px;letter-spacing:.04em;white-space:nowrap}' +
-      '.open-banner button{font:inherit;font-size:12px;font-weight:800;border:1.5px solid var(--ink,#3a2a33);background:#ffe9ef;border-radius:999px;padding:2px 9px;cursor:pointer;white-space:nowrap}' +
+      '.open-banner button{font:inherit;font-size:12px;font-weight:800;border:1px solid var(--line-strong,#dcc3b6);background:#ffe9ef;border-radius:999px;padding:2px 9px;cursor:pointer;white-space:nowrap}' +
       '.open-banner.fade{opacity:0;pointer-events:none}' +
-      '.meet-card{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:30;width:min(420px,calc(100% - 24px));background:#fffaf2;border:2px solid var(--ink,#3a2a33);' +
-      'border-radius:16px;box-shadow:0 4px 0 var(--ink,#3a2a33);padding:10px 14px}' +
+      '.meet-card{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:30;width:min(420px,calc(100% - 24px));background:#fffaf2;border:1px solid var(--line-strong,#dcc3b6);' +
+      'border-radius:16px;box-shadow:var(--shadow-2,0 12px 30px rgba(59,42,26,.13));padding:10px 14px}' +
       '.meet-card h3{margin:0 0 2px;font-size:18px}.meet-card p{margin:2px 0 8px;font-size:13px;line-height:1.35}' +
       '.meet-card .meet-row{display:flex;gap:8px;align-items:center}.meet-card .meet-row .grow{flex:1}' +
       '.meet-card .meet-dots span{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e3cbd8;margin-right:4px}.meet-card .meet-dots span.on{background:#9e6f90;transform:scale(1.3)}' +

@@ -52,3 +52,22 @@ Keep authentication, RLS, owner/town validation, safe function privileges, input
 ## Repository documentation
 
 Keep `DATABASE_COVERAGE_AUDIT.md`, `MASTER_DATABASE_ARCHITECTURE.md`, `MASTER_ERD.md`, `DATA_DICTIONARY.md`, `DATABASE_EXPANSION_ROADMAP.md`, `FEATURE_DEPENDENCIES.md`, `ECONOMY_CONFIGURATION.md`, `DATABASE_QUERIES.sql`, `DATABASE_MIGRATION_HISTORY.md`, and `FEATURE_IMPLEMENTATION_CHECKLIST.md` synchronized with implementation. Record each table's purpose, columns/types, keys, constraints, indexes, ownership, gameplay systems, history, retention, and implementation/deployment status. Distinguish checked-in SQL, deployed objects, planned designs, and behavior verified in tests.
+
+## Page layout (app shell)
+
+The game screen is an app shell: a compact top bar, one navigation row, the map filling the window, a collapsible build menu under the map and a tabbed side panel. Its styles are the "App shell" section at the end of the stylesheet in `index.html`; its behavior is `assets/js/app-shell.js` (side-panel tabs, Games menu, build menu collapse, one-line places row).
+
+- Keep every existing element id. The game, the guided tour and the tests find elements by id.
+- New side-panel content goes inside one of the four `.railpane` groups (Pigs, Goals, Town, Settings). New top-bar buttons go in `.actions`; rarely used ones go in the Games menu or the Settings tab.
+- The map area (`#stage`) fills the space the layout leaves. Anything that shows, hides or resizes an element beside or under the map must be followed by `resize()` in the game script (or `PigShell.setDock`) so the canvas is measured again before the next click.
+- The build menu body has a fixed height and the places row is one scrolling line, so the map never changes size when a category has more tools or a tab is added. Keep it that way.
+- Do not use `backdrop-filter`, outlines or animated shadows on top of the map canvas: they are repainted every frame.
+- Use the shared tokens (`--surface`, `--line`, `--line-strong`, `--shadow-1`, `--shadow-2`) for new panels and cards instead of ink borders and hard offset shadows.
+- Layout preferences (open side tab, collapsed build menu) are device-only display settings in `localStorage['pigcity-shell']`. They are deliberately not part of a town save or the database.
+- Check layout changes with `npx electron scripts/test-app-shell-browser.cjs` (on Linux: `xvfb-run -a npx electron --no-sandbox ...`).
+
+## Reading the page in tests, and the optional page split
+
+Tests and tools read the game through `scripts/lib/game-source.cjs` (`readGameHtml()`, `readGameScript()`, `readGameCss()`), not by opening `index.html` directly. The helper works whether the stylesheet and game script are inline in `index.html` (today) or in separate files.
+
+`node scripts/split-index.cjs` moves the inline stylesheet and game script, byte for byte, to `assets/css/game.css` and `assets/js/game-core.js`. It has **not** been run on `main`: every open branch that edits the inline script would conflict. Run it only when no other session is editing `index.html`, and bring any remaining branch over with `node scripts/port-index-patch.cjs <branch>` (three-way merge into the split files; steps are in that file's header).

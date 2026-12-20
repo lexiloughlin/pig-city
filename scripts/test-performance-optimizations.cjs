@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
-const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+const html = require('./lib/game-source.cjs').readGameHtml();
 new vm.Script(html.match(/<script>([\s\S]*?)<\/script>/)[1]);
 
 const chunks = html.slice(html.indexOf('  const cityChunks ='), html.indexOf('  function camHome(v)'));

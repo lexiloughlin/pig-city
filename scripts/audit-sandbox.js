@@ -10,7 +10,7 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const results = [];
 const check = (ok, label, detail = '') => results.push({ ok: !!ok, label, detail });
 
-const html = read('index.html');
+const html = require('./lib/game-source.cjs').readGameHtml(); // index.html with assets/css/game.css and assets/js/game-core.js inlined
 const script = (html.match(/<script>([\s\S]*)<\/script>/) || [, ''])[1];
 const noComments = html.replace(/<!--[\s\S]*?-->/g, '').replace(/<script>[\s\S]*?<\/script>/g, '').replace(/\/\*[\s\S]*?\*\//g, ''); // markup + CSS only
 

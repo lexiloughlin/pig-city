@@ -8,6 +8,7 @@ on:
       - 'assets/js/*economy.js'
       - 'assets/js/supply-logistics.js'
       - 'index.html'
+      - 'assets/js/game-core.js'
       - '.github/workflows/economy-db.yml'
   workflow_dispatch:
 permissions:
