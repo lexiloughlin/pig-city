@@ -12,9 +12,12 @@
     .slide::after { content: attr(data-slide); position: absolute; right: .55in; bottom: .28in; color: #9a7e70; font-size: 13pt; }
     h1 { color: #7b3f58; font-size: 34pt; margin: 0 0 .18in; }
     h2 { color: #1f6570; font-size: 22pt; margin: .18in 0 .12in; }
-    p, li { font-size: 18pt; line-height: 1.3; }
+    p, li { font-size: 17pt; line-height: 1.28; }
+    ul, ol { margin-top: .06in; padding-left: .32in; }
+    li { margin: .055in 0; }
     .subtitle { font-size: 21pt; color: #6b5a52; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: .34in; align-items: start; }
+    .grid.three { grid-template-columns: 1fr 1fr 1fr; }
     .card { border-radius: 14px; background: #f6e9ee; padding: .22in .28in; }
     .card.teal { background: #e5f1f0; }
     .card.gold { background: #f8efd5; }
@@ -32,123 +35,241 @@
 <body>
   <section class="slide center" data-slide="1">
     <h1>Pig City Manager</h1>
-    <p class="subtitle">A normalized MySQL database, Streamlit CRUD platform, analytics dashboard, SQL Chat, and RAG assistant</p>
+    <p class="subtitle">A normalized MySQL database and safe Streamlit application for a guinea pig town</p>
     <p><b>ITOM 6265 Database Design · Lexi Loughlin · Fall 2026</b></p>
     <div>
       <span class="metric">26 tables</span><span class="metric">37 foreign keys</span>
-      <span class="metric">MySQL 8</span><span class="metric">Streamlit + Plotly</span>
+      <span class="metric">27 CHECK constraints</span><span class="metric">12 analytical views</span>
     </div>
   </section>
 
   <section class="slide" data-slide="2">
-    <h1>Problem, users, and scope</h1>
+    <h1>The problem</h1>
     <div class="grid">
       <div class="card">
-        <h2>Business problem</h2>
-        <p>The live game stored each town as one JSON document. It worked for play, but made housing, employment, profit, resources, and history difficult to query consistently.</p>
+        <h2>Original design</h2>
+        <p>The live game stored each town as one large JSON document.</p>
+        <p>Playing worked, but joining and analyzing housing, work, resources, money, and history required parsing the whole city.</p>
       </div>
       <div class="card teal">
-        <h2>Goal</h2>
-        <p>Build a separate, fully normalized MySQL model and a safe mayor dashboard without touching production saves.</p>
-      </div>
-      <div class="card gold">
-        <h2>Users</h2>
-        <ul><li>Admins manage demo cities</li><li>Players update their own city</li><li>Mayors analyze performance and ask questions</li></ul>
-      </div>
-      <div class="card">
-        <h2>Scope</h2>
-        <p>CRUD, business analytics, SQL Chat, RAG, database explorer, deterministic sample data, ERD, and academic documentation.</p>
+        <h2>Questions JSON made difficult</h2>
+        <ul>
+          <li>Which businesses are losing money?</li>
+          <li>Which pigs are unemployed?</li>
+          <li>Which buildings are over capacity?</li>
+          <li>How did employment change over time?</li>
+        </ul>
       </div>
     </div>
   </section>
 
   <section class="slide" data-slide="3">
-    <h1>Database design</h1>
-    <div class="grid">
-      <div>
-        <h2>Seven connected domains</h2>
-        <ul>
-          <li>Players and places</li><li>Buildings and upgrades</li>
-          <li>Citizens and relationships</li><li>Businesses and work</li>
-          <li>Money and ledger</li><li>Resources and history</li><li>AI conversations and knowledge</li>
-        </ul>
-        <p class="small">DBML and PDF are generated from live MySQL metadata, so PK/FK labels and relationship lines match the DDL.</p>
+    <h1>Project goals and scope</h1>
+    <div class="grid three">
+      <div class="card">
+        <h2>Database</h2>
+        <p>Build a normalized MySQL 8 model that preserves relationships and history.</p>
       </div>
       <div class="card teal">
-        <h2>Key relationships</h2>
-        <p>A player owns cities. A city contains islands and districts. Districts contain building instances. Buildings host businesses and households. Citizens hold jobs and accounts. Businesses sell products and receive visits.</p>
-        <p><b>Cardinality:</b> 34 1:N, 3 1:1, and 5 M:N relationships resolved through link tables.</p>
+        <h2>Application</h2>
+        <p>Provide role-based CRUD, analytics, SQL Chat, RAG, and database exploration.</p>
+      </div>
+      <div class="card gold">
+        <h2>Safety</h2>
+        <p>Protect live game saves and expose AI tools only through approved, read-only views.</p>
+      </div>
+    </div>
+    <p class="small"><b>In scope:</b> academic MySQL model, deterministic sample data, and tested Streamlit features. <b>Out of scope:</b> live-town import and production deployment of additional AI features.</p>
+  </section>
+
+  <section class="slide" data-slide="4">
+    <h1>Database architecture</h1>
+    <div class="grid">
+      <div>
+        <h2>Main domains</h2>
+        <ul>
+          <li>Players and cities</li>
+          <li>Islands and districts</li>
+          <li>Building types and instances</li>
+          <li>Citizens and households</li>
+          <li>Businesses and employment</li>
+          <li>Accounts, transactions, and resources</li>
+          <li>AI conversations and knowledge documents</li>
+        </ul>
+      </div>
+      <div class="card teal">
+        <h2>Example hierarchy</h2>
+        <p><b>Player → City → Island → District → Building</b></p>
+        <p><b>Building type → Building instance → Upgrade</b></p>
+        <p><b>Citizen → Household / Job / Relationship</b></p>
       </div>
     </div>
   </section>
 
-  <section class="slide" data-slide="4">
-    <h1>Normalization and integrity</h1>
-    <table>
-      <tr><th>Decision</th><th>Implementation</th><th>Reason</th></tr>
-      <tr><td>1NF / 2NF</td><td>Catalogs separated from instances; no repeating groups</td><td>One definition for each building type, resource, or product</td></tr>
-      <tr><td>3NF</td><td>Derived capacity, revenue, profit, employment calculated in views</td><td>Avoid contradictory stored totals</td></tr>
-      <tr><td>Controlled duplication</td><td>Ledger plus current account balance; daily snapshots</td><td>Transactional overdraft checks and historical reporting</td></tr>
-      <tr><td>Integrity</td><td>FKs, UNIQUE, CHECK, bounded deletes, <code>FOR UPDATE</code></td><td>Preserve history and prevent over-capacity writes</td></tr>
-      <tr><td>Indexing</td><td>FKs plus account/day, visit/day, active-job indexes</td><td>Support the application's measured query paths</td></tr>
-    </table>
-  </section>
-
   <section class="slide" data-slide="5">
-    <h1>Streamlit architecture and roles</h1>
-    <img class="shot" src="screenshots/01-city-overview.png" alt="City overview">
-    <p class="small"><b>Navigation:</b> overview, guinea pigs, buildings, businesses, analytics, SQL Chat, RAG, database explorer. Admins can create/delete; players can read/update their own city. Protected and demo cities are enforced in core functions.</p>
+    <h1>ERD and cardinality</h1>
+    <div class="grid">
+      <div>
+        <h2>Relationship summary</h2>
+        <table>
+          <tr><th>Type</th><th>Count</th><th>Examples</th></tr>
+          <tr><td>One-to-many</td><td>34</td><td>City → District, Business → Products</td></tr>
+          <tr><td>One-to-one</td><td>3</td><td>City → Treasury, Building → Business</td></tr>
+          <tr><td>Many-to-many</td><td>5</td><td>Pig–Job, Pig–Business, City–Resource</td></tr>
+        </table>
+      </div>
+      <div class="card teal">
+        <h2>Generated documentation</h2>
+        <p>The DBML and ERD PDF are generated from live MySQL metadata.</p>
+        <p>Primary keys, foreign keys, relationship lines, and delete rules remain aligned with the submitted DDL.</p>
+      </div>
+    </div>
   </section>
 
   <section class="slide" data-slide="6">
-    <h1>CRUD with transactions</h1>
+    <h1>Normalization and integrity</h1>
+    <table>
+      <tr><th>Decision</th><th>Implementation</th><th>Reason</th></tr>
+      <tr><td>1NF / 2NF</td><td>Catalogs separated from instances</td><td>One building cost or job salary is stored once</td></tr>
+      <tr><td>3NF</td><td>Capacity, profit, and employment calculated in views</td><td>Prevents contradictory stored totals</td></tr>
+      <tr><td>Relationships</td><td>37 foreign keys with explicit delete rules</td><td>Preserves valid ownership and history</td></tr>
+      <tr><td>Integrity</td><td>27 CHECK constraints and UNIQUE rules</td><td>Prevents invalid game state</td></tr>
+      <tr><td>Performance</td><td>Foreign-key, account/day, visit/day, and active-job indexes</td><td>Supports measured application query paths</td></tr>
+    </table>
+  </section>
+
+  <section class="slide" data-slide="7">
+    <h1>LLM-assisted database design</h1>
+    <div class="grid">
+      <div class="card">
+        <h2>Process</h2>
+        <ol>
+          <li>Describe game requirements</li>
+          <li>Generate a candidate ERD and DDL</li>
+          <li>Load the schema into MySQL</li>
+          <li>Test relationships and constraints</li>
+          <li>Refine with domain decisions</li>
+        </ol>
+      </div>
+      <div class="card gold">
+        <h2>Design decisions</h2>
+        <ul>
+          <li>Rejected redundant <code>city_id</code> on buildings</li>
+          <li>Linked visits to transactions instead of duplicating spend</li>
+          <li>Used one account table with exactly-one-owner validation</li>
+          <li>Kept live game saves completely separate</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-slide="8">
+    <h1>Streamlit application and roles</h1>
+    <img class="shot" src="screenshots/01-city-overview.png" alt="City overview">
+    <p class="small">Navigation: overview, guinea pigs, buildings, businesses, analytics, SQL Chat, RAG, and database explorer. Admins manage demo cities; players can read their own city and update permitted fields.</p>
+  </section>
+
+  <section class="slide" data-slide="9">
+    <h1>Atomic CRUD transactions</h1>
     <div class="grid">
       <img src="screenshots/03-guinea-pig-create-with-sql.png" alt="Citizen create">
       <img src="screenshots/06-building-create-with-sql.png" alt="Building create">
     </div>
-    <p class="small">Citizen CRUD handles home and employment together. Building creation debits the treasury, records the transaction, and inserts the building in one transaction; a failed step rolls everything back.</p>
-  </section>
-
-  <section class="slide" data-slide="7">
-    <h1>Analytics implementation</h1>
-    <img class="shot" src="screenshots/09-analytics-businesses.png" alt="Business analytics">
-    <p class="small">Plotly charts answer which businesses are profitable, who shops where, how demand changes by day, housing occupancy, employment, resource production/consumption, and treasury movement. Day and industry controls recompute the visible evidence.</p>
-  </section>
-
-  <section class="slide" data-slide="8">
-    <h1>LLM integration: safe SQL Chat</h1>
-    <div class="grid">
-      <div class="card">
-        <h2>Pipeline</h2>
-        <ol><li>Question</li><li>Model writes one SELECT</li><li><code>sqlglot</code> validates syntax/views/functions</li><li>View rewritten with signed-in <code>city_id</code></li><li>Read-only MySQL transaction</li><li>Model explains returned rows only</li></ol>
-      </div>
-      <div class="card teal">
-        <h2>Security</h2>
-        <p>No DML, DDL, CTE shadowing, unsafe functions, locks, system tables, cross-city reads, or arbitrary column access. Rate limits, timeouts, row caps, and a separate SELECT-only account add independent barriers.</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="slide" data-slide="9">
-    <h1>LLM integration: cited RAG</h1>
-    <img class="shot" src="screenshots/13-knowledge-base-index.png" alt="Knowledge assistant">
-    <p class="small">Verified Markdown is chunked by headings, embedded into ChromaDB, and versioned in MySQL by content hash. Retrieval uses a similarity threshold; the model answers only from numbered passages and citations. Secrets remain in ignored <code>.env</code> files.</p>
+    <p class="small">Citizen CRUD handles home and employment together. Building construction inserts the building, records the expense, and updates the treasury in one transaction.</p>
   </section>
 
   <section class="slide" data-slide="10">
-    <h1>Results, validation, and next steps</h1>
+    <h1>Role-based permission enforcement</h1>
+    <div class="grid">
+      <img src="screenshots/12-player-role-cannot-delete.png" alt="Player deletion restriction">
+      <div class="card teal">
+        <h2>Three enforcement layers</h2>
+        <ol>
+          <li>Interface shows permitted actions</li>
+          <li>Python functions verify role and city ownership</li>
+          <li>Database account and checks limit actual operations</li>
+        </ol>
+        <p>Protected cities remain read-only. Demo cities allow classroom demonstrations without damaging the protected sample city.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-slide="11">
+    <h1>Analytics implementation</h1>
+    <img class="shot" src="screenshots/09-analytics-businesses.png" alt="Business analytics">
+    <p class="small">Plotly charts show profitability, population, employment, housing, resources, and treasury movement. Day and industry filters recompute the evidence from SQL views.</p>
+  </section>
+
+  <section class="slide" data-slide="12">
+    <h1>Safe SQL Chat</h1>
+    <div class="grid">
+      <div class="card">
+        <h2>Pipeline</h2>
+        <ol>
+          <li>User asks a question</li>
+          <li>Model writes one <code>SELECT</code></li>
+          <li><code>sqlglot</code> validates syntax and views</li>
+          <li>City ownership is applied by the application</li>
+          <li>SELECT-only account executes the query</li>
+          <li>Model explains returned rows only</li>
+        </ol>
+      </div>
+      <div class="card teal">
+        <h2>Rejected operations</h2>
+        <p>DML, DDL, unsafe functions, system tables, CTE shadowing, locks, cross-city reads, and arbitrary raw-table access.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-slide="13">
+    <h1>Cited RAG knowledge assistant</h1>
+    <img class="shot" src="screenshots/13-knowledge-base-index.png" alt="Knowledge assistant">
+    <p class="small">Verified Markdown is divided into passages, embedded with ChromaDB, and indexed by content hash. The model answers only from retrieved passages and cites its evidence.</p>
+  </section>
+
+  <section class="slide" data-slide="14">
+    <h1>Live demonstration</h1>
+    <div class="grid">
+      <div class="card">
+        <h2>Application flow</h2>
+        <ol>
+          <li>Sign in</li>
+          <li>Select a demo city</li>
+          <li>Review city metrics</li>
+          <li>Create or update a pig</li>
+          <li>Construct or upgrade a building</li>
+          <li>Review analytics</li>
+        </ol>
+      </div>
+      <div class="card gold">
+        <h2>AI questions</h2>
+        <p><b>“Which businesses are losing money?”</b></p>
+        <p><b>“Which guinea pigs are unemployed?”</b></p>
+        <p><b>“How has population changed over time?”</b></p>
+        <p class="small">For RAG: ask a question about Pig City mechanics and show the citations.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-slide="15">
+    <h1>Results and next steps</h1>
     <div class="grid">
       <div class="card gold">
         <h2>Verified</h2>
-        <ul><li>52 Python tests passed in the latest local run</li><li>33 MySQL integration tests skipped without a local server</li><li>12 Python subtests passed</li><li>DML regeneration is byte-identical</li><li>ERD is generated from schema metadata</li></ul>
+        <ul>
+          <li>26-table MySQL schema</li>
+          <li>37 foreign keys and 27 checks</li>
+          <li>81 pytest tests passing in the latest audit</li>
+          <li>Atomic CRUD and role boundaries</li>
+          <li>SQL Chat and cited RAG implemented</li>
+        </ul>
       </div>
       <div class="card teal">
-        <h2>What was learned</h2>
-        <p>Database permissions and validation must enforce trust boundaries independently of the model. Honest “no evidence” answers are as important as fluent answers. Deterministic sample generation exposes accounting and referential errors early.</p>
+        <h2>Lessons and next steps</h2>
+        <p>Database permissions must work independently of the AI. “No evidence” answers are safer than plausible guesses.</p>
+        <p>Next: authorized real-town import, budgets, taxes, markets, supply chains, and owner-scoped production analytics.</p>
       </div>
     </div>
-    <h2>Next</h2>
-    <p>Load a real exported town, add taxes/budgets and market data, and expand owner-scoped production analytics.</p>
   </section>
 </body>
 </html>

@@ -3364,8 +3364,8 @@ const PigHospital = window.PigHospital || null;
     $('wheekPrev').addEventListener('click', () => { day = Math.max(1, day - 1); render(); }); $('wheekNext').addEventListener('click', () => { day = Math.min(latest, day + 1); render(); });
     $('wheekBox').addEventListener('click', e => { if (e.target === $('wheekBox')) close(); });
     $('wheekBox').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
-    setInterval(refreshDot, 5000);
-    return { open, close, render, refreshDot };
+    const wheekDotInterval = setInterval(refreshDot, 5000);
+    return { open, close, render, refreshDot, cleanup: () => clearInterval(wheekDotInterval) };
   })();
   function closeFamily() { if ($('famBox').hidden) return; $('famBox').hidden = true; paused = famPrevPause; famPrevPause = null; }
   $('famClose').addEventListener('click', closeFamily);
@@ -3374,6 +3374,7 @@ const PigHospital = window.PigHospital || null;
 
   // ---------- Hay Harvest Mini-game ----------
   let minigameLastPlay = 0;
+  let currentHayLoop = null;
   const MINIGAME_COOLDOWN = 24 * 60 * 60 * 1000; // 24 hours
   const MAX_HAY = 15;
   const GAME_DURATION = 30;
@@ -3398,6 +3399,7 @@ const PigHospital = window.PigHospital || null;
       toast('You already played today! Come back tomorrow.');
       return;
     }
+    if (currentHayLoop) clearInterval(currentHayLoop);
     $('minigameOverlay').hidden = false;
     $('startBtn').disabled = true;
     gameState.running = true;
@@ -3416,11 +3418,11 @@ const PigHospital = window.PigHospital || null;
       });
     }
 
-    const gameLoop = setInterval(() => {
-      if (!gameState.running) { clearInterval(gameLoop); return; }
+    currentHayLoop = setInterval(() => {
+      if (!gameState.running) { clearInterval(currentHayLoop); currentHayLoop = null; return; }
       gameState.time -= 0.016;
       if (gameState.time <= 0) {
-        endHayHarvest(gameLoop);
+        endHayHarvest();
         return;
       }
       updateHayGame();
@@ -3482,10 +3484,10 @@ const PigHospital = window.PigHospital || null;
     }
   }
 
-  function endHayHarvest(gameLoop) {
+  function endHayHarvest() {
     gameState.running = false;
     gameState.gameCanvas.removeEventListener('click', collectHay);
-    clearInterval(gameLoop);
+    if (currentHayLoop) { clearInterval(currentHayLoop); currentHayLoop = null; }
     const reward = Math.round(gameState.score * (HAY_REWARD / MAX_HAY));
     
     if (reward > 0) {
@@ -3503,6 +3505,8 @@ const PigHospital = window.PigHospital || null;
   $('startBtn').addEventListener('click', startHayHarvest);
   $('closeBtn').addEventListener('click', () => {
     gameState.running = false;
+    if (currentHayLoop) { clearInterval(currentHayLoop); currentHayLoop = null; }
+    gameState.gameCanvas.removeEventListener('click', collectHay);
     $('minigameOverlay').hidden = true;
     selBld = null;
     renderBld();
@@ -3511,6 +3515,8 @@ const PigHospital = window.PigHospital || null;
   // ---------- Roller Coaster Mini-game ----------
   let rollerPlaysLeft = 3;
   let rollerLastReset = 0;
+  let currentRollerLoop = null;
+  let rollerEventHandlers = { start: null, end: null };
   const ROLLER_COOLDOWN = 12 * 60 * 60 * 1000; // 12 hours between reset
   const ROLLER_REWARD = 75;
   const ROLLER_PENALTY = 20;
@@ -3542,6 +3548,8 @@ const PigHospital = window.PigHospital || null;
       toast(`No plays left! Come back in ${timeLeft}h.`);
       return;
     }
+    if (currentRollerLoop) clearInterval(currentRollerLoop);
+    cleanupRollerEventListeners();
     
     $('minigameOverlay').hidden = false;
     rollerState.running = true;
@@ -3554,8 +3562,8 @@ const PigHospital = window.PigHospital || null;
     const canvas = rollerState.gameCanvas;
     const ctx = rollerState.gameCtx;
 
-    const gameLoop = setInterval(() => {
-      if (!rollerState.running) { clearInterval(gameLoop); return; }
+    currentRollerLoop = setInterval(() => {
+      if (!rollerState.running) { clearInterval(currentRollerLoop); currentRollerLoop = null; return; }
       rollerState.time += 0.016;
       
       // Pressure decreases over time if not holding
@@ -3564,7 +3572,7 @@ const PigHospital = window.PigHospital || null;
       }
       
       if (rollerState.time >= rollerState.maxTime) {
-        endRollerCoaster(gameLoop);
+        endRollerCoaster();
         return;
       }
       
@@ -3572,18 +3580,22 @@ const PigHospital = window.PigHospital || null;
     }, 16);
 
     // Mouse/touch hold for pressure
-    const handleStart = () => { rollerState.holding = true; sfx('tap'); };
-    const handleEnd = () => { rollerState.holding = false; };
-    canvas.addEventListener('pointerdown', handleStart);
-    canvas.addEventListener('pointerup', handleEnd);
-    canvas.addEventListener('pointerleave', handleEnd);
-
-    $('minigameOverlay').addEventListener('close-game', () => {
-      clearInterval(gameLoop);
-      canvas.removeEventListener('pointerdown', handleStart);
-      canvas.removeEventListener('pointerup', handleEnd);
-      canvas.removeEventListener('pointerleave', handleEnd);
-    });
+    rollerEventHandlers.start = () => { rollerState.holding = true; sfx('tap'); };
+    rollerEventHandlers.end = () => { rollerState.holding = false; };
+    canvas.addEventListener('pointerdown', rollerEventHandlers.start);
+    canvas.addEventListener('pointerup', rollerEventHandlers.end);
+    canvas.addEventListener('pointerleave', rollerEventHandlers.end);
+  }
+  
+  function cleanupRollerEventListeners() {
+    const canvas = rollerState.gameCanvas;
+    if (canvas && rollerEventHandlers.start && rollerEventHandlers.end) {
+      canvas.removeEventListener('pointerdown', rollerEventHandlers.start);
+      canvas.removeEventListener('pointerup', rollerEventHandlers.end);
+      canvas.removeEventListener('pointerleave', rollerEventHandlers.end);
+      rollerEventHandlers.start = null;
+      rollerEventHandlers.end = null;
+    }
   }
 
   function renderRollerGame(ctx, canvas) {
@@ -3729,9 +3741,10 @@ const PigHospital = window.PigHospital || null;
     }
   }
 
-  function endRollerCoaster(gameLoop) {
+  function endRollerCoaster() {
     rollerState.running = false;
-    clearInterval(gameLoop);
+    if (currentRollerLoop) { clearInterval(currentRollerLoop); currentRollerLoop = null; }
+    cleanupRollerEventListeners();
 
     if (rollerState.success) {
       G.coins += ROLLER_REWARD;
