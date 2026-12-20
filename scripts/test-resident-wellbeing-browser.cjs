@@ -29,7 +29,7 @@ app.whenReady().then(async () => {
       }
       const file = path.resolve(root, '.' + (url.pathname === '/' ? '/index.html' : url.pathname));
       if (!file.startsWith(root + path.sep) || !fs.existsSync(file)) { res.writeHead(404); return res.end(); }
-      const types = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.m4a': 'audio/mp4'};
+      const types = {'.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.m4a': 'audio/mp4'};
       res.setHeader('Content-Type', types[path.extname(file)] || 'application/octet-stream');
       let body = fs.readFileSync(file);
       if (url.pathname === '/' && firstPage) {

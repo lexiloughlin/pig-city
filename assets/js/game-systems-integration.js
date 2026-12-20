@@ -24,32 +24,31 @@ const GameSystemsIntegration = {
       GameSystems.initPigRelationships(pig);
     }
 
-    // Reset challenges if new day (pass pigs for tier-aware rewards)
+    // Reset challenges if new day
     if (!town.challenges.lastDailyReset) {
-      GameSystems.resetDailyChallenges(town, town.pigs);
+      GameSystems.resetDailyChallenges(town);
     } else {
       const lastReset = new Date(town.challenges.lastDailyReset);
       const today = new Date();
       if (lastReset.toDateString() !== today.toDateString()) {
-        GameSystems.resetDailyChallenges(town, town.pigs);
+        GameSystems.resetDailyChallenges(town);
       }
     }
   },
 
   // Called every tick from the main game loop
-  update(town, pigs, deltaSeconds, controlledPig = null) {
-    const simulated = controlledPig ? pigs.filter(pig => pig !== controlledPig) : pigs;
+  update(town, pigs, deltaSeconds) {
     // Update pig needs
-    for (const pig of simulated) {
+    for (const pig of pigs) {
       GameSystems.updatePigNeeds(pig, deltaSeconds);
       GameSystems.decayRelationships(pig, deltaSeconds);
-      GameSystems.updateSocialInteractions(pig, simulated, deltaSeconds);
+      GameSystems.updateSocialInteractions(pig, pigs, deltaSeconds);
     }
 
     // Check for random events (approximately once per day)
     if (town.nextEventTime && Date.now() > town.nextEventTime) {
       const event = GameSystems.selectRandomEvent();
-      GameSystems.triggerRandomEvent(town, simulated, event);
+      GameSystems.triggerRandomEvent(town, pigs, event);
       this.notify(`${event.name}: ${event.desc}`);
       town.nextEventTime = Date.now() + (3600 + Math.random() * 3600) * 1000;
     }
@@ -64,9 +63,6 @@ const GameSystemsIntegration = {
     const achievement = GameSystems.checkAchievements(town, pigs);
     if (achievement) {
       this.notify(`🏆 Achievement Unlocked: ${achievement.achievement.name}`);
-      if (achievement.coinMessage) {
-        this.notify(achievement.coinMessage);
-      }
     }
   },
 
@@ -144,10 +140,10 @@ const GameSystemsIntegration = {
 
   // Progress a challenge and award coins if complete
   progressChallenge(town, challengeId) {
-    const result = GameSystems.progressChallenge(town, town.pigs, challengeId, 1);
-    if (result && result.coins > 0) {
-      if (result.message) this.notify(result.message);
-      return result.coins;
+    const reward = GameSystems.progressChallenge(town, challengeId, 1);
+    if (reward > 0) {
+      town.coins = (town.coins || 0) + reward;
+      return reward;
     }
     return 0;
   },
