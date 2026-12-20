@@ -33,6 +33,7 @@
           <div class="menu" id="gamesMenu">
             <button class="btn ghost" id="gamesMenuBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="gamesMenuList">🎮 Games</button>
             <div class="menu-list" id="gamesMenuList" hidden>
+              <button class="btn ghost" id="harvestOpen">Home for the Harvest</button>
               <button class="btn ghost" id="playtimeCenter">Mini-Games</button>
               <button class="btn ghost" id="playtimeInventory">Playtime Inventory</button>
             </div>
@@ -500,6 +501,11 @@
 <script src="assets/cloud.js"></script>
 <script src="assets/js/app-shell.js"></script>
 <script src="assets/js/assistant-ui.js"></script>
+<dialog id="harvestDialog" aria-label="Home for the Harvest">
+  <button id="harvestExit" class="btn ghost">← Return to Pig City</button>
+  <iframe id="harvestStory" title="Home for the Harvest story game"></iframe>
+</dialog>
+<script src="assets/js/harvest-launcher.js"></script>
 <script src="assets/js/mobile-controls.js"></script>
 </body>
 </html>
