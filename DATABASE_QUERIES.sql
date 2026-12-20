@@ -77,6 +77,39 @@ select h.town_id, h.need_key, h.status, h.game_day, h.population, h.have_units, 
 from public.gameplay_city_need_history h
 order by h.town_id, h.need_key, h.game_time;
 
+-- City Development Pathway (migrations 20261207010000-010600; applied to the hosted project 2026-12-06).
+-- Per-town rows appear after the game update is published and a signed-in town has saved.
+-- Rows exist only for cloud towns saved by a version of the game that has the City Journey.
+
+-- Where each of my towns stands.
+select town_name, mode, city_level, level_name, stage_name, verified_level,
+       development_xp, next_level_name, next_level_xp, levels_completed, reward_coins_claimed
+from public.city_progression_overview
+order by city_level desc, town_name;
+
+-- Where a town's development XP came from, by branch and source.
+-- Row-level security limits this to the signed-in player's towns; add "where x.town_id = '<town uuid>'" for one town.
+select x.town_id, coalesce(b.name, 'General') as branch, x.source_name, x.mark, x.xp
+from public.city_xp_by_source x
+left join public.city_development_branches b on b.branch_key = x.branch_key
+order by x.town_id, x.xp desc;
+
+-- Level history: when each level was completed and whether the saved town supported it.
+select c.town_id, c.level_number, d.name, c.source, c.verification, c.game_day, c.completed_at, r.amount as coins
+from public.city_level_completions c
+join public.city_level_definitions d on d.level_number = c.level_number
+left join public.city_reward_claims r on r.town_id = c.town_id and r.level_number = c.level_number and r.reward_kind = 'coins'
+order by c.town_id, c.level_number;
+
+-- The pathway itself: objectives and unlock counts per level (reference data).
+select d.level_number, d.name, d.status, d.xp_required,
+       (select count(*) from public.city_level_requirements q where q.level_number = d.level_number) as objectives,
+       (select count(*) from public.city_unlockables u where u.level_number = d.level_number) as unlocks
+from public.city_level_definitions d
+order by d.level_number;
+
+-- Gap: there is no account-level player progression and no business reputation table.
+
 -- Run the following reports after 20261126020013_normalize_town_citizens_and_resources
 -- is installed. The owner joins retain explicit scope for connectors and scripts.
 -- These records describe the accepted cloud checkpoint only.

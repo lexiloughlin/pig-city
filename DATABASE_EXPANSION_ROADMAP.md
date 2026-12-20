@@ -44,6 +44,9 @@ See [Database migration history](DATABASE_MIGRATION_HISTORY.md) for actual imple
 | Agriculture, manufacturing, supply chains, utilities, renewable energy, climate and international trade | Resource units, inventory movements, production inputs/outputs, environmental observations, supply agreements, transport and import/export transactions. |
 | Corporate finance, commodity exchanges, banking, stock markets, insurance, real estate, taxation, government and forecasting | Exact ledger, company and property ownership, accounts and portfolios, taxable events, debts and claims, observed prices, valuations and historic statements. |
 | Neighborhoods, public transit, islands, airports, tourism, entertainment, art and space | Town geography, facilities, routes, operators, visitors, vendors and transactions. Keep travel animation transient. |
+| City Development Pathway levels 11–50 | Levels 11–20: balance and activate (objectives already map to existing systems). Levels 21–50: each waits for the domain named in `city_level_definitions.waits_for`. The migrations are deployed (2026-12-06); the game code still has to be merged into `main`. Account-level player progression (1–100) and business reputation need their own definitions and event identities; neither is started. |
 | Advanced progression, player-created content, multiplayer and business analytics | Shared identity and permissions, versioned definitions, achievement and XP event IDs, content ownership, attributable actions, concurrency controls and secure reporting views. |
 
 A future dependency group describes a relationship to design when funded by an actual feature. It does not create schema ahead of gameplay.
+
+Commuter Town is implemented in the expansion branch with a separate rules-v2 migration. Ship after the Levels 1–10 release and hosted save/restore check. Level 12 remains a preview.

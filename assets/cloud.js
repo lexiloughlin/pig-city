@@ -211,6 +211,7 @@
     if (leaving || user?.id !== owner) return;
     setLink({ user: owner, town: data.id, version: data.version });
     window.PigAccount?.townSaved?.(owner, data.id, state);
+    window.PigCityJourney?.cloudSaved?.({ client: sb, userId: owner, townId: data.id, version: data.version }); // city progression record
     lastSent = text; savedAt = Date.now(); status = ''; clearRetry(); render();
     if (T.tracking) T.tracking.sync();
     T.toast('☁️ Your town is saved in the cloud!');
@@ -325,6 +326,7 @@
       }
       setLink({ ...expected, version: data });
       window.PigAccount?.townSaved?.(expected.user, expected.town, state);
+      window.PigCityJourney?.cloudSaved?.({ client: sb, userId: expected.user, townId: expected.town, version: data }); // city progression record
       lastSent = text; savedAt = Date.now(); status = ''; clearRetry();
       render(); if (T.tracking) T.tracking.sync();
     } catch (e) { if (linkIsCurrent(expected) && !leaving) fail(e); } finally { busy = false; }

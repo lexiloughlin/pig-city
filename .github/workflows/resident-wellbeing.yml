@@ -32,3 +32,43 @@ jobs:
           npm run test:wellbeing:browser
           npm run test:simulation:browser
           npm run test:tracking:browser
+
+      - name: City Journey in Electron
+        run: npm run test:progression:browser
+  commuter-mac:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Install isolated browser test dependencies
+        run: |
+          npm install --prefix "$RUNNER_TEMP/commuter-tools" playwright@1.60.0 selenium-webdriver@4.32.0 @electric-sql/pglite@0.5.17
+          echo "NODE_PATH=$RUNNER_TEMP/commuter-tools/node_modules" >> "$GITHUB_ENV"
+      - name: Chrome, SQL and cloud save regressions
+        env:
+          PIGCITY_CHROME: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+        run: |
+          node -e "require('playwright'); require('@electric-sql/pglite')"
+          npm run test:progression
+          npm run test:progression:chrome
+          npm run test:progression:cloud
+      - name: Safari resident assignment, reward and reload
+        if: "!cancelled()"
+        run: |
+          sudo safaridriver --enable
+          python3 -m http.server 8765 --bind 127.0.0.1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          node scripts/test-commuter-mac.cjs safari http://127.0.0.1:8765
+      - name: Packaged Mac app assignment, reward and relaunch
+        if: "!cancelled()"
+        run: |
+          npx --no-install electron-builder --config build/electron-builder.dev.yml --mac dir
+          binary=$(find dist/dev -path '*/Pig City Dev.app/Contents/MacOS/Pig City Dev' -type f -print -quit)
+          test -n "$binary"
+          node scripts/test-commuter-mac.cjs packaged "$PWD/$binary"

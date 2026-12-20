@@ -154,26 +154,6 @@ Current resident directory, projected from the `pigs` array. The town-scoped `ci
 
 **Retention.** Current rows are removed when the resident is absent from the accepted checkpoint or the owning town is deleted. Save history remains in `town_versions` and separate historical observations remain in `gameplay_events`. This projection does not record birth or departure events.
 
-### `town_buildings`
-
-Current tracked building instances projected from the accepted `towns.state` checkpoint. The migration is checked in and tested on disposable PostgreSQL through PGlite; it has not been applied to staging or production. It is a read model, not an authoritative property registry, construction ledger, or source for historic costs.
-
-| Columns | SQL type | Nullable | Default or range |
-| --- | --- | --- | --- |
-| `town_id` | `uuid` | No | FK to `public.towns(id)` with cascade delete |
-| `tracking_id` | `uuid` | No | Existing checkpoint identity; no database identity is fabricated |
-| `building_type` | `text` | No | 1–100 characters |
-| `map` | `text` | No | `home`, `city` or `park` |
-| `x`, `y` | `numeric` | No | Within JavaScript's safe integer magnitude |
-| `level` | `integer` | No | 1–1000; missing or invalid values project as level 1 |
-| `rotation` | `smallint` | Yes | 0–3 |
-| `district_id` | `bigint` | Yes | Checkpoint reference only; no relational district FK |
-| `created_at`, `updated_at` | `timestamptz` | No | `now()`; update only when projected values change |
-
-**Keys and access.** Primary key `(town_id, tracking_id)` and index `(town_id, map, building_type)`. RLS scopes authenticated SELECT to the owner of the parent cloud town. Anonymous access and direct client writes are revoked. Duplicate tracking UUIDs in a checkpoint use the first valid occurrence in home/city/park order.
-
-**Projection and retention.** The trigger and initial backfill read `buildings`, `city` and `park.rides` from accepted checkpoints in the same transaction. Rows without a valid existing tracking UUID or usable type and coordinates are omitted; loading an old cloud checkpoint through the game may assign its existing deterministic tracking ID, which is projected after a later accepted save. Rows absent from the latest usable checkpoint are removed. Checkpoint history remains in `town_versions`; existing observations remain in `gameplay_events`. No construction date, cost, ownership, island relation, or demolition event is inferred.
-
 ### `town_resource_balances`
 
 Observed town-wide stock from the checkpoint. Numeric quantities preserve the fractional precision submitted with the save. Missing, invalid and negative resource values do not produce rows. This is neither an independently writable inventory nor a balanced ledger.
@@ -193,156 +173,7 @@ Observed town-wide stock from the checkpoint. Numeric quantities preserve the fr
 
 Invoker-rights reporting view with `town_id uuid`, `resident_count bigint`, `average_happiness numeric` and `average_health numeric`. A town with no projected residents has no row. Averages omit invalid or unknown measurements and are null when none are valid. Authenticated callers see only the underlying citizen rows allowed by RLS.
 
-### Clover Coast projection tables (`20261208064000`, checked in only)
-
-- `location_definitions`: versioned shared location definitions. Columns are `code text PRIMARY KEY`, `name text NOT NULL`, `category text NOT NULL`, `version integer NOT NULL`, `required_building_types text[] NOT NULL`, `is_active boolean NOT NULL`, plus creation/update timestamps.
-- `town_locations`: one accepted island instance per `(town_id, map, location_id)`. It stores a stable optional `tracking_id uuid`, `definition_code`, name, coordinates and dimensions. The cloud `town_id` is a foreign key; RLS exposes only owned towns. `location_id` remains town-local for compatibility with existing saves.
-- `town_location_buildings`: current Clover Coast buildings keyed by `(town_id, map, location_id, building_key)`. It stores stable tracking UUID, type, coordinates, level 1–3, projected cumulative revenue and customer count. A foreign key scopes the row to its projected location; ordinary clients cannot write.
-- `town_location_tourism_events`: idempotent derived history keyed by `(player_id, event_id)`. A trigger on the existing `gameplay_events` append path records `location_built`, `tourism_visit` and `customer_payment` rows with game time, wall-clock time, location UUID and observed amount. It references `auth.users` and optionally the cloud town.
-
-### Corporate tower tables (`20261208070000`, checked in only)
-
-- `corporate_tower_definitions`: static catalogue, one row per tower. Columns: `code text PRIMARY KEY` (`^[a-z]{3,30}$`), `building_type text NOT NULL UNIQUE` (must equal `'ct_' || code`), `name text`, `sector text` (checked list), `silhouette text` (glass, setback, twin, slant, spire, brick, round, stepped, dome), `floors integer` (3–40), `build_cost integer`, `job_title`, `job_pay`, `job_every`, `job_slots integer[3]` (non-decreasing, 1–12 per level), `main_color`/`accent_color` (`#rrggbb`), `interior_wall`/`interior_floor` smallint 0–9, `sort_order integer UNIQUE`, `version integer`, `is_active boolean`, `created_at`/`updated_at timestamptz`. RLS: authenticated users read active rows; no client writes. Mirrors `assets/js/corporate-towers.js`; a test fails if they drift.
-- `town_corporate_towers` (view, `security_invoker`): joins `town_buildings` to the catalogue for the signed-in owner's towns: tower code and name, sector, silhouette, floors, job title, job slots at the building's level, map, coordinates, level, rotation and timestamps. It is derived, never a stored total.
-- `town_location_tourism_history`: invoker-rights read view over the owner-scoped tourism event table.
-
-The accepted `towns.state` checkpoint remains the only gameplay write authority. The projection never manufactures an opening sale or a financial posting.
-
 The helpers in `pigcity_private` validate numeric checkpoint values, project accepted snapshots, and bridge the existing save trigger to the projection. The schema and functions are unavailable to ordinary API roles.
-
-## Market purchase ledger (local migration only)
-
-The following objects are defined by the checked-in [`20261208063000_market_purchase_ledger.sql`](supabase/migrations/20261208063000_market_purchase_ledger.sql). The migration passed the disposable PGlite suite but is not deployed. The RPC is not connected to the Market UI, offline purchase intents are not synchronized, and the legacy whole-checkpoint save still accepts client balance changes. This is the first narrow economic operation, not a complete or authoritative town ledger.
-
-### `town_accounts` and `pigcity_private.economy_account_definitions`
-
-The checked-in [`20261208064000_town_account_registry.sql`](supabase/migrations/20261208064000_town_account_registry.sql) adds town-scoped account identities for ledger postings. It is PGlite tested, not deployed, and does not store balances or change the checkpoint's write authority.
-
-`public.town_accounts` has:
-
-| Columns | SQL type | Nullable | Default or range |
-| --- | --- | --- | --- |
-| `town_id` | `uuid` | No | FK to `towns(id)` with `ON DELETE CASCADE` |
-| `account_code` | `text` | No | FK to the private account definition |
-| `owner_kind` | `text` | No | `town`, `system`, `resident` or `business`; must match its definition |
-| `owner_key` | `text` | No | 1–160 characters; town accounts use their own town UUID, system accounts use their account code |
-| `currency_code` | `text` | No | Currently `coin`; must match its definition |
-| `created_at` | `timestamptz` | No | `clock_timestamp()` |
-
-**Keys and access.** Primary key `(town_id, account_code)`, composite FK `(account_code, owner_kind, currency_code)` to the account definition, and index `(town_id, owner_kind, owner_key)`. Authenticated owners have SELECT through RLS; anonymous callers and ordinary client writes are denied. A trigger seeds the active town/system account identities for each new town, and the migration backfills existing towns.
-
-`pigcity_private.economy_account_definitions` contains the server-owned `account_code`, `owner_kind`, `currency_code`, `active` flag and description. It has a primary key on `account_code`, unique `(account_code, owner_kind, currency_code)`, and no access for `public`, `anon` or `authenticated`. The initial definitions are `town_wallet`, `market_supplier` and `checkpoint_restore_adjustment`.
-
-The migration adds a restrictive composite FK from `town_ledger_entries(town_id, account_code)` to `town_accounts`, so a posting cannot reference an unregistered account. The registry identifies accounts only; current balances, opening-value reconciliation, resident/business account backfill, and a complete set of source-specific commands remain future work.
-
-### `town_ledger_transactions`
-
-Idempotent receipts for the first validated market purchase operation and explicit balance adjustments made when restoring a checkpoint after at least one ledger transaction. No historic purchases or missing checkpoint deltas are inferred.
-
-| Columns | SQL type | Nullable | Default or range |
-| --- | --- | --- | --- |
-| `town_id`, `transaction_id` | `uuid` | No | Town-scoped composite primary key; transaction ID defaults to `gen_random_uuid()` |
-| `operation_id` | `uuid` | No | Unique within a town; retry identity |
-| `actor_id` | `uuid` | Yes | FK to `auth.users(id)` with `ON DELETE SET NULL`; required for market purchases |
-| `kind` | `text` | No | `market_purchase` or `checkpoint_restore_adjustment` |
-| `product_code` | `text` | Yes | Required only for market purchases |
-| `resource` | `text` | Yes | `hay`, `water` or `veg`; required only for purchases |
-| `quantity`, `amount` | `numeric` | Yes | Positive finite resource quantity and coin price; required only for purchases |
-| `ruleset_version` | `integer` | No | Positive |
-| `expected_version`, `result_version` | `integer` | No | Expected revision positive; result must be greater |
-| `simulation_time` | `numeric` | Yes | Nonnegative and less than 10^15 |
-| `occurred_at`, `recorded_at` | `timestamptz` | No | `clock_timestamp()` |
-| `receipt` | `jsonb` | No | Object containing the operation result and applicable restore deltas |
-
-**Keys and access.** Primary key `(town_id, transaction_id)`, unique `(town_id, operation_id)`, FK to `towns(id)` with cascade delete, and index `(town_id, occurred_at DESC)`. Authenticated owners can read through RLS; ordinary clients cannot insert, update or delete.
-
-### `town_ledger_entries`
-
-Exact coin postings attached to a ledger transaction. The purchase and restore RPC paths insert offsetting entries; there is no cross-row constraint enforcing balance for privileged direct writes.
-
-| Columns | SQL type | Nullable | Default or range |
-| --- | --- | --- | --- |
-| `town_id`, `transaction_id` | `uuid` | No | Composite FK to `town_ledger_transactions`; cascade delete |
-| `line_number` | `smallint` | No | Positive |
-| `account_code` | `text` | No | `town_wallet`, `market_supplier` or `checkpoint_restore_adjustment` |
-| `amount` | `numeric` | No | Finite and nonzero; debit/credit sign is preserved |
-| `created_at` | `timestamptz` | No | `clock_timestamp()` |
-
-**Keys and access.** Primary key `(town_id, transaction_id, line_number)`, index `(town_id, account_code, created_at)`, owner-only authenticated SELECT, no ordinary client writes.
-
-### `town_resource_movements`
-
-Resource quantity changes tied to a ledger transaction. Sources and destinations identify market supply, town stock, or a checkpoint restore adjustment.
-
-| Columns | SQL type | Nullable | Default or range |
-| --- | --- | --- | --- |
-| `town_id`, `transaction_id` | `uuid` | No | Composite FK to `town_ledger_transactions`; cascade delete |
-| `line_number` | `smallint` | No | Positive |
-| `resource` | `text` | No | `hay`, `water` or `veg` |
-| `quantity` | `numeric` | No | Positive finite amount |
-| `source`, `destination` | `text` | No | `market_supply`, `town_stock` or `checkpoint_restore_adjustment`; must differ |
-| `simulation_time` | `numeric` | Yes | Nonnegative and less than 10^15 |
-| `occurred_at` | `timestamptz` | No | `clock_timestamp()` |
-
-**Keys and access.** Primary key `(town_id, transaction_id, line_number)`, index `(town_id, resource, occurred_at DESC)`, owner-only authenticated SELECT, no ordinary client writes.
-
-### `pigcity_private.market_supply_catalog`
-
-Server-owned, non-public price catalog seeded with the current Market button bundles: 5 hay for 10 coins, 5 water for 6, and 3 vegetables for 12. Each row has a stable `product_code`, resource, positive whole-number quantity and price, positive `ruleset_version`, and `active` flag. Direct access is revoked from `public`, `anon`, and `authenticated`; pricing is read only by the purchase RPC.
-
-### `purchase_town_market_supply`
-
-Authenticated-only `SECURITY DEFINER` RPC with a fixed empty search path. It validates the caller-owned cloud town, expected save revision, idempotency key, server catalog product, available projected coins and supported numeric bounds. One transaction updates the versioned checkpoint and writes a receipt, balanced coin entries, and a resource movement. Identical retries return the saved receipt; altered payloads, stale versions, insufficient funds, invalid products, and non-owner access fail explicitly. Local gameplay remains unchanged until client/offline synchronization and all legacy balance writers have a safe transition.
-
-The private restore trigger compares only the immediate pre-restore checkpoint with the restored version and records nonzero coin/resource deltas if ledger history already exists. It does not fabricate earlier purchase history. The checked-in restore routine validates checkpoint shape; omitted or nonnumeric values are not interpreted as zero-flow evidence.
-
-## Assistant objects
-
-The RAG definitions below are in [the assistant migration](supabase/migrations/20261208043100_rag_assistant.sql). The SQL Chat RPC is in [the following migration](supabase/migrations/20261208050000_sql_chat_reports.sql). Both migrations are applied to staging and production. The production corpus is indexed from the 13-source allowlist; live retrieval and signed-in ownership checks remain to be verified.
-
-### `pigcity_knowledge_chunks`
-
-Curated, public gameplay and database documentation passages for full-text retrieval. It contains no player or town data. The indexer replaces a source's chunks in one transaction. Raw table access is revoked; documentation search is exposed through `search_pigcity_knowledge` to `anon` and `authenticated`.
-
-| Columns | SQL type | Nullable | Default or range |
-| --- | --- | --- | --- |
-| `source_path` | `text` | No | Curated `docs/` Markdown or root documentation/SQL path |
-| `chunk_index` | `integer` | No | Nonnegative source-local order |
-| `heading` | `text` | No | 1–160 characters |
-| `content` | `text` | No | 1–6,000 characters |
-| `search_vector` | `tsvector` | No | Generated from heading/content with English stemming |
-| `indexed_at` | `timestamptz` | No | `now()` |
-
-**Keys and indexes.** Primary key `(source_path, chunk_index)`, GIN index `pigcity_knowledge_chunks_search`.
-
-**Ownership and retention.** Public curated content, not town-owned. Replace a source when re-indexed; no player conversation history is stored.
-
-**Deployment status.** Production schema and RPCs are installed, and the 13-source allowlist has been indexed. Verify live retrieval and owner-scoped town context before enabling the feature.
-
-### `pigcity_assistant_rate_limits`
-
-Internal quota buckets used by the Edge Function. `subject_hash` is an HMAC of either an authenticated user ID or the request's observed client IP; the raw IP and user ID are not stored in this table.
-
-| Columns | SQL type | Nullable | Default or range |
-| --- | --- | --- | --- |
-| `subject_hash` | `text` | No | 64 lowercase hexadecimal characters; primary key |
-| `window_started_at` | `timestamptz` | No | Set by the quota RPC |
-| `request_count` | `integer` | No | Positive |
-| `updated_at` | `timestamptz` | No | `now()` |
-
-**Indexes and access.** Primary key and `pigcity_assistant_rate_limits_updated`. RLS is enabled, and direct access is revoked from `public`, `anon` and `authenticated`. Only the server-side service role can execute `consume_pigcity_assistant_quota`.
-
-**Retention.** Expired buckets are deleted after 24 hours by the quota RPC. No prompts, answers, town summaries or raw IPs are stored.
-
-### Assistant RPCs
-
-`search_pigcity_knowledge(text, integer)` is a bounded public search over curated game and database documentation chunks using English PostgreSQL full-text matching weighted by term rarity. `replace_pigcity_knowledge_chunks(text, jsonb)` atomically replaces one source and is executable only by `service_role`. `pigcity_assistant_town_context(uuid)` is an invoker-security, authenticated-owner-only read of town metadata, balances, up to 40 current resident summaries and grouped building types; it returns null for a missing or non-owned town. The follow-up grant makes `towns` readable to authenticated callers under existing owner RLS. The RPC does not expose full save JSON or change the save source of truth. No embeddings or vector extension are configured.
-
-### `pigcity_sql_chat_report(uuid, text, integer)`
-
-Defined in [the SQL Chat migration](supabase/migrations/20261208050000_sql_chat_reports.sql), deployed to staging and production. This `STABLE SECURITY INVOKER` function returns JSONB containing the selected report key and bounded row array. Its inputs are a cloud `towns.id`, one of `overview`, `residents`, `resident_needs`, or `resources`, and a row limit from 1 through 25. It returns null when the authenticated caller does not own the requested cloud town and raises on invalid report names/limits.
-
-**Access and safety.** Execute is revoked from `public` and `anon`, and granted to `authenticated`. The function uses an empty search path, explicit `towns.player_id = auth.uid()` predicates and existing owner RLS. Each report is a fixed SQL branch; it accepts no SQL expression, table, column, filter, or sort supplied by a caller or model. The report uses the accepted cloud checkpoint projections. It does not save prompts, generated previews, results, or chat history.
 
 ## Retained legacy tables
 
@@ -740,7 +571,40 @@ Full design and rules: [docs/MAIN_PIG.md](docs/MAIN_PIG.md).
 
 Relationships in words: a player has at most one active Main Pig. A character has exactly one appearance, many interests, many owned items and at most one equipped item per slot. A character can be a member of many of its player's towns, and in each town it is represented by exactly one citizen.
 
-## City needs (migration 20261207030222; production registry confirmed)
+## City Development Pathway (migrations 20261207010000–010600, applied to hosted Supabase 2026-12-06)
+
+Definitions: readable by `anon` and `authenticated`, written only by migrations. Generated from `assets/js/city-progression.js`.
+
+| Object | Purpose | Key | Important columns and constraints |
+|---|---|---|---|
+| `city_development_stages` | The 10 stages | `stage_number` | `stage_key` unique, `name`, `description`, `level_from`, `level_to` (= from + 4) |
+| `city_development_branches` | The 4 specialisation branches | `branch_key` | `name`, `description`, `icon_key`, `sort_order` unique |
+| `city_branch_tiers` | Tier titles and the branch XP that reaches them | (`branch_key`, `tier` 1–10) | `title`, `xp_required` > 0 |
+| `city_level_definitions` | One row per city level | `level_number` 1–50 | `definition_version`, `level_key` unique, `stage_number` → stages (checked against the level number), `name`, `description`, `icon_key`, `xp_required` ≥ 0, `is_major`, `status` active/defined/planned, `waits_for`, `next_level` → itself (null only for 50) |
+| `city_level_prerequisites` | Levels required before a level | (`level_number`, `requires_level`) | `requires_level` < `level_number` |
+| `city_level_requirements` | Objectives | `requirement_key` (`L<level>.<n>`) | `level_number`, `sort_order` (unique per level), `metric`, `params` jsonb, `target` > 0 (metric and target both null for levels that are not active), `counts_for_assessment`, `label`, `hint` |
+| `city_milestone_rewards` | Reward of a level | (`level_number`, `reward_kind`) | `reward_kind` = coins, `amount` > 0 |
+| `city_unlockables` | Content a level opens | `unlock_key` (`kind:content_key`) | `kind` building/furniture/mechanic, `content_key`, `level_number`, `collection_key` |
+| `city_xp_sources` | Development XP configuration | `source_key` | `definition_version`, `name`, `branch_key` (nullable), `metric`, `params`, `unit_size` > 0, `tiers` jsonb `[[units up to, XP per unit], …]`, `sort_order` |
+
+Per town: RLS lets the owner (through `towns.player_id`) select; there are no insert, update or delete grants. All rows are written by `sync_city_progression`.
+
+| Object | Purpose | Key | Important columns and constraints |
+|---|---|---|---|
+| `city_progression` | Current state projected from the accepted checkpoint | `town_id` → `towns` (cascade) | `mode` campaign/legacy/sandbox (switchable), `origin` new/existing (never changes once existing), `free_build_used` (true once the town has ever played without locks), `city_level`, `verified_level`, `development_xp` (server-computed), `reported_xp` (what the save claims), `marks`, `objectives_met`, `branch_tiers` (jsonb objects), `pinned_requirement`, `requests_done`, `definition_version`, `town_version`, `game_day`, `created_at`, `updated_at` |
+| `city_level_completions` | Completed levels | (`town_id`, `level_number`) | `source` earned/assessed, `verification` server_verified/client_reported, `claim_id` (present exactly when earned), `game_day`, `town_version`, `completed_at`, `verified_at` (present exactly when verified) |
+| `city_reward_claims` | Rewards issued | (`town_id`, `level_number`, `reward_kind`) | `amount`, `claim_id` (unique per reward kind across all towns), `game_day`, `claimed_at`; FK to the completion and to the reward definition |
+| `city_unlock_records` | Content a town may build | (`town_id`, `unlock_key`) | `source` level/owned (owned: the town already had it, from before the pathway or built in a free mode), `level_number` (present exactly when source is level), `unlocked_at` |
+| `city_xp_events` | Development XP history | (`town_id`, `source_key`, `mark_to`) | `mark_from` < `mark_to`, `xp` ≥ 0, `game_day`, `town_version`, `recorded_at`; index (`town_id`, `game_day`) |
+| `city_branch_progress` | First time each branch tier was reached | (`town_id`, `branch_key`, `tier`) | `branch_xp`, `game_day`, `reached_at` |
+| `city_progression_overview` (view) | One row per town: level and stage names, verified level, XP, next level, completions, coins claimed | — | `security_invoker`; owner-scoped through the tables |
+| `city_xp_by_source` (view) | XP and best mark per source per town | — | `security_invoker` |
+
+Functions: `public.sync_city_progression(p_town_id uuid, p_expected_version integer) returns jsonb` (security definer, `authenticated` only; checks `auth.uid()` owns the town and that the version is current). Helpers in `pigcity_private`, not callable by clients: `city_buildings`, `city_pigs`, `city_metric`, `city_source_xp`, `city_marks`.
+
+Save field: `G.progression = { v, mode, origin, level, marks, met, done, owned, pin, branches, freeBuild, requests, assessed? }`. `city_level_requirements.counts_for_assessment` is false for objectives not held against a pre-pathway town at placement (momentary conditions, town requests, hand-placed furniture). Retention: definitions are kept by version; per-town rows live as long as the town and are deleted with it. Details in [City progression](docs/CITY_PROGRESSION.md).
+
+## City needs (migration 20261204010000, not yet deployed)
 
 | Object | Purpose | Key | Important columns and constraints |
 |---|---|---|---|
@@ -750,32 +614,6 @@ Relationships in words: a player has at most one active Main Pig. A character ha
 
 Save field: `G.needs = { v, status: { need_key: 'met' | 'unmet' | 'off' } }` holds only the statuses last announced, so a change is recorded once and not again after a reload. It is not a stored total; the current status is always recomputed.
 
-### `event_types` and `v_daily_headlines` (Daily Wheek)
+### City Journey Level 11
 
-| Object | Purpose | Notes |
-|---|---|---|
-| `event_types` | One row per event kind: `code` (matches `gameplay_events.kind`), `category`, `headline_template`, `importance` (1-5), `is_public` | Reference data. Kinds with a null template (wages, payments, snapshots) never make headlines. Seed mirrors `TEMPLATES` in `assets/js/daily-wheek.js`. |
-| `v_daily_headlines` (view) | Headline candidates per `(player_id, town_id, game_day)` with `rank` by importance then recency | Security invoker over `gameplay_events`, so each player sees only their own rows. |
-
-The in-game paper names pigs and buildings from the event history itself (never from live state), so a renamed or removed pig keeps the name recorded at the time. Retention: events are never deleted by this feature.
-
-### Power grid (`energy_sources`, `v_grid_daily`, `v_utility_bills`, `v_grid_summary`)
-
-| Object | Purpose | Notes |
-|---|---|---|
-| `energy_sources` | Plant types: `building_type`, `build_cost`, `capacity_kw`, `storage_kwh`, `daily_cost`, `pollution`, `pattern` (steady, day, weather, storage) | Configuration. Mirrors `CONFIG.sources` in `assets/js/power-grid.js`. |
-| `v_grid_daily` | One row per game day: average supply and demand kW, peak shortfall, reserve margin, pollution score, plant cost paid and owed (cents) | From `gameplay_events` kind `grid_day`. |
-| `v_utility_bills` | One row per building per billing period: kWh, `amount_cents`, `paid_cents`, `in_grace` | From kind `utility_bill`. |
-| `v_grid_summary` | Daily grid figures plus the average bill that day | Joins the two views above. |
-
-Save field: `G.grid` (opt-in, absent for old towns) holds the battery charge, utility and supplier balances in whole cents, late and owed amounts, a small recent-readings list and open outages. Money rule: treasury + utility + supplier is constant; owed and late are promises, not money. The first three game days are free, then a bill is charged every three game days (the game year is 12 days).
-
-### Pig hospital (`hospital_levels`, `v_hospital_visits`, `v_hospital_summary`)
-
-| Object | Purpose | Notes |
-|---|---|---|
-| `hospital_levels` | Per level: `beds`, `coverage_tiles`, `heal_multiplier` | Configuration. Mirrors `CONFIG` in `assets/js/pig-hospital.js`. |
-| `v_hospital_visits` | One row per admission, wait or discharge: pig, arrival mode (walk or ambulance), health before and after, stay seconds | From kinds `hospital_admitted`, `hospital_waiting`, `hospital_discharged`. |
-| `v_hospital_summary` | Per game day: admissions, ambulance trips, waits, discharges, average stay, average health gained | Aggregates the view above. |
-
-Save field: `G.hospital` (absent for old towns) holds up to 60 patient records, who is waiting, and running totals. Pig fields `hosp`, `hospStay`, `hospIn`, `hospMode`, `amb` track the current stay.
+`city_level_requirements.metric = city_commuters` counts distinct numeric resident IDs assigned to eligible Job City workplace coordinates in the accepted checkpoint. `params.types` holds the hiring catalog. A `building_count` requirement with `params.map = city` reads the Job City building list. `towns.state.progression.rulesVersion` distinguishes catalog releases within save format 1. All fields use the existing town ownership, access, history and retention rules.

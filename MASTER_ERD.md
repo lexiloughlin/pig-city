@@ -10,19 +10,7 @@ erDiagram
     PLAYERS ||--o{ TOWNS : "owns save"
     TOWNS ||--o{ TOWN_VERSIONS : "has checkpoints"
     TOWNS ||--o{ TOWN_CITIZENS : "has current citizens"
-    TOWNS ||--o{ TOWN_BUILDINGS : "has tracked current buildings"
     TOWNS ||--o{ TOWN_RESOURCE_BALANCES : "has current resource quantities"
-    TOWNS ||--o{ TOWN_LOCATIONS : "has location projections"
-    TOWN_LOCATIONS }o--|| LOCATION_DEFINITIONS : "uses definition"
-    TOWN_LOCATIONS ||--o{ TOWN_LOCATION_BUILDINGS : "contains current buildings"
-    AUTH_USERS ||--o{ TOWN_LOCATION_TOURISM_EVENTS : "owns tourism history"
-    GAMEPLAY_EVENTS ||--o{ TOWN_LOCATION_TOURISM_EVENTS : "projects coastal history"
-    TOWNS ||--o{ TOWN_ACCOUNTS : "has account identities"
-    TOWNS ||--o{ TOWN_LEDGER_TRANSACTIONS : "has local-only purchase history"
-    AUTH_USERS o|--o{ TOWN_LEDGER_TRANSACTIONS : "may act"
-    TOWN_LEDGER_TRANSACTIONS ||--|{ TOWN_LEDGER_ENTRIES : "has coin postings"
-    TOWN_ACCOUNTS ||--o{ TOWN_LEDGER_ENTRIES : "is posted to"
-    TOWN_LEDGER_TRANSACTIONS ||--o{ TOWN_RESOURCE_MOVEMENTS : "has stock movements"
     AUTH_USERS ||--o{ CITY_SHARES : "owns published snapshots"
     AUTH_USERS ||--o{ GAMEPLAY_TOWNS : "owns tracking histories"
     GAMEPLAY_TOWNS ||--o{ GAMEPLAY_EVENTS : "has observations and actions"
@@ -51,83 +39,10 @@ erDiagram
         bigint citizen_id PK
         uuid tracking_id
     }
-    TOWN_BUILDINGS {
-        uuid town_id PK,FK
-        uuid tracking_id PK
-        text building_type
-        text map
-        numeric x
-        numeric y
-        integer level
-        smallint rotation
-        bigint district_id
-    }
     TOWN_RESOURCE_BALANCES {
         uuid town_id PK,FK
         text resource PK
         numeric quantity
-    }
-    LOCATION_DEFINITIONS {
-        text code PK
-        text name
-        integer version
-    }
-    TOWN_LOCATIONS {
-        uuid town_id PK,FK
-        text map PK
-        bigint location_id PK
-        uuid tracking_id UK
-        text definition_code FK
-    }
-    TOWN_LOCATION_BUILDINGS {
-        uuid town_id PK,FK
-        text map PK,FK
-        bigint location_id PK,FK
-        text building_key PK
-        uuid tracking_id
-        text building_type
-        numeric revenue_coins
-    }
-    TOWN_LOCATION_TOURISM_EVENTS {
-        uuid player_id PK,FK
-        text event_id PK
-        uuid location_tracking_id
-        text kind
-        numeric amount_coins
-    }
-    TOWN_ACCOUNTS {
-        uuid town_id PK,FK
-        text account_code PK,FK
-        text owner_kind
-        text owner_key
-        text currency_code
-        timestamptz created_at
-    }
-    TOWN_LEDGER_TRANSACTIONS {
-        uuid town_id PK,FK
-        uuid transaction_id PK
-        uuid operation_id
-        uuid actor_id FK
-        text kind
-        integer expected_version
-        integer result_version
-        jsonb receipt
-    }
-    TOWN_LEDGER_ENTRIES {
-        uuid town_id PK,FK
-        uuid transaction_id PK,FK
-        smallint line_number PK
-        text account_code
-        numeric amount
-    }
-    TOWN_RESOURCE_MOVEMENTS {
-        uuid town_id PK,FK
-        uuid transaction_id PK,FK
-        smallint line_number PK
-        text resource
-        numeric quantity
-        text source
-        text destination
     }
     CITY_SHARES {
         uuid id PK
@@ -150,47 +65,88 @@ erDiagram
 - `town_versions` uniquely identifies each checkpoint by `(town_id, version)`. Its history retention is part of the save RPC.
 - The `players` trigger sets `updated_at` when an owner updates their profile. The field is nullable for profiles whose first recorded update is still pending.
 - The citizen and resource tables describe the current accepted checkpoint. They are relational projections, and data from prior versions remains in the checkpoint history. The numeric citizen ID is scoped to the town. Tracking ID, when present, helps reconcile the citizen with observed history.
-- `town_buildings` is a checked-in, locally tested projection migration, not a deployed object. It uses existing building tracking UUIDs and current checkpoint fields; missing IDs are not fabricated. `district_id` is not a foreign key because relational district and island entities do not yet exist.
-- Clover Coast migration `20261208064000` leaves `towns.state` authoritative. Stable coastal UUIDs map checkpoint island/building instances; tourism history is trigger-derived from the idempotent gameplay event path and cannot award currency independently.
-- Clover Coast location tables are checked-in, locally tested read projections of accepted checkpoint state. Their tourism event rows copy the idempotent gameplay observations; they do not authorize new balances or replace checkpoint writes.
-- Corporate tower migration `20261208070000` adds only static configuration and a derived view. `corporate_tower_definitions.building_type` is matched by value to `town_buildings.building_type` (no foreign key, because checkpoint building types are free text and legacy saves may hold unknown types). Local-only verification.
-- The market ledger tables are in a checked-in, locally tested migration only. Composite town/transaction keys scope receipts, postings, and movements; authenticated owners have read access and ordinary clients have no direct writes. They currently record only the proposed market RPC and explicit restore adjustments; they are not yet deployed or integrated with the game, and existing checkpoint writes remain active.
-- `town_accounts` is a checked-in, locally tested registry of town-scoped account identities, not account balances. `(town_id, account_code)` is its primary key; the private account-definition catalog constrains owner kind and currency, and the ledger-entry composite foreign key prevents postings to undefined accounts. Its owner-scoped read policy is not deployed.
 - `gameplay_events` uses `(player_id, town_id)` as a composite foreign key and deduplicates by `(player_id, event_id)`. Entity IDs within events are optional references in the record payload. They do not enforce a foreign key to current citizens or buildings.
-- `gameplay_pig_activity` derives typed response and purchase rows from `gameplay_events` under the same owner policy. It retains the telemetry town, pig and event keys and optional affected or selling building UUID. Historical rows remain available outside the lifetime of the current checkpoint’s citizen or building rows. The view and its partial source index are locally tested. Hosted deployment is pending.
 - `town_population_summary`, `gameplay_daily`, `gameplay_pig_snapshots` and `gameplay_latest_pigs` are invoker-security read models. They follow the underlying owner visibility policies.
 - The recovered `city_shares` migration matches the hosted source. Its owner refers to Auth. `get_shared_city` looks up a published snapshot by its share ID. [Data dictionary](DATA_DICTIONARY.md) and [migration history](DATABASE_MIGRATION_HISTORY.md).
 
-## RAG assistant objects
-
-The following objects are defined in the assistant migration and deployed to staging and production. The production corpus is indexed from the 13-source allowlist. It stores curated game and database documentation for PostgreSQL full-text retrieval; no vector extension or embedding columns are configured. The RPCs have no foreign-key relationship to a conversation table because chat history is not persisted.
+## City Development Pathway (migrations 20261207010000–010600, applied to hosted Supabase 2026-12-06)
 
 ```mermaid
 erDiagram
-    PIGCITY_KNOWLEDGE_CHUNKS {
-        text source_path PK
-        integer chunk_index PK
-        text heading
-        text content
-        tsvector search_vector
-        timestamptz indexed_at
+    city_development_stages ||--|{ city_level_definitions : groups
+    city_level_definitions ||--o| city_level_definitions : next_level
+    city_level_definitions ||--o{ city_level_prerequisites : requires
+    city_level_definitions ||--|{ city_level_requirements : has
+    city_level_definitions ||--|{ city_milestone_rewards : pays
+    city_level_definitions ||--o{ city_unlockables : opens
+    city_development_branches ||--|{ city_branch_tiers : has
+    city_development_branches ||--o{ city_xp_sources : groups
+    towns ||--o| city_progression : has
+    city_progression ||--o{ city_level_completions : completed
+    city_level_definitions ||--o{ city_level_completions : level
+    city_level_completions ||--o{ city_reward_claims : paid
+    city_milestone_rewards ||--o{ city_reward_claims : reward
+    city_progression ||--o{ city_unlock_records : unlocked
+    city_unlockables ||--o{ city_unlock_records : content
+    city_progression ||--o{ city_xp_events : earned
+    city_xp_sources ||--o{ city_xp_events : source
+    city_progression ||--o{ city_branch_progress : reached
+    city_branch_tiers ||--o{ city_branch_progress : tier
+    city_level_definitions {
+        smallint level_number PK
+        integer definition_version
+        text level_key UK
+        smallint stage_number FK
+        integer xp_required
+        boolean is_major
+        text status
+        smallint next_level FK
     }
-    PIGCITY_ASSISTANT_RATE_LIMITS {
-        text subject_hash PK
-        timestamptz window_started_at
-        integer request_count
-        timestamptz updated_at
+    city_level_requirements {
+        text requirement_key PK
+        smallint level_number FK
+        text metric
+        jsonb params
+        numeric target
+        boolean counts_for_assessment
     }
-    TOWNS {
-        uuid id PK
-        uuid player_id FK
-        jsonb state
+    city_progression {
+        uuid town_id PK
+        text mode
+        smallint city_level FK
+        smallint verified_level
+        integer development_xp
+        integer reported_xp
+        jsonb marks
+        jsonb objectives_met
+        integer town_version
+    }
+    city_level_completions {
+        uuid town_id PK
+        smallint level_number PK
+        text source
+        text verification
+        uuid claim_id
+    }
+    city_reward_claims {
+        uuid town_id PK
+        smallint level_number PK
+        text reward_kind PK
+        uuid claim_id UK
+        integer amount
+    }
+    city_xp_events {
+        uuid town_id PK
+        text source_key PK
+        numeric mark_to PK
+        integer xp
     }
 ```
 
-`search_pigcity_knowledge` returns only curated public text. `pigcity_assistant_town_context` checks `player_id = auth.uid()` and reads a limited current summary. `consume_pigcity_assistant_quota` is callable only by the server's service role and retains only a short-lived HMAC subject hash.
-
-`pigcity_sql_chat_report(uuid, text, integer)` is an authenticated invoker RPC with fixed report branches over `towns`, `town_citizens`, `town_resource_balances`, and `town_population_summary`. It introduces no stored entity or relationship; SQL Chat has no query-history table. The RPC checks owner identity and bounds rows; the Edge Function validates a report choice and binds parameters rather than executing model-authored SQL. Its migration is deployed to staging and production.
+- Definition tables are keyed by stable codes and carry `definition_version`. They mirror `assets/js/city-progression.js`; the rows are generated from it.
+- Every per-town table hangs off `city_progression`, which hangs off `towns` with `on delete cascade`. Ownership is always resolved through `towns.player_id`.
+- Primary keys make each write idempotent: one completion per town and level, one reward claim per town, level and reward, one unlock record per town and item, one XP row per town, source and mark.
+- The sum of `city_xp_events.xp` for a town equals `city_progression.development_xp`.
 
 ## Historical account and pig schema
 
@@ -251,7 +207,3 @@ flowchart TD
 ```
 
 Choose table names, primary keys, foreign keys and retention when each domain is implemented. See [the roadmap](DATABASE_EXPANSION_ROADMAP.md) for prerequisites.
-
-### Mayor decisions
-
-`towns (1) → town_mayor_status (0..1)` **publishes its Mayor checkpoint status**. The read-only view exposes the source town's ID and checkpoint version and inherits its owner visibility. It omits towns without a version-1 Mayor payload.
