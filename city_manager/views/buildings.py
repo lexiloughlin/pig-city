@@ -5,9 +5,13 @@ from views import ui
 
 
 def page() -> None:
-    user, city_id = ui.user(), ui.city()["city_id"]
     st.title("🏠 Buildings")
     st.caption("Building and upgrading are paid from the city treasury in the same database transaction.")
+    manage()
+
+
+def manage() -> None:
+    user, city_id = ui.user(), ui.city()["city_id"]
     ui.protected_note()
     ui.flash("buildings")
     st.metric("City treasury", f"{crud.treasury(user, city_id)} 🪙")

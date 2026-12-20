@@ -14,9 +14,7 @@ Status (2026-12-01): schema, sample data and views load cleanly on MySQL 8.0.46.
 | `tools/build_docs.py` | Regenerates the ERD files, data dictionary and relationship list |
 | `report/PROJECT_REPORT.md`, `report/APPENDIX.md` | The project report and appendix, with screenshots |
 
-For a fresh installation only. The schema script drops and recreates the entire pig_city database. Check for an existing class database before running it. To use an existing installation, configure City Manager to connect to it.
-
-Fresh installation order: `mysql -u root -p < academic/mysql/01_schema.sql`, then `02_seed.sql`, then `03_views_and_roles.sql`.
+Create the database first (`mysql -u root -p -e "CREATE DATABASE pig_city CHARACTER SET utf8mb4;"`), then load in order: `mysql -u root -p pig_city < academic/mysql/01_schema.sql`, then `02_seed.sql`, then `03_views_and_roles.sql`. The schema file no longer drops or creates the database, so it never deletes an existing one.
 
 ## Differences from the production PostgreSQL schema
 

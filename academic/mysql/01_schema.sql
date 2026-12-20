@@ -3,9 +3,9 @@
 -- This is a separate academic schema. The live game keeps using PostgreSQL on Supabase.
 -- See academic/README.md for the differences between the two.
 
-DROP DATABASE IF EXISTS pig_city;
-CREATE DATABASE pig_city CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
-USE pig_city;
+-- Create an empty database named pig_city first (03_views_and_roles.sql grants on pig_city.*), then load this file into it:
+--   CREATE DATABASE pig_city CHARACTER SET utf8mb4;
+--   mysql -u root -p pig_city < academic/mysql/01_schema.sql
 
 -- ---------- players and places ----------
 CREATE TABLE players (
@@ -13,10 +13,21 @@ CREATE TABLE players (
   email          VARCHAR(255) NOT NULL,
   display_name   VARCHAR(80)  NOT NULL,
   role           ENUM('player','admin') NOT NULL DEFAULT 'player',
+  avatar_key     ENUM('pip','bun','mouse','hedgehog','fox','bear','panda','chick') NOT NULL DEFAULT 'pip' COMMENT 'Which guinea-pig-friendly avatar the player picked on the profile page.',
+  avatar_color   CHAR(7) NOT NULL DEFAULT '#F7C6D3' COMMENT 'Avatar background color as a #RRGGBB hex code.',
   password_hash  VARCHAR(255) NULL COMMENT 'PBKDF2 hash set by city_manager/manage.py. NULL means the account cannot sign in.',
   created_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT uq_players_email UNIQUE (email)
+  CONSTRAINT uq_players_email UNIQUE (email),
+  CONSTRAINT ck_players_avatar_color CHECK (avatar_color REGEXP '^#[0-9A-Fa-f]{6}$')
 ) ENGINE=InnoDB;
+
+CREATE TABLE player_sign_ins (
+  sign_in_id     INT AUTO_INCREMENT PRIMARY KEY,
+  player_id      INT NOT NULL,
+  signed_in_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_signins_player FOREIGN KEY (player_id) REFERENCES players(player_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+CREATE INDEX ix_signins_player ON player_sign_ins(player_id, signed_in_at);
 
 CREATE TABLE cities (
   city_id        INT AUTO_INCREMENT PRIMARY KEY,

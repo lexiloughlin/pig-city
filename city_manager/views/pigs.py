@@ -5,9 +5,13 @@ from views import ui
 
 
 def page() -> None:
-    user, city_id = ui.user(), ui.city()["city_id"]
     st.title("🐹 Guinea pigs")
     st.caption("Admins can register and remove guinea pigs. Players can search and update. Changes are only allowed in demo cities.")
+    manage()
+
+
+def manage() -> None:
+    user, city_id = ui.user(), ui.city()["city_id"]
     ui.protected_note()
     ui.flash("pigs")
     read, create, update, delete = st.tabs(["🔍 Search", "➕ Register", "✏️ Update", "🗑️ Remove"])

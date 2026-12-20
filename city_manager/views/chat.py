@@ -41,44 +41,63 @@ def _show(res: sql_chat.ChatResult) -> None:
                 st.code(res.executed_sql, language="sql", wrap_lines=True)
 
 
-def page() -> None:
-    user, city = ui.user(), ui.city()
-    st.title("💬 Ask your city")
-    st.caption(f"Ask about **{city['name']}** in plain English. The assistant writes a SQL query, the app checks it, and the answer comes from the real rows.")
+def _gate() -> bool:
     for ok, why in (settings.llm_ready(), settings.chat_db_ready()):
         if not ok:
-            st.warning("SQL Chat is not set up yet. " + why)
-            st.stop()
+            st.warning("The mayor's assistant is not set up yet. " + why)
+            return False
+    return True
+
+
+def render(user, city, briefing: str = "", questions: list[str] | None = None, prefix: str = "") -> None:
+    """The conversation itself. Used by the assistant page and by the mayor's dashboard, which share one history per player and city."""
+    state_key = f"chat_{user.player_id}_{city['city_id']}"
+    chat = st.session_state.setdefault(state_key, {"conversation": None, "history": []})
+    pending_key = f"pending_question_{state_key}"
+    picked = st.session_state.pop(pending_key, None)
+    with st.expander("Suggested questions", expanded=not chat["history"]):
+        cols = st.columns(2)
+        for i, q in enumerate(questions or sql_chat.SUGGESTED):
+            if cols[i % 2].button(q, key=f"{prefix}suggest_{i}", width="stretch"):
+                picked = q
+    for res in chat["history"]:
+        st.chat_message("user").write(res.question)
+        with st.chat_message("assistant"):
+            _show(res)
+    question = st.chat_input("Ask your assistant about the city", key=f"{prefix}chat_input") or picked
+    if question:
+        if chat["conversation"] is None:
+            chat["conversation"] = sql_chat.start_conversation(user, city["city_id"])
+        st.chat_message("user").write(question)
+        with st.chat_message("assistant"), st.spinner("Writing and checking a query…"):
+            res = sql_chat.ask(user, city["city_id"], chat["conversation"], question, briefing=briefing)
+            _show(res)
+        chat["history"].append(res)
+    if chat["history"] and st.button("Clear this conversation", key=f"{prefix}clear"):
+        st.session_state.pop(state_key)
+        st.rerun()
+
+
+def page() -> None:
+    from core import mayor
+    from views import overview
+    user, city = ui.user(), ui.city()
+    st.title("💬 Mayor's assistant")
+    st.caption(f"Ask about **{city['name']}** in plain English. The assistant writes a SQL query, the app checks it, and the answer comes from the real rows. It also knows the city's open issues from the Town Hall dashboard.")
+    if not _gate():
+        st.stop()
+    data = overview.load(city["city_id"])
+    snap = overview.snapshot(data)
+    score, found = mayor.scores(snap), mayor.alerts(snap)
+    with st.expander("What the assistant knows right now"):
+        st.text(mayor.briefing(snap, score, found))
     with st.expander("How this is kept safe"):
         st.markdown("""
 - The model never touches the database. It only writes text.
 - The app parses that text and allows a single `SELECT` on a fixed list of analytics views, with approved functions only.
 - Every view is rewritten to your city's rows before it runs, whatever the query asked for.
 - It runs as a database account that can only read those views, in a read-only transaction, with a time limit and a row limit.
+- The assistant cannot create, change or delete anything. Changes are made on the Guinea pigs, Buildings and Businesses pages.
 - Blocked queries are shown as blocked. No answer is invented.""")
         st.caption("Views available: " + ", ".join(sql_guard.ALLOWED_VIEWS))
-
-    state_key = f"chat_{user.player_id}_{city['city_id']}"
-    chat = st.session_state.setdefault(state_key, {"conversation": None, "history": []})
-    picked = None
-    with st.expander("Suggested questions", expanded=not chat["history"]):
-        cols = st.columns(2)
-        for i, q in enumerate(sql_chat.SUGGESTED):
-            if cols[i % 2].button(q, key=f"suggest_{i}", width="stretch"):
-                picked = q
-    for res in chat["history"]:
-        st.chat_message("user").write(res.question)
-        with st.chat_message("assistant"):
-            _show(res)
-    question = st.chat_input("Ask about your city") or picked
-    if question:
-        if chat["conversation"] is None:
-            chat["conversation"] = sql_chat.start_conversation(user, city["city_id"])
-        st.chat_message("user").write(question)
-        with st.chat_message("assistant"), st.spinner("Writing and checking a query…"):
-            res = sql_chat.ask(user, city["city_id"], chat["conversation"], question)
-            _show(res)
-        chat["history"].append(res)
-    if chat["history"] and st.button("Clear this conversation"):
-        st.session_state.pop(state_key)
-        st.rerun()
+    render(user, city, mayor.briefing(snap, score, found), mayor.suggested_questions(found, 8))

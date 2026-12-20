@@ -18,4 +18,4 @@ The town saves automatically in the browser every few seconds, and the Mac app s
 A town saved by a newer version of the game opens read-only so it cannot be damaged.
 
 ## Resetting the manager's sample data
-The Pig City Manager uses its own MySQL database, separate from the game. To reset it, load the three SQL files in `academic/mysql` again, then set the account passwords again with `python manage.py set-password`.
+The Pig City Manager uses its own MySQL database, separate from the game. To reset it, run `DROP DATABASE pig_city;`, create it again with `CREATE DATABASE pig_city CHARACTER SET utf8mb4;` and load the three SQL files in `academic/mysql` into it, then set the account passwords again with `python manage.py set-password`.

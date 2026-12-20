@@ -4,6 +4,15 @@ import streamlit as st
 
 from core import auth, crud
 
+# Filled in by app.py with the navigation pages, so any page can link to any other.
+PAGES: dict = {}
+
+
+def link(key: str, label: str, icon: str | None = None, **kwargs) -> None:
+    """A button that opens another page of the app."""
+    if key in PAGES:
+        st.page_link(PAGES[key], label=label, icon=icon, **kwargs)
+
 
 def user() -> auth.User:
     return st.session_state["user"]
