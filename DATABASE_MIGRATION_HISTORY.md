@@ -201,3 +201,23 @@ Both hosted databases contain exactly 1,510 workbook definitions and matching pr
 Isolated PostgreSQL full-chain replay and `scripts/test-grocery-live.sql` passed on both hosted targets for exact stable metadata/identity, purchases in Home and Job City, use, wholesale replenishment, malformed data, retries, owner/anonymous security and private share response. All synthetic accounts, towns and ledger entries rolled back. Production's three towns and 37 historical versions have identical before/after fingerprints. Existing transaction history and all legacy SKUs remain recoverable. A compatible forward repair must retain stable SKU/operation identities and recorded history; no historical stock or financial activity is inferred.
 
 Real signed-in browser interaction and another-device restore remain unverified; local browser construction, grocery purchases, consumption, replenishment and reopen passed.
+
+## Staging catch-up (December 20)
+
+Staging (`ygpcjnqavlflaeewlaaz`) was missing nine December 8 migrations that production has. None of their objects existed on staging, and no later migration touches the objects they create or alter (`location_definitions`, `town_locations`, `corporate_tower_definitions`, `event_types`, `energy_sources`, `hospital_levels`, `school_levels`, `economic_tier_definitions`, `city_need_definitions`, `town_mayor_status`), so applying them after the December 20 migrations gives the same result as applying them in order. The checked-in SQL was applied unchanged:
+
+| Checked-in migration | Staging registry |
+| --- | --- |
+| `20261208065000_clover_coast` | applied |
+| `20261208070000_corporate_towers` | applied |
+| `20261208080000_event_types_daily_wheek` | applied |
+| `20261208090000_power_grid` | applied |
+| `20261208100000_pig_hospital` | applied |
+| `20261208110000_pig_school` | **not applied** (declined at the approval prompt) |
+| `20261208140000_economic_tier_definitions` | applied |
+| `20261208140100_economic_city_needs` | applied |
+| `20261208173948_mayor_decisions` | applied |
+
+Verification against production: the three Clover Coast function bodies, all ten created views (`pg_get_viewdef`) and the three location/tourism triggers have identical hashes; catalog row counts match (1 location definition, 30 corporate towers, 5 energy sources, 3 hospital levels, 5 economic tiers, 10 city needs); `event_types` has 20 rows against production's 23, the difference being the three `pig_school` event types. RLS is enabled on every public table in both environments. `20261208201135_gameplay_pig_activity` was already present on staging under registry version `20261208200828` (see above) and was not reapplied.
+
+Known issue carried unchanged from production: `pigcity_private.project_coast_tourism_event` matches `location_id` against `^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{4}-[0-9a-f]{12}$`, which has one group too many and never matches a UUID, so `location_built` and `tourism_visit` events are not projected into `town_location_tourism_events` (customer payments are). Fixing it needs a forward migration.
