@@ -15,7 +15,7 @@ The checked-in migration `20261220060000_town_households.sql` adds `town_househo
 - `town_household_chores` stores stable daily chore IDs, assigned pig and property, chore key, game day and completion timestamp.
 - `town_property_tax_assessments` stores stable daily property-tax assessments and paid or owed status.
 
-Every table cascades from `towns.id`, uses owner RLS and grants SELECT only to authenticated owners. `town_household_operations` records replay-safe assignment, chore and tax actions. `20261220061400_household_authority.sql` adds owner-authorized RPCs that validate capacity and update the town checkpoint and tax ledger atomically. Offline and signed-out play still keeps household state in the local checkpoint until a later cloud RPC reconcile.
+Every table cascades from `towns.id`, uses owner RLS and grants SELECT only to authenticated owners. `town_household_operations` records replay-safe assignment, chore and tax actions. `20261220061400_household_authority.sql` adds owner-authorized RPCs that validate capacity and update the town checkpoint and tax ledger atomically. Offline and signed-out play still keeps household state in the local checkpoint until a later cloud RPC reconcile. A home chosen by the player is stored on the pig in the checkpoint as `pigs[].homeId` (the property tracking UUID). Placement and assignment reconcile honour it while the home exists and has a bed, and otherwise fall back to automatic placement. `assign_town_household` rewrites `households.assignments` only, so the client applies `homeId` after accepting the receipt and the next autosave carries it.
 
 ### Ledger transaction checks and checkpoint path helper
 

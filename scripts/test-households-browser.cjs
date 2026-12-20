@@ -74,7 +74,7 @@ app.whenReady().then(async () => {
           health: 100,
           age: 999,
           bday: 1,
-          trait: 'brave',
+          trait: 'social',
           fav: 0,
           car: { m: 'bug', c: '#9bcbd1' },
         });
@@ -181,8 +181,118 @@ app.whenReady().then(async () => {
     assert.equal(reopened.completedChoreCount, 1);
     assert.equal(reopened.upkeepCount, 2);
     assert.ok(reopened.coins < 20);
+    // Moving a pig: full homes are disabled; a home with a bed takes the pig offline.
+    const thirdHome = '10000000-0000-4000-8000-000000000013';
+    const offlineMove = await run(`(async () => {
+      const G = __pc.G;
+      const pig = G.pigs[0];
+      __pc.selectPig(pig.id);
+      const sel = document.getElementById('homeSel');
+      const fullOption = [...sel.options].find(o => o.value === G.buildings[1].trackingId && !G.households.assignments.some(a => a.pigTrackingId === pig.trackingId && a.propertyTrackingId === o.value));
+      G.buildings.push({ type: 'hutch', x: 7, y: 1, t: 0, lvl: 1, rot: 0, trackingId: '${thirdHome}', room: { wall: 0, floor: 0, items: [] } });
+      __pc.residents();
+      __pc.selectPig(pig.id);
+      sel.value = '${thirdHome}';
+      sel.dispatchEvent(new Event('change'));
+      await new Promise(r => setTimeout(r, 50));
+      return {
+        hasAutomatic: sel.options[0].value === '' && /Automatic/.test(sel.options[0].text),
+        fullDisabled: !!fullOption && fullOption.disabled,
+        homeId: pig.homeId,
+        assignment: G.households.assignments.find(a => a.pigTrackingId === pig.trackingId)?.propertyTrackingId,
+        livesIn: __pc.residents().get(pig.id)?.trackingId,
+      };
+    })()`);
+    assert.equal(offlineMove.hasAutomatic, true);
+    assert.equal(offlineMove.fullDisabled, true, 'a full home cannot be chosen');
+    assert.equal(offlineMove.homeId, thirdHome);
+    assert.equal(offlineMove.assignment, thirdHome);
+    assert.equal(offlineMove.livesIn, thirdHome, 'the pig sleeps in the chosen home');
+
+    await run(`__pc.save()`);
+    const reloadedMove = new Promise(resolve => wc.once('did-finish-load', resolve));
+    win.reload();
+    await reloadedMove;
+    const afterMoveReload = await run(`(() => {
+      const G = __pc.G; __pc.pause();
+      const pig = G.pigs[0];
+      return { homeId: pig.homeId, livesIn: __pc.residents().get(pig.id)?.trackingId,
+        assignment: G.households.assignments.find(a => a.pigTrackingId === pig.trackingId)?.propertyTrackingId };
+    })()`);
+    assert.deepEqual(afterMoveReload, { homeId: thirdHome, livesIn: thirdHome, assignment: thirdHome });
+
+    // Signed-in writes: a network failure is retried with the same operation ID and
+    // expected version; a server rejection is not retried and the next try starts fresh.
+    const cloud = await run(`(async () => {
+      document.getElementById('tutorial').hidden = true;
+      const G = __pc.G, calls = [], accepted = [];
+      let mode = 'flaky';
+      window.pigCloud = {
+        rpcContext: () => ({ townId: '90000000-0000-4000-8000-000000000001', expectedVersion: 5 }),
+        async rpc(name, args) {
+          calls.push({ name, args: { ...args } });
+          if (mode === 'down' || (mode === 'flaky' && calls.length === 1)) throw new TypeError('Failed to fetch');
+          if (mode === 'reject') throw Object.assign(new Error('home_full: property has no open beds'), { code: 'P0001' });
+          return { town_id: args.p_town_id, operation_id: args.p_operation_id, result_version: 6, amount: 3 };
+        },
+        acceptRPCResult(receipt) { accepted.push(receipt.operation_id); },
+      };
+      const pig = G.pigs[5];
+      const pick = async value => {
+        __pc.selectPig(pig.id);
+        const sel = document.getElementById('homeSel');
+        sel.value = value; sel.dispatchEvent(new Event('change'));
+        for (let i = 0; i < 100 && sel.disabled; i++) await new Promise(r => setTimeout(r, 50));
+        await new Promise(r => setTimeout(r, 50));
+      };
+      await pick('${thirdHome}');
+      const move = { calls: calls.splice(0), accepted: accepted.splice(0), homeId: pig.homeId };
+      mode = 'reject';
+      const other = G.pigs[6];
+      __pc.selectPig(other.id);
+      const otherSel = document.getElementById('homeSel');
+      const open = [...otherSel.options].find(o => o.value && !o.disabled && o.value !== G.households.assignments.find(a => a.pigTrackingId === other.trackingId)?.propertyTrackingId).value;
+      otherSel.value = open; otherSel.dispatchEvent(new Event('change'));
+      await new Promise(r => setTimeout(r, 200));
+      const rejected = { calls: calls.splice(0), homeId: other.homeId || null };
+      __pc.selectPig(other.id);
+      otherSel.value = open; otherSel.dispatchEvent(new Event('change'));
+      await new Promise(r => setTimeout(r, 200));
+      rejected.fresh = calls.splice(0);
+
+      // Property tax: three failed sends, then a later click resends the same request.
+      mode = 'down';
+      const homes = G.buildings.filter(b => b.type === 'hutch');
+      PigLife.upkeep(G, homes, 9);
+      const taxPig = G.pigs[3];
+      __pc.selectPig(taxPig.id);
+      document.getElementById('houseTaxBtn').click();
+      await new Promise(r => setTimeout(r, 3300));
+      const failedTax = calls.splice(0);
+      mode = 'ok';
+      document.getElementById('houseTaxBtn').click();
+      await new Promise(r => setTimeout(r, 200));
+      return { move, rejected, failedTax, retriedTax: calls.splice(0), accepted };
+    })()`);
+    assert.equal(cloud.move.calls.length, 2, 'one retry after the network failure');
+    assert.equal(cloud.move.calls[0].name, 'assign_town_household');
+    assert.deepEqual(cloud.move.calls[1].args, cloud.move.calls[0].args, 'the retry resends the identical request');
+    assert.equal(cloud.move.calls[0].args.p_property_tracking_id, thirdHome);
+    assert.equal(cloud.move.calls[0].args.p_expected_version, 5);
+    assert.deepEqual(cloud.move.accepted, [cloud.move.calls[0].args.p_operation_id]);
+    assert.equal(cloud.move.homeId, thirdHome);
+    assert.equal(cloud.rejected.calls.length, 1, 'server rejections are not retried');
+    assert.equal(cloud.rejected.homeId, null, 'a rejected move does not change the pig');
+    assert.equal(cloud.rejected.fresh.length, 1);
+    assert.notEqual(cloud.rejected.fresh[0].args.p_operation_id, cloud.rejected.calls[0].args.p_operation_id);
+    assert.equal(cloud.failedTax.length, 3, 'two automatic retries');
+    assert.equal(new Set(cloud.failedTax.map(c => c.args.p_operation_id)).size, 1);
+    assert.equal(cloud.retriedTax.length, 1);
+    assert.equal(cloud.retriedTax[0].name, 'pay_town_property_tax');
+    assert.deepEqual(cloud.retriedTax[0].args, cloud.failedTax[0].args, 'a later click resends the pending tax payment');
+
     assert.deepEqual(errors, []);
-    console.log('PASS household browser: two homes, 4-pig capacity each, assignments, chores, taxes, save and reopen');
+    console.log('PASS household browser: two homes, 4-pig capacity each, assignments, chores, taxes, moving pigs, same-operation retries, save and reopen');
   } catch (error) {
     console.error(error);
     code = 1;

@@ -38,4 +38,27 @@ assert.equal(paid, 3);
 assert.equal(town.coins, 17);
 assert.equal(town.households.upkeep[0].taxOwedCoins, 0);
 
-console.log('household runtime: assignments, upkeep, chores and taxes passed');
+// A home chosen by the player (pig.homeId) survives reconcile, saves and reloads.
+{
+  const ids = n => '30000000-0000-4000-8000-00000000000' + n;
+  const homes = [{ trackingId: ids(1) }, { trackingId: ids(2) }];
+  const moved = { pigs: [1, 2, 3].map(n => ({ id: n, trackingId: ids(n + 3) })) };
+  PigLife.reconcile(moved, homes, () => 2, [], new Set());
+  const where = t => Object.fromEntries(t.households.assignments.map(a => [a.pigTrackingId, a.propertyTrackingId]));
+  assert.deepEqual(where(moved), { [ids(4)]: ids(1), [ids(5)]: ids(1), [ids(6)]: ids(2) });
+  const row = PigLife.chooseHome(moved, moved.pigs[0], ids(2));
+  assert.deepEqual({ ...row }, { pigTrackingId: ids(4), propertyTrackingId: ids(2), role: 'resident' });
+  assert.equal(moved.pigs[0].homeId, ids(2));
+  PigLife.reconcile(moved, homes, () => 2, [], new Set());
+  assert.deepEqual(where(moved), { [ids(4)]: ids(2), [ids(5)]: ids(1), [ids(6)]: ids(2) });
+  const reopened = JSON.parse(JSON.stringify(moved));
+  reopened.households.assignments.reverse(); // the server rewrites the array in table order
+  PigLife.reconcile(reopened, homes, () => 2, [], new Set());
+  assert.deepEqual(where(reopened), where(moved));
+  // A demolished chosen home falls back to automatic placement.
+  PigLife.reconcile(reopened, [homes[0]], () => 4, [], new Set());
+  assert.ok(reopened.households.assignments.every(a => a.propertyTrackingId === ids(1)));
+  assert.equal(PigLife.chooseHome(moved, moved.pigs[1], 'not-a-uuid'), null);
+}
+
+console.log('household runtime: assignments, chosen homes, upkeep, chores and taxes passed');

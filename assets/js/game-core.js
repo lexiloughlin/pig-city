@@ -2524,6 +2524,7 @@ const PigHospital = window.PigHospital || null;
     $('carBtn').hidden = !(count('dealer') && p.age >= 90); $('carBtn').textContent = 'New car 80 🪙'; $('carBtn').disabled = G.coins < 80;
     $('petBtn').disabled = p.petCd > 0; $('treatBtn').disabled = G.veg < 1;
     renderJobSel(p);
+    renderHomeSel(p);
   }
   $('pigActivity').addEventListener('click', () => {
     if ($('pigActivity').hidden || readOnly || selectedGuest?.id === selected) return;
@@ -2576,6 +2577,96 @@ const PigHospital = window.PigHospital || null;
     trackEvent('care', p, { action: 'treat', happiness_before: before, happiness_after: p.joy });
     popup(p.x, p.y - 22, `Wheek! ${FOODS[p.fav][0]}`, '#5f8f2e'); sfx('wheek'); renderPig(); hudRes();
   });
+  // Household writes keep one pending request per action. After a network failure the
+  // same operation ID and expected version are sent again, so a request that committed
+  // before its response was lost replays its receipt instead of applying twice.
+  // A server rejection (SQLSTATE code) ends the request; the next attempt starts fresh.
+  const householdPending = new Map();
+  const householdRetryDelays = [800, 2000];
+  async function householdRPC(key, name, args) {
+    let pending = householdPending.get(key);
+    if (!pending || pending.name !== name) {
+      const ctx = window.pigCloud?.rpcContext?.();
+      if (!ctx) throw new Error('Sign in and link a cloud town before changing town records.');
+      pending = { name, args: { ...args, p_town_id: ctx.townId, p_expected_version: ctx.expectedVersion, p_operation_id: crypto.randomUUID() } };
+      householdPending.set(key, pending);
+    }
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const receipt = await window.pigCloud.rpc(pending.name, pending.args);
+        householdPending.delete(key);
+        const now = window.pigCloud.rpcContext?.();
+        if (now && now.townId === pending.args.p_town_id && receipt?.result_version >= now.expectedVersion) window.pigCloud.acceptRPCResult(receipt);
+        return receipt;
+      } catch (error) {
+        const rejected = typeof error?.code === 'string' && /^[0-9A-Z]{5}$/.test(error.code);
+        if (rejected) householdPending.delete(key);
+        if (rejected || attempt >= householdRetryDelays.length) throw error;
+        await new Promise(resolve => setTimeout(resolve, householdRetryDelays[attempt]));
+      }
+    }
+  }
+  // Homes a player can move a pig into. The mansion and Lexi's Cottage keep their own residents.
+  function movableHome(b) { return !!b && (b.type === 'hutch' || b.type === 'beachhome') && !!b.trackingId; }
+  let homeSig = '', homeBusy = false;
+  function renderHomeSel(p) {
+    const sel = $('homeSel');
+    const pigId = p.trackingId, households = PigLife.households(G);
+    const current = residents().get(p.id);
+    const homes = G.buildings.filter(movableHome);
+    const counts = new Map();
+    for (const a of households.assignments) counts.set(a.propertyTrackingId, (counts.get(a.propertyTrackingId) || 0) + 1);
+    const mine = households.assignments.find(a => a.pigTrackingId === pigId)?.propertyTrackingId;
+    const locked = readOnly || saveLocked || homeBusy || (current && !movableHome(current) && !p.homeId);
+    const sig = [p.id, p.homeId || '', current ? current.trackingId || current.x + ',' + current.y : '', locked, homes.map(h => h.trackingId + ':' + (counts.get(h.trackingId) || 0) + ':' + capOf(h) + ':' + L(h)).join(';')].join('|');
+    if (sig === homeSig || document.activeElement === sel) return; homeSig = sig;
+    sel.disabled = !!locked;
+    if (current && !movableHome(current) && !p.homeId) {
+      sel.replaceChildren(new Option(`${lvName(current)} (their own home)`, ''));
+      return;
+    }
+    const options = [new Option(`Automatic${current && !p.homeId ? ' · now ' + lvName(current) : ''}`, '')];
+    for (const h of homes) {
+      const n = counts.get(h.trackingId) || 0, here = mine === h.trackingId || p.homeId === h.trackingId;
+      const o = new Option(`${lvName(h)} at ${h.x},${h.y} (${n}/${capOf(h)})`, h.trackingId);
+      o.disabled = !here && n >= capOf(h);
+      options.push(o);
+    }
+    if (!homes.length) options.push(Object.assign(new Option('Build a Cozy Hutch to give pigs a home', 'none'), { disabled: true }));
+    sel.replaceChildren(...options);
+    sel.value = p.homeId && homes.some(h => h.trackingId === p.homeId) ? p.homeId : '';
+  }
+  $('homeSel').addEventListener('change', async e => {
+    const p = G.pigs.find(q => q.id === selected);
+    const value = e.target.value; e.target.blur();
+    if (!p || readOnly || saveLocked || homeBusy) { homeSig = ''; if (p) renderPig(); return; }
+    if (!value) {
+      delete p.homeId;
+      homeSig = ''; listSig = ''; residents(); toast(`${p.name} will live wherever there is room. 🏡`); renderPig(); save();
+      return;
+    }
+    const home = G.buildings.find(b => b.trackingId === value && movableHome(b));
+    const pigId = PigLife.ensureTrackingId(p);
+    if (!home || !pigId) { homeSig = ''; renderPig(); return; }
+    const occupied = PigLife.households(G).assignments.filter(a => a.propertyTrackingId === value && a.pigTrackingId !== pigId).length;
+    if (occupied >= capOf(home)) { toast(`${lvName(home)} has no free beds.`); homeSig = ''; renderPig(); return; }
+    if (window.pigCloud?.rpcContext?.()) {
+      homeBusy = true; homeSig = ''; renderPig();
+      try {
+        await householdRPC('assign:' + pigId, 'assign_town_household', {
+          p_pig_tracking_id: pigId, p_property_tracking_id: value, p_role: 'resident',
+        });
+      } catch (error) {
+        toast(`${p.name} could not move: ` + (error?.message || 'network error') + '. Try again to resend the same move.');
+        return;
+      } finally { homeBusy = false; homeSig = ''; }
+    }
+    // Applied after the receipt is accepted so the next autosave carries the choice.
+    PigLife.chooseHome(G, p, value);
+    homeSig = ''; listSig = ''; residents();
+    p.hop = .5; toast(`${p.name} moved into ${lvName(home)}! 🏡`); sfx('tap');
+    renderPig(); save();
+  });
   $('choreBtn').addEventListener('click', async () => {
     const p = G.pigs.find(q => q.id === selected); if (!p || readOnly || saveLocked) return;
     const assignment = PigLife.households(G).assignments.find(a => a.pigTrackingId === p.trackingId);
@@ -2585,11 +2676,7 @@ const PigHospital = window.PigHospital || null;
     const rpcContext = window.pigCloud?.rpcContext?.();
     if (rpcContext && assignment && currentChore) {
       try {
-        const operationId = crypto.randomUUID();
-        const receipt = await window.pigCloud.rpc('complete_town_household_chore', {
-          p_town_id: rpcContext.townId,
-          p_expected_version: rpcContext.expectedVersion,
-          p_operation_id: operationId,
+        await householdRPC('chore:' + chore.choreId, 'complete_town_household_chore', {
           p_chore_id: chore.choreId,
           p_pig_tracking_id: assignment.pigTrackingId,
           p_property_tracking_id: assignment.propertyTrackingId,
@@ -2597,7 +2684,6 @@ const PigHospital = window.PigHospital || null;
           p_game_day: chore.gameDay,
           p_completed_at: chore.completedAt,
         });
-        window.pigCloud.acceptRPCResult(receipt);
       } catch (error) {
         toast('House chore could not sync: ' + error.message);
       }
@@ -2617,16 +2703,12 @@ const PigHospital = window.PigHospital || null;
     const assessment = households.taxes.find(t => t.propertyTrackingId === assignment.propertyTrackingId && t.status === 'owed');
     if (rpcContext && upkeep && assessment) {
       try {
-        const receipt = await window.pigCloud.rpc('pay_town_property_tax', {
-          p_town_id: rpcContext.townId,
-          p_expected_version: rpcContext.expectedVersion,
-          p_operation_id: crypto.randomUUID(),
+        const receipt = await householdRPC('tax:' + assessment.assessmentId, 'pay_town_property_tax', {
           p_assessment_id: assessment.assessmentId,
           p_property_tracking_id: assignment.propertyTrackingId,
           p_game_day: assessment.gameDay,
           p_simulation_time: G.time,
         });
-        window.pigCloud.acceptRPCResult(receipt);
         PigLife.payPropertyTax(G, assignment.propertyTrackingId);
         toast(`Paid ${receipt.amount} 🪙 in property tax`);
       } catch (error) {
@@ -5659,7 +5741,18 @@ const PigHospital = window.PigHospital || null;
     let map = new Map(), castles = hs.sort((a, b) => (isMansion(b) ? 1 : 0) - (isMansion(a) ? 1 : 0) || a.ord - b.ord);
     let ci = 0, n = 0;
     const hasMansion = castles.some(isMansion), order = hasMansion ? [...G.pigs.filter(isMansionPig), ...G.pigs.filter(p => !isMansionPig(p))] : G.pigs;
-    for (const p of order) { while (castles[ci] && n >= capOf(castles[ci])) { ci++; n = 0; } if (!castles[ci]) break; map.set(p.id, castles[ci]); n++; }
+    // Pigs the player moved (p.homeId) take their chosen bed first; everyone else fills the rest in order.
+    const chosen = new Map(), taken = new Map();
+    for (const p of G.pigs) {
+      const h = p.homeId && hs.find(b => b.trackingId === p.homeId && movableHome(b));
+      if (h && (taken.get(h) || 0) < capOf(h)) { chosen.set(p.id, h); taken.set(h, (taken.get(h) || 0) + 1); }
+    }
+    for (const p of order) {
+      if (chosen.has(p.id)) { map.set(p.id, chosen.get(p.id)); continue; }
+      while (castles[ci] && n + (taken.get(castles[ci]) || 0) >= capOf(castles[ci])) { ci++; n = 0; }
+      if (!castles[ci]) continue;
+      map.set(p.id, castles[ci]); n++;
+    }
     map = PigFounderHome.applyAssignments(G, map, capOf);
     const priority = G.pigs.filter(isMansionPig);
     const founderPig = G.pigs.find(p => PigMainPig.isLexi(p));

@@ -139,6 +139,11 @@
       const propertyId = existing.get(pig.trackingId);
       if (propertyId && byProperty.has(propertyId)) assign(pig, byProperty.get(propertyId), 'owner');
     }
+    // A home the player chose for a pig (pig.homeId) comes next, while it has a bed.
+    for (const pig of town.pigs || []) {
+      if (!uuid(pig.homeId) || !byProperty.has(pig.homeId) || assignmentArray.some(a => a.pigTrackingId === pig.trackingId)) continue;
+      assign(pig, byProperty.get(pig.homeId), 'resident');
+    }
     for (const property of homes) {
       for (const assignment of state.assignments) {
         if (assignment.propertyTrackingId !== property.trackingId || assignment.role !== 'resident') continue;
@@ -154,6 +159,16 @@
     }
     state.assignments = assignmentArray;
     return assignmentArray;
+  }
+  // Record a player's choice of home: the assignment moves first so reconcile keeps it.
+  function chooseHome(town, pig, propertyId) {
+    const pigId = ensureTrackingId(pig);
+    if (!pigId || !uuid(propertyId)) return null;
+    const state = households(town);
+    const row = { pigTrackingId: pigId, propertyTrackingId: propertyId, role: 'resident' };
+    state.assignments = [row, ...state.assignments.filter(a => a.pigTrackingId !== pigId)];
+    pig.homeId = propertyId;
+    return row;
   }
   function upkeep(town, homes, day) {
     const state = households(town), upkeepByProperty = new Map(state.upkeep.map(row => [row.propertyTrackingId, row]));
@@ -228,5 +243,5 @@
     row.taxPaidThroughDay = town.lastHouseholdTaxDay || row.taxPaidThroughDay;
     return paid;
   }
-  root.PigLife = { levels, jobs, clamp, profile, level, reward, wallet, awardWallet, spendWallet, recordWalletOperation, needs, speed, households, uuid, ensureTrackingId, reconcile, upkeep, generateChores, completeChore, payPropertyTax };
+  root.PigLife = { levels, jobs, clamp, profile, level, reward, wallet, awardWallet, spendWallet, recordWalletOperation, needs, speed, households, uuid, ensureTrackingId, reconcile, chooseHome, upkeep, generateChores, completeChore, payPropertyTax };
 })(globalThis);
