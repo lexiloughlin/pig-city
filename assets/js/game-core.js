@@ -10315,7 +10315,28 @@ const PigHospital = window.PigHospital || null;
     if (economyBakery(b)) {
       if (readOnly || saveLocked || !PigEconomy.open(hourNow()) || !bakeryStaffed(b)) return false;
       const sale = PigEconomy.sell(G,b); if (!sale) return false;
+      // Apply mayor visitor tax - may affect whether customer pays
+      // Calculate tax in cents to check if customer accepts
+      const taxCents = sale.amount * 100 * (G.mayorV1 && G.mayorV1.rate ? G.mayorV1.rate : 0) / 100;
+      const declines = G.mayorV1 && G.mayorV1.rate && Math.random() < G.mayorV1.rate / 100;
+      if (declines) {
+        // Customer declined due to tax rate - restore the stock and cancel the sale
+        const e = PigEconomy.state(b);
+        e.stock.berry_bun++;
+        e.sold--;
+        e.revenue -= sale.amount;
+        G.coins -= sale.amount;
+        PigMayorDecisions.recordVisit(G, dayNum(), null);
+        return false;
+      }
       bakeryRecordSale(b,sale);
+      // Add tax revenue to town coins
+      if (taxCents > 0) {
+        G.coins += taxCents / 100;
+        PigMayorDecisions.recordVisit(G, dayNum(), Math.round(taxCents));
+      } else {
+        PigMayorDecisions.recordVisit(G, dayNum(), 0);
+      }
       if (view === m) popup(x,y-16,`+${sale.amount} 🪙`,'#a77c4c',m);
       return true;
     }
