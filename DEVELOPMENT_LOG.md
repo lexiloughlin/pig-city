@@ -1,35 +1,28 @@
 # Development log
 
-## 2026-12-08 — Clean-up fixes
+## 2026-12-03 — Interior Design 3.0, part 1: the Hay Mill## 2026-12-03 — Interior Design 3.0, part 2: Pig Post
 
-- Shopping district paving changed from tan with brown plank-style lines to light stone with neutral joints, so Home Town no longer reads as wooden.
-- Baby names never fall back to "Pig 12"; when every base name is used, a suffixed real name (for example "Sakura II") is chosen.
-- The Main Pig now has a reserved bed in the town capacity count, so a full town no longer shows one pig over capacity.
-- Renaming the Main Pig from the pig panel is kept at the next sign-in. A changed account name still applies.
-- Database review: runtime and presentation changes only. No new tables or migrations. `mainPigName` is a small field on the existing pig record in the town save.
-- Checked: Main Pig, district, simulation tests and a headless browser load with no page errors. Not checked: a real browser sign-in, other devices, the Mac app, or the capacity change against a town that is full of babies.
-- Not changed: Adam's party (no party code remains, only a flag that skips it in old saves), the family label ("Pups") which is waiting for a decision, and revenue clearing, which already runs `pruneTodayEarnings()` on clears and needs a play-test on every island.
+- Implemented: the post office now runs a real mail service. Every letter, birthday card, friendship letter, gift, invitation, business letter, product order, parcel, player notice and city announcement is a saved item with a sender, a recipient (a resident's home, a business, the player or Town Hall), the day it was written, a status and its contents. Items move created → accepted → sorting → out for delivery → delivered, or are returned when the recipient has left (any gift goes back to the sender).
+- Postal workers: Postal Worker jobs (3/5/7). Each job slot has a station role from the layout: counter clerks accept mail and take postage, sorters sort it (6/12/24 items a minute by level), carriers load a bag (4/6/10 items) and walk to each recipient's home or business in Home Town. Mail for the player, Town Hall and Job City goes by the post van. While a role has nobody hired for it, the first worker on shift covers it, so a small staff still delivers. A carrier who leaves work hands the bag back for sorting.
+- Where mail comes from: birthday cards from best friends, daily friendship letters, weekly picnic invitations, a daily statement from each Hay Mill, a weekly town newsletter, and a notice whenever a city need changes. The player sends letters, cards, invitations and gift parcels (hay, vegetables or coins) from the new 📬 mailbox button in the header, and can order hay bales from a Hay Mill by mail: the mill packs the bales (paid at the counter price when it ships) and posts a parcel back.
+- Fees: 1 coin for letters and cards, 3 for parcels, free for notices and announcements. The sender pays up front (the player from the treasury and pantry, a resident from their savings, a mill from its cash); nothing is taken if anything is missing. Postage collects in the office's account and can be collected to the treasury from the post office panel.
+- Levels: Neighborhood Post Office, Expanded Post Office, Central Postal Distribution Center, with three different layouts and more counters, sorters and carriers. The old Delivery Route mini-game is now a button in the post office panel (and still in the Playtime Center).
+- Furniture: 12 illustrated post office pieces (see `docs/ART_ASSET_MANIFEST.md`) in a "📮 Post office" catalog tab that only appears inside a post office; placed sorting desks, service counters and parcel carts add a station (up to two extra). Furniture placed in a post office stays when it is upgraded.
+- Demolishing or clearing a post office hands its unfinished mail back to wait for another office; no mail is lost.
+- Database: migration `20261204040000_pig_post_mail.sql` (mail kinds, statuses and allowed status changes; post office level configs; post furniture and interactions; owner-scoped views that rebuild each item's latest status, its timeline and postal revenue from `gameplay_events`). Mail state is in the checkpoint (`G.postV1`, `b.post`); history goes to `gameplay_events` as `mail_created`, `mail_status_changed`, `post_office_opened` and `post_profit_collected`. Not deployed.
+- Tested and passed: new `scripts/test-pig-post.cjs` (pipeline needs staff at each stage, fees and gifts taken once, refused posts take nothing, returns refund once, carriers hand bags back, levels and furniture, faster sorting at higher levels, damaged/newer state untouched, trimming keeps unread player mail, migration on PGlite with catalog/database match and a second account seeing nothing); new `scripts/test-pig-post-browser.cjs` (Electron; its page script passes in headless Chrome: a full delivery with a walking carrier, gift to the pantry, return with refund, player mailbox, mail-order bales, all three layouts, furniture station, closing an office, reload); a 90-second live run in Chrome where three letters were accepted, sorted and delivered by the town's own workers; the 28 runnable Node test scripts.
+- Not tested: Safari (not available here), the Mac app and the Electron test runner (Electron could not be downloaded here), touch screens, cloud sync of the new events.
+- Not done yet: no server-side atomic RPC for mail (each operation is all-or-nothing in the client checkpoint, same as the Hay Mill); residents do not yet write to the player; post furniture other than the three station pieces is decorative.
 
-## 2026-12-08 — Adaptive visual performance
 
-- Added quality-aware render pacing: 30 FPS for Performance and reduced-motion devices, 60 FPS for Balanced and High detail, while simulation and UI updates continue independently.
-- Cached water gradients, scaled rain/snow/firefly counts by quality, reduced ambient water shimmer and pig hopping for reduced-motion users, and kept High detail richer than Balanced.
-- Database review: this is a device presentation preference only. The existing localStorage graphics setting remains device-local, and no town save, sync payload, migration, history event, or persistent game identifier changes.
-- Verified with the render/performance invariants, simulation suite, game bug checks, Electron benchmark, and browser tests. A 253-building city benchmark improved average draw time from 1.885 ms to 1.468 ms at 0.5 zoom and from 0.431 ms to 0.354 ms at 2.4 zoom.
 
-## 2026-12-08 — Clover Coast
-
-- Implemented a 12×12 Clover Coast island blueprint with a lighthouse, marina, seafood shop, beach home, café, harbor paths, bridge/ferry access, and four site orientations.
-- Added coastal jobs, staffed tourism payments, full beach-home interiors, stable island/building tracking UUIDs, duplicate-build protection, pre-construction backup, save schema 8 and island-tab restore.
-- Database: checked-in migration `20261208065000_clover_coast.sql` projects location definitions/current buildings from accepted checkpoints and derives owner-scoped tourism history from the existing idempotent gameplay event stream. `towns.state` remains the only gameplay write authority; this is not a second ledger.
-- Verified locally: blueprint overlap/site tests, complete PGlite migration chain with RLS and event projection, full Node suite, and Electron build/render/staffed revenue/reload test.
-- Not verified: authorized staging/production deployment, live sign-out/sign-in, and another-device restore.
-
-## 2026-12-08 — On-screen Street View controls
-
-Street View in Home Town and Job City now has on-screen walking arrows and an **Exit Street View** button. The nearby-building prompt offers **Go inside** when the building has an interior. The controls use the existing walking, collision, and building-entry paths alongside WASD, arrow keys, Shift to run, Enter, and Esc.
-
-Directional input, the Street View walker, and its camera are runtime-only. The database review covered checked-in cloud town and version migrations and the local gameplay telemetry schema, accounting for their separate identities. With no new persistent gameplay or economy effects, the change requires no schema migration, checkpoint update, sync change, or history event. The review used repository files only.
+- Implemented: the Hay Mill is now a working business. Farms harvest hay; the mill buys raw hay from farm reserves (economy beta) or pantry surplus above two days of need, paying the daily hay price to the treasury; a miller at a processing station turns 4 raw hay into 2 bales; a staffed baler finishes them; households buy bales when the pantry drops below a day of need, and the player can buy at the counter. Revenue, costs and profit are kept per mill, profit can be collected, and demolishing a mill (bulldoze, box clear, district demolition or clearing a grown city) returns its hay and cash. No step creates hay: tests check that the hay total stays the same through buying, processing and selling.
+- Hay price: set once a game day from supply and demand (1–6 coins a hay), kept for 60 days; the Market's hay button and the PCSE HAY stock follow it.
+- Jobs and levels: Hay Mill now has Miller jobs (2/4/6) and three upgrade levels (Small Hay Mill, Expanded Hay Mill, Agricultural Distribution Center) with different layouts, storage, speed, stations and sale sizes. Its Hay Harvest game moved to a button in the mill panel, so the upgrade button works like other buildings.
+- Interiors: three layouts built from 12 new illustrated furniture pieces (see `docs/ART_ASSET_MANIFEST.md`). Workers stand at their stations with a label for what they are doing (feeding a processor, tying bales, weighing, wrapping) or "waiting for hay"; running processors throw straw. A "🌾 Hay Mill" furniture tab appears only inside a mill; placed processors, balers, scales and packing tables add working stations (up to two). Turned workplace furniture now draws facing the other way.
+- Database: migration `20261204030000_hay_mill_production.sql` (reference/config tables and owner-scoped history views). State is in the checkpoint; history in `gameplay_events`. Not deployed. No server-side atomic RPC yet (see migration history).
+- Tested and passed: `scripts/test-hay-mill.cjs` (conservation, inputs required, staffing, levels, furniture stations, storage caps, farm reserves used first and atomically, counter, collecting, closing, price, damaged/newer state untouched, migration on PGlite); new `scripts/test-hay-mill-browser.cjs` (Electron; its page script passes in Chrome); headless Chrome screenshots of all three levels with workers at stations and no page errors; the 27 runnable Node test scripts.
+- Not tested: Safari (not available here), the Mac app (Electron could not be downloaded here), touch screens, cloud sync of the new events.
 
 ## 2026-12-03 — Rotate buildings anywhere
 
@@ -52,7 +45,7 @@ Directional input, the Street View walker, and its camera are runtime-only. The 
 
 - Published first: merged the guided tour (pig-city-ai) with the roadmap branch (safe city recovery, workplace interiors, mayor tools) and put both on `main`. The branches merged without conflicts.
 - Implemented: `assets/js/city-needs.js`. As the population grows the town needs homes, hay, water, parks (8+), health care (10+), a school (12+), fire protection (15+) and police (20+), scaled per resident; upgraded buildings count for more. A new town of 6 pigs starts with every need met. The Mayor dashboard has a City needs table (have, needed, status, how to meet it, and the next need coming). A toast announces each need that becomes unmet or met. Each unmet service need slowly lowers Home Town pigs' happiness (capped).
-- Database: production migration `20261207030222_city_needs.sql` adds `city_need_definitions` and the owner-scoped views `gameplay_city_need_history` and `gameplay_city_need_status`. Changes are recorded through the existing `ingest_gameplay` path as `city_need_changed` events. Status itself is derived, not stored; `G.needs` keeps only the last announced statuses. The recovered SQL was replayed on staging; live event sync remains unverified.
+- Database: migration `20261204010000_city_needs.sql` adds `city_need_definitions` and the owner-scoped views `gameplay_city_need_history` and `gameplay_city_need_status`. Changes are recorded through the existing `ingest_gameplay` path as `city_need_changed` events. Status itself is derived, not stored; `G.needs` keeps only the last announced statuses. Not deployed to the hosted database.
 - Tested and passed: `scripts/test-city-needs.cjs` (rules, change detection, migration on PGlite: definitions match the game, idempotent ingest, another account sees nothing); the 25 runnable Node test scripts; headless Chrome: a new town shows all needs met, growing to 9 pigs records hay, water, housing and parks as unmet, building a park records it as met, nothing is recorded twice after a reload, no page errors.
 - Not tested: the Electron browser tests (Electron could not be downloaded here), Safari, the Mac app, live cloud sync of the new events.
 
@@ -81,10 +74,6 @@ Directional input, the Street View walker, and its camera are runtime-only. The 
 
 - `index.html` only, two small edits: (1) Adam's TCB party no longer starts by itself and its button is gone; a party saved mid-way ends on load. The party code is still in the file but nothing triggers it. (2) A bouncing pink arrow is drawn over the player's Main Pig, and over the pig being played in Pig Life.
 - Tested: inline scripts parse; Main Pig, simulation, game-bugs, wellbeing, cloud-save, city-chunks tests pass; checked in Chrome (no party, no button, arrow visible, no page errors).
-
-## 2026-12-07 — Retire Adam’s party
-
-Removed the TCB gathering, banner, hats, confetti and debug trigger. Adam no longer gets a town birthday party. Other residents can still celebrate on the same day. When a playable checkpoint opens, the game discards the old gathering and marks it finished for older clients. The existing checkpoint format supports this change. Archived versions and previously earned coins and party counts are preserved.
 
 ## 2026-12-01 — Real-town profiles (data and rules only)
 
@@ -143,39 +132,3 @@ Removed the TCB gathering, banner, hats, confetti and debug trigger. Adam no lon
 - Branch `checkpoint/2026-12-01-before-ai-and-main-pig` marks `main` before this phase. Work happens on `pig-city-ai`.
 - Merged the city sharing and large-city performance branches into `main`; restored a Sign in button in the header.
 - Player saves live in the browser (`pigcity-v1` and backup keys), the Mac app's save file and, when signed in, `towns` and `town_versions`. None of them were read, changed or reset by this work. A copy of the real town was not taken from the device: use 💾 Export town to keep one.
-
-## First impression and real-town economy
-- Opening scene (assets/js/opening-scene.js): town headline with time, weather and pig count, plus a "Meet the pigs" card introducing named pigs with a short line each. Device-local only (localStorage key `pigcity-meet`); no database change.
-- Real-town economy (assets/js/real-town-economy.js): opt-in per town. `G.realTown = {v, id, carry}` scales wages, park wages, shop payments, park visitor spending and bank bills/rent using PigRealTowns multipliers (design rules, not Census facts). Only future payments change; no history is rewritten and no money is created beyond the scaled payments. Fractions carry to the next payment. Persistence: saved in the town save/checkpoint; no migration yet. Tests: `npm run test:realtown`.
-- Not tested: a long play-through comparing all four towns; cloud save round trip of `realTown`.
-
-## Pig Mansion
-- "👑 Build the Pig Mansion" (settings panel) places a free giant 3×3 palace-style home, building type `pigmansion` (always level 3, 4 beds). It is a red-walled, three-tier hall with curved jade and gold roofs, lanterns and a stone terrace. `residents()` seats Toki, Mochi, Poke and Miso Soup there first; the player's Main Pig is excluded. +12 coziness. Hidden from the build menu (`prize`).
-- Counts as a home for housing capacity, interiors and saves. Not yet counted by the SQL city-needs and progression rules, which list only `hutch`/`townhouse`. No migration. Tested headless: all four pigs live there, interior opens, type is in the saved town. Not tested: reload from a cloud save, demolishing it.
-
-## The Daily Wheek (events log reuse)
-- New "📰 Wheek" header button opens a newspaper for any game day: up to 8 headlines (births, new buildings and islands, new residents, new jobs, city needs), a quiet-day line from real numbers, Pig of the week, and classifieds (open jobs, free beds). A red dot shows when today's issue is unread (device-local).
-- Reuses the existing event log; adds migration `20261208080000_event_types_daily_wheek.sql` (not applied to hosted). Issues are derived on demand, never stored. No backfill: towns start with whatever the log already holds.
-- Tests: `node scripts/test-daily-wheek.cjs`; `PIGCITY_PGLITE=<path> node scripts/test-daily-wheek-db.cjs`. Not tested: cloud sync of events to a hosted project, two devices, a long play-through.
-
-## Power grid and utility bills (opt-in)
-- Settings: "⚡ Enable power grid" (asks first, backs up the town, reversible with "Turn grid off"). Adds a ⚡ Power tab with Gas, Solar, Wind, Battery and Hay Biomass plants (placeholder-style art).
-- Every game hour buildings draw power (evening peak, quiet night). Short supply sheds decor first, then shops and jobs, then homes; hospitals and town hall are protected. A small town connection keeps a plant-less town running. A battery stores surplus for the evening.
-- Bills: after 3 free days, every 3 game days the treasury pays the utility; the utility pays plants daily to a supplier account. Whole cents, conserved, never negative; unpaid amounts become "late", unaffordable plant costs become "owed".
-- Tests: `node scripts/test-power-grid.cjs`, `PIGCITY_PGLITE=<path> node scripts/test-power-grid-db.cjs`. Headless: 30 game days in the real page kept treasury + utility + supplier constant. Not tested: hosted database, two devices, a long real-time play-through, interaction with Builder placement by mouse.
-- Added backup reason `before-grid` to assets/js/save-history.js.
-
-## Pig hospital as a system
-- Sick pigs (health under 60) go to the nearest hospital with a free bed. Inside the hospital's coverage radius they walk; farther away an 🚑 ambulance fetches them (a few seconds, longer when farther). When every bed is full they wait, sickest first, with a popup.
-- Higher levels cover more ground, heal faster and have more beds. The hospital panel shows beds in use, coverage, town records and the latest patients.
-- History: new events `hospital_admitted`, `hospital_discharged`, `hospital_waiting` through the existing log. The Daily Wheek turns them into stories.
-- Tests: `node scripts/test-pig-hospital.cjs`, `PIGCITY_PGLITE=<path> node scripts/test-pig-hospital-db.cjs`. Headless: 5 sick pigs, 3 beds: 5 ambulance trips, 2 waited, all discharged at 98+. An 🚑 is drawn over a pig while it is being fetched. Not tested: hosted database, two devices, a long play-through.
-- Double-check pass: fixed stale hospital waiting-list entries (a pig that healed or left kept blocking sicker-first admissions and inflated "waiting"); moved the Power grid, Daily Wheek and hospital report queries in DATABASE_QUERIES.sql above the assistant section and made the Daily Wheek one runnable without placeholders, which an older database test (test-cloud-town-projection) had caught. Headless checks: heal while waiting, demolish hospital during an ambulance trip, save and reload mid-treatment, grid + hospital + Wheek at 3x with no console errors.
-
-## Pig school as a system
-- Piglets and pigs without a job go to school on weekdays 8:00-14:00. Inside the school's coverage they walk; farther away a 🚌 school bus fetches them. A full school turns pupils away (once a day a toast and a Daily Wheek item).
-- Learning depends on teachers on duty (none: 30% quality, full staff: 100%) and the school level. Reaching 100 points graduates a pupil (🎓 badge, a happy boost, a Wheek headline). Graduating does not change wages.
-- The school panel shows seats, teachers, quality, town records and top pupils. The pig panel shows "In class" and grade.
-- Events `school_day`, `school_graduated`, `school_full` through the existing log; two summary views.
-- Tests: `node scripts/test-pig-school.cjs`, `PIGCITY_PGLITE=<path> node scripts/test-pig-school-db.cjs`. Headless: 6 jobless pigs, 4 seats, bus trips, learning, a graduation, no console errors. Bugs found and fixed while testing: learning was rounded away each tick, and a pig that left class for a trip stayed hidden.
-- Also: tightened header buttons so Sign in stays on the first row at 1280px. Installed Electron here and ran the 21 browser tests: 7 fail identically on the earlier commit (environment), the arts test failed once and passed twice on rerun.
