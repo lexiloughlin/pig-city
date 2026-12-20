@@ -20,3 +20,5 @@ test('Product header stays Pig City at every progression tier',()=>{
  assert.ok(!html.includes("setT('townTitle', townTitle("));
 });
 (async()=>{let failures=0;for(const [name,fn]of tests){try{await fn();console.log('PASS',name)}catch(e){failures++;console.error('FAIL',name,e.message)}}process.exitCode=failures?1:0;})();
+require('./test-interior-style.cjs');
+require('./test-main-pig.cjs');

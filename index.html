@@ -438,6 +438,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         <div class="interior-nav" id="interiorNav" hidden><button class="mini" id="interiorArts" hidden>Arts desk</button><button class="mini" id="insidePlaytime" hidden>🎮 Play</button>
           <button class="btn ghost" id="leaveBuilding">← Back to map</button>
           <button class="btn ghost" id="roomBack" hidden>← Whole home</button>
+          <button class="btn ghost" id="furnishRoomBtn" hidden>Furnish this room</button>
           <div id="roomChoices" class="btns" aria-label="Rooms" hidden></div>
         </div>
         <aside class="panel building-drawer" id="bldPanel" aria-labelledby="bName" hidden>
@@ -578,7 +579,6 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   </div>
 </div>
 <script src="assets/sprites/manifest.js"></script>
-<script src="assets/sprites/furniture-art.js"></script>
 <dialog id="artsDialog" aria-labelledby="artsTitle">
   <header><h2 id="artsTitle">Pig City Arts</h2><form method="dialog"><button class="mini" aria-label="Close arts panel">Close</button></form></header>
   <p id="artsMessage" role="status"></p>
@@ -607,8 +607,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 <script src="assets/js/pig-looks.js"></script>
 <script src="assets/js/main-pig.js"></script>
 <script src="assets/js/interior-actions.js"></script>
-<script src="assets/js/interior-layouts.js"></script>
-<script src="assets/js/house-navigation.js"></script>
+<script src="assets/js/interior-style.js"></script>
 <script src="assets/js/business-economy.js"></script>
 <script src="assets/js/supply-logistics.js"></script>
 <script src="assets/js/farm-economy.js"></script>
@@ -2165,9 +2164,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         if (current.kind === 'lesson') return artSeats[Math.max(0, arts().bookings[current.key]?.students.findIndex(s => s.pig === p.id) ?? 0) % artSeats.length];
         return [60 + ((i * 48 + G.time * 9) % 275), 123 + 41 * (i % 3), 1];
       }
-      const slot = p.job.slot % artStations.length;
-      const [x, y, face] = !isStudio && room === 0 && slot === 5 ? [225, 202, 1]
-        : !isStudio && room === 2 && slot === 4 ? [84, 202, 1] : artStations[slot];
+      const [x, y, face] = artStations[p.job.slot % artStations.length];
       const mobile = isStudio ? [2, 5, 7].includes(p.job.slot) : [2, 3, 5].includes(p.job.slot);
       return [x + (mobile ? Math.sin(G.time * .6 + p.id) * 24 : 0), y, face];
     };
@@ -2180,18 +2177,15 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       const [x, y, facing] = destination(p, i);
       let pose = artPoses.get(p);
       const t = G.time;
-      const layout = workLayout(b);
       if (!pose || pose.b !== b || pose.room !== room) {
-        const [px, py] = layout?.entry || [200, 245];
-        pose = { b, room, x: px, y: py, t, nextRoute: t, path: [] };
+        pose = { b, room, x: 200, y: 255, t };
         artPoses.set(p, pose);
       }
-      if (t >= pose.nextRoute) {
-        pose.path = PigInteriorLayouts.routeWork(layout, [pose.x, pose.y], [x, y], workRoomItems(b, layout?.roomName), F) || pose.path;
-        pose.nextRoute = t + 1;
-      }
-      stepInteriorPose(pose, t, 56);
-      return { p, x: pose.x, y: pose.y, face: pose.path.length ? pose.face || facing : facing };
+      const step = Math.min(1, Math.max(0, t - pose.t) * 3);
+      pose.x += (x - pose.x) * step;
+      pose.y += (y - pose.y) * step;
+      pose.t = t;
+      return { p, x: pose.x, y: pose.y, face: x < pose.x - 2 ? -1 : x > pose.x + 2 ? 1 : facing };
     });
   }
   function frameArt(c, work, x, y, width, height) {
@@ -2204,7 +2198,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const props = [];
     const prop = (k, x, y, o) => props.push({ y, cover: true, f: (c) => iprop(c, k, x, y, o) });
     const label = (word, x, y, size = 12) => { c.fillStyle = '#614947'; c.textAlign = 'center'; c.font = `bold ${size}px Nunito, sans-serif`; c.fillText(word, x, y); };
-    sign(c, 218, 26, artRooms(b)[room], studio ? '#a77d9f' : '#a9814e', '#fff7e7');
+    sign(c, 200, 18, artRooms(b)[room], studio ? '#a77d9f' : '#a9814e', '#fff7e7');
     if (studio && room < 2) {
       const active = G.pigs.filter(p => p.artVisit && p.artVisit.place === b.artProperty && ['lesson', 'teaching'].includes(p.artVisit.kind));
       const booking = active.length && arts().bookings[active[0].artVisit.key];
@@ -2213,21 +2207,19 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       iprop(c, 'shelf', 333, 56, { items: 'jars', w: 95 });
       prop('shelf', 340, 114, { items: 'cups', w: 68 });
       prop('counter', 55, 111, { w: 63 });
-
+      props.push({ y: 112, f: () => label('🫧', 55, 98, 18) });
       const finished = artistWorks(emma()?.id).slice(-2);
       finished.forEach((w, i) => frameArt(c, w, 117 + i * 142, 45, 28, 21));
       artSeats.forEach(([x, y, facing], i) => {
         const px = x + 28 * facing;
         if (room === 1) {
-          prop('pottery-wheel', px, y + 9, { w: 55 });
+          prop('table', px, y + 9, { w: 55 });
+          props.push({ y: y + 11, f: () => label(i % 2 ? '🏺' : '🪨', px, y - 2, 19) });
           return;
         }
         props.push({ y: y + 9, f: () => {
-          const illustrated = iprop(c, 'easel', px, y + 9, { w: 37, h: 57 });
-          if (!illustrated) {
-            c.strokeStyle = '#8d6d4d'; c.lineWidth = 3; c.beginPath();
-            c.moveTo(px - 13, y + 12); c.lineTo(px, y - 34); c.lineTo(px + 13, y + 12); c.stroke();
-          }
+          c.strokeStyle = '#8d6d4d'; c.lineWidth = 3; c.beginPath();
+          c.moveTo(px - 13, y + 12); c.lineTo(px, y - 34); c.lineTo(px + 13, y + 12); c.stroke();
           const seed = booking ? booking.day * 79 + i * 135 : i * 18 + 1;
           c.fillStyle = '#fff8e7'; c.fillRect(px - 13, y - 30, 26, 20);
           if (booking || i % 2) {
@@ -2235,10 +2227,10 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
             c.save(); c.beginPath(); c.rect(px - 13, y - 10 - progress, 26, progress); c.clip();
             PigArts.paint(c, { seed, category: booking ? booking.lesson.category : i }, px - 13, y - 30, 26, 20); c.restore();
           }
-
+          label('🎨', px + 13, y + 8, 12);
         } });
       });
-      prop('table', 320, 246, { w: 65 });
+      prop('table', 200, 246, { w: 75 });
       label(room ? 'Clay & sculpture' : 'Emma’s workstation', 200, 69, 9);
     } else if (!studio && room < 2) {
       const event = activeArtEvent();
@@ -2248,7 +2240,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       show.slice(0, 5).forEach((work, i) => {
         const x = 36 + i * 76;
         if ([6, 7].includes(work.category)) {
-          prop('pedestal', x + 21, 134, { w: 42 });
+          prop('display', x + 21, 134, { small: true, w: 55 });
           props.push({ y: 135, f: () => { frameArt(c, work, x + 4, 83, 35, 33); label(work.title.slice(0, 17), x + 21, 139, 8); } });
         } else {
           frameArt(c, work, x, 37, 42, 28);
@@ -2267,7 +2259,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       prop('register', 268, 124);
       prop('sofa', 80, 221);
       prop('plant', 366, 234);
-      prop('merchandise-rack', 303, 219, { w: 90 });
+      prop('display', 303, 219, { w: 90 });
       label(studio ? 'Lesson check-in & supplies' : 'Prints, gifts & artwork storage', 200, 65);
     }
     return props;
@@ -2709,19 +2701,11 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     }
     const defs = view === 'inside' ? F : B;
     const house = isHouse();
-    const workplace = view === 'inside' && !house ? workLayout(insideB) : null;
-    Object.entries(defs).filter(([k, b]) => {
-      if (view !== 'inside') return (k !== 'warehouse' || economyEnabled()) && !b.prize && b.cat === cat
-        && (!SHARED_CATS.includes(b.cat) || b.both || !!b.city === (view === 'city'));
-      if (b.prize || b.unknown) return false;
-      if (house) return (b.hcat || b.cat) === cat;
-      const category = b.cat === 'kitchen' || b.hcat === 'food' ? 'food' : b.cat;
-      return category === cat && (b.cat === 'tool' || workplace?.approved.includes(k));
-    }).forEach(([k, b]) => {
+    Object.entries(defs).filter(([k, b]) => (view==='inside'||k!=='warehouse'||economyEnabled()) && !b.prize && (house || (view === 'inside' && b.hcat === 'food') ? (b.hcat || b.cat) === cat : b.cat === cat) && !(b.house && view === 'inside' && !isHouse()) && (view === 'inside' || !SHARED_CATS.includes(b.cat) || b.both || !!b.city === (view === 'city'))).forEach(([k, b]) => {
       const el = document.createElement('button');
       el.className = 'tool'; el.dataset.k = k; el.setAttribute('aria-pressed', 'false'); el.title = b.desc || `Coziness +${b.cozy}`;
       const bth = view !== 'inside' && hasThumb(k);
-      const furnitureThumb = view === 'inside' && b.cat !== 'tool';
+      const furnitureThumb = view === 'inside' && (PigInteriorStyle.artKey(k,F) || (house && b.cat !== 'tool'));
       el.innerHTML = `${furnitureThumb || bth ? '<canvas class="thumb" width="168" height="120"></canvas>' : `<span class="ic" aria-hidden="true">${b.ic}</span>`}<b>${b.name}</b>${b.cost ? `<span class="cost">${b.cost} 🪙</span>` : '<span class="cost">0 🪙</span>'}`;
       if (furnitureThumb) furnThumb(k, el.querySelector('canvas'));
       else if (bth) bldThumb(k, el.querySelector('canvas'));
@@ -2759,8 +2743,8 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if (view === 'inside' && cat === 'style') return;
     const show = (hoverTool && TD(hoverTool) ? hoverTool : null) || (tool && TD(tool) ? tool : null);
     if (view === 'inside') {
-      $('toolHint').innerHTML = show ? (show === 'remove' ? 'Click furniture to put it away (you get half the coins back).' : show === 'move' ? (furnitureMove ? 'Click its new spot. Press R to turn or Esc to cancel.' : 'Click a floor tile occupied by the furniture you want to move.') : show === 'turn' ? 'Click a piece of floor furniture to turn it.' : `<b>${F[show].ic} ${F[show].name}</b> · ${F[show].cost} 🪙 · Coziness +${F[show].cozy}${F[show].cat === 'wall' ? ' · goes on the wall' : ''}${F[show].w > 1 ? ` · ${F[show].w} tiles wide` : ''}${F[show].cat !== 'wall' && show === tool ? ` · facing ${placeRot ? 'right ↘' : 'left ↙'} <button class="btn" id="turnBtn" style="padding:2px 10px;font-size:13px;margin-left:6px">🔄 Turn (R)</button>` : ''}`)
-        : isHouse() ? (houseRoom ? `Decorating the ${houseRoom}: pick furniture, then click a spot in the room. Wall decor goes on the two back walls.` : 'Click any room to step inside and decorate it. Or pick furniture and click a floor tile. Press 🧱 for walls up, cutaway or down.') : 'Choose furniture for this building and place it away from fixtures, doors and aisles. Click a pig to check on it.';
+      $('toolHint').innerHTML = show ? (show === 'remove' ? 'Click furniture to put it away (you get half the coins back).' : show === 'move' ? (furnitureMove ? 'Click its new spot. Press R to turn or Esc to cancel.' : 'Click a floor tile occupied by the furniture you want to move.') : show === 'turn' ? 'Click any furniture in the house to turn it to face the other way.' : `<b>${F[show].ic} ${F[show].name}</b> · ${F[show].cost} 🪙 · Coziness +${F[show].cozy}${F[show].cat === 'wall' ? ' · goes on the wall' : ''}${F[show].w > 1 ? ` · ${F[show].w} tiles wide` : ''}${isHouse() && F[show].cat !== 'wall' && show === tool ? ` · facing ${placeRot ? 'right ↘' : 'left ↙'} <button class="btn" id="turnBtn" style="padding:2px 10px;font-size:13px;margin-left:6px">🔄 Turn (R)</button>` : ''}`)
+        : isHouse() ? (houseRoom ? `Decorating the ${houseRoom}: pick furniture, then click a spot in the room. Wall decor goes on the two back walls.` : 'Click any room to step inside and decorate it. Or pick furniture and click a floor tile. Press 🧱 for walls up, cutaway or down.') : 'Pick furniture, then click the room to place it. Cozier rooms keep the pigs who live here happier. Click a pig to check on it.';
       return;
     }
     $('toolHint').innerHTML = tool === 'bulldoze' && !hoverTool ? 'Click a building to remove it (you get back half of what you spent).'
@@ -3620,17 +3604,10 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     // Reuse existing saved building level and house items; validate a draft before charging.
     const layout = isHome(b) && b.house ? upgradedHouseLayout(b, l + 1) : null;
     if (isHome(b) && b.house && !layout) { toast('Some furniture cannot fit in the upgraded home. Move it before upgrading.'); return false; }
-    const oldPlan = layout ? planOf(b) : null;
-    const starterRooms = new Set(oldPlan ? b.house.items.filter(it => it.starter)
-      .map(it => roomAt(oldPlan, it.x, it.y)?.name).filter(Boolean) : []);
+    const oldRoomNames = layout ? new Set(planOf(b).rooms.map(room => room.name)) : null;
     if (layout) b.house.items = layout;
     G.coins -= cost; if (G.playtime?.materials > 0) G.playtime.materials--; b.lvl = l + 1; G.stats.ups++;
-    if (starterRooms.size) {
-      const oldNames = new Set(oldPlan.rooms.map(room => room.name));
-      const rooms = planOf(b).rooms;
-      furnishStarterRooms(b, rooms.filter(room => !oldNames.has(room.name)));
-      furnishStarterRooms(b, rooms.filter(room => starterRooms.has(room.name)), l + 1);
-    }
+    if (oldRoomNames && b.house.starterChecked) furnishStarterRooms(b, planOf(b).rooms.filter(room => !oldRoomNames.has(room.name)));
     if (insideB === b && isHome(b)) { hgCache = null; housePigs.clear(); if (houseRoom) houseCamRoom(); roomLabels(); }
     const cx = (b.x + sz(b.type) / 2) * T;
     const SP0 = view === 'inside' ? { x: vw / 2, y: vh / 2 } : isoToScr(iso(cx, (b.y + sz(b.type) / 2) * T)); for (let i = 0; i < 34; i++) confetti.push({ x: SP0.x + (Math.random() - .5) * 20, y: SP0.y - 30, vx: (Math.random() - .5) * 150, vy: -80 - Math.random() * 110, r: Math.random() * 6, vr: (Math.random() - .5) * 12, c: ['#e9b93b', '#fff', '#f4a3b8', '#9fe0ff'][i % 4], life: 1.2 + Math.random() * .6 });
@@ -3650,11 +3627,11 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       const attempt = (x, y) => {
         if (placed) return;
         if (it.wall) {
-          const spot = wallSpot(draft, it.k, x, y, it.wall);
+          const spot = wallSpot(draft, it.k, x, y);
           if (!spot) return;
           draft.house.items.push({ ...it, ...spot });
         } else {
-          if (!houseFits(draft, it.k, x, y, it.r, null, false)) return;
+          if (!houseFits(draft, it.k, x, y, it.r)) return;
           draft.house.items.push({ ...it, x, y });
         }
         placed = true;
@@ -4065,6 +4042,15 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   $('zOut').addEventListener('click', () => { zoomAt(vw / 2, vh / 2, .8); sfx('tap'); });
   $('zHome').addEventListener('click', () => { if (curRoom()) houseCamRoom(); else if (isHouse()) houseCamHome(); else if (view === 'home' || view === 'city') { isleFocus = null; renderIsleTabs(); fitMap(); } else camHome(view); sfx('tap'); });
   $('roomBack').addEventListener('click', exitRoom);
+  $('furnishRoomBtn').addEventListener('click',async()=>{
+    const b=insideB,room=curRoom();if(!room||!isHome(b)||readOnly||saveLocked||life||b.house?.designFilled?.[room.name])return;
+    if(!await askYes('Add a coordinated starter set to this room? Your existing furniture, wallpaper and flooring stay unchanged.','Furnish room'))return;
+    if(insideB!==b||curRoom()?.name!==room.name||readOnly||saveLocked||life||b.house?.designFilled?.[room.name])return;
+    const added=furnishStarterRooms(b,[room]);if(!added.length){toast('This room has its essentials or not enough free space.');return;}
+    b.house.designFilled=b.house.designFilled||{};b.house.designFilled[room.name]=true;
+    tool=null;hover=null;mapPointer=null;furnitureMove=null;hgCache=null;housePigs.clear();
+    trackEvent('interior_furnished',null,{room:room.name,items:added.map(it=>it.k)},b);save();roomLabels();drawTools();renderCozy();toast('Room furnished! Your decorations are safe.');
+  });
   $('leaveBuilding').addEventListener('click', () => {
     if (life) { lifeLeave(); return; }
     const b = insideB;
@@ -4280,7 +4266,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if (e.key === 'Escape' && selBld) { selBld = null; renderBld(); return; }
     if (e.key === 'Escape') { if (!$('tutorial').hidden) closeTut(); if (builder) { if (moving) { moving = null; sfx('tap'); } else setBuilder(false); return; } tool = null; furnitureMove = null; syncTools(); }
     if ((e.key === 'b' || e.key === 'B') && (view === 'home' || view === 'city') && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) setBuilder(!builder);
-    if ((e.key === 'r' || e.key === 'R') && view === 'inside' && !typing) turnPlacing();
+    if ((e.key === 'r' || e.key === 'R') && isHouse() && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) turnPlacing();
     if ((e.key === 'r' || e.key === 'R') && (view === 'home' || view === 'city') && tool && B[tool] && B[tool].district && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) rotateDistrict();
     if (e.key === ' ' && !/INPUT|SELECT|TEXTAREA|BUTTON/.test(document.activeElement.tagName)) { e.preventDefault(); paused = !paused; syncSpeed(); }
     if (!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && /^(arrow(left|right|up|down)|[wasd])$/.test(e.key.toLowerCase()) && (view === 'home' || view === 'city' || isHouse())) { keysDown.add(e.key.toLowerCase()); if (e.key.startsWith('Arrow')) e.preventDefault(); }
@@ -4289,32 +4275,17 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   });
 
   // ---------- inside a castle ----------
-  function workRoomItems(b, roomName) {
-    const items = b.room?.items || [];
-    // Older venues stored one shared list. Only newly placed items can be scoped to a room.
-    return isArts(b) && roomName ? items.filter(item => !item.room || item.room === roomName) : items;
-  }
-  function workLayout(b) {
-    const layout = PigInteriorLayouts.work(b.type, L(b), b === insideB ? houseRoom : undefined);
-    return PigInteriorLayouts.respectCustom(layout, workRoomItems(b, layout?.roomName), F);
-  }
-  function furnFootprint(it) {
-    const def = F[it.k];
-    return def.cat === 'wall' ? { w: def.w || 1, d: 1 } : fDims(it.k, it.r);
-  }
   function furnAt(x, y, under) {
-    const items = workRoomItems(insideB, workLayout(insideB)?.roomName);
-    for (let i = items.length - 1; i >= 0; i--) {
-      const it = items[i], def = F[it.k];
-      if (!def || (under !== undefined && !!def.under !== under)) continue;
-      const { w, d } = furnFootprint(it);
-      if (x >= it.x && x < it.x + w && y >= it.y && y < it.y + d) return it;
-    }
+    const R = insideB.room.items;
+    for (let i = R.length - 1; i >= 0; i--) { const it = R[i], w = F[it.k].w || 1; if (it.y === y && x >= it.x && x < it.x + w && (under === undefined || !!F[it.k].under === under)) return it; }
     return null;
   }
-  function furnFits(k, x, y, r, ignore) {
-    const layout = workLayout(insideB);
-    return PigInteriorLayouts.canPlaceWork(layout, k, x, y, workRoomItems(insideB, layout?.roomName), F, ignore, r);
+  function furnFits(k, x, y) {
+    const d = F[k], w = d.w || 1;
+    if (x < 0 || x + w > IC) return false;
+    if (d.cat === 'wall' ? (y < 0 || y > 0) : (y < WALL_R || y > 5)) return false;
+    for (let i = 0; i < w; i++) if (furnAt(x + i, y, !!d.under)) return false;
+    return true;
   }
   // ---------- inside Job City workplaces ----------
   const WORKPLACES = {
@@ -4333,11 +4304,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   const DESKS = [[80, 150], [200, 150], [320, 150], [80, 232], [200, 232], [320, 232]];
   const BBB_DESKS = [[96, 150], [230, 140], [330, 140], [70, 236], [180, 236], [290, 236]];
   function stationOf(b, slot) {
-    const stations = workLayout(b)?.stations;
-    if (stations?.length) {
-      const [x, y, face] = stations[slot % stations.length];
-      return { x, y, face };
-    }
+    const IN = INTERIORS[b.type]; if (IN) { const st = IN.stations[slot % IN.stations.length]; return { x: st[0], y: st[1], face: st[2] }; }
     switch (b.type) {
       case 'office': case 'pcse': { const d = DESKS[slot % 6]; return { x: d[0] - 14, y: d[1] - 22, face: 1 }; }
       case 'bbb': { const d = BBB_DESKS[slot % 6]; return { x: d[0] - 16, y: d[1] - 22, face: 1 }; }
@@ -4349,21 +4316,101 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const row = Math.floor(slot / 4);
     return { x: 56 + slot % 4 * 96, y: 160 + row * 67, face: slot % 2 ? -1 : 1 };
   }
+  // ================= INTERIORS FRAMEWORK =================
+  // A shop interior is data: wall decorations and floor props from the IPROP library below, the spots where staff
+  // stand (stations, one per job slot), and seats/spots for customers. The room is RW x RH (400 x 275) units, the
+  // back wall runs from y 0 to 80. Props with y below 80 hang on the wall; floor props are depth-sorted with pigs.
+  //   props:  [kind, x, y, options]      stations: [x, y, face]      seats: [x, y, face, icon]
+  //   options.d puts a prop later in the draw order than its y says (e.g. bowls standing on a counter)
+  //   closedAt: [x, y] where the CLOSED chalkboard stands when nobody works there (default 200, 262)
+  // Customers fill seats by time of day and how busy the shop has been today, and only while a worker is in.
+  // To give another building an interior: add a WORKPLACES entry (wall/floor style) and an INTERIORS entry.
+  const INTERIORS = {
+    warehouse: {sign:['WHEEK DISTRIBUTION 📦','#667f79','#fff'], props:[['window',65,38,{w:72}],['window',335,38,{w:72}],['counter',200,147,{w:100,front:'#a1b9af'}],['register',200,132],['plant',26,246]], stations:[[200,120,1]], seats:[]},
+    'sizzle-hotpot': {
+      sign: ['SIZZLE HOTPOT STALL 🍲', '#bd626e', '#fff'],
+      props: [['window', 72, 38, { w: 70 }], ['window', 328, 38, { w: 70 }],
+        ['counter', 200, 143, { w: 248, front: '#bd626e' }], ['pot', 200, 133], ['register', 288, 133],
+        ['table', 100, 226], ['table', 300, 226], ['plant', 24, 234]],
+      stations: [[112, 122, 1], [176, 122, 1], [224, 122, -1], [288, 122, -1], [330, 122, -1]],
+      seats: [[76, 216, 1, '🍲'], [124, 216, -1, '🍲'], [276, 216, 1, '🍲'], [324, 216, -1, '🍲']]
+    },
+    'lantern-night-market': {
+      sign: ['LANTERN NIGHT MARKET 🏮', '#84669e', '#fff'],
+      props: [['window', 72, 38, { w: 70 }], ['window', 328, 38, { w: 70 }],
+        ['counter', 200, 143, { w: 248, front: '#84669e' }], ['display', 200, 133], ['register', 288, 133],
+        ['table', 100, 226], ['table', 300, 226], ['plant', 24, 234]],
+      stations: [[112, 122, 1], [176, 122, 1], [224, 122, -1], [288, 122, -1], [330, 122, -1]],
+      seats: [[76, 216, 1, '🏮'], [124, 216, -1, '🏮'], [276, 216, 1, '🏮'], [324, 216, -1, '🏮']]
+    },
+    'popcorn-kiosk': {
+      sign: ['POPCORN KIOSK 🍿', '#cb776f', '#fff'],
+      props: [['window', 72, 38, { w: 70 }], ['window', 328, 38, { w: 70 }],
+        ['counter', 200, 143, { w: 248, front: '#cb776f' }], ['display', 200, 133], ['register', 288, 133],
+        ['table', 100, 226], ['table', 300, 226], ['plant', 24, 234]],
+      stations: [[112, 122, 1], [176, 122, 1], [224, 122, -1], [288, 122, -1], [330, 122, -1]],
+      seats: [[76, 216, 1, '🍿'], [124, 216, -1, '🍿'], [276, 216, 1, '🍿'], [324, 216, -1, '🍿']]
+    },
+    'clover-produce-stand': {
+      sign: ['CLOVER PRODUCE STAND 🥕', '#648662', '#fff'],
+      props: [['window', 72, 38, { w: 70 }], ['window', 328, 38, { w: 70 }],
+        ['counter', 200, 143, { w: 248, front: '#648662' }], ['bins', 200, 133], ['register', 288, 133],
+        ['bins', 110, 220, { w: 130 }], ['bins', 290, 220, { w: 130 }]],
+      stations: [[112, 122, 1], [176, 122, 1], [224, 122, -1], [288, 122, -1], [330, 122, -1]],
+      seats: []
+    },
+    tokiramen: {
+      sign: ['TOKI RAMEN 🍜', '#d9483b', '#fff'],
+      props: [['lanterns', 200, 12, { n: 6 }], ['window', 52, 22, { w: 56 }], ['menu', 330, 22, { title: 'MENU', lines: ['Shoyu 6', 'Miso 7', 'Tonkotsu 8', 'Gyoza 4'] }],
+        ['stove', 80, 104], ['pot', 80, 96], ['stove', 150, 104], ['pot', 150, 96], ['shelf', 270, 60, { w: 70, items: 'bowls' }],
+        ['counter', 200, 150, { w: 300, top: '#c79a6a', front: '#9a6a44' }], ['bowls', 200, 136, { n: 6, w: 280, d: 151 }],
+        ['stool', 80, 190], ['stool', 128, 190], ['stool', 176, 190], ['stool', 224, 190], ['stool', 272, 190], ['stool', 320, 190],
+        ['table', 90, 248], ['table', 310, 248], ['plant', 22, 250], ['plant', 378, 250]],
+      stations: [[90, 128, 1], [170, 128, 1], [250, 128, -1], [330, 128, -1]],
+      seats: [[80, 178, -1, '🍜'], [128, 178, 1, '🍜'], [176, 178, -1, '🥢'], [224, 178, 1, '🍜'], [272, 178, -1, '🍜'], [320, 178, 1, '🥟'], [66, 240, 1, '🍜'], [114, 240, -1, '🍵'], [286, 240, 1, '🍜'], [334, 240, -1, '🥟']]
+    },
+    mochibakery: {
+      sign: ['MOCHI BAKERY 🍡', '#f48fb1', '#fff'], closedAt: [158, 266],
+      props: [['shelf', 80, 52, { w: 110, items: 'bread' }], ['shelf', 330, 52, { w: 90, items: 'jars' }], ['window', 200, 22, { w: 70 }],
+        ['counter', 80, 104, { w: 70, front: '#df90ad', top: '#fff0d8' }], ['bowls', 80, 94, { n: 3, w: 60, d: 105 }],
+        ['oven', 360, 108], ['display', 160, 150, { w: 200 }], ['counter', 300, 181, { w: 68, front: '#c787aa', top: '#fff0d8' }], ['register', 315, 169, { d: 182 }], ['table', 90, 238], ['table', 330, 238], ['plant', 22, 250], ['plant', 378, 200]],
+      stations: [[120, 128, 1], [220, 128, -1], [300, 122, 1]],
+      seats: [[66, 230, 1, '🍡'], [114, 230, -1, '🧁'], [306, 230, 1, '🍡'], [354, 230, -1, '🍮']]
+    },
+    misomarket: {
+      sign: ['MISO MARKET 🥬', '#3f9a6a', '#fff'], closedAt: [200, 268],
+      props: [['cooler', 60, 50, { w: 90 }], ['cooler', 340, 50, { w: 90 }], ['banner', 200, 56, { text: 'FRESH TODAY' }],
+        ['bins', 120, 140, { w: 140 }], ['bins', 290, 140, { w: 140 }], ['bins', 120, 200, { w: 140 }], ['bins', 290, 200, { w: 140 }],
+        ['counter', 330, 252, { w: 100, top: '#e9e1d6', front: '#3f9a6a' }], ['register', 345, 243], ['cart', 40, 255], ['plant', 22, 120]],
+      stations: [[300, 238, 1], [100, 116, 1], [205, 176, -1], [310, 116, -1], [150, 236, 1]],
+      seats: [[70, 172, 1, '🥕'], [200, 172, -1, '🥬'], [300, 172, 1, '🍎'], [60, 232, -1, '🫑'], [230, 232, 1, '🍋']]
+    },
+    adamlaw: {
+      sign: ['ADAM & ASSOCIATES ⚖️', '#2a2f45', '#e6c46a'], closedAt: [200, 262],
+      props: [['columns', 200, 0, { xs: [24, 376] }], ['scales', 200, 45], ['banner', 200, 75, { text: 'JUSTICE FOR ALL PIGS' }],
+        ['shelf', 86, 34, { w: 110, items: 'books' }], ['shelf', 314, 34, { w: 110, items: 'books' }],
+        ['counter', 200, 150, { w: 210, top: '#7a4b2e', front: '#4a2c1c' }], ['sofa', 70, 240], ['table', 320, 246], ['plant', 22, 170], ['plant', 378, 170]],
+      stations: [[200, 128, 1], [120, 128, 1], [280, 128, -1], [330, 196, -1]],
+      seats: [[52, 236, 1, '📜'], [90, 236, -1, '☕'], [296, 238, 1, '📝'], [344, 238, -1, '⚖️']]
+    },
+    bronsonbank: {
+      sign: ['BRONSON BANK 🏦', '#1f2a4d', '#e6c46a'], closedAt: [200, 262],
+      props: [['columns', 200, 0, { xs: [24, 376] }], ['vault', 330, 40], ['medal', 70, 40], ['tellers', 160, 150, { w: 240, n: 3 }],
+        ['rope', 160, 208, { w: 180 }], ['sofa', 330, 240], ['plant', 22, 250], ['plant', 260, 252]],
+      stations: [[80, 122, 1], [160, 122, 1], [240, 122, -1], [330, 196, -1], [60, 200, 1]],
+      seats: [[90, 200, 1, '💰'], [135, 200, 1, '🧾'], [180, 200, 1, '💳'], [312, 236, 1, '📰'], [350, 236, -1, '☕']]
+    },
+    wheekcoffee: {
+      sign: ['WHEEK COFFEE ☕', '#7a4b2e', '#fbeec8'], closedAt: [210, 266],
+      props: [['shelf', 90, 52, { w: 110, items: 'cups' }], ['menu', 300, 22, { title: 'COFFEE', lines: ['Latte 3', 'Mocha 3', 'Hay Tea 2', 'Cake 2'], chalk: true }], ['lights', 200, 8],
+        ['counter', 290, 150, { w: 170, top: '#c79a6a', front: '#7a4b2e' }], ['espresso', 320, 128], ['display', 240, 146, { w: 50, small: true }],
+        ['sofa', 80, 180, { d: 160 }], ['table', 150, 245], ['table', 270, 248], ['table', 60, 248], ['plant', 378, 250], ['plant', 22, 140]],
+      stations: [[250, 122, 1], [330, 122, -1], [210, 126, 1]],
+      seats: [[60, 166, 1, '☕'], [102, 166, -1, '🧁'], [126, 238, 1, '☕'], [174, 238, -1, '🥐'], [246, 240, 1, '☕'], [294, 240, -1, '🍰'], [40, 240, 1, '☕'], [84, 240, -1, '🧋']]
+    }
+  };
   // the prop library: each draws itself around (x, y), front view, in the house style
   function iprop(c, k, x, y, o = {}) {
-    const props = window.PigFurnitureArt?.props;
-    const variant = k === 'display' && o.stock === 0 ? 'empty' : o.variant || o.items;
-    const art = props?.[k + ':' + variant] || props?.[k];
-    if (art) {
-      const width = o.w || art.width, image = furnitureImage(art.src);
-      const naturalHeight = image.naturalWidth ? image.naturalHeight / image.naturalWidth * width : 0;
-      const height = o.h || Math.min(art.height || Infinity, naturalHeight);
-      if (drawIllustration(c, art, x, y + (o.offsetY || 0), { width, height, mirror: o.r })) {
-        if (k === 'oven' && o.active) glowAt(c, x, y - height * .32, 18, .46, '255,135,65');
-        if (k === 'clock') clockHands(c, x, y, width * .19);
-        return true;
-      }
-    }
     const t = G.time || 0, line = (w = 1.5) => { c.strokeStyle = INK; c.lineWidth = w; c.stroke(); };
     switch (k) {
       case 'counter': { const w = o.w || 200; c.fillStyle = o.front || '#9a6a44'; rr(c, x - w / 2, y - 10, w, 26, 3); c.fill(); line(); c.fillStyle = o.top || '#c79a6a'; rr(c, x - w / 2 - 4, y - 16, w + 8, 8, 3); c.fill(); line(); c.strokeStyle = 'rgba(0,0,0,.15)'; c.lineWidth = 1; for (let i = 1; i < w / 40; i++) { c.beginPath(); c.moveTo(x - w / 2 + i * 40, y - 6); c.lineTo(x - w / 2 + i * 40, y + 14); c.stroke(); } break; }
@@ -4394,16 +4441,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       case 'espresso': c.fillStyle = '#c9cdd6'; rr(c, x - 22, y - 28, 44, 30, 4); c.fill(); line(); c.fillStyle = '#5a6070'; c.fillRect(x - 16, y - 8, 32, 4); c.fillStyle = '#7a4b2e'; rr(c, x - 6, y - 4, 12, 6, 2); c.fill(); { const k2 = (t * .7) % 1; c.globalAlpha = 1 - k2; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y - 30 - k2 * 12); c.quadraticCurveTo(x - 4, y - 36 - k2 * 12, x, y - 42 - k2 * 12); c.stroke(); c.globalAlpha = 1; } break;
       // wall pieces
       case 'window': { const w = o.w || 60; c.fillStyle = '#fffaf2'; rr(c, x - w / 2 - 3, y - 3, w + 6, 46, 4); c.fill(); line(); c.fillStyle = lit() ? '#2a3558' : '#bfe6f0'; rr(c, x - w / 2, y, w, 40, 3); c.fill(); if (!lit()) { c.fillStyle = '#f6b3c9'; ell(c, x - w / 4, y + 34, 10, 8); c.fill(); c.fillStyle = '#c9cdd6'; c.fillRect(x + 4, y + 14, 12, 26); } c.strokeStyle = '#fffaf2'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + 40); c.moveTo(x - w / 2, y + 20); c.lineTo(x + w / 2, y + 20); c.stroke(); break; }
-      case 'menu': {
-        const lines = o.lines || [], w = o.w || 80, h = Math.max(32, 23 + lines.length * 9);
-        c.fillStyle = o.chalk ? '#3a4a44' : '#2b2422'; rr(c, x - w / 2, y, w, h, 4); c.fill();
-        c.strokeStyle = '#c79a6a'; c.lineWidth = 3; c.stroke();
-        c.fillStyle = '#fff3dc'; c.font = 'bold 9px Nunito, sans-serif'; c.textAlign = 'center';
-        c.fillText(o.title || 'MENU', x, y + 12);
-        c.font = '7.5px Nunito, sans-serif';
-        lines.forEach((label, i) => c.fillText(label, x, y + 24 + i * 9));
-        break;
-      }
+      case 'menu': { c.fillStyle = o.chalk ? '#3a4a44' : '#2b2422'; rr(c, x - 40, y, 80, 54, 4); c.fill(); c.strokeStyle = '#c79a6a'; c.lineWidth = 3; c.stroke(); c.fillStyle = '#fff3dc'; c.font = 'bold 9px Nunito, sans-serif'; c.textAlign = 'center'; c.fillText(o.title || 'MENU', x, y + 12); c.font = '7.5px Nunito, sans-serif'; (o.lines || []).forEach((l2, i) => c.fillText(l2, x, y + 24 + i * 9)); break; }
       case 'lanterns': { const n = o.n || 5; c.strokeStyle = '#5a3a2a'; c.lineWidth = 1; c.beginPath(); c.moveTo(20, y); c.quadraticCurveTo(200, y + 14, 380, y); c.stroke(); for (let i = 0; i < n; i++) { const lx = 40 + i * 320 / (n - 1), ly = y + 6 + Math.sin(i / (n - 1) * Math.PI) * 6; c.fillStyle = i % 2 ? '#f2b134' : '#e0483f'; ell(c, lx, ly + 8, 7, 9); c.fill(); line(1); } break; }
       case 'lights': for (let i = 0; i < 14; i++) { const lx = 20 + i * 27, ly = y + Math.sin(i / 13 * Math.PI) * 10; c.fillStyle = lit() ? '#fff3b0' : ['#f48fb1', '#fff1a8', '#8fd3c4'][i % 3]; ell(c, lx, ly, 3, 3.6); c.fill(); } break;
       case 'banner': c.fillStyle = '#fffaf2'; rr(c, x - 60, y - 10, 120, 16, 4); c.fill(); line(1.2); c.fillStyle = '#2f7a55'; c.font = 'bold 9px Nunito, sans-serif'; c.textAlign = 'center'; c.fillText(o.text || '', x, y + 2); break;
@@ -4422,24 +4460,20 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const peak = (h >= 7 && h < 9.5) || (h >= 11.5 && h < 13.5) || (h >= 17.5 && h < 20) ? .35 : 0, today = b.cd && b.cd[0] === dayNum() ? b.cd[1] : 0;
     return Math.min(.95, .2 + peak + Math.min(.4, today / 40));
   }
-  function interiorScene(c, b, layout) {
-    const props = [], bakery = economyBakery(b), e = bakery ? PigEconomy.state(b) : null;
+  function interiorScene(c, b) {
+    const IN = INTERIORS[b.type], props = [], bakery = economyBakery(b), e = bakery ? PigEconomy.state(b) : null;
     const staffed = bakery ? bakeryStaffed(b) : workersHere(b).length > 0;
     const open = bakery ? PigEconomy.open(hourNow()) && (staffed || bakeryPlayerOpen(b)) : staffed;
     const full = open && staffed && (!bakery || e?.stock.berry_bun > 0) ? shopFullness(b) : 0, slot = Math.floor((G.time || 0) / 25);
-    for (const [kind, x, y, options] of layout.props) if (y < WALL_R * T) iprop(c, kind, x, y, options);
-    const [label, background, foreground] = layout.sign || [lvName(b), '#916854', '#fffaf2'];
-    sign(c, 200, 26, label, background, foreground, 11);
-    if (!open && JOBS[b.type]) {
-      const [x, y] = layout.closedAt || [363, 251];
-      props.push({ y, cover: true, f: c => iprop(c, 'closed', x, y) });
-    }
-    for (const p of layout.props) if (p[2] >= WALL_R * T) props.push({ y: p[3]?.d ?? p[2], cover: true, f: (c) => {
+    for (const p of IN.props) if (p[2] < 80) iprop(c, p[0], p[1], p[2], p[3]);
+    sign(c, 200, 26, IN.sign[0], IN.sign[1], IN.sign[2], 11);
+    if (!open) { const [cx2, cy2] = IN.closedAt || [200, 262]; props.push({ y: cy2, cover: true, f: (c) => iprop(c, 'closed', cx2, cy2) }); } // a chalkboard A-frame on the floor, clear of the wall decor
+    for (const p of IN.props) if (p[2] >= 80) props.push({ y: (p[3] && p[3].d) || p[2], cover: true, f: (c) => {
       const options = bakery && p[0] === 'display' ? {...p[3],stock:e?.stock.berry_bun ?? 0} : bakery && p[0] === 'oven' ? {...p[3],active:!!e?.batch} : p[3];
       iprop(c, p[0], p[1], p[2], options);
       if (bakery && p[0] === 'display') sign(c,p[1],p[2]+19,`${e?.stock.berry_bun ?? 0} buns · ${e?.price ?? 4} coins`,'#a96883','#fff',8);
     } }); // o.d: draw order override
-    layout.seats.forEach(([x, y, face, icon], i) => {
+    IN.seats.forEach(([x, y, face, icon], i) => {
       if (hsh(i, dayNum(), slot + i) >= full) return;
       const skin = GUEST_SKINS[(i * 7 + dayNum() + slot) % GUEST_SKINS.length];
       let seating = diningGuests.get(b);
@@ -4521,12 +4555,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       sign(c,200,40,'WHEEK DISTRIBUTION','#557d74','#fff8e8',12);
       for(const [i,k] of ['hay','veg','water'].entries()){
         const x=68+i*132,stock=e?.stock[k]||0,fill=Math.ceil(stock/cap*8);
-        items.push({ y: 135, cover: true, f: cc => {
-          iprop(cc, 'dispatch-shelf', x, 145, { w: 95, h: 79 });
-          sign(cc, x, 164, k.toUpperCase() + ' ' + stock + '/' + cap, '#557d74', '#fff', 9);
-          cc.fillStyle = '#d6e0d8'; cc.fillRect(x - 23, 173, 46, 3);
-          cc.fillStyle = '#63897b'; cc.fillRect(x - 23, 173, 46 * fill / 8, 3);
-        } });
+        items.push({y:135,cover:true,f:cc=>{cc.fillStyle='#8b9c95';rr(cc,x-53,72,106,80,5);cc.fill();cc.strokeStyle=INK;cc.stroke();for(let j=0;j<8;j++){const xx=x-45+(j%4)*23,yy=82+Math.floor(j/4)*31;cc.fillStyle=j<fill?({hay:'#e8c96e',veg:'#8fb76d',water:'#87b9d6'})[k]:'#dce3dc';rr(cc,xx,yy,20,25,3);cc.fill();cc.stroke();}sign(cc,x,161,k.toUpperCase()+' '+stock+'/'+cap,'#557d74','#fff',9);}});
       }
       items.push({y:218,cover:true,f:cc=>{iprop(cc,'counter',200,208,{w:128,front:'#a1b9af'});iprop(cc,'register',200,192);sign(cc,200,239,'DISPATCH DESK','#557d74','#fff',9);}});return items;
     }
@@ -4534,18 +4563,15 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       const names = ['Maze', 'Snake', 'Bricks', 'Memory', 'Match', 'Rhythm', 'Platform', 'Blocks', 'Runner'];
       names.forEach((name, i) => {
         const x = 71 + i % 3 * 127, y = 87 + Math.floor(i / 3) * 69;
-        if (!iprop(c, 'arcade-cabinet', x, y + 30, { w: 58, h: 66 })) {
-          c.fillStyle = ['#9472ae', '#74a391', '#d18c85'][i % 3];
-          rr(c, x - 30, y - 22, 60, 53, 5); c.fill(); c.strokeStyle = INK; c.stroke();
-        }
+        c.fillStyle = ['#9472ae', '#74a391', '#d18c85'][i % 3];
+        rr(c, x - 30, y - 22, 60, 53, 5); c.fill(); c.strokeStyle = INK; c.stroke();
         c.fillStyle = '#423754'; c.fillRect(x - 23, y - 15, 46, 20);
         PigPlaytimeArcade.glyph(c, PigPlaytimeArcade.machines[PigPlaytimeArcade.arcade[i]][2], x, y - 4, 19, i);
         c.fillStyle = '#fff5df'; c.font = 'bold 9px Nunito'; c.textAlign = 'center'; c.fillText(name, x, y + 19);
       });
       return [];
     }
-    const layout = workLayout(b);
-    if (layout?.render) return interiorScene(c, b, layout);
+    if (INTERIORS[b.type]) return interiorScene(c, b);
     const t = G.time || 0, props = [], lv = L(b), slots = JOBS[b.type] ? slotsOf(b) : 0;
     switch (b.type) {
       case 'office': {
@@ -4557,13 +4583,13 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         for (let i = 0; i < Math.max(slots, 3); i++) {
           const [dx, dy] = DESKS[i];
           props.push({ y: dy, cover: true, f: (c) => {
-            if (!iprop(c, 'desk-computer', dx, dy + 5, { w: 72, h: 55 })) {
-              iprop(c, 'counter', dx, dy, { w: 68 });
-              screenLines(c, dx + 2, dy - 38, 28, 22, i * 3);
-            }
+            c.fillStyle = '#c99a5b'; rr(c, dx - 36, dy - 14, 72, 8, 2); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.5; c.stroke();
+            c.fillStyle = '#a77c4c'; c.fillRect(dx - 34, dy - 6, 68, 16); c.strokeRect(dx - 34, dy - 6, 68, 16);
+            screenLines(c, dx + 2, dy - 38, 28, 22, i * 3); c.fillStyle = '#2f3440'; c.fillRect(dx + 13, dy - 16, 6, 3);
+            c.fillStyle = '#fff'; c.font = '9px sans-serif'; c.textAlign = 'center'; c.fillText('☕', dx + 28, dy - 15);
           } });
         }
-        props.push({ y: 260, cover: true, f: c => iprop(c, 'cooler', 371, 250, { w: 28, h: 49 }) });
+        props.push({ y: 260, cover: true, f: (c) => { c.fillStyle = '#9fd3f2'; rr(c, 362, 200, 18, 26, 4); c.fill(); c.strokeStyle = INK; c.stroke(); c.fillStyle = '#e8eef4'; c.fillRect(360, 226, 22, 30); c.strokeRect(360, 226, 22, 30); } });
         break;
       }
       case 'pcse': {
@@ -4576,7 +4602,8 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         for (let i = 0; i < Math.max(slots, 3); i++) {
           const [dx, dy] = DESKS[i], k = STOCKS[i % STOCKS.length];
           props.push({ y: dy, cover: true, f: (c) => {
-            if (!iprop(c, 'desk-computer', dx, dy + 5, { w: 76, h: 55 })) iprop(c, 'counter', dx, dy, { w: 72 });
+            c.fillStyle = '#3b3f4a'; rr(c, dx - 38, dy - 14, 76, 8, 2); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.5; c.stroke();
+            c.fillStyle = '#2f3440'; c.fillRect(dx - 36, dy - 6, 72, 16); c.strokeRect(dx - 36, dy - 6, 72, 16);
             miniChart(c, dx - 4, dy - 36, 20, 18, G.mkt.st[k.s].hist.slice(-20)); miniChart(c, dx + 18, dy - 36, 20, 18, G.mkt.st[STOCKS[(i + 2) % 6].s].hist.slice(-20));
             c.fillStyle = '#c9a23a'; c.font = 'bold 7px Nunito, sans-serif'; c.textAlign = 'center'; c.fillText(k.s, dx + 6, dy - 39);
           } });
@@ -4614,7 +4641,9 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
           const [dx, dy] = BBB_DESKS[i], ceo = i === 0;
           props.push({ y: dy, cover: true, f: (c) => {
             const w = ceo ? 92 : 70;
-            if (!iprop(c, 'teller-desk', dx, dy + 5, { w, h: 50 })) iprop(c, 'counter', dx, dy, { w, front: '#70462f' });
+            c.fillStyle = ceo ? '#7a3e2a' : '#8a5a34'; rr(c, dx - w / 2, dy - 14, w, 8, 2); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.5; c.stroke();
+            c.fillStyle = ceo ? '#5e2e1f' : '#6e4628'; c.fillRect(dx - w / 2 + 2, dy - 6, w - 4, 16); c.strokeRect(dx - w / 2 + 2, dy - 6, w - 4, 16);
+            c.fillStyle = gold; c.fillRect(dx - w / 2 + 2, dy - 7, w - 4, 2);
             // banker's lamp
             const lx = dx + w / 2 - (ceo ? 7 : 15);
             c.fillStyle = '#c9a23a'; c.fillRect(lx - 1, dy - 26, 2, 12); c.fillStyle = '#2f8a4a'; c.beginPath(); c.ellipse(lx, dy - 27, 9, 5, 0, Math.PI, 0); c.fill(); c.stroke();
@@ -4638,12 +4667,22 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         for (const gx of [60, 120]) { c.fillStyle = '#fff'; ell(c, gx, 46, 12, 12); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.5; c.stroke(); const a = Math.sin(t * 2 + gx) * 1.2 - .6; c.beginPath(); c.moveTo(gx, 46); c.lineTo(gx + Math.cos(a) * 9, 46 + Math.sin(a) * 9); c.strokeStyle = '#e0483f'; c.stroke(); }
         sign(c, 230, 50, 'HAY FACTORY 🌾', '#b4654a', '#fff', 10);
         props.push({ y: 186, cover: true, f: (c) => {
-          if (!iprop(c, 'conveyor', 200, 185, { w: 322, h: 31 })) {
-            c.fillStyle = '#5c6670'; c.fillRect(39, 172, 322, 16);
-          }
-          for (let i = 0; i < 6; i++) { const x = 40 + ((t * 34 + i * 54) % 300); c.fillStyle = '#ecc55a'; rr(c, x, 160, 22, 13, 2); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.2; c.stroke(); c.strokeStyle = '#c99a3c'; c.beginPath(); c.moveTo(x + 7, 160); c.lineTo(x + 7, 173); c.moveTo(x + 15, 160); c.lineTo(x + 15, 173); c.stroke(); }
+          c.fillStyle = '#5c6670'; c.fillRect(16, 172, 368, 16); c.strokeStyle = INK; c.lineWidth = 1.5; c.strokeRect(16, 172, 368, 16);
+          for (let x = 22; x < 384; x += 14) { c.fillStyle = '#9aa3ac'; ell(c, x, 189, 3, 3); c.fill(); }
+          for (let i = 0; i < 6; i++) { const x = 20 + ((t * 34 + i * 62) % 350); c.fillStyle = '#ecc55a'; rr(c, x, 160, 22, 13, 2); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.2; c.stroke(); c.strokeStyle = '#c99a3c'; c.beginPath(); c.moveTo(x + 7, 160); c.lineTo(x + 7, 173); c.moveTo(x + 15, 160); c.lineTo(x + 15, 173); c.stroke(); }
         } });
-        props.push({ y: 175, cover: true, f: (c) => { c.fillStyle = '#7a838c'; rr(c, 2, 96, 46, 80, 4); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.5; c.stroke(); for (let k = 0; k < 3; k++) { c.fillStyle = Math.sin(t * 4 + k) > 0 ? '#5fe08a' : '#2f8f4a'; ell(c, 14 + k * 10, 108, 3, 3); c.fill(); } c.fillStyle = '#ecc55a'; c.beginPath(); c.moveTo(313, 170); c.quadraticCurveTo(334, 139, 354, 170); c.closePath(); c.fill(); c.stroke(); } });
+        props.push({ y: 175, cover: true, f: (c) => { c.fillStyle = '#7a838c'; rr(c, 2, 96, 46, 80, 4); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.5; c.stroke(); for (let k = 0; k < 3; k++) { c.fillStyle = Math.sin(t * 4 + k) > 0 ? '#5fe08a' : '#2f8f4a'; ell(c, 14 + k * 10, 108, 3, 3); c.fill(); } c.fillStyle = '#ecc55a'; c.beginPath(); c.moveTo(352, 176); c.quadraticCurveTo(376, 130, 398, 176); c.closePath(); c.fill(); c.stroke(); } });
+        break;
+      }
+      case 'market': {
+        for (let s = 0; s < 3; s++) {
+          c.fillStyle = '#a77c4c'; c.fillRect(14, 22 + s * 18, 250, 4); c.strokeStyle = INK; c.lineWidth = 1; c.strokeRect(14, 22 + s * 18, 250, 4);
+          for (let i = 0; i < 22; i++) { c.fillStyle = ['#ff8a3d', '#e0483f', '#5fb04a', '#f2b134', '#a98bd9', '#5fae48'][(i + s * 2) % 6]; ell(c, 22 + i * 11, 18 + s * 18, 4, 4); c.fill(); }
+        }
+        sign(c, 325, 30, 'VEGGIE MARKET', '#5fae48', '#fff', 9); c.font = '20px sans-serif'; c.textAlign = 'center'; c.fillText('🥕🥬🍓', 325, 64);
+        const crate = (x, y, col) => props.push({ y, cover: true, f: (c) => { c.fillStyle = '#c99a5b'; c.fillRect(x - 26, y - 16, 52, 18); c.strokeStyle = INK; c.lineWidth = 1.5; c.strokeRect(x - 26, y - 16, 52, 18); c.strokeStyle = 'rgba(80,50,20,.4)'; c.beginPath(); c.moveTo(x - 26, y - 8); c.lineTo(x + 26, y - 8); c.stroke(); for (let i = 0; i < 6; i++) { c.fillStyle = col; ell(c, x - 18 + i * 7, y - 19, 4.5, 4); c.fill(); c.strokeStyle = INK; c.lineWidth = .8; c.stroke(); } } });
+        crate(140, 180, '#ff8a3d'); crate(240, 180, '#e0483f'); crate(140, 258, '#5fb04a'); crate(250, 258, '#f2b134');
+        props.push({ y: 202, cover: true, f: (c) => { c.fillStyle = '#5fae48'; c.fillRect(296, 190, 84, 14); c.strokeStyle = INK; c.lineWidth = 1.5; c.strokeRect(296, 190, 84, 14); c.fillStyle = '#e8eef4'; c.fillRect(296, 172, 84, 18); c.strokeRect(296, 172, 84, 18); c.fillStyle = '#2f3440'; rr(c, 344, 156, 26, 16, 2); c.fill(); c.fillStyle = '#8fe07a'; c.font = 'bold 7px Nunito, sans-serif'; c.textAlign = 'center'; c.fillText(`${Math.round(G.jd.place['🏙️ Veggie Market'] || 0)}🪙`, 357, 167); } });
         break;
       }
       case 'sushi': {
@@ -4651,15 +4690,12 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         for (const lx of [20, 380]) { c.fillStyle = '#e0483f'; ell(c, lx, 56 + Math.sin(t * 2 + lx) * 1.2, 9, 12); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.2; c.stroke(); }
         sign(c, 200, 60, 'SUSHI SPOT 🍣', '#3b3f4a', '#fff', 10);
         props.push({ y: 190, cover: true, f: (c) => {
-          if (!iprop(c, 'conveyor', 200, 187, { w: 322, h: 39 })) {
-            c.fillStyle = '#a77c4c'; c.fillRect(39, 168, 322, 32);
-          }
-          for (let i = 0; i < 9; i++) {
-            const x = 49 + ((t * 26 + i * 37) % 302);
-            iprop(c, 'sushi-plate', x, 166, { w: 18 });
-          }
+          c.fillStyle = '#c99a5b'; c.fillRect(14, 172, 372, 10); c.strokeStyle = INK; c.lineWidth = 1.5; c.strokeRect(14, 172, 372, 10);
+          c.fillStyle = '#a77c4c'; c.fillRect(18, 182, 364, 22); c.strokeRect(18, 182, 364, 22);
+          c.fillStyle = '#9aa3ac'; c.fillRect(14, 166, 372, 6);
+          for (let i = 0; i < 9; i++) { const x = 18 + ((t * 26 + i * 42) % 364); c.fillStyle = ['#e0483f', '#5aa9e0', '#f2b134'][i % 3]; ell(c, x, 166, 9, 3.5); c.fill(); c.font = '10px sans-serif'; c.textAlign = 'center'; c.fillText(['🍣', '🍙', '🍤'][i % 3], x, 167); }
         } });
-        for (let i = 0; i < 5; i++) props.push({ y: 240, cover: true, f: c => iprop(c, 'stool', 60 + i * 70, 234) });
+        for (let i = 0; i < 5; i++) props.push({ y: 240, cover: true, f: (c) => { const x = 60 + i * 70; c.fillStyle = '#3b3f4a'; c.fillRect(x - 2, 218, 4, 20); c.fillStyle = '#e0483f'; ell(c, x, 216, 12, 5); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.2; c.stroke(); } });
         break;
       }
       case 'dealer': {
@@ -4672,45 +4708,31 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
           sign(c, x, y + 24, car.m === 'sport' ? '80 🪙' : '80 🪙', '#fff', INK, 8);
         } });
         show(110, 196, { m: 'sport', c: '#f2b134' }, 0); show(300, 210, { m: lv === 3 ? 'limo' : 'jeep', c: '#5aa9e0' }, 2);
-        props.push({ y: 140, cover: true, f: c => iprop(c, 'counter', 285, 135, { w: 110, h: 43 }) });
+        props.push({ y: 140, cover: true, f: (c) => { c.fillStyle = '#fbf6ee'; c.fillRect(230, 118, 110, 20); c.strokeStyle = INK; c.lineWidth = 1.5; c.strokeRect(230, 118, 110, 20); c.fillStyle = '#e0483f'; c.fillRect(230, 118, 110, 5); } });
         break;
       }
+    }
+    if (!WORKPLACES[b.type]) {
+      sign(c, 200, 36, lvName(b), '#a97c87', '#fffaf2', 10);
+      if (b.type === 'toys') {
+        iprop(c, 'shelf', 76, 47, { items: 'jars', w: 100 });
+        iprop(c, 'shelf', 324, 47, { items: 'cups', w: 100 });
+        for (const x of [56, 152, 248, 344]) {
+          props.push({ y: 116, cover: true, f: (c) => iprop(c, 'display', x, 116, { small: true, w: 72 }) });
+        }
+      } else {
+        iprop(c, 'window', 76, 40, {});
+        iprop(c, 'window', 324, 40, {});
+        props.push({ y: 126, cover: true, f: (c) => iprop(c, 'counter', 200, 126, { w: 132 }) });
+      }
+      props.push({ y: 240, cover: true, f: (c) => { iprop(c, 'plant', 38, 240, {}); iprop(c, 'plant', 362, 240, {}); } });
     }
     return props;
-  }
-  function stepInteriorPose(pose, time, speed) {
-    let distance = Math.min(.16, Math.max(0, time - pose.t)) * speed;
-    pose.t = time;
-    while (distance > 0 && pose.path.length) {
-      const [x, y] = pose.path[0], dx = x - pose.x, dy = y - pose.y;
-      const length = Math.hypot(dx, dy);
-      if (Math.abs(dx) > .5) pose.face = dx > 0 ? 1 : -1;
-      if (length <= distance) {
-        pose.x = x; pose.y = y; pose.path.shift(); distance -= length;
-      } else {
-        pose.x += dx * distance / length; pose.y += dy * distance / length;
-        break;
-      }
-    }
-  }
-  let workerInteriorPoses = new WeakMap();
-  function interiorWorkerPose(p, b) {
-    const station = stationOf(b, p.job.slot), layout = workLayout(b), t = G.time || 0;
-    if (!layout) return station;
-    let pose = workerInteriorPoses.get(p);
-    if (!pose || pose.b !== b || pose.layout !== layout || pose.slot !== p.job.slot) {
-      const path = PigInteriorLayouts.routeWork(layout, layout.entry, [station.x, station.y], b.room.items, F);
-      const [x, y] = path ? layout.entry : [station.x, station.y];
-      pose = { b, layout, slot: p.job.slot, x, y, t, face: station.face, path: path || [] };
-      workerInteriorPoses.set(p, pose);
-    }
-    stepInteriorPose(pose, t, 64);
-    return { x: pose.x, y: pose.y, face: pose.path.length ? pose.face : station.face };
   }
   function insidePigList() {
     if (!insideB) return [];
     if (isArts(insideB)) return artInteriorPigs(insideB);
-    if (isWork(insideB)) return workersHere(insideB).map(p => { const s = interiorWorkerPose(p, insideB); return { p, x: s.x, y: s.y + Math.sin((G.time || 0) * 3 + p.id) * .8 * (p.working ? 1 : 0), face: s.face, sleep: false }; });
+    if (isWork(insideB)) return workersHere(insideB).map(p => { const s = stationOf(insideB, p.job.slot); return { p, x: s.x, y: s.y + Math.sin((G.time || 0) * 3 + p.id) * .8 * (p.working ? 1 : 0), face: s.face, sleep: false }; });
     return insideResidents().map(p => { const s = insidePigs.get(p.id); return s ? { p, x: s.x, y: s.y, face: s.face, sleep: s.sleep } : null; }).filter(Boolean);
   }
   function drawInside(c, preview = false) {
@@ -4720,34 +4742,19 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     drawRoom(c, insideB);
     const work = isWork(insideB), props = work ? workScene(c, insideB) : [];
     if (!isArts(insideB)) artWorks(insideB).slice(0, 6).forEach((piece, i) => frameArt(c, piece, 22 + i * 61, 44, 29, 22));
-    const its = workRoomItems(insideB, workLayout(insideB)?.roomName);
+    const its = insideB.room.items;
     for (const it of its) if (F[it.k].cat === 'wall') drawFurn(c, it);
     for (const it of its) if (F[it.k].under) drawFurn(c, it);
-    if (!preview && hover && tool) {
-      const moving = tool === 'move' ? furnitureMove : null;
-      const key = moving ? moving.item.k : tool;
-      const mark = (it, fill) => {
-        const { w, d } = furnFootprint(it);
-        c.fillStyle = fill;
-        rr(c, it.x * T + 2, it.y * T + (F[it.k].cat === 'wall' ? 23 : 2), w * T - 4, d * T - 4, 6); c.fill();
-      };
-      if (moving) mark(moving.item, 'rgba(127,193,234,.35)');
-      if (F[key] && F[key].cat !== 'tool') {
-        const { x } = hover, onWall = F[key].cat === 'wall';
-        const y = onWall && hover.y < WALL_R ? 0 : hover.y, r = !onWall && (moving ? moving.r : placeRot);
-        const ok = furnFits(key, x, y, r, moving?.item) && (moving || G.coins >= F[key].cost);
-        mark({ k: key, x, y, r }, ok ? 'rgba(255,255,255,.5)' : 'rgba(217,69,90,.3)');
-        if (ok) { c.globalAlpha = .55; drawFurn(c, { k: key, x, y, r }); c.globalAlpha = 1; }
-      } else if (['remove', 'move', 'turn'].includes(tool)) {
-        const it = furnAt(hover.x, hover.y < WALL_R ? 0 : hover.y, false) || furnAt(hover.x, hover.y, true);
-        if (it) mark(it, tool === 'remove' ? 'rgba(217,69,90,.35)' : 'rgba(127,193,234,.35)');
-      }
+    // hover preview
+    if (!preview && hover && tool && tool !== 'remove' && tool !== 'turn' && F[tool]) {
+      if (F[tool].cat === 'wall' && hover.y < WALL_R) hover.y = 0;
+      const ok = furnFits(tool, hover.x, hover.y) && G.coins >= F[tool].cost, w = F[tool].w || 1;
+      c.fillStyle = ok ? 'rgba(255,255,255,.5)' : 'rgba(217,69,90,.3)'; rr(c, hover.x * T + 2, hover.y * T + 2 + (F[tool].cat === 'wall' ? 22 : 0), w * T - 4, T - 4, 6); c.fill();
+      if (ok) { c.globalAlpha = .55; drawFurn(c, { k: tool, x: hover.x, y: hover.y }); c.globalAlpha = 1; }
     }
+    if (hover && tool === 'remove') { const it = furnAt(hover.x, hover.y < WALL_R ? 0 : hover.y); if (it) { c.fillStyle = 'rgba(217,69,90,.35)'; rr(c, it.x * T + 2, it.y * T + 2, (F[it.k].w || 1) * T - 4, T - 4, 6); c.fill(); } }
     const items = props.slice();
-    for (const it of its) {
-      if (F[it.k].cat === 'wall' || F[it.k].under) continue;
-      items.push({ y: (it.y + furnFootprint(it).d) * T - 4, cover: true, f: c => drawFurn(c, it) });
-    }
+    for (const it of its) if (!['wall','tool'].includes(F[it.k].cat) && !F[it.k].under) items.push({ y: it.y * T + 36, cover: true, f: (c) => drawFurn(c, it) });
     const occupants = insidePigList().filter(s => !lifeControls(s.p));
     if (life?.room && !preview) occupants.push({ ...life.room, p: life.pig });
     for (const s of occupants) {
@@ -4821,50 +4828,21 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         return;
       }
     }
-    if (!tool || readOnly || saveLocked) return;
-    const items = insideB.room.items;
-    if (ty < WALL_R && (tool === 'remove' || F[tool]?.cat === 'wall')) ty = 0;
-    const it = furnAt(tx, ty, false) || furnAt(tx, ty, true);
+    const R = insideB.room;
+    if (ty < WALL_R && (tool === 'remove' || (F[tool] && F[tool].cat === 'wall'))) ty = 0;
     if (tool === 'remove') {
-      if (!it) return;
-      items.splice(items.indexOf(it), 1);
-      const back = Math.floor(F[it.k].cost / 2);
-      G.coins += back;
-      popup(tx * T + T / 2, ty * T + 8, `+${back} 🪙`, INK, 'inside');
-    } else if (tool === 'move') {
-      if (!furnitureMove) {
-        if (it && F[it.k].cat !== 'wall') furnitureMove = { item: it, r: it.r || 0 };
-        if (furnitureMove) { sfx('tap'); syncTools(); }
-        return;
-      }
-      const { item, r } = furnitureMove;
-      if (!furnFits(item.k, tx, ty, r, item)) { toast('Choose a clear spot away from the doorway and fixtures.'); return; }
-      item.x = tx; item.y = ty;
-      if (r) item.r = 1; else delete item.r;
-      furnitureMove = null;
-    } else if (tool === 'turn') {
-      if (!it || F[it.k].cat === 'wall') return;
-      const r = !it.r;
-      if (!furnFits(it.k, it.x, it.y, r, it)) { toast('There is too little room to turn this here.'); return; }
-      if (r) it.r = 1; else delete it.r;
-    } else {
-      const def = F[tool];
-      if (!def || def.cat === 'tool') return;
-      const r = def.cat !== 'wall' && placeRot;
-      if (!furnFits(tool, tx, ty, r)) {
-        toast(def.cat === 'wall' ? 'Choose a clear part of the back wall.' : 'Choose a clear spot away from the doorway and fixtures.');
-        return;
-      }
-      if (G.coins < def.cost) { toast(`You need ${def.cost} 🪙 for a ${def.name}.`); return; }
-      G.coins -= def.cost;
-      const room = isArts(insideB) ? workLayout(insideB)?.roomName : undefined;
-      items.push({ k: tool, x: tx, y: ty, ...(r ? { r: 1 } : {}), ...(room ? { room } : {}) });
-      G.stats.furn = (G.stats.furn || 0) + 1;
-      popup(tx * T + (def.w || 1) * T / 2, ty * T + 6, `Cozy! +${def.cozy} 🛋️`, '#c96a85', 'inside');
+      const it = furnAt(tx, ty, false) || furnAt(tx, ty, true); if (!it) return;
+      R.items.splice(R.items.indexOf(it), 1); const back = Math.floor(F[it.k].cost / 2); G.coins += back;
+      popup(tx * T + T / 2, ty * T + 8, `+${back} 🪙`, INK, 'inside'); sfx('tap'); hudRes(); syncTools(); save(); return;
     }
-    workerInteriorPoses = new WeakMap();
-    sfx(tool === 'remove' || tool === 'turn' || tool === 'move' ? 'tap' : 'build');
-    hudRes(); syncTools(); renderCozy(); save();
+    if (tool && F[tool] && F[tool].cat !== 'tool') {
+      if (!furnFits(tool, tx, ty)) { toast(F[tool].cat === 'wall' ? 'Wall decor goes on the wall (the top part of the room).' : 'Furniture goes on the floor, and that spot is taken.'); return; }
+      if (G.coins < F[tool].cost) { toast(`You need ${F[tool].cost} 🪙 for a ${F[tool].name}.`); return; }
+      G.coins -= F[tool].cost; R.items.push({ k: tool, x: tx, y: ty }); G.stats.furn = (G.stats.furn || 0) + 1; sfx('build');
+      popup(tx * T + (F[tool].w || 1) * T / 2, ty * T + 6, `Cozy! +${F[tool].cozy} 🛋️`, '#c96a85', 'inside');
+      hudRes(); syncTools(); renderCozy(); save(); return;
+    }
+
   }
   function renderCozy() {
     const el = $('cozy');
@@ -4876,14 +4854,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   }
 
   // ---------- views ----------
-  function curCats() {
-    if (view === 'park') return PARK_CATS;
-    if (view === 'city') return CITY_CATS;
-    if (view !== 'inside') return CATS;
-    if (isHome(insideB)) return HOUSE_CATS;
-    const food = workLayout(insideB)?.approved.some(k => F[k]?.cat === 'kitchen' || F[k]?.hcat === 'food');
-    return food ? IN_CATS : IN_CATS.filter(([key]) => key !== 'food');
-  }
+  const curCats = () => view === 'park' ? PARK_CATS : view === 'city' ? CITY_CATS : view === 'inside' ? (isHome(insideB) ? HOUSE_CATS : IN_CATS) : CATS;
   const TD = k => view === 'inside' ? F[k] : B[k];
   function drawTabs() {
     tabsEl.innerHTML = '';
@@ -4953,17 +4924,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     renderIsleTabs();
   }
   const insideName = b => lvName(b);
-  function goInside(b) {
-    houseRoom = null; workRoom = false;
-    if (isHome(b)) furnishEmptyHome(b);
-    housePigs.clear();
-    if (!b.room) {
-      const style = workLayout(b)?.style, fallback = WORKPLACES[b.type];
-      const [wall, floor] = style || [fallback?.wall ?? 0, fallback?.floor ?? 0];
-      b.room = { items: [], wall, floor };
-    }
-    insideB = b; insidePigs.clear(); workerInteriorPoses = new WeakMap(); setView('inside'); sfx('wheek');
-  }
+  function goInside(b) { houseRoom = null; if (isHome(b)) furnishEmptyHome(b); housePigs.clear(); if (!b.room) b.room = Object.assign({ items: [] }, WORKPLACES[b.type] || { wall: 0, floor: 0 }); insideB = b; insidePigs.clear(); setView('inside'); sfx('wheek'); }
   document.querySelectorAll('.vtab').forEach(b => b.addEventListener('click', () => { const returnToMap = isleFocus !== null && b.dataset.v === view; setView(b.dataset.v); if (returnToMap) fitMap(); sfx('tap'); }));
   $('goInBtn').addEventListener('click', () => { if (canEnter(selBld)) goInside(selBld); });
 
@@ -5964,7 +5925,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 
   // ---------- castle interiors ----------
   function drawRoom(c, b) {
-    const R = b.room, wall = (WALLS[R.wall] || WALLS[0])[0], floor = (FLOORS[R.floor] || FLOORS[0])[0], wy = WALL_R * T, W = RW, H = RH;
+    const R = b.room, wall = WALLS[R.wall][0], floor = FLOORS[R.floor][0], wy = WALL_R * T, W = RW, H = RH;
     c.fillStyle = wall; c.fillRect(0, 0, W, wy);
     // wallpaper pattern
     c.fillStyle = R.wall === 5 ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.45)';
@@ -5984,18 +5945,12 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const g2 = c.createLinearGradient(W, 0, W - 40, 0); g2.addColorStop(0, 'rgba(0,0,0,.12)'); g2.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g2; c.fillRect(W - 40, 0, 40, H);
   }
   function drawFurn(c, it) {
-    const d = F[it.k];
-    if (!d) return;
-    const { w: tiles, d: depth } = d.cat === 'wall' ? { w: d.w || 1, d: 1 } : fDims(it.k, it.r);
-    const x = it.x * T, y = it.y * T + (d.cat === 'wall' ? 22 : 0), w = tiles * T, cx = x + w / 2, t = G.time || 0;
-    const art = furnitureArt(it.k);
-    if (it.k === 'clock' && art && drawIllustration(c, art, cx, y + 20)) {
-      clockHands(c, cx, y + 20, art.width * .19);
-      return;
+    const d = F[it.k], x = it.x * T, y = it.y * T + (d.cat === 'wall' ? 22 : 0), w = (d.w || 1) * T, cx = x + w / 2, t = G.time || 0;
+    const art=PigInteriorStyle.artKey(it.k,F);
+    if(art){const image=furnitureImage(art),spec=F[art].sprite;
+      if(image.naturalWidth){const width=Math.min(PigInteriorStyle.width(it.k,F),w-4),height=width*image.naturalHeight/image.naturalWidth;c.drawImage(image,cx-width/2,y+36-height*spec.anchorY,width,height);return;}
+      if(d.sprite)return;
     }
-    if (art && drawIllustration(c, art, cx, y + depth * T - 4, {
-      width: Math.min(art.width, w - 4), mirror: it.r, anchorY: d.cat === 'wall' ? .8 : art.anchorY
-    })) return;
     c.save(); c.strokeStyle = INK; c.lineWidth = 1.8; c.lineJoin = 'round';
     const sh = (rx = w / 2 - 4) => { c.fillStyle = 'rgba(0,0,0,.13)'; ell(c, cx, y + 36, rx, 4); c.fill(); };
     switch (it.k) {
@@ -6019,7 +5974,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     }
     c.restore();
   }
-  const IS = 1.6, RW = OW / IS, RH = OH / IS, WALL_R = 2;
+  const IS = 1.6, RW = OW / IS, RH = OH / IS, IC = 10, WALL_R = 2;
   const insidePigs = new Map();
   function insideResidents(all) { if (!insideB) return []; const r = residents(); return G.pigs.filter(p => r.get(p.id) === insideB && (all || (!p.trip && pigMap(p) === 'home' && p.state !== 'admitted'))); }
   function insideTick(dt) {
@@ -7880,7 +7835,8 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const { w, d } = fDims(it.k, it.r), r = it.r ? 1 : 0, kind = 'f:' + it.k + '|' + r;
     const P0 = IP(o, it.x, it.y);
     if (alpha !== undefined) c.globalAlpha = alpha;
-    if (!drawFurnitureImage(c, it, o)) stampSprite(c, kind, darkness() > .4 ? 1 : 0, { l: d * HW + 34, r: w * HW + 34, t: 120, b: (w + d) * HH + 24 }, (cx, o2) => isoFurn(cx, { k: it.k, x: 0, y: 0, r }, o2), { x: P0[0], y: P0[1] });
+    if (PigInteriorStyle.artKey(it.k,F)) isoFurn(c,it,o);
+    else stampSprite(c, kind, darkness() > .4 ? 1 : 0, { l: d * HW + 34, r: w * HW + 34, t: 120, b: (w + d) * HH + 24 }, (cx, o2) => isoFurn(cx, { k: it.k, x: 0, y: 0, r }, o2), { x: P0[0], y: P0[1] });
     if (alpha !== undefined) c.globalAlpha = 1;
   }
   // forget sprites nobody has drawn for a while (old seasons, day/night swaps)
@@ -8077,6 +8033,11 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   }
 
   // ================= SIMS-STYLE HOUSES (inside Pig Castles) =================
+  const PLANS = {
+    1: { W: 12, H: 9, rooms: [['Living Room', 0, 0, 6, 5], ['Kitchen', 6, 0, 6, 4], ['Bedroom', 0, 5, 6, 4], ['Bathroom', 6, 4, 3, 5], ['Playroom', 9, 4, 3, 5]] },
+    2: { W: 14, H: 10, rooms: [['Living Room', 0, 0, 6, 5], ['Kitchen', 6, 0, 4, 4], ['Bathroom', 10, 0, 4, 4], ['Bedroom', 0, 5, 6, 5], ['Playroom', 6, 4, 8, 6]] },
+    3: { W: 16, H: 11, rooms: [['Living Room', 0, 0, 6, 5], ['Kitchen', 6, 0, 5, 4], ['Dining Room', 11, 0, 5, 4], ['Bedroom', 0, 5, 6, 6], ['Bathroom', 6, 4, 4, 3], ['Media Room', 6, 7, 4, 4], ['Playroom', 10, 4, 6, 7]] }
+  };
   const ROOM_STYLE = { 'Living Room': [0, 0], Kitchen: [3, 1], Bedroom: [4, 2], Bathroom: [2, 1], Playroom: [1, 3], 'Dining Room': [3, 0], 'Media Room': [5, 6] };
   const HOUSE_CATS = [['floor', '🛋️ Living'], ['bed', '🛏️ Bedroom'], ['kitchen', '🍳 Kitchen & bath'], ['sweet', '🧁 Sweets & café'], FOOD_CAT, ['wall', '🖼️ Wall decor'], ['style', '🎨 Walls & floor'], ['tool', '🛠️ Tools']];
   const WALL_H = [6, 14, 60], WALL_MODES = ['Walls down', 'Cutaway', 'Walls up'];
@@ -8084,7 +8045,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   const planCache = {};
   function planOf(b) {
     const lv = L(b); if (planCache[lv]) return planCache[lv];
-    const P = PigInteriorLayouts.homePlan(lv), rooms = P.rooms.map(([name, x, y, w, h]) => ({ name, x, y, w, h }));
+    const P = PLANS[lv], rooms = P.rooms.map(([name, x, y, w, h]) => ({ name, x, y, w, h }));
     const doors = [];
     for (const a of rooms) for (const r of rooms) {
       if (a === r) continue;
@@ -8112,58 +8073,31 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     if (b.house) return b.house;
     const H = b.house = { items: [], style: {}, sel: 'Living Room' };
     for (const [n, s] of Object.entries(ROOM_STYLE)) H.style[n] = { wall: s[0], floor: s[1] };
-    // Translate old single-room coordinates into the closest legal position. Keep its
-    // original record in b.room, including any item that does not fit in the modern plan.
+    // move anything bought for the old one-room interior into the living room
     if (b.room) {
       H.style['Living Room'] = { wall: b.room.wall || 0, floor: b.room.floor || 0 };
-      const plan = planOf(b), living = plan.rooms[0];
-      for (const it of b.room.items || []) {
-        const def = F[it.k];
-        if (!def) continue;
-        const origin = [it.x, def.cat === 'wall' ? 0 : it.y - WALL_R];
-        const tryAt = (x, y) => {
-          if (def.cat === 'wall') {
-            const spot = wallSpot(b, it.k, x, y, it.wall);
-            if (!spot) return false;
-            H.items.push({ ...it, ...spot });
-          } else {
-            if (!houseFits(b, it.k, x, y, it.r, null, false)) return false;
-            H.items.push({ ...it, x, y });
-          }
-          return true;
-        };
-        if (roomAt(plan, ...origin) === living && tryAt(...origin)) continue;
-        let placed = false;
-        for (const room of plan.rooms) {
-          for (let y = room.y; y < room.y + room.h && !placed; y++) {
-            for (let x = room.x; x < room.x + room.w && !placed; x++) placed = tryAt(x, y);
-          }
-          if (placed) break;
-        }
+      let fx = 0, wx = 0;
+      for (const it of b.room.items) {
+        const d = F[it.k]; if (!d) continue;
+        if (d.cat === 'wall') { const w = d.w || 1; if (wx + w <= 6) { H.items.push({ k: it.k, x: wx, y: 0, wall: 'u' }); wx += w; } else G.coins += d.cost; }
+        else { const w = d.w || 1, dd = d.d || 1; let placed = false;
+          for (let y = 0; y < 5 && !placed; y++) for (let x = 0; x + w <= 6 && !placed; x++) if (houseFits(b, it.k, x, y)) { H.items.push({ k: it.k, x, y }); placed = true; }
+          if (!placed) G.coins += d.cost; }
       }
     }
     return H;
   }
-  // Existing custom layouts, including empty ones, are authoritative. Starter slots are
-  // materialized once for new homes and may be extended in actively furnished rooms.
-  function furnishStarterRooms(b, rooms, addedAt = 0) {
-    const H = ensureHouse(b);
-    for (const room of rooms) {
-      const slots = PigInteriorLayouts.homeSlots(b.type, L(b), room.name);
-      for (const slot of slots) {
-        const { k, r, id } = slot;
-        if (!F[k] || (addedAt && slot.minLevel !== addedAt) || H.items.some(it => it.starterSlot === id)) continue;
-        const x = room.x + slot.x, y = room.y + slot.y;
-        const position = slot.wall ? wallSpot(b, k, x, y, slot.wall) : houseFits(b, k, x, y, r) ? { x, y, ...(r ? { r } : {}) } : null;
-        if (position) H.items.push({ k, ...position, starter: true, starterSlot: id });
-      }
-    }
+  // Preserve existing item IDs, placement, values and ownership.
+  function furnishStarterRooms(b, rooms) {
+    const H=ensureHouse(b),added=[];
+    for(const room of rooms)added.push(...PigInteriorStyle.furnish(room,H.items,F,(k,x,y,r)=>houseFits(b,k,x,y,r)));
+    return added;
   }
   function furnishEmptyHome(b) {
-    const existing = !!b.house, H = ensureHouse(b);
-    if (existing || H.starterChecked || readOnly || saveLocked) return;
+    const H = ensureHouse(b);
+    if (H.starterChecked || readOnly || saveLocked) return;
     H.starterChecked = true;
-    if (!b.room?.items?.length) furnishStarterRooms(b, planOf(b).rooms);
+    if (!H.items.length) furnishStarterRooms(b, planOf(b).rooms);
     save();
   }
   const fDims = (k, r) => r ? { w: F[k].d || 1, d: F[k].w || 1 } : { w: F[k].w || 1, d: F[k].d || 1 };
@@ -8173,20 +8107,20 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     for (let i = its.length - 1; i >= 0; i--) { const it = its[i]; if (it.wall || it === ignore) continue; const { w, d } = fDims(it.k, it.r); if (x >= it.x && x < it.x + w && y >= it.y && y < it.y + d && (under === undefined || !!F[it.k].under === under)) return it; }
     return null;
   }
-  function houseFits(b, k, x, y, rot, ignore, protectPath = true) {
+  function houseFits(b, k, x, y, rot, ignore) {
     const pl = planOf(b), { w, d } = fDims(k, rot), r = roomAt(pl, x, y);
     if (!r || x + w > r.x + r.w || y + d > r.y + r.h) return false;
     const doorTiles = F[k].under ? [] : [...pl.doors, pl.entry].flatMap(door => door.dir === 'u' ? [[door.s, door.k - 1], [door.s, door.k]] : [[door.k - 1, door.s], [door.k, door.s]]);
     if (doorTiles.some(([u, v]) => u >= x && u < x + w && v >= y && v < y + d)) return false;
     for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) { const q = houseItemAt(b, x + i, y + j, !!F[k].under, ignore); if (q) return false; }
-    return !protectPath || PigHouseNavigation.canPlace(pl, b.house.items, F, { k, x, y, r: rot }, ignore);
+    return true;
   }
   // wall decor hangs on a room's back walls (the ones you can see)
-  function wallSpot(b, k, x, y, orientation) {
+  function wallSpot(b, k, x, y) {
     const pl = planOf(b), r = roomAt(pl, x, y), w = F[k].w || 1; if (!r) return null;
     const tryU = () => y === r.y && x + w <= r.x + r.w ? { wall: 'u', x, y: r.y } : null;
     const tryV = () => x === r.x && y + w <= r.y + r.h ? { wall: 'v', x: r.x, y } : null;
-    const s = orientation === 'u' ? tryU() : orientation === 'v' ? tryV() : tryU() || tryV(); if (!s) return null;
+    const s = tryU() || tryV(); if (!s) return null;
     for (let i = 0; i < w; i++) {
       const pos = s.wall === 'u' ? s.x + i : s.y + i, k2 = s.wall === 'u' ? s.y : s.x;
       if (pl.segs.some(q => q.dir === s.wall && q.k === k2 && q.s === pos && q.door)) return null;
@@ -8196,50 +8130,27 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   }
   // ---------- furniture art (isometric) ----------
   const furnitureImages = new Map();
-  const nativeFurnitureArt = Object.fromEntries(Object.entries(F).filter(([, item]) => item.sprite).map(([k, { sprite }]) =>
-    [k, { ...sprite, src: 'assets/sprites/' + (sprite.dir || 'pastel-furniture') + '/' + k + '.png' }]));
-  function furnitureArt(k) {
-    if (nativeFurnitureArt[k]) return nativeFurnitureArt[k];
-    return window.PigFurnitureArt?.home[k];
-  }
-  const furnitureGroundSources = new Set(Object.keys(F).filter(k => F[k].under).map(k => furnitureArt(k)?.src));
-  function furnitureImage(src) {
-    if (!furnitureImages.has(src)) {
+  function furnitureImage(k) {
+    if (!furnitureImages.has(k)) {
       const image = new Image();
-      image.decoding = 'async';
-      if (furnitureGroundSources.has(src)) image.addEventListener('load', () => { hgCache = null; }, { once: true });
-      image.src = src;
-      furnitureImages.set(src, image);
+      furnitureImages.set(k, image);
+      if (F[k].under) image.addEventListener('load', () => { hgCache = null; }, { once: true });
+      image.src = 'assets/sprites/' + (F[k].sprite.dir || 'pastel-furniture') + '/' + k + '.png';
     }
-    return furnitureImages.get(src);
-  }
-  function drawIllustration(c, art, x, y, { width = art.width, height, mirror, shear = 0, anchorY = art.anchorY } = {}) {
-    const image = furnitureImage(art.src);
-    if (!image.naturalWidth) return false;
-    const h = height ?? width * image.naturalHeight / image.naturalWidth;
-    c.save();
-    c.transform(mirror ? -1 : 1, shear, 0, 1, x, y);
-    c.drawImage(image, -width * (art.anchorX ?? .5), -h * anchorY, width, h);
-    c.restore();
-    return true;
-  }
-  function clockHands(c, x, y, length, shear = 0) {
-    const hour = hourNow();
-    c.save();
-    c.transform(1, shear, 0, 1, x, y);
-    c.strokeStyle = '#785340'; c.lineWidth = 1.3; c.lineCap = 'round';
-    c.beginPath();
-    for (const [angle, size] of [[hour * Math.PI / 6, length * .72], [hour * Math.PI * 2, length]]) {
-      c.moveTo(0, 0); c.lineTo(Math.sin(angle) * size, -Math.cos(angle) * size);
-    }
-    c.stroke(); c.restore();
+    return furnitureImages.get(k);
   }
   function drawFurnitureImage(c, it, o) {
-    const art = furnitureArt(it.k);
-    if (!art) return false;
-    const { w, d } = fDims(it.k, it.r);
+    const art=PigInteriorStyle.artKey(it.k,F);if(!art)return false;
+    const { anchorY } = F[art].sprite, width=PigInteriorStyle.width(it.k,F), { w, d } = fDims(it.k, it.r);
+    const image = furnitureImage(art);
+    if (!image.naturalWidth) return false;
+    const height = width * image.naturalHeight / image.naturalWidth;
     const [x, y] = IP(o, it.x + w / 2, it.y + d / 2);
-    return drawIllustration(c, art, x, y, { mirror: it.r });
+    c.save();
+    c.translate(x, y);
+    if (it.r) c.scale(-1, 1);
+    c.drawImage(image, -width / 2, -height * anchorY, width, height);
+    c.restore();return true;
   }
   function furnitureDepth(it) {
     const { w, d } = fDims(it.k, it.r);
@@ -8247,6 +8158,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   }
   function isoFurn(c, it, o, ghost) {
     if (drawFurnitureImage(c, it, o)) return;
+    if(F[it.k].sprite)return;
     // turned furniture: draw it with u/v swapped and mirror the picture left-to-right, so its front faces down-right
     const k = it.k, x = it.r ? it.y : it.x, y = it.r ? it.x : it.y, { w, d } = fDims(k), t = G.time || 0, night = darkness() > .4;
     c.save(); c.lineJoin = 'round'; if (it.r) { c.translate(2 * o.x, 0); c.scale(-1, 1); }
@@ -8368,16 +8280,6 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   function wallFurn(c, it, o, h) {
     const k = it.k, w = F[k].w || 1, t = G.time || 0, z0 = 22, z1 = 44;
     if (h < z1) return; // wall is cut down, decor is hidden like in the Sims
-    const art = furnitureArt(k);
-    if (art) {
-      const left = it.wall === 'u';
-      const [x, y] = left ? IP(o, it.x + w / 2, it.y + .07, 33) : IP(o, it.x + .07, it.y + w / 2, 33);
-      const width = Math.min(art.width, w * HW * .91), shear = (left ? 1 : -1) * HH / HW;
-      if (drawIllustration(c, art, x, y, { width, anchorY: .5, shear })) {
-        if (k === 'clock') clockHands(c, x, y, width * .19, shear);
-        return;
-      }
-    }
     const q = (a0, a1, b0, b1, fill, st) => it.wall === 'u' ? qL(c, o, it.y + .07, it.x + a0, it.x + a1, b0, b1, fill, st) : qR(c, o, it.x + .07, it.y + a0, it.y + a1, b0, b1, fill, st);
     const P = (a, z) => it.wall === 'u' ? IP(o, it.x + a, it.y + .07, z) : IP(o, it.x + .07, it.y + a, z);
     switch (k) {
@@ -8418,65 +8320,47 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   // ---------- pigs moving through the house ----------
   const housePigs = new Map();
   function houseResidents(all) { if (!insideB) return []; const r = residents(); return G.pigs.filter(p => r.get(p.id) === insideB && (all || (!p.trip && pigMap(p) === 'home' && p.state !== 'admitted'))); }
-  const houseNavigationCache = new WeakMap();
-  function houseNavigation(b) {
-    const signature = JSON.stringify(b.house.items.map(({ k, x, y, r, wall }) => [k, x, y, r, wall]));
-    const saved = houseNavigationCache.get(b);
-    if (saved?.level === L(b) && saved.signature === signature) return saved;
-    const state = { level: L(b), signature, grid: PigHouseNavigation.grid(planOf(b), b.house.items, F) };
-    houseNavigationCache.set(b, state);
-    return state;
+  function roomPath(pl, from, to) {
+    if (from === to) return [];
+    const prev = new Map([[from, null]]), q = [from];
+    while (q.length) { const r = q.shift(); if (r === to) break; for (const d of pl.doors) { const n = d.a === r ? d.b : d.b === r ? d.a : null; if (n && !prev.has(n)) { prev.set(n, { r, d }); q.push(n); } } }
+    if (!prev.has(to)) return [];
+    const pts = []; let cur = to;
+    while (prev.get(cur)) {
+      const { r, d } = prev.get(cur), mid = d.s + .5, into = cur === d.b ? 1 : -1;
+      const a = d.dir === 'v' ? [d.k - .45 * into, mid] : [mid, d.k - .45 * into], b2 = d.dir === 'v' ? [d.k + .45 * into, mid] : [mid, d.k + .45 * into];
+      pts.unshift(a, b2); cur = r;
+    }
+    return pts;
   }
-  const SLEEP_FURNITURE = new Set(['bed', 'hidey', 'couch', 'gingham-bed', 'canopy', 'bed2', 'rose-sofa', 'sofa']);
-  const SEAT_FURNITURE = new Set(['armchair', 'chair', 'bench', 'chaise', 'diningChair', 'lounger', 'wingchair', 'windowSeat', 'garden-window-seat']);
   function houseTick(dt) {
     if (!isHouse()) return;
-    const pl = planOf(insideB), H = ensureHouse(insideB), dk = darkness(), navigation = houseNavigation(insideB);
-    const spots = H.items.filter(i => SLEEP_FURNITURE.has(i.k)).flatMap(it => {
-      const { w, d } = fDims(it.k, it.r);
-      return Array.from({ length: it.r ? d : w }, (_, i) =>
-        it.r ? [it.x + .5, it.y + i + .5] : [it.x + i + .5, it.y + .5]);
-    });
+    const pl = planOf(insideB), H = ensureHouse(insideB), dk = darkness();
+    const beds = H.items.filter(i => ['gingham-bed','rose-sofa','hidey','garden-window-seat'].includes(PigInteriorStyle.family(i.k)));
+    const spots = []; for (const b of beds) { const n = b.k === 'hidey' ? 1 : (F[b.k].w || 1); for (let i = 0; i < n; i++) spots.push(b.r ? [b.x + .55, b.y + i + .5] : [b.x + i + .5, b.y + .55]); }
     houseResidents().filter(p => !lifeControls(p)).forEach((p, idx) => {
       let s = housePigs.get(p.id);
-      if (!s) {
-        const [u, v] = navigation.grid.point(navigation.grid.entrance);
-        s = { u, v, path: [], wait: Math.random() * 2, face: 1 };
-        housePigs.set(p.id, s);
-      }
-      if (s.navigation !== navigation) {
-        s.navigation = navigation;
-        s.path = [];
-        s.sleep = s.sitting = false;
-        s.wait = 0;
-      }
-      const from = [s.u, s.v], sleepy = dk > .6 || p.nap > 0;
-      if (sleepy && !s.sleep && spots[idx]) {
-        const path = navigation.grid.route(from, spots[idx], { occupied: true });
-        if (path) { s.path = path; s.sleep = true; s.sitting = false; }
-      }
+      if (!s) { const e = pl.entry; s = { u: e.s + .5, v: pl.H - .5, path: [], wait: Math.random() * 2, face: 1 }; housePigs.set(p.id, s); }
+      const sleepy = dk > .6 || p.nap > 0;
+      if (sleepy && !s.sleep && spots[idx]) { s.sleep = true; const tgt = spots[idx], r0 = roomAt(pl, Math.floor(s.u), Math.floor(s.v)), r1 = roomAt(pl, Math.floor(tgt[0]), Math.floor(tgt[1])); s.path = roomPath(pl, r0, r1).concat([tgt]); }
       if (!sleepy && s.sleep) { s.sleep = false; s.path = []; s.wait = .5; }
       if (s.path.length) {
         const [tu, tv] = s.path[0], du = tu - s.u, dv = tv - s.v, d = Math.hypot(du, dv), sp = 1.4 * dt;
         if (Math.abs(du - dv) > .02) s.face = du - dv > 0 ? 1 : -1;
-        if (d <= sp) { s.u = tu; s.v = tv; s.path.shift(); }
-        else { s.u += du / d * sp; s.v += dv / d * sp; }
+        if (d <= sp) { s.u = tu; s.v = tv; s.path.shift(); } else { s.u += du / d * sp; s.v += dv / d * sp; }
         s.moving = true; return;
       }
       s.moving = false;
       if (s.sleep) return;
       s.wait -= dt;
-      if (s.wait > 0) return;
-      s.wait = 2 + Math.random() * 4;
-      s.sitting = false;
-      const room = pick(pl.rooms), furniture = H.items.filter(it => roomAt(pl, it.x, it.y) === room && SEAT_FURNITURE.has(it.k));
-      const seat = furniture.length && Math.random() < .45 ? pick(furniture) : null;
-      if (seat) {
-        const path = navigation.grid.route(from, [seat.x + .5, seat.y + .5], { occupied: true });
-        if (path) { s.path = path; s.sitting = true; return; }
+      if (s.wait <= 0) {
+        s.wait = 2 + Math.random() * 4;
+        const r1 = pick(pl.rooms), r0 = roomAt(pl, Math.floor(s.u), Math.floor(s.v)) || pl.rooms[0];
+        const fav = H.items.filter(i => !i.wall && roomAt(pl, i.x, i.y) === r1 && i.k !== 'rug');
+        const tgt = fav.length && Math.random() < .6 ? (() => { const f = pick(fav); const fd = fDims(f.k, f.r); return f.r ? [f.x + fd.w + .25, f.y + .5 + (Math.random() - .5) * .3] : [f.x + .5 + (Math.random() - .5) * .3, f.y + fd.d + .25]; })() : [r1.x + .5 + Math.random() * (r1.w - 1), r1.y + .5 + Math.random() * (r1.h - 1)];
+        tgt[0] = Math.max(r1.x + .3, Math.min(r1.x + r1.w - .3, tgt[0])); tgt[1] = Math.max(r1.y + .3, Math.min(r1.y + r1.h - .3, tgt[1]));
+        s.path = roomPath(pl, r0, r1).concat([tgt]);
       }
-      const target = [room.x + .5 + Math.random() * (room.w - 1), room.y + .5 + Math.random() * (room.h - 1)];
-      s.path = navigation.grid.route(from, target, { nearest: true }) || [];
     });
   }
   // ---------- drawing the house ----------
@@ -8525,10 +8409,10 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
         c.moveTo(x + w - 62, y + 39); c.lineTo(x + w - 22, y + 39); c.stroke();
         c.fillStyle = '#d7ac8c'; c.fillRect(x + 4, y + 65, w - 8, 3);
         c.fillStyle = '#edc2aa'; c.fillRect(x, y + 98, w, 3);
-        const items = H.items.filter(it => !it.wall && F[it.k] && inRoomR(room, it.x, it.y))
-          .sort((a, b) => Number(!!F[b.k].under) - Number(!!F[a.k].under) || furnitureDepth(a) - furnitureDepth(b));
+        const items = H.items.filter(it => inRoomR(room, it.x, it.y)).sort((a, b) => a.x + a.y - b.x - b.y);
         c.save(); c.beginPath(); c.rect(x + 5, y + 6, w - 10, 93); c.clip();
         for (const it of items) {
+          if (it.wall || !F[it.k]) continue;
           const fd = fDims(it.k, it.r), u = (it.x - room.x + fd.w / 2) / room.w, v = (it.y - room.y + fd.d / 2) / room.h;
           const sc = Math.min(.63, (w - 16) / (room.w * HW + 45));
           c.save(); c.translate(x + 12 + u * (w - 24) - (fd.w - fd.d) * HW * sc / 2, y + 66 + v * 25 - (fd.w + fd.d) * HH * sc / 2); c.scale(sc, sc);
@@ -8576,6 +8460,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     $('insideTab').textContent = houseRoom ? `${base} · ${houseRoom}` : base;
     if (view === 'inside') $('buildTitle').textContent = houseRoom ? `Decorate the ${houseRoom} 🛋️` : `Decorate ${insideName(insideB)} ${isWork(insideB) ? '🪴' : '🛋️'}`;
     $('roomBack').hidden = overview;
+    const furnishRoom=$('furnishRoomBtn');furnishRoom.hidden=!curRoom()||!isHome(insideB)||readOnly||saveLocked||!!life;furnishRoom.disabled=!!insideB.house?.designFilled?.[houseRoom];
     $('roomBack').textContent = isHome(insideB) ? '← Whole home' : '← Building overview';
     $('zWalls').hidden = !isHouse();
   }
@@ -8586,27 +8471,15 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     cams.inside.z = Math.max(.8, Math.min(3.4, Math.min(vw * .92 / wd, vh * .92 / ht)));
   }
   function enterRoom(name) {
-    pigFrameView = null; pigPicker.hidden = true;
+    pigFrameView = null; pigPicker.hidden = true;hover=null;mapPointer=null;
     if (isHome(insideB)) {
       houseRoom = name;
       ensureHouse(insideB).sel = name;
       houseCamRoom();
-    } else {
-      workRoom = true;
-      if (isArts(insideB)) { houseRoom = name; refreshRoomTabs(); }
-    }
+    } else { workRoom = true; if (isArts(insideB)) houseRoom = name; }
     roomLabels(); tool = null; furnitureMove = null; drawTools(); renderCozy(); sfx('wheek');
   }
-  function refreshRoomTabs() {
-    const groups = curCats();
-    if (!groups.some(([key]) => key === cat)) cat = groups[0][0];
-    drawTabs();
-  }
-  function exitRoom() {
-    pigFrameView = null; pigPicker.hidden = true; houseRoom = null; workRoom = false;
-    if (isArts(insideB)) refreshRoomTabs();
-    roomLabels(); tool = null; furnitureMove = null; drawTools(); renderCozy(); sfx('tap');
-  }
+  function exitRoom() { pigFrameView = null; pigPicker.hidden = true;hover=null;mapPointer=null; houseRoom = null; workRoom = false; roomLabels(); tool = null; furnitureMove = null; drawTools(); renderCozy(); sfx('tap'); }
   function spriteThumb(cv, image) {
     const paint = () => {
       const scale = Math.min((cv.width - 16) / image.naturalWidth, (cv.height - 12) / image.naturalHeight);
@@ -8618,8 +8491,8 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
   }
   function furnThumb(k, cv) {
     const d = F[k], c = cv.getContext('2d'), W2 = cv.width, H2 = cv.height; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W2, H2);
-    const art = furnitureArt(k);
-    if (art) { spriteThumb(cv, furnitureImage(art.src)); return; }
+    const art=PigInteriorStyle.artKey(k,F);
+    if (art) { spriteThumb(cv, furnitureImage(art)); return; }
     try {
       if (d.cat === 'wall') {
         const w = d.w || 1, s = Math.min(2.2, (W2 - 20) / (w * HW), (H2 - 12) / (w * HH + 62));
@@ -8723,7 +8596,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const held = tool === 'move' ? furnitureMove : null;
     const placeKey = held ? held.item.k : tool;
     const rotation = held ? held.r : placeRot;
-    const preview = hover && F[placeKey] && !['tool', 'wall'].includes(F[placeKey].cat) && (!RM || inRoomR(RM, hover.x, hover.y))
+    const preview = mapPointer && hover && F[placeKey] && !['wall','tool'].includes(F[placeKey].cat) && (!RM || inRoomR(RM, hover.x, hover.y))
       ? { k: placeKey, x: hover.x, y: hover.y, r: rotation } : null;
     const fitsPreview = preview && (!RM || roomAt(pl, preview.x, preview.y) === RM)
       && (held || G.coins >= F[placeKey].cost)
@@ -8776,8 +8649,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     for (const p of occupants) {
       const s = lifeControls(p) ? life.room : housePigs.get(p.id); if (!s) continue;
       if (RM && !inRoomR(RM, s.u, s.v)) continue;
-      const resting = (s.sleep || s.sitting) && !s.path.length;
-      items.push({ d: s.u + s.v + (resting ? .7 : 0), f: (c) => {
+      items.push({ d: s.u + s.v, f: (c) => {
         const [px, py] = IP(o, s.u, s.v), sc = p.age < 90 ? .3 : .42, bob = s.moving ? Math.abs(Math.sin(t * 10 + p.id)) * 1.5 : 0;
         c.save(); c.translate(px, py - bob); c.fillStyle = 'rgba(0,0,0,.14)'; ell(c, 1, 9 + bob, 14, 3.5); c.fill();
         if (p.id === selected) { c.strokeStyle = '#fff'; c.lineWidth = 2.5; ell(c, 0, 9 + bob, 18, 6); c.stroke(); }
@@ -8794,7 +8666,7 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       setCamTransform(c); c.save(); c.globalCompositeOperation = 'lighter';
       const glow = (x, y, r, a, col = '255,200,110') => glowAt(c, x, y, r, a, col);
       for (const it of H.items) { if (RM && !inRoomR(RM, it.x, it.y)) continue; const { w, d } = fDims(it.k, it.r), [px, py] = it.wall ? (it.wall === 'u' ? IP(o, it.x + w / 2, it.y, 40) : IP(o, it.x, it.y + w / 2, 40)) : IP(o, it.x + w / 2, it.y + d / 2, 20);
-        if (it.k === 'lamp' || it.k === 'nightstand') glow(px, py - 14, 90, .55 * dk); if (it.k === 'lights') glow(px, py, 100, .4 * dk, '255,220,240'); if (it.k === 'tv') glow(px, py, 60, .35 * dk, '170,220,255'); if (it.k === 'stove') glow(px, py, 40, .25 * dk, '255,140,90'); }
+        if (it.k === 'lamp' || it.k === 'nightstand') glow(px, py - 14, 90, .55 * dk); if (it.k === 'lights') glow(px, py, 100, .4 * dk, '255,220,240'); if (it.k === 'tv') glow(px, py, 60, .35 * dk, '170,220,255'); if (['stove','rose-range','oven'].includes(it.k)) glow(px, py, 40, .25 * dk, '255,140,90'); }
       for (const r of pl.rooms) { if (RM && r !== RM) continue; const [px, py] = IP(o, r.x + r.w / 2, r.y + r.h / 2, 30); glow(px, py, 70, .14 * dk); }
       c.restore();
     }
@@ -8808,7 +8680,6 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     c.globalAlpha = 1;
   }
   function houseClick(sp) {
-    if (readOnly || saveLocked) return;
     const b = insideB, H = ensureHouse(b), pl = planOf(b), s = scrToIso(sp.x, sp.y), wpt = isoToWorld(s), tx = Math.floor(wpt.x / T), ty = Math.floor(wpt.y / T), o = { x: 0, y: 0 };
     const pop = (u, v, txt, col) => { const [px, py] = IP(o, u, v, 30); popup(px, py, txt, col, 'inside'); };
     const RM = curRoom();
@@ -12073,13 +11944,15 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
     const home = isHome(b);
     goInside(b);
     if (home) {
-      const navigation = houseNavigation(b).grid;
-      const [u, v] = navigation.point(navigation.entrance);
-      life.room = { u, v, face: 1, path: [] };
+      const room = planOf(b).rooms[0];
+      const floor = [];
+      for (let y = room.y; y < room.y + room.h; y++) for (let x = room.x; x < room.x + room.w; x++) {
+        if (!houseItemAt(b, x, y, false)) floor.push({ u: x + .5, v: y + .5 });
+      }
+      life.room = { ...(floor.at(-1) || { u: room.x + .5, v: room.y + .5 }), face: 1, path: [] };
     } else {
+      life.room = { x: 200, y: 245, face: 1, sleep: false };
       if (showingOverview()) enterRoom(overviewRooms()[0].name);
-      const [x, y] = workLayout(b)?.entry || [200, 245];
-      life.room = { x, y, face: 1, sleep: false };
     }
     if (discover) lifeDiscover(b);
     lifeMessage('Inside ' + lvName(b) + '. Use the actions above or press Enter.');
@@ -12373,10 +12246,8 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
       } else {
         const sp = 66 * motionDt * PigLife.speed(life.profile);
         const nx = Math.max(18, Math.min(382, room.x + x * sp)), ny = Math.max(98, Math.min(251, room.y + y * sp));
-        const layout = workLayout(insideB), items = workRoomItems(insideB, layout?.roomName);
-        const walkable = (x, y) => PigInteriorLayouts.walkableWork(layout, x, y, items, F);
-        if (walkable(nx, room.y)) room.x = nx;
-        if (walkable(room.x, ny)) room.y = ny;
+        if (!economyEnabled() || PigInteriorActions.walkable(insideB.type, nx, room.y)) room.x = nx;
+        if (!economyEnabled() || PigInteriorActions.walkable(insideB.type, room.x, ny)) room.y = ny;
       }
     }
     PigLife.needs(life.profile, dt, room.moving);

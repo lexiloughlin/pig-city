@@ -132,3 +132,9 @@
 - Branch `checkpoint/2026-12-01-before-ai-and-main-pig` marks `main` before this phase. Work happens on `pig-city-ai`.
 - Merged the city sharing and large-city performance branches into `main`; restored a Sign in button in the header.
 - Player saves live in the browser (`pigcity-v1` and backup keys), the Mac app's save file and, when signed in, `towns` and `town_versions`. None of them were read, changed or reset by this work. A copy of the real town was not taken from the device: use 💾 Export town to keep one.
+
+## 2026-12-01 — Game economy and cohesive interior design
+
+- Previously published (PR #4): opt-in economy beta, residential layout repairs, Mochi Bakery stock/production/shopping, farm reserves, road-connected shipments, Wheek Distribution Center and pre-beta backup. Uses existing town checkpoints and gameplay events. Browser/save and performance CI passed.
+- Banking groundwork (PR #5): private staged PostgreSQL inventory/order/production/treasury/ledger SQL tested on disposable PostgreSQL 17; no production migration or gameplay banking integration.
+- Interior update: compatible legacy furniture now uses illustrated art without changing saved item IDs, positions, values, or ownership; deterministic residential starter sets, optional additive room furnishing, matching thumbnails and placement-preview cleanup. Files: index.html, assets/js/interior-style.js, scripts/test-interior-style.cjs, docs/INTERIOR_STYLE.md. Existing house checkpoint and gameplay_events (interior_furnished); no new SQL tables or production changes. Remaining: bespoke artwork for unmatched legacy items and fixed business props; visual/browser checks before release.
