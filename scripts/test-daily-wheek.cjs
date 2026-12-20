@@ -27,6 +27,8 @@ const empty = DW.buildIssue({ events: [], day: 1 });
 assert.deepEqual([empty.headlines.length, empty.quiet, empty.pigOfWeek], [0, null, null]);
 { const h = DW.buildIssue({ events: events.concat([ev('h1', 'hospital_admitted', P2, 4, { mode: 'ambulance' }), ev('h2', 'hospital_waiting', P1, 4, {}), ev('h3', 'hospital_discharged', P2, 4, { health_after: 99 }), ev('h4', 'hospital_admitted', P1, 4, { mode: 'walk' })]), day: 4 }).headlines.map(x => x.headline);
   assert.deepEqual(h.slice().sort(), ['An ambulance fetches Mochi', 'Mochi leaves the hospital healthy', 'Toki waits for a free hospital bed'], 'hospital stories; a walk-in admission alone is not news'); }
+{ const h = DW.buildIssue({ events: events.concat([ev('s1', 'school_graduated', P1, 4, {}), ev('s2', 'school_full', null, 4, {}), ev('s3', 'school_day', P2, 4, { points_gained: 3 })]), day: 4 }).headlines.map(x => x.headline);
+  assert.deepEqual(h.slice().sort(), ['The schoolhouse is full today', 'Toki graduates from school'], 'graduations and full classes make news; an ordinary school day does not'); }
 assert.equal(DW.buildIssue({ events: [ev('o1', 'power_outage', B1, 3, { workplace_type: 'cafe' })], day: 3, buildingName: t => 'Wheek Café' }).headlines[0].headline, 'Wheek Café loses power');
 // a day with no events shows no invented story
 assert.equal(DW.buildIssue({ events, day: 9 }).headlines.length, 0);
@@ -38,7 +40,7 @@ assert.equal(capped.length, 8); assert.equal(capped[0].event_id, 'm11');
 assert.equal(DW.buildIssue({ events: [ev('r', 'pig_registered', P1, 1, st(P1, 'Old')), ev('l', 'job_left', P1, 2, {}, 1)], day: 2 }).headlines[0].headline, 'Old takes some time off');
 
 // the SQL seed must mirror TEMPLATES
-const sql = ['20261208080000_event_types_daily_wheek.sql', '20261208090000_power_grid.sql', '20261208100000_pig_hospital.sql'].map(f => fs.readFileSync(path.join(__dirname, '../supabase/migrations', f), 'utf8')).join('\n');
+const sql = ['20261208080000_event_types_daily_wheek.sql', '20261208090000_power_grid.sql', '20261208100000_pig_hospital.sql', '20261208110000_pig_school.sql'].map(f => fs.readFileSync(path.join(__dirname, '../supabase/migrations', f), 'utf8')).join('\n');
 for (const [code, t] of Object.entries(DW.TEMPLATES)) {
   const m = sql.match(new RegExp(`\\('${code}',\\s*'(\\w+)',\\s*'([^']*)',\\s*(\\d),`));
   assert(m, `${code} seeded`); assert.equal(m[1], t.category); assert.equal(m[2], t.template); assert.equal(+m[3], t.importance);

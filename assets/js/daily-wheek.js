@@ -21,6 +21,8 @@
     power_outage:       { category: 'energy',   template: '{building} loses power', importance: 3 },
     hospital_discharged:{ category: 'health',   template: '{pig} leaves the hospital healthy', importance: 3 },
     hospital_waiting:   { category: 'health',   template: '{pig} waits for a free hospital bed', importance: 2 },
+    school_graduated:   { category: 'school',   template: '{pig} graduates from school', importance: 3 },
+    school_full:        { category: 'school',   template: 'The schoolhouse is full today', importance: 2 },
     hospital_ambulance: { category: 'health',   template: 'An ambulance fetches {pig}', importance: 2 }
   };
   const named = (map, id) => (id && map.get(id)) || null;
@@ -62,6 +64,10 @@
           item = { kind: e.kind, headline: fill(T(e.kind).template, { pig: named(pigNames, e.entity_id) }), pigs: [e.entity_id] };
         } else if (e.kind === 'hospital_admitted' && e.data && e.data.mode === 'ambulance' && named(pigNames, e.entity_id)) {
           item = { kind: 'hospital_ambulance', headline: fill(T('hospital_ambulance').template, { pig: named(pigNames, e.entity_id) }), pigs: [e.entity_id] };
+        } else if (e.kind === 'school_graduated' && named(pigNames, e.entity_id)) {
+          item = { kind: e.kind, headline: fill(T(e.kind).template, { pig: named(pigNames, e.entity_id) }), pigs: [e.entity_id] };
+        } else if (e.kind === 'school_full') {
+          item = { kind: e.kind, headline: T(e.kind).template };
         } else if (e.kind === 'power_outage' && e.data && e.data.workplace_type) {
           item = { kind: e.kind, headline: fill(T(e.kind).template, { building: buildingName(e.data.workplace_type) }) };
         } else if (e.kind === 'city_need_changed' && e.data && e.data.name) {

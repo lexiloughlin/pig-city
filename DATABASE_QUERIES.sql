@@ -77,39 +77,6 @@ select h.town_id, h.need_key, h.status, h.game_day, h.population, h.have_units, 
 from public.gameplay_city_need_history h
 order by h.town_id, h.need_key, h.game_time;
 
--- City Development Pathway (migrations 20261207010000-010600; applied to the hosted project 2026-12-06).
--- Per-town rows appear after the game update is published and a signed-in town has saved.
--- Rows exist only for cloud towns saved by a version of the game that has the City Journey.
-
--- Where each of my towns stands.
-select town_name, mode, city_level, level_name, stage_name, verified_level,
-       development_xp, next_level_name, next_level_xp, levels_completed, reward_coins_claimed
-from public.city_progression_overview
-order by city_level desc, town_name;
-
--- Where a town's development XP came from, by branch and source.
--- Row-level security limits this to the signed-in player's towns; add "where x.town_id = '<town uuid>'" for one town.
-select x.town_id, coalesce(b.name, 'General') as branch, x.source_name, x.mark, x.xp
-from public.city_xp_by_source x
-left join public.city_development_branches b on b.branch_key = x.branch_key
-order by x.town_id, x.xp desc;
-
--- Level history: when each level was completed and whether the saved town supported it.
-select c.town_id, c.level_number, d.name, c.source, c.verification, c.game_day, c.completed_at, r.amount as coins
-from public.city_level_completions c
-join public.city_level_definitions d on d.level_number = c.level_number
-left join public.city_reward_claims r on r.town_id = c.town_id and r.level_number = c.level_number and r.reward_kind = 'coins'
-order by c.town_id, c.level_number;
-
--- The pathway itself: objectives and unlock counts per level (reference data).
-select d.level_number, d.name, d.status, d.xp_required,
-       (select count(*) from public.city_level_requirements q where q.level_number = d.level_number) as objectives,
-       (select count(*) from public.city_unlockables u where u.level_number = d.level_number) as unlocks
-from public.city_level_definitions d
-order by d.level_number;
-
--- Gap: there is no account-level player progression and no business reputation table.
-
 -- Run the following reports after 20261126020013_normalize_town_citizens_and_resources
 -- is installed. The owner joins retain explicit scope for connectors and scripts.
 -- These records describe the accepted cloud checkpoint only.
@@ -203,6 +170,38 @@ from public.town_location_tourism_history
 where player_id = (select auth.uid())
 order by occurred_at, event_id;
 
+-- Daily Wheek: the top eight headline candidates for each of your towns and days, newest day first.
+-- Add `and town_id = '<your town uuid>' and game_day = 5` to look at one issue.
+select town_id, game_day, rank, kind, headline_template, data
+from public.v_daily_headlines
+where rank <= 8
+order by game_day desc, town_id, rank;
+
+-- Events per category per day (uses the headline templates).
+select e.game_day, t.category, count(*) as events
+from public.gameplay_events e join public.event_types t on t.code = e.kind
+group by e.game_day, t.category order by e.game_day, t.category;
+
+-- Busiest day and most active pig.
+select game_day, count(*) as events from public.gameplay_events group by game_day order by events desc limit 1;
+select entity_id, count(*) as events from public.gameplay_events where entity_id is not null and kind in ('birth','pig_created','pig_changed','job_left')
+group by entity_id order by events desc limit 1;
+
+-- Power grid: average reserve margin by day.
+select game_day, avg(reserve_margin) as avg_reserve_margin from public.v_grid_daily group by game_day order by game_day;
+-- Power grid: total pollution score by day (a proxy for energy mix).
+select game_day, sum(pollution) as pollution from public.v_grid_daily group by game_day order by game_day;
+
+-- Pig hospital: admissions, ambulance trips, average stay and health gained by day.
+select game_day, admissions, ambulance_trips, waited, discharges, avg_stay_seconds, avg_health_gained from public.v_hospital_summary order by game_day;
+-- Pig hospital: pigs that had to wait for a bed.
+select game_day, pig_id from public.v_hospital_visits where kind = 'hospital_waiting' order by game_day;
+
+-- Pig school: lessons, pupils, bus trips, learning, graduates and full-class days by game day.
+select game_day, lessons, pupils, bus_trips, avg_points_gained, avg_teachers, graduates, full_class_days from public.v_school_summary order by game_day;
+-- Pig school: pupils who learned the most.
+select pig_id, sum(points_gained) as points_gained, count(*) as lessons from public.v_school_days group by pig_id order by points_gained desc limit 5;
+
 -- SQL Chat uses the same accepted checkpoint projections through a narrow RPC.
 -- It is checked in but not deployed. Replace the town UUID with an owned town;
 -- the RPC enforces its fixed report catalog and 25-row maximum.
@@ -224,9 +223,3 @@ select source_path, count(*) as indexed_passages, max(indexed_at) as last_indexe
 from public.pigcity_knowledge_chunks
 group by source_path
 order by source_path;
-
--- Corporate towers a signed-in owner has built, by sector (needs town_buildings projection and corporate towers migration).
-select sector, count(*) as towers, sum(floors) as total_floors, sum(job_slots_at_level) as job_slots
-from public.town_corporate_towers
-group by sector
-order by towers desc, sector;
