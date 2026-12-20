@@ -14,7 +14,7 @@
     const id=groceries.get(sku);
     return id ? {id,supplier:recipes.get(runs.get(id)[2])[5]} : null;
   };
-  window.PigAtlas=Object.freeze({grocery});
+  window.PigAtlas=Object.freeze({grocery,openFurniture:()=>openGuide('Furniture')});
   const match={misomarket:'S001',market:'S001',store:'S001','clover-produce-stand':'S001',
     mochibakery:'S002',haymill:'S003',clothes:'S006',furniture:'S008',toys:'S009',post:'S010',
     artstudio:'S013',artgallery:'S013',office:'S016',cafe:'S018'};
@@ -100,12 +100,21 @@
     }
   }
   function furnitureView([id,name,type,finish,collection,room,alt,mount,w,h,cap,action,level,price,product,store]){
-    const [,effect,points,minutes]=actions.get(action), tool=town.furnish(type);
-    block(collection+' · '+finish,room+' or '+alt+' · Level '+level,w+' × '+h+' tiles · '+cap+' users · '+cash(price),mount+' · '+placement.get(mount)[1]);
-    block('Interaction design',action+' · '+minutes+' min · '+effect.replaceAll('_',' ')+' +'+points,
+    const [,effect,points,minutes]=actions.get(action), item=town.catalogItem?.(id);
+    if(item) {
+      const canvas=el('canvas');canvas.width=360;canvas.height=210;
+      canvas.setAttribute('aria-label',name+' preview');canvas.setAttribute('role','img');
+      canvas.style.cssText='display:block;width:100%;height:115px;object-fit:contain;background:#fff7e9;border-radius:15px';
+      window.PigCatalogFurniture.preview(canvas,item.f);detail.append(canvas);
+      const choose=btn('Place for '+cash(item.f.cost),()=>{dlg.close();item.choose();});
+      choose.disabled=!!item.reason;
+      block(item.f.atlas.note,choose,item.reason||'Choose a valid tile to pay. Press Esc to cancel.');
+    }
+    block(collection+' · '+finish,room+' or '+alt+' · Level '+level,w+' × '+h+' tiles · '+cap+' users · '+cash(price)+' catalog price',item?.f.atlas.stand?'Comes with a one-tile stand.':null);
+    block('Resident activity',action+' · '+minutes+' game min · '+effect.replaceAll('_',' ')+' +'+points+' (planned bonus)',
       product?jump('Products',product):jump('Shops',store));
-    if(tool)block('Available in this home','Standard game version · '+cash(tool.cost),btn('Select '+tool.name,()=>{dlg.close();tool.choose();}));
-    else block('Placement','Catalog preview. Open the guide inside a home to see matching build tools where supported.');
+    if(!item)block('Placement','Refresh the game to load the latest home tools.');
+
   }
   function jobView([id,shop,track,rank,title,skill,level,count,pay,next]){
     block(track+' · Rank '+rank,jump('Shops',shop),cash(pay)+' per week',skill+' level '+level+' · '+count+' shifts');
@@ -128,6 +137,14 @@
     info.replaceChildren(el('span',(rows.length?start+1:0)+'–'+(start+visible.length)+' of '+rows.length+' · Reference data unless marked live'),prev,next);
     for(const row of visible){
       const choice=btn(heading(tab,row),()=>select(row));choice.dataset.id=row[0];
+      if(tab==='Furniture' && window.PigCatalogFurniture){
+        const piece=town.catalogItem?.(row[0]);
+        if(piece){
+          const swatch=el('span');swatch.style.cssText='display:inline-block;width:11px;height:11px;border-radius:50%;margin-left:5px;box-shadow:0 0 0 1px #90746d';
+          swatch.style.background=piece.f.atlas.color;choice.append(swatch);
+          choice.append(el('small','Lv '+row[12]+' · '+cash(piece.f.cost)));
+        }
+      }
       choice.append(el('small',row[0]+' · '+(tab==='Careers'?shops.get(row[1])[1]:tab==='Products'?row[3]:tab==='Residents'?row[11]:tab==='Furniture'?row[5]:row[4])));
       list.append(choice);
     }
@@ -146,9 +163,10 @@
   }
   for(const key of Object.keys(sections))nav.append(btn(key,()=>show(key)));
   search.oninput=filter;
-  launcher.onclick=()=>{
+  function openGuide(section){
     if(!window.pigTown?.atlas){window.pigTown?.toast('Refresh to load the latest city guide.');return;}
-    town=window.pigTown.atlas();show('Shops');dlg.showModal();
+    town=window.pigTown.atlas();show(section);dlg.showModal();
   };
-  dlg.onclose=()=>{town=null;list.replaceChildren();detail.replaceChildren();};
+  launcher.onclick=()=>openGuide('Shops');
+  dlg.onclose=()=>{if(!dlg.open){town=null;list.replaceChildren();detail.replaceChildren();}};
 })();

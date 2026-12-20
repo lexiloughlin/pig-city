@@ -726,6 +726,8 @@ const PigHospital = window.PigHospital || null;
   })) F[id] = { cat: 'floor', hcat: 'post', ic: '📮', sprite: { dir: 'pig-post', width: item.w * 38, anchorY: 0.93 }, ...item };
   for (const [key, definition] of Object.entries(PigFounderHome.FURNITURE)) F[key] = { ...definition, house: true };
   const FOOD_CAT = ['food', '🍜 Food & shop'];
+  // Existing item shape and checkpoint ownership, with stable non-enumerable keys for catalog finishes.
+  if (typeof window !== 'undefined') window.PigCatalogFurniture?.install(F,window.PigAtlasData);
   const IN_CATS = [['floor', '🛋️ Furniture'], FOOD_CAT, ['wall', '🖼️ Wall decor'], ['style', '🎨 Walls & floor'], ['tool', '🛠️ Tools']];
   const WALLS = [['#f7dfe2', 'Pink'], ['#e3efd9', 'Mint'], ['#dfe8f7', 'Sky'], ['#f6ead0', 'Butter'], ['#e8dcf2', 'Lilac'], ['#2f3440', 'Night'], ['#b9bdc4', 'Steel'], ['#f4f6f8', 'White'], ['#f5e6d3', 'Cream'], ['#ffe8a3', 'Lemon']];
   const FLOORS = [['#c99a5b', 'Wood'], ['#e9e4dc', 'Tile'], ['#d98fa4', 'Carpet'], ['#e8c86a', 'Hay'], ['#9a9fa6', 'Concrete'], ['#dde6ee', 'Gloss'], ['#2e3f66', 'Navy'], ['#fff3c4', 'Checker'], ['#f6d3dc', 'Gingham']];
@@ -3542,6 +3544,26 @@ const PigHospital = window.PigHospital || null;
         }
       }));
       return { shops, names:G.pigs.map(p=>p.name), coins:G.coins,
+        catalogItem(id) {
+          if (!window.PigCatalogFurniture) return null;
+          const k=PigCatalogFurniture.key(id), f=F[k];
+          if(!f?.atlas)return null;
+          const home=isHouse()?insideB:null, room=home&&curRoom();
+          const reason=()=> {
+            if(G!==town||!home||!isHouse()||home!==insideB||!room||room!==curRoom())return 'Enter a room in a home to place this item.';
+            if(readOnly||saveLocked||life||document.body.classList.contains('shared-city-view'))return 'Use the regular home editor in your own town.';
+            if(furnitureMove)return 'Finish moving the current piece first.';
+            if(L(home)<f.atlas.level)return 'Requires home level '+f.atlas.level+'.';
+            if(G.coins<f.cost)return 'Need '+Math.ceil(f.cost-G.coins)+' more coins.';
+            if(window.PigCityJourney?.gate('furniture',k))return 'Unlock furniture in City Journey first.';
+            return '';
+          };
+          return {f,reason:reason(),choose(){
+            const error=reason();if(error){toast(error);return;}
+            cat=f.cat;tool=k;placeRot=0;hoverTool=null;hover=null;
+            drawTools();toast(f.name+' · '+f.atlas.note);
+          }};
+        },
         furnish(name) {
           if (!isHouse() || readOnly || saveLocked || furnitureMove) return null;
           const entry = Object.entries(F).find(([k,f])=>!f.unknown && !f.prize && f.name.toLowerCase() === name.toLowerCase());
@@ -5176,6 +5198,12 @@ const PigHospital = window.PigHospital || null;
   const TD = k => view === 'inside' ? F[k] : B[k];
   function drawTabs() {
     tabsEl.innerHTML = '';
+    if (view==='inside' && isHome(insideB) && window.PigCatalogFurniture) {
+      const catalog=document.createElement('button');
+      catalog.className='tab';catalog.type='button';catalog.textContent='🛋️ Catalog';
+      catalog.onclick=()=>window.PigAtlas?.openFurniture();
+      tabsEl.appendChild(catalog);
+    }
     curCats().forEach(([k, label]) => {
       const t = document.createElement('button');
       t.className = 'tab'; t.dataset.c = k; t.setAttribute('role', 'tab'); t.textContent = label;
@@ -9423,6 +9451,7 @@ const PigHospital = window.PigHospital || null;
     return it.x + it.y + (w + d) / 2 - .05;
   }
   function isoFurn(c, it, o, ghost) {
+    if (F[it.k]?.atlas) return PigCatalogFurniture.draw(c,F[it.k],it,o);
     if (furnitureArt(it.k) && (drawFurnitureImage(c, it, o) || F[it.k].sprite)) return;
     // turned furniture: draw it with u/v swapped and mirror the picture left-to-right, so its front faces down-right
     const k = it.k, x = it.r ? it.y : it.x, y = it.r ? it.x : it.y, { w, d } = fDims(k), t = G.time || 0, night = darkness() > .4;
@@ -9545,6 +9574,7 @@ const PigHospital = window.PigHospital || null;
   function wallFurn(c, it, o, h) {
     const k = it.k, w = F[k].w || 1, t = G.time || 0, z0 = 22, z1 = 44;
     if (h < z1) return; // wall is cut down, decor is hidden like in the Sims
+    if (F[it.k]?.atlas) return PigCatalogFurniture.draw(c,F[it.k],it,o);
     const q = (a0, a1, b0, b1, fill, st) => it.wall === 'u' ? qL(c, o, it.y + .07, it.x + a0, it.x + a1, b0, b1, fill, st) : qR(c, o, it.x + .07, it.y + a0, it.y + a1, b0, b1, fill, st);
     const P = (a, z) => it.wall === 'u' ? IP(o, it.x + a, it.y + .07, z) : IP(o, it.x + .07, it.y + a, z);
     if (Number.isInteger(F[k].portrait)) {
@@ -9592,14 +9622,17 @@ const PigHospital = window.PigHospital || null;
   const housePigs = new Map();
   let roomRules;
   function roomUseRule(item) {
-    if (!window.PigRoomUse || !window.PigAtlasData || !item || item.wall) return null;
+    if (!window.PigRoomUse || !window.PigAtlasData || !item) return null;
+    const spec=F[item.k]?.atlas;
+    if(spec)return {...spec,label:spec.action+' · '+spec.type};
+    if(item.wall)return null;
     if (!roomRules) roomRules = PigRoomUse.catalog(PigAtlasData, F);
     return roomRules.get(item.k);
   }
   function startRoomUse(item, people, preferred, auto) {
     const rule=roomUseRule(item);
     if (!rule || readOnly || saveLocked) return null;
-    const dims=it=>F[it.k]?.under || it.wall ? null : fDims(it.k,it.r);
+    const dims=it=>it===item ? fDims(it.k,it.wall==='v'||it.r) : F[it.k]?.under || it.wall ? null : fDims(it.k,it.r);
     const candidates=people.map(pig=>({pig,state:housePigs.get(pig.id),
       skip:lifeControls(pig) || pig.nap>0 || (auto && pig.id!==preferred)}));
     candidates.sort((a,b)=>Number(b.pig.id===preferred)-Number(a.pig.id===preferred));
@@ -9622,7 +9655,7 @@ const PigHospital = window.PigHospital || null;
   function houseTick(dt) {
     if (!isHouse()) return;
     const pl = planOf(insideB), H = ensureHouse(insideB), dk = darkness();
-    const beds = H.items.filter(i => ['bed', 'hidey', 'couch', 'gingham-bed', 'canopy', 'bed2', 'rose-sofa'].includes(i.k));
+    const beds = H.items.filter(i => ['bed', 'hidey', 'couch', 'gingham-bed', 'canopy', 'bed2', 'rose-sofa'].includes(i.k) || (F[i.k]?.atlas?.action==='Sleep' && !F[i.k].atlas.stand));
     const spots = []; for (const b of beds) { const n = b.k === 'hidey' ? 1 : (F[b.k].w || 1); for (let i = 0; i < n; i++) spots.push(b.r ? [b.x + .55, b.y + i + .5] : [b.x + i + .5, b.y + .55]); }
     const present=houseResidents().filter(p => !lifeControls(p));
     for (const [id, state] of housePigs) {
@@ -10003,7 +10036,9 @@ const PigHospital = window.PigHospital || null;
   }
   function houseClick(sp) {
     if (tool && F[tool] && window.PigCityJourney?.gate('furniture', tool)) { PigCityJourney.openFor('furniture', tool); tool = null; syncTools(); return; }
+    if (readOnly || saveLocked || life || document.body.classList.contains('shared-city-view')) return;
     const b = insideB, H = ensureHouse(b), pl = planOf(b), s = scrToIso(sp.x, sp.y), wpt = isoToWorld(s), tx = Math.floor(wpt.x / T), ty = Math.floor(wpt.y / T), o = { x: 0, y: 0 };
+    if (F[tool]?.atlas && (!curRoom() || L(b)<F[tool].atlas.level)) { toast('Choose a room in a level '+F[tool].atlas.level+' home.');return; }
     const pop = (u, v, txt, col) => { const [px, py] = IP(o, u, v, 30); popup(px, py, txt, col, 'inside'); };
     const RM = curRoom();
     if (cat === 'style') { if (RM) return; const r = roomAt(pl, tx, ty); if (r) { H.sel = r.name; sfx('tap'); drawTools(); } return; }
@@ -10023,10 +10058,11 @@ const PigHospital = window.PigHospital || null;
       furnitureMove = null;
       sfx('tap'); syncTools(); save(); return;
     }
-    if (RM && ['remove', 'turn'].includes(tool) && !inRoomR(RM, tx, ty)) return;
+    if (RM && tool === 'turn' && !inRoomR(RM, tx, ty)) return;
     if (tool === 'remove') {
       let it = null, bd = 18;
       for (const q of H.items) if (q.wall && (!RM || inRoomR(RM, q.x, q.y))) { const w = F[q.k].w || 1, [px, py] = q.wall === 'u' ? IP(o, q.x + w / 2, q.y, 33) : IP(o, q.x, q.y + w / 2, 33), dd = Math.hypot(px - s.x, py - s.y); if (dd < bd) { bd = dd; it = q; } }
+      if (!it && RM && !inRoomR(RM, tx, ty)) return;
       it = it || houseItemAt(b, tx, ty, false) || houseItemAt(b, tx, ty, true); if (!it) return;
       H.items.splice(H.items.indexOf(it), 1);
       const prize = F[it.k].prize;
@@ -10055,12 +10091,20 @@ const PigHospital = window.PigHospital || null;
       if (d.cat === 'wall') { const spt = wallSpot(b, tool, tx, ty); if (!spt) { toast('Wall decor goes on a back wall: click a floor tile right next to the top-left or top-right wall of a room.'); return; } placed = Object.assign({ k: tool }, spt); }
       else { if (!houseFits(b, tool, tx, ty, placeRot)) { toast('That doesn\'t fit there. Furniture has to stay inside one room and not overlap. Try 🔄 Turn (R) to face it the other way.'); return; } placed = { k: tool, x: tx, y: ty }; if (placeRot) placed.r = 1; }
       G.coins -= d.cost; H.items.push(placed); G.stats.furn = (G.stats.furn || 0) + 1; sfx('build');
+      if (d.atlas) {tool=null;hoverTool=null;placeRot=0;hgCache=null;}
       lexiFurnitureDelivery(b);
       pop(tx + .5, ty + .5, `Cozy! +${d.cozy} 🛋️`, '#c96a85');
       hudRes(); syncTools(); renderCozy(); save(); return;
     }
-    if (RM && !tool && roomAt(pl,tx,ty)===RM && !readOnly && !saveLocked) {
-      const item=houseItemAt(b,tx,ty,false);
+    if (RM && !tool && !readOnly && !saveLocked) {
+      const wallItem=H.items.find(q=>{
+        if(!q.wall || !F[q.k]?.atlas || !inRoomR(RM,q.x,q.y))return false;
+        const w=F[q.k].w||1;
+        const [x,y]=q.wall==='u'?IP(o,q.x+w/2,q.y,35):IP(o,q.x,q.y+w/2,35);
+        return Math.hypot(x-s.x,y-s.y)<18;
+      });
+      if (!wallItem && roomAt(pl,tx,ty)!==RM) return;
+      const item=wallItem||houseItemAt(b,tx,ty,false)||houseItemAt(b,tx,ty,true);
       if (!item) return;
       const rule=roomUseRule(item);
       if (!rule) { toast('This piece is for decoration.'); return; }
