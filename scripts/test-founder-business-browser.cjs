@@ -129,5 +129,6 @@ async function runElectron() {
   } catch (error) { console.error(error); code = 1; }
   finally { if (win) win.destroy(); app.exit(code); }
 }
-if (require.main === module) runElectron().catch(error => { console.error(error); process.exitCode = 1; });
+const launchedByElectron = !!process.versions.electron && process.type === 'browser' && process.argv.slice(1).some(arg => require('node:path').resolve(arg) === __filename);
+if (require.main === module || launchedByElectron) runElectron().catch(error => { console.error(error); process.exitCode = 1; });
 module.exports = { assignAndHarvest, reloadAndRelease };

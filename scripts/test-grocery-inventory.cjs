@@ -73,4 +73,63 @@ assert.equal(Store.pigBag(town,pig)[sku],1);
 assert.equal(Store.acceptReceipt(town,'purchase_town_store_product',receipt).id,id(20));
 assert.equal(profile.coins,20);
 assert.equal(Store.pigBag(town,pig)[sku],1);
+
+// Malformed old records remain recoverable and cannot inflate inventory or overwrite the wallet.
+const fresh = () => {
+  const p={id:1,trackingId:id(101)}, b={type:'store',trackingId:id(102)};
+  const t={pigs:[p],buildings:[b],city:[],coins:10.5,storeV1:null};
+  const pr=PigLife.profile(t,p.id);Object.assign(pr,{coins:20.5,meals:45,water:50,joy:60});
+  return {p,b,t,pr};
+};
+const fixture = fresh();
+assert.equal(Store.stockFor(fixture.t,fixture.b,sku),product.stock,'null legacy inventory uses catalog defaults');
+assert.equal(Store.buy(fixture.t,fixture.p,fixture.b,sku,id(103)).amount,product.price);
+assert.equal(fixture.pr.coins,17.5,'fractional balances keep their precision');
+assert.equal(PigLife.wallet(fixture.t,fixture.p).openingBalance,20.5);
+fixture.t.storeV1.moves.unshift(null);
+assert.ok(Store.buy(fixture.t,fixture.p,fixture.b,sku,id(104)), 'historical null journal entries do not break sales');
+assert.equal(Store.buy(fixture.t,fixture.p,fixture.b,drink,id(104)),null,'operation cannot be reused for a different product');
+assert.equal(Store.consume(fixture.t,fixture.p,sku,id(104)),null,'operation cannot be reused for a different action');
+const savedStock=fixture.t.storeV1.shops[fixture.b.trackingId];
+savedStock[sku]=product.stock+1;
+const invalidCapacity=JSON.stringify(fixture.t);
+assert.equal(Store.stockFor(fixture.t,fixture.b,sku),null,'imported shelf above its actual capacity is invalid');
+assert.equal(Store.buy(fixture.t,fixture.p,fixture.b,sku,id(105)),null);
+assert.equal(Store.restock(fixture.t,fixture.b,sku,id(106)),null);
+assert.equal(JSON.stringify(fixture.t),invalidCapacity);
+savedStock[sku]=product.stock;
+fixture.t.buildings.push({...fixture.b});
+assert.equal(Store.buy(fixture.t,fixture.p,fixture.b,sku,id(105)),null,'duplicated stable shop ID is ambiguous');
+fixture.t.buildings.pop();fixture.t.pigs.push({...fixture.p,trackingId:id(109)});
+assert.equal(Store.buy(fixture.t,fixture.p,fixture.b,sku,id(105)),null,'duplicated numeric resident key is ambiguous');
+fixture.t.pigs.pop();fixture.t.pigs.push({...fixture.p,id:2});
+assert.equal(Store.buy(fixture.t,fixture.p,fixture.b,sku,id(105)),null,'duplicated stable resident key is ambiguous');
+fixture.t.pigs.pop();
+fixture.pr.coins+=1;
+const stale=JSON.stringify(fixture.t);
+assert.equal(Store.buy(fixture.t,fixture.p,fixture.b,sku,id(105)),null,'local buy cannot overwrite a disagreeing wallet');
+assert.equal(Store.consume(fixture.t,fixture.p,sku,id(106)),null);
+assert.equal(JSON.stringify(fixture.t),stale);
+fixture.pr.coins=PigLife.wallet(fixture.t,fixture.p).balance;
+fixture.pr.meals='bad';
+const invalidNeeds=JSON.stringify(fixture.t);
+assert.equal(Store.consume(fixture.t,fixture.p,sku,id(108)),null,'malformed needs cannot silently consume a product');
+assert.equal(JSON.stringify(fixture.t),invalidNeeds);
+fixture.pr.meals=45;
+
+const receiptBefore=JSON.stringify(fixture.t);
+const payload={operation_id:id(110),pig_tracking_id:fixture.p.trackingId,shop_tracking_id:fixture.b.trackingId,sku,quantity:1,amount:product.price,
+  profile_coins_after:11.5,bag_quantity_after:3,shop_stock_after:product.stock-1,profile_meals_after:45,profile_joy_after:60,profile_water_after:50};
+for(const invalid of [{...payload,amount:1},{...payload,shop_stock_after:product.stock+1},{...payload,profile_meals_after:101},{...payload,bag_quantity_after:-1}]){
+  assert.throws(()=>Store.acceptReceipt(fixture.t,'purchase_town_store_product',invalid));
+  assert.equal(JSON.stringify(fixture.t),receiptBefore,'invalid receipts leave all local amounts and history intact');
+}
+assert.throws(()=>Store.acceptReceipt(fixture.t,'unknown_action',payload));
+assert.equal(JSON.stringify(fixture.t),receiptBefore);
+assert.equal(Store.acceptReceipt(fixture.t,'purchase_town_store_product',payload).id,payload.operation_id);
+const receiptAfter=JSON.stringify(fixture.t);
+assert.equal(Store.acceptReceipt(fixture.t,'purchase_town_store_product',payload).id,payload.operation_id);
+assert.equal(JSON.stringify(fixture.t),receiptAfter);
+assert.throws(()=>Store.acceptReceipt(fixture.t,'purchase_town_store_product',{...payload,sku:drink}));
+assert.equal(JSON.stringify(fixture.t),receiptAfter);
 console.log('PASS grocery inventory: sparse exact stock, shop ownership, legacy save initialization, idempotent buy/use/restock, wallet mirror, water effect, spent coins, cloud receipt and reload');

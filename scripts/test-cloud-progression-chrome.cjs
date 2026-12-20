@@ -35,7 +35,7 @@ const BRIDGE = `window.supabase = { createClient() {
       limit(n) { q.limit = n; return api; }, single() { q.single = 'one'; return api; }, maybeSingle() { q.single = 'maybe'; return api; }, then(a, b) { return window.__pigDb(q).then(a, b); } };
     return api; };
   return { auth: { onAuthStateChange(cb) { setTimeout(() => cb('INITIAL_SESSION', { user }), 0); return { data: { subscription: { unsubscribe() {} } } }; },
-      getSession: async () => ({ data: { session: { user } }, error: null }), getUser: async () => ({ data: { user }, error: null }), signOut: async () => ({ error: null }) },
+      getSession: async () => ({ data: { session: { user, access_token: 'test-token' } }, error: null }), getUser: async () => ({ data: { user }, error: null }), signOut: async () => ({ error: null }) },
     from: builder, rpc: (fn, args) => window.__pigDb({ op: 'rpc', fn, args: args || {} }) };
 } };`;
 

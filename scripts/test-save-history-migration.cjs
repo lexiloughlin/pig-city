@@ -36,11 +36,14 @@ async function main() {
     const migrationsInOrder = fs.readdirSync(migrations).filter(file => file.endsWith('.sql')).sort();
     const migration = migrationsInOrder.find(file => file.endsWith('_validated_town_restore.sql'));
     const apply = file => db.exec('begin;\n' + fs.readFileSync(path.join(migrations, file), 'utf8') + '\ncommit;');
-    for (const file of migrationsInOrder) if (file !== migration) await apply(file);
+    for (const file of migrationsInOrder.filter(file => file < migration)) await apply(file);
     await run('insert into auth.users (id) values ($1), ($2)', [alice, bob]);
     await run("insert into public.towns (id, player_id, name, state, device) values ($1, $2, 'Original City', $3, 'web')",
       [townId, alice, JSON.stringify(original)]);
     await apply(migration);
+    // Later forward migrations depend on the validated restore function and can
+    // replace it. Exercise the final schema in chronological deployment order.
+    for (const file of migrationsInOrder.filter(file => file > migration)) await apply(file);
     const role = async (name, player = '') => {
       await db.exec('reset role');
       await run("select set_config('request.jwt.claim.sub', $1, false)", [player]);

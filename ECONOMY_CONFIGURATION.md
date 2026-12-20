@@ -81,3 +81,9 @@ The New town design price uses the existing 150-coin island cost, a 20% bulk dis
 ## Workbook grocery inventory
 
 The supplied workbook has no entered prices, costs, counts or reorder levels. Department game rules in `scripts/import-grocery-catalog.py` provide 2–12 coin retail, wholesale ceil(60% of retail) with minimum one coin, opening capacity 6–12 units and reorder points 2–4 units. Purchase transfers one unit from shop to personal bag for the listed price. Grocery purchases do not award needs boosts until use. Use consumes one unit, with bounded fictional meal, joy and water effects. Replenishment orders the actual vacancy up to capacity and charges exact quantity × wholesale cost from the town wallet. Existing five legacy store SKUs retain their definitions.
+
+## Accuracy repair rules
+
+The existing 90-coin daily Pig Life payout cap applies across paid shifts and rewards. A paid shift transfers its actual amount from town funds to the resident wallet. Reward issuance credits the resident through the existing issuance account. A known older checkpoint balance is reconciled explicitly at an authorized restore; earlier history is retained. Personal bakery counter purchases maintain the checkpoint wallet mirror while the business and stock settlement remains on the legacy checkpoint path.
+
+Each house incurs its one daily assessment of `1 + 2 × level`, with one cleanliness and maintenance decay per day. Paying a property assessment requires the full recorded amount and settles that assessment only, with a balanced town-wallet debit/tax revenue entry. The displayed remaining tax is derived from active assessment values. Chore completion adds 18 cleanliness, 4 maintenance and 6 pig joy, capped at 100, to the selected saved chore and resident.

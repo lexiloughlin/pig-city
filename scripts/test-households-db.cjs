@@ -31,6 +31,7 @@ async function main() {
       created_at timestamptz default now(),
       updated_at timestamptz default now()
     );
+    create table public.city_shares (id uuid primary key, name text not null, state jsonb not null, created_at timestamptz default now());
     create table public.town_resource_balances (
       town_id uuid not null references public.towns(id),
       resource text not null,
@@ -130,6 +131,8 @@ async function main() {
   await db.exec('begin;\n' + store + '\ncommit;');
   const repairs = fs.readFileSync(path.join(__dirname, '../supabase/migrations/20261220070000_household_store_write_repairs.sql'), 'utf8');
   await db.exec('begin;\n' + repairs + '\ncommit;');
+  const consistency = fs.readFileSync(path.join(__dirname, '../supabase/migrations/20261220081200_household_assessment_consistency.sql'), 'utf8');
+  await db.exec('begin;\n' + consistency + '\ncommit;');
   const repairedNames = await constraintNames();
   assert.ok(!repairedNames.includes('town_ledger_transactions_check1'));
   assert.ok(!repairedNames.includes('town_ledger_transactions_household_check'));
@@ -154,17 +157,19 @@ async function main() {
   const propertyId = '40000000-0000-4000-8000-000000000001';
   const choreId = '50000000-0000-4000-8000-000000000001';
   const assessmentId = '60000000-0000-4000-8000-000000000001';
+  const secondAssessment = '60000000-0000-4000-8000-000000000002';
   await db.query('insert into public.players (id) values ($1)', [alice]);
   await db.query('insert into auth.users (id) values ($1)', [alice]);
   const state = {
     coins: 20,
-    pigs: [{ id: 1, trackingId: pigId, name: 'Mochi' }],
+    pigs: [{ id: 1, trackingId: pigId, name: 'Mochi', joy: 70 }],
     buildings: [{ trackingId: propertyId, type: 'hutch', x: 1, y: 1, lvl: 1 }],
     households: {
       assignments: [{ pigTrackingId: pigId, propertyTrackingId: propertyId, role: 'resident' }],
-      upkeep: [{ propertyTrackingId: propertyId, cleanliness: 82, maintenance: 91, taxOwedCoins: 3, taxPaidThroughDay: 2 }],
+      upkeep: [{ propertyTrackingId: propertyId, cleanliness: 82, maintenance: 91, taxOwedCoins: 11, taxPaidThroughDay: 2 }],
       chores: [{ choreId, pigTrackingId: pigId, propertyTrackingId: propertyId, choreKey: 'sweep', gameDay: 3, completed: false, completedAt: null }],
-      taxes: [{ assessmentId, propertyTrackingId: propertyId, gameDay: 3, amountCoins: 3, status: 'owed', paidAt: null }],
+      taxes: [{ assessmentId, propertyTrackingId: propertyId, gameDay: 3, amountCoins: 3, status: 'owed', paidAt: null },
+        { assessmentId: secondAssessment, propertyTrackingId: propertyId, gameDay: 4, amountCoins: 5, status: 'owed', paidAt: null }],
     },
   };
   await db.query('insert into public.towns (id, player_id, state, coins) values ($1, $2, $3::jsonb, 20)', [townId, alice, JSON.stringify(state)]);
@@ -180,7 +185,8 @@ async function main() {
   assert.equal(assignmentRows.length, 1);
   assert.equal(Number(upkeepRows[0].cleanliness), 82);
   assert.equal(choreRows[0].chore_key, 'sweep');
-  assert.equal(Number(taxRows[0].amount_coins), 3);
+  assert.equal(taxRows.length, 2);
+  assert.equal(Number(taxRows.find(t => t.assessment_id === assessmentId).amount_coins), 3);
 
   const assignmentOperation = '70000000-0000-4000-8000-000000000001';
   const assignmentReceipt = (await db.query(
@@ -188,11 +194,16 @@ async function main() {
     [townId, 1, assignmentOperation, pigId, propertyId, 'owner'],
   )).rows[0].receipt;
   assert.equal(assignmentReceipt.replayed, false);
+  assert.equal(assignmentReceipt.home_id, propertyId);
+  assert.equal(assignmentReceipt.assignment.role, 'owner');
+  assert.equal(assignmentReceipt.household_upkeep.propertyTrackingId, propertyId);
+  assert.equal((await db.query('select state from public.towns where id=$1', [townId])).rows[0].state.pigs[0].homeId, propertyId);
   const assignmentReplay = (await db.query(
     'select public.assign_town_household($1,$2,$3,$4,$5,$6) as receipt',
     [townId, 1, assignmentOperation, pigId, propertyId, 'owner'],
   )).rows[0].receipt;
   assert.equal(assignmentReplay.replayed, true);
+  await assert.rejects(db.query('select public.assign_town_household($1,$2,$3,$4,$5,$6)', [townId, 1, assignmentOperation, pigId, propertyId, 'resident']), /idempotency_conflict/);
   assert.equal((await db.query("select count(*)::int as count from public.town_household_operations where town_id=$1",[townId])).rows[0].count, 1);
 
   const choreOperation = '71000000-0000-4000-8000-000000000001';
@@ -201,11 +212,17 @@ async function main() {
     [townId, 2, choreOperation, choreId, pigId, propertyId, 'sweep', 3, '2026-12-20T00:00:00Z'],
   )).rows[0].receipt;
   assert.equal(choreReceipt.replayed, false);
+  assert.equal(choreReceipt.chore.completed, true);
+  assert.equal(choreReceipt.household_upkeep.cleanliness, 100);
+  assert.equal(choreReceipt.pig_joy_after, 76);
+  assert.equal((await db.query('select state from public.towns where id=$1', [townId])).rows[0].state.pigs[0].joy, 76);
   const choreReplay = (await db.query(
     'select public.complete_town_household_chore($1,$2,$3,$4,$5,$6,$7,$8,$9) as receipt',
     [townId, 2, choreOperation, choreId, pigId, propertyId, 'sweep', 3, '2026-12-20T00:00:00Z'],
   )).rows[0].receipt;
   assert.equal(choreReplay.replayed, true);
+  await assert.rejects(db.query('select public.complete_town_household_chore($1,$2,$3,$4,$5,$6,$7,$8,$9)', [townId, 2, choreOperation, choreId, pigId, propertyId, 'make-bed', 3, '2026-12-20T00:00:00Z']), /idempotency_conflict/);
+  await assert.rejects(db.query('select public.complete_town_household_chore($1,$2,$3,$4,$5,$6,$7,$8,$9)', [townId, 3, '71000000-0000-4000-8000-000000000002', '50000000-0000-4000-8000-000000000003', pigId, propertyId, 'sweep', 3, '2026-12-20T00:00:00Z']), /already exists/);
   const completed = (await db.query("select completed from public.town_household_chores where town_id=$1 and chore_id=$2",[townId,choreId])).rows[0].completed;
   assert.equal(completed, true);
 
@@ -221,6 +238,13 @@ async function main() {
   )).rows[0].receipt;
   assert.equal(taxReplay.replayed, true);
   assert.equal(Number(taxReceipt.amount), 3);
+  assert.equal(taxReceipt.coins_after, 17);
+  assert.equal(taxReceipt.assessment.status, 'paid');
+  assert.equal(taxReceipt.household_upkeep.taxOwedCoins, 5);
+  await assert.rejects(db.query('select public.pay_town_property_tax($1,$2,$3,$4,$5,$6,$7)', [townId, 3, taxOperation, secondAssessment, propertyId, 4, 240]), /idempotency_conflict/);
+  const savedTaxState = (await db.query('select state from public.towns where id=$1', [townId])).rows[0].state;
+  assert.equal(savedTaxState.households.taxes.find(t => t.assessmentId === secondAssessment).status, 'owed');
+  assert.equal(savedTaxState.households.upkeep[0].taxOwedCoins, 5);
   assert.equal((await db.query("select status from public.town_property_tax_assessments where town_id=$1 and assessment_id=$2",[townId,assessmentId])).rows[0].status, 'paid');
   assert.equal(Number((await db.query("select quantity from public.town_resource_balances where town_id=$1 and resource='coins'",[townId])).rows[0].quantity), 17);
   await db.exec('reset role');
@@ -229,6 +253,9 @@ async function main() {
   )).rows.map(r => [r.account_code, Number(r.amount)]);
   assert.deepEqual(taxLines, [['town_wallet', -3], ['property_tax_revenue', 3]]);
   await db.exec('set role authenticated');
+  const secondReceipt = (await db.query('select public.pay_town_property_tax($1,$2,$3,$4,$5,$6,$7) receipt', [townId, 4, '72000000-0000-4000-8000-000000000002', secondAssessment, propertyId, 4, 480])).rows[0].receipt;
+  assert.equal(secondReceipt.coins_after, 12);
+  assert.equal(secondReceipt.household_upkeep.taxOwedCoins, 0);
 
   // A checkpoint saved before the household and store releases: no
   // "households" or "storeV1" objects. Writes must land in the checkpoint so
@@ -323,6 +350,13 @@ async function main() {
     ),
     /shape_check/,
   );
+  const shareId = '80000000-0000-4000-8000-000000000001';
+  const shareState = { pigLife: { residents: { 1: { coins: 9 } }, wallets: { private: { operations: [{ amount: 9 }] } } }, storeV1: { private: true } };
+  await db.query('insert into public.city_shares(id,name,state) values($1,$2,$3)', [shareId, 'Old Share', JSON.stringify(shareState)]);
+  await db.exec('set role anon');
+  assert.deepEqual((await db.query('select public.get_shared_city($1) snapshot', [shareId])).rows[0].snapshot.state, { pigLife: { residents: { 1: { coins: 9 } } } });
+  await db.exec('reset role');
+  assert.deepEqual((await db.query('select state from public.city_shares where id=$1', [shareId])).rows[0].state, shareState);
   await db.exec("select set_config('request.jwt.claim.sub', '" + '70000000-0000-4000-8000-000000000001' + "', false)");
   await db.exec('set role authenticated');
   assert.equal((await db.query('select * from public.town_household_assignments')).rows.length, 0);

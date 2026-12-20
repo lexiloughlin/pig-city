@@ -57,3 +57,7 @@ The Lexi founder preset introduces an opt-in account character association and r
 The versioned island city layout catalog and present/history projections supply stable design, island, district and construction operation identities. Reuse them when normalizing all island infrastructure and implementing atomic balanced construction accounting. Retain the actual authored geometry and editable saved building instances, including earlier revisions.
 
 The grocery catalog and current inventory mirrors provide a concrete next dependency for store-to-farm and warehouse supply chains. Restocking currently orders the missing quantity directly at configured wholesale cost with a balanced town-to-supplier payment. Future supply-chain integration should reuse the SKU, shop, resident and operation identities and actual movements.
+
+## Accuracy audit follow-through
+
+The December 20 forward repairs correct current wallet, grocery, household and cloud command contracts before the next economy feature. The full-chain tests exercise sequential migrations and older checkpoint shapes. Remaining economy normalization includes legacy bakery counter sales, broader business accounting, offline history reconciliation, and linking physical grocery supply from production through delivery to retail. Use actual settled entries and observed movements for reports. Live release status is tracked in [migration history](DATABASE_MIGRATION_HISTORY.md#december-20-accuracy-repairs).

@@ -312,3 +312,7 @@ erDiagram
 ```
 
 The current stock and bag for imported products are sparse accepted-checkpoint projections. Purchase and wholesale replenishment record balanced exact financial entries; inventory consumption is a separate immutable quantity history.
+
+## Accuracy corrections to existing relationships
+
+Migrations `20261220081100`, `20261220081200` and `20261220081300` retain the above relationships. The resident account definition and town account FK must be satisfied before any resident ledger posting. One property assessment is settled per tax-payment operation and balanced ledger transaction. A chore completion is tied to its existing chore, occupant and property identities. The receipt holds the resulting upkeep, with no duplicate new state table. The existing town-to-shares relationship retains its original snapshots while the public read RPC filters wallet operations. Coast identity keys and the location-to-building relationship continue to use current checkpoint projections; payment observations select a single valid tracked coast.

@@ -166,3 +166,15 @@ Work through these gates in order. Link evidence from the feature change, and re
 | G. History | Balanced purchase and replenishment settlements, consumed unit and resulting needs, actual simulation and wall times, preserved prior operations. |
 | H. Verify | Source regeneration, local purchase/use/restock and receipt idempotency, real game browser transactions and reopen, app shell and full npm suite, hosted owner and retry fixtures. Live account/browser second-device play unverified. |
 | I. Document | [Grocery market](docs/GROCERY_MARKET.md), data dictionary, architecture, ERD, roadmap, feature dependencies, economy, queries, migration history and coverage. |
+
+## December 20 accuracy repairs
+
+| Gate | Evidence |
+| --- | --- |
+| A–C | Existing tracked IDs, account definitions, ledger checks, wallet and household tables, projections, save-version contract and public-share read rules were reviewed. Repairs reuse existing keys and RLS. Shipment path validation uses saved routes and current roads. |
+| D | Forward SQL `20261220081100_wallet_and_grocery_consistency.sql`, `20261220081200_household_assessment_consistency.sql` and `20261220081300_coast_projection_consistency.sql`. Full-schema and representative PGlite regression tests validate ledger/account setup, old checkpoints, retries, exact assessment settlement and public read redaction. |
+| E–G | Validated resident wallet writes, exact chore and assessment receipts, durable serialized cloud commands, local fallback and recovery, stable house and shop identity, and inventory-preserving route cancellation. |
+| H | Runtime, focused PostgreSQL, mock-cloud and isolated Electron grocery, household move/retry, linked payout, city-layout, app-shell and Pig Life tests exercise saving, reload and retries. The aggregate npm suite includes the focused household, store, wallet and spending regressions. Real account sign-in/second-device interactive checks remain unverified. |
+| I | Coverage, architecture, ERD, dictionary, dependencies, economy, owner reports, roadmap and migration history describe the contracts and remaining gaps. |
+
+See [migration history](DATABASE_MIGRATION_HISTORY.md#december-20-accuracy-repairs) for hosted verification.

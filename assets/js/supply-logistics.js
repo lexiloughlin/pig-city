@@ -29,12 +29,12 @@
   const o={id:s.nextId,sourceKind:warehouseSource?'warehouse':farms?'farm':'pool',destinationKind:warehouseDestination?'warehouse':'bakery',source:id(source),destination:id(b),sourceAnchor:anchor(source),destinationAnchor:anchor(b),product:k,quantity:n,startedAt:now,readyAt:now+duration,route:route.map(p=>p.slice())};
   if(warehouseSource){if(!warehouses.take(t,source,k,n))return null;}else if(farms){if(!farms.take(t,source,k,n))return null;}else t[k]-=n;s.nextId++;s.active.push(o);return o;
  }
- function advance(t,buildings,now,roadOK,economy,farms=null,warehouses=null){
+ function advance(t,buildings,now,roadOK,economy,farms=null,warehouses=null,routeValid=null){
   const s=state(t);if(!s||!Number.isFinite(now))return [];
   const byId=new Map(buildings.filter(b=>id(b)).map(b=>[id(b),b])),out=[];
   for(let i=s.active.length-1;i>=0;i--){
    const o=s.active[i],src=byId.get(o.source),dst=byId.get(o.destination),wh=o.destinationKind==='warehouse',e=dst&&(wh?warehouses?.site(t,dst,true):economy.state(dst));
-   const valid=src&&dst&&anchor(src)===o.sourceAnchor&&anchor(dst)===o.destinationAnchor&&(o.sourceKind==='warehouse'?src.type==='warehouse':src.type===products[o.product])&&dst.type===(wh?'warehouse':'mochibakery')&&e&&o.route.every(roadOK);
+   const valid=src&&dst&&anchor(src)===o.sourceAnchor&&anchor(dst)===o.destinationAnchor&&(o.sourceKind==='warehouse'?src.type==='warehouse':src.type===products[o.product])&&dst.type===(wh?'warehouse':'mochibakery')&&e&&o.route.every(roadOK)&&(!routeValid||routeValid(o.route,src,dst));
    if(!valid||(now>=o.readyAt&&e.stock[o.product]+o.quantity>(wh?warehouses.capacity(dst):economy.capacity(dst)))){
     if(!Number.isFinite(t[o.product])||t[o.product]<0||!Number.isFinite(t[o.product]+o.quantity))continue;
     if(o.sourceKind==='warehouse'){if(!warehouses||!warehouses.restore(t,src,o.product,o.quantity))continue;}else if(o.sourceKind==='farm'){if(!farms||!farms.restore(t,src,o.product,o.quantity))continue;}else t[o.product]+=o.quantity;s.active.splice(i,1);out.push({kind:'supply_returned',shipment:o,building:dst||null});continue;

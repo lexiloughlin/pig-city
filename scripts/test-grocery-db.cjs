@@ -20,7 +20,9 @@ async function main() {
     const dir = path.join(__dirname,'../supabase/migrations');
     const files = fs.readdirSync(dir).filter(f=>f.endsWith('.sql')).sort();
     const migration = files.find(f=>f.endsWith('_grocery_product_catalog.sql'));
+    const consistencyMigration = files.find(f=>f.endsWith('_wallet_and_grocery_consistency.sql'));
     assert.ok(migration);
+    assert.ok(consistencyMigration);
     const apply = f => db.exec('begin;\n'+fs.readFileSync(path.join(dir,f),'utf8')+'\ncommit;');
     for (const file of files.filter(f=>f<migration)) await apply(file);
 
@@ -43,6 +45,8 @@ async function main() {
     await run('insert into public.city_shares(id,owner_id,name,state) values($1,$2,$3,$4)',[share,owner,'Private inventory old share',JSON.stringify(storedShare)]);
 
     await apply(migration);
+    // Verify the effective schema, including migrations written after the grocery catalog.
+    for (const file of files.filter(f=>f>migration && f<=consistencyMigration)) await apply(file);
     for (const table of legacyTables) assert.deepEqual(await run(`select * from public.${table} where ${table==='towns'?'id':'town_id'}=$1`,[town]),snapshots[table],`${table} pre-existing rows`);
     assert.deepEqual((await run('select state from public.city_shares where id=$1',[share]))[0].state,storedShare);
     const catalog=(await run(`select d.sku,d.definition_version,d.display_name,d.department,d.category,d.unit,d.source_workbook,d.source_sheet,d.source_row,d.icon,d.shop_types,

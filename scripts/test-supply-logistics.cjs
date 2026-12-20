@@ -16,4 +16,11 @@ assert.equal(S.advance(t,[src,b],7,()=>false,E).length,0);
 assert.ok(S.dispatch(t,src,b,'hay',2,route,7,4,12));assert.equal(S.advance(t,[src],8,()=>true,E)[0].kind,'supply_returned');assert.equal(t.hay,8.5);
 assert.ok(S.dispatch(t,src,b,'hay',1,route,8,4,12));b.x=3;assert.equal(S.advance(t,[src,b],9,()=>true,E)[0].kind,'supply_returned');assert.equal(t.hay,8.5);
 assert.equal(S.state({supplyV1:{version:2}},true),null);
+// An old or corrupted checkpoint may contain road tiles that are not contiguous.
+b.x=2;
+assert.ok(S.dispatch(t,src,b,'hay',2,[route[0],route[2]],10,4,12));
+const adjacent=points=>points.every((p,i)=>i===0||p[0]===points[i-1][0]&&Math.abs(p[1]-points[i-1][1])+Math.abs(p[2]-points[i-1][2])===1);
+assert.equal(S.advance(t,[src,b],14,()=>true,E,null,null,adjacent)[0].kind,'supply_returned');
+assert.equal(t.hay,8.5);assert.equal(b.economy.stock.hay,4);
+
 console.log('Supply logistics checks passed');

@@ -226,16 +226,39 @@ app.whenReady().then(async () => {
     const cloud = await run(`(async () => {
       document.getElementById('tutorial').hidden = true;
       const G = __pc.G, calls = [], accepted = [];
-      let mode = 'flaky';
+      let mode = 'flaky', pending = null, version = 5;
+      const townId = '90000000-0000-4000-8000-000000000001';
       window.pigCloud = {
-        rpcContext: () => ({ townId: '90000000-0000-4000-8000-000000000001', expectedVersion: 5 }),
-        async rpc(name, args) {
-          calls.push({ name, args: { ...args } });
+        rpcContext: () => ({ townId, expectedVersion: version }),
+        hasPendingCommand: () => !!pending,
+        async townCommand(name, args) {
+          const recovered = !!pending && pending.args.p_operation_id !== args.p_operation_id;
+          pending ||= { name, args: { ...args, p_town_id: townId, p_expected_version: version } };
+          const request = pending.args;
+          calls.push({ name: pending.name, args: { ...request } });
           if (mode === 'down' || (mode === 'flaky' && calls.length === 1)) throw new TypeError('Failed to fetch');
-          if (mode === 'reject') throw Object.assign(new Error('home_full: property has no open beds'), { code: 'P0001' });
-          return { town_id: args.p_town_id, operation_id: args.p_operation_id, result_version: 6, amount: 3 };
+          if (mode === 'reject') {
+            pending = null;
+            throw Object.assign(new Error('home_full: property has no open beds'), { code: 'P0001' });
+          }
+          const sim = structuredClone(G);
+          const receipt = { town_id: townId, operation_id: request.p_operation_id, expected_version: version, result_version: version + 1, property_tracking_id: request.p_property_tracking_id, replayed: false };
+          if (pending.name === 'assign_town_household') {
+            const resident = sim.pigs.find(p => p.trackingId === request.p_pig_tracking_id);
+            receipt.assignment = PigLife.chooseHome(sim, resident, request.p_property_tracking_id);
+            if (!receipt.assignment) { pending = null; throw Object.assign(new Error('home_full: property has no open beds'), { code: 'P0001' }); }
+            Object.assign(receipt, { pig_tracking_id: resident.trackingId, home_id: resident.homeId, role: 'resident' });
+          } else {
+            const assessment = sim.households.taxes.find(t => t.assessmentId === request.p_assessment_id);
+            const paid = PigLife.payPropertyTax(sim, request.p_property_tracking_id, request.p_assessment_id);
+            Object.assign(receipt, { assessment_id: request.p_assessment_id, assessment, amount: paid, coins_after: sim.coins });
+          }
+          receipt.household_upkeep = sim.households.upkeep.find(row => row.propertyTrackingId === request.p_property_tracking_id);
+          const result = pigTown.applyStoreReceipt(pending.name, receipt, request);
+          accepted.push(receipt.operation_id);
+          version = receipt.result_version; pending = null;
+          return { receipt, result, recovered };
         },
-        acceptRPCResult(receipt) { accepted.push(receipt.operation_id); },
       };
       const pig = G.pigs[5];
       const pick = async value => {

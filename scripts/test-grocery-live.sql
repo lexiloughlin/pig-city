@@ -31,6 +31,7 @@ declare
   checkpoint jsonb;
   current_version integer;
   restored_version integer;
+  missing_profile_version integer;
   expected_coins numeric;
 begin
   select * into strict apple from public.grocery_product_definitions where sku='grocery_gala_apples_96c0625f8dd7f180';
@@ -162,16 +163,26 @@ begin
     or exists(select 1 from public.town_resident_inventory where town_id=town and sku in (apple.sku,beverage.sku))
     or (select count(*) from public.town_store_consumptions where town_id=town)<>3
     or (select count(*) from public.town_grocery_restock_operations where town_id=town)<>1
-    or (select balance_coins from public.town_resident_wallets where town_id=town and pig_tracking_id=pig)<>expected_coins
+    or (select balance_coins from public.town_resident_wallets where town_id=town and pig_tracking_id=pig)<>40
+    or not exists(select 1 from public.town_ledger_transactions t where t.town_id=town
+      and t.kind='checkpoint_restore_adjustment' and t.receipt->>'domain'='resident_wallet'
+      and (t.receipt->>'balance_delta')::numeric=40-expected_coins)
   then raise exception 'Restored sparse inventory or retained history failed'; end if;
-  begin
-    perform public.purchase_town_store_product(town,restored_version,gen_random_uuid(),pig,city_shop,apple.sku,20);
-    raise exception 'mismatched restored wallet accepted';
-  exception when raise_exception then if sqlerrm not like 'wallet_conflict:%' then raise; end if; end;
-  perform public.restore_town(town,current_version,restored_version);
+  restored_version:=public.restore_town(town,current_version,restored_version);
   if (select quantity from public.town_store_inventory where town_id=town and shop_tracking_id=city_shop and sku=apple.sku)<>apple.initial_stock
     or (select quantity from public.town_resident_inventory where town_id=town and pig_tracking_id=pig and sku=apple.sku)<>0
+    or (select balance_coins from public.town_resident_wallets where town_id=town and pig_tracking_id=pig)<>expected_coins
   then raise exception 'Restore to grocery checkpoint did not reconcile inventory'; end if;
+  select state into strict checkpoint from public.towns where id=town;
+  missing_profile_version:=public.save_town(town,restored_version,checkpoint-'pigLife',p_coins=>100-apple.unit_cost_coins);
+  restored_version:=public.restore_town(town,restored_version,missing_profile_version);
+  restored_version:=public.restore_town(town,missing_profile_version,restored_version);
+  if (select balance_coins from public.town_resident_wallets where town_id=town and pig_tracking_id=pig)<>expected_coins
+  then raise exception 'Missing legacy profile fabricated a wallet adjustment'; end if;
+  begin
+    perform public.purchase_town_store_product(town,restored_version,gen_random_uuid(),pig,city_shop,apple.sku,20);
+    raise exception 'missing-profile restored wallet accepted';
+  exception when raise_exception then if sqlerrm not like 'wallet_conflict:%' then raise; end if; end;
 
   perform set_config('request.jwt.claim.sub','f7800005-2222-4222-8222-222222222222',true);
   perform set_config('request.jwt.claims','{"sub":"f7800005-2222-4222-8222-222222222222","role":"authenticated"}',true);

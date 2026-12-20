@@ -2464,18 +2464,21 @@ const PigHospital = window.PigHospital || null;
       c.translate(118, 86); c.scale(sc, sc); drawPig(c, p.skin, { lexi: PigLooks.lexiPose(p, { reducedMotion }) });
     }
     if (visitor) { $('pTag').textContent = visitor.guest.activity(); return; }
-    const pigId = PigLife.ensureTrackingId(p);
-    const households = PigLife.households(G);
+    if (!readOnly && !saveLocked) residents();
+    const pigId = p.trackingId;
+    const households = G.households || { assignments: [], upkeep: [], chores: [], taxes: [] };
     const assignment = households.assignments.find(a => a.pigTrackingId === pigId);
     const home = assignment ? G.buildings.find(b => b.trackingId === assignment.propertyTrackingId) : null;
     const upkeep = home ? households.upkeep.find(u => u.propertyTrackingId === home.trackingId) : null;
-    const chore = households.chores.find(c => c.pigTrackingId === pigId && c.gameDay === dayNum() && !c.completed);
+    const chore = households.chores.find(c => c.pigTrackingId === pigId && c.propertyTrackingId === assignment?.propertyTrackingId && c.gameDay === dayNum() && !c.completed);
     if (home) {
       const choreNames = { sweep: 'Sweep the floors', 'make-bed': 'Make the bed', 'water-plants': 'Water the plants' };
       $('pHousehold').textContent = `🏠 ${lvName(home)} · Clean ${Math.round(upkeep?.cleanliness ?? 100)}% · Maintenance ${Math.round(upkeep?.maintenance ?? 100)}% · Tax owed ${upkeep?.taxOwedCoins ?? 0} 🪙`;
       $('choreBtn').hidden = readOnly || saveLocked || !chore;
       $('choreBtn').textContent = chore ? `🏠 ${choreNames[chore.choreKey] || 'Do house chore'}` : 'Do house chore';
-      $('houseTaxBtn').hidden = readOnly || saveLocked || !(upkeep?.taxOwedCoins > 0);
+      const assessment = households.taxes.filter(t => t.propertyTrackingId === home.trackingId && t.status === 'owed').sort((a, b) => a.gameDay - b.gameDay)[0];
+      $('houseTaxBtn').hidden = readOnly || saveLocked || !assessment;
+      $('houseTaxBtn').textContent = assessment ? `Pay property tax ${assessment.amountCoins} 🪙` : 'Pay property tax';
     } else {
       $('pHousehold').textContent = '🏠 Homeless · This pig needs an available real house.';
       $('choreBtn').hidden = true;
@@ -2579,151 +2582,139 @@ const PigHospital = window.PigHospital || null;
     trackEvent('care', p, { action: 'treat', happiness_before: before, happiness_after: p.joy });
     popup(p.x, p.y - 22, `Wheek! ${FOODS[p.fav][0]}`, '#5f8f2e'); sfx('wheek'); renderPig(); hudRes();
   });
-  // Household writes keep one pending request per action. After a network failure the
-  // same operation ID and expected version are sent again, so a request that committed
-  // before its response was lost replays its receipt instead of applying twice.
-  // A server rejection (SQLSTATE code) ends the request; the next attempt starts fresh.
-  const householdPending = new Map();
-  const householdRetryDelays = [800, 2000];
-  async function householdRPC(key, name, args) {
-    let pending = householdPending.get(key);
-    if (!pending || pending.name !== name) {
-      const ctx = window.pigCloud?.rpcContext?.();
-      if (!ctx) throw new Error('Sign in and link a cloud town before changing town records.');
-      pending = { name, args: { ...args, p_town_id: ctx.townId, p_expected_version: ctx.expectedVersion, p_operation_id: crypto.randomUUID() } };
-      householdPending.set(key, pending);
-    }
-    for (let attempt = 0; ; attempt++) {
-      try {
-        const receipt = await window.pigCloud.rpc(pending.name, pending.args);
-        householdPending.delete(key);
-        const now = window.pigCloud.rpcContext?.();
-        if (now && now.townId === pending.args.p_town_id && receipt?.result_version >= now.expectedVersion) window.pigCloud.acceptRPCResult(receipt);
-        return receipt;
-      } catch (error) {
-        const rejected = typeof error?.code === 'string' && /^[0-9A-Z]{5}$/.test(error.code);
-        if (rejected) householdPending.delete(key);
-        if (rejected || attempt >= householdRetryDelays.length) throw error;
-        await new Promise(resolve => setTimeout(resolve, householdRetryDelays[attempt]));
+  let householdActionBusy = false;
+  async function runHouseholdAction(name, fields, localOperation) {
+    if (readOnly || saveLocked || householdActionBusy) return null;
+    const town = G, previousPaused = paused;
+    householdActionBusy = true;
+    paused = true; syncSpeed(); renderPig();
+    try {
+      if (window.pigCloud?.rpcContext?.()) {
+        if (!window.pigCloud.townCommand) throw Error('Refresh Pig City to use household cloud actions.');
+        const request = { ...fields, p_operation_id: crypto.randomUUID() }, retryDelays = [800, 2000];
+        for (let attempt = 0; ; attempt++) {
+          try {
+            const response = await window.pigCloud.townCommand(name, request);
+            if (response.recovered) { toast('Previous town action confirmed. Try again.'); return null; }
+            return response.result;
+          } catch (error) {
+            const rejected = typeof error?.code === 'string' && /^[0-9A-Z]{5}$/.test(error.code) && !/^(08|57|58)/.test(error.code);
+            if (rejected || attempt >= retryDelays.length) throw error;
+            await new Promise(resolve => setTimeout(resolve, retryDelays[attempt]));
+            if (G !== town || readOnly || saveLocked) return null;
+          }
+        }
       }
+      if (window.pigCloud?.hasPendingCommand?.()) throw Error('Reconnect to finish your previous town action.');
+      const result = localOperation();
+      if (result) save();
+      return result;
+    } catch (error) {
+      toast(error.message || 'Household action could not finish.');
+      return null;
+    } finally {
+      householdActionBusy = false;
+      if (G === town) { paused = previousPaused; syncSpeed(); renderPig(); hudRes(); }
     }
   }
-  // Homes a player can move a pig into. The mansion and Lexi's Cottage keep their own residents.
+  // Homes with selectable beds. Founder and mansion residents retain their reserved homes.
   function movableHome(b) { return !!b && (b.type === 'hutch' || b.type === 'beachhome') && !!b.trackingId; }
-  let homeSig = '', homeBusy = false;
+  let homeSig = '';
   function renderHomeSel(p) {
     const sel = $('homeSel');
-    const pigId = p.trackingId, households = PigLife.households(G);
-    const current = residents().get(p.id);
+    if (!sel) return;
+    const households = G.households || { assignments: [] };
+    const mine = households.assignments.find(a => a.pigTrackingId === p.trackingId)?.propertyTrackingId;
+    const current = G.buildings.find(b => b.trackingId === mine);
     const homes = G.buildings.filter(movableHome);
     const counts = new Map();
     for (const a of households.assignments) counts.set(a.propertyTrackingId, (counts.get(a.propertyTrackingId) || 0) + 1);
-    const mine = households.assignments.find(a => a.pigTrackingId === pigId)?.propertyTrackingId;
-    const locked = readOnly || saveLocked || homeBusy || (current && !movableHome(current) && !p.homeId);
-    const sig = [p.id, p.homeId || '', current ? current.trackingId || current.x + ',' + current.y : '', locked, homes.map(h => h.trackingId + ':' + (counts.get(h.trackingId) || 0) + ':' + capOf(h) + ':' + L(h)).join(';')].join('|');
-    if (sig === homeSig || document.activeElement === sel) return; homeSig = sig;
+    const locked = readOnly || saveLocked || householdActionBusy || (current && !movableHome(current));
+    const sig = [p.id, p.homeId || '', mine || '', !!locked, homes.map(h => [h.trackingId, h.x, h.y, counts.get(h.trackingId) || 0, capOf(h), L(h)].join(':')).join(';')].join('|');
+    if (sig === homeSig || document.activeElement === sel) return;
+    homeSig = sig;
     sel.disabled = !!locked;
-    if (current && !movableHome(current) && !p.homeId) {
+    if (current && !movableHome(current)) {
       sel.replaceChildren(new Option(`${lvName(current)} (their own home)`, ''));
       return;
     }
     const options = [new Option(`Automatic${current && !p.homeId ? ' · now ' + lvName(current) : ''}`, '')];
     for (const h of homes) {
-      const n = counts.get(h.trackingId) || 0, here = mine === h.trackingId || p.homeId === h.trackingId;
-      const o = new Option(`${lvName(h)} at ${h.x},${h.y} (${n}/${capOf(h)})`, h.trackingId);
-      o.disabled = !here && n >= capOf(h);
-      options.push(o);
+      const n = counts.get(h.trackingId) || 0;
+      const option = new Option(`${lvName(h)} at ${h.x},${h.y} (${n}/${capOf(h)})`, h.trackingId);
+      option.disabled = mine !== h.trackingId && n >= capOf(h);
+      options.push(option);
     }
     if (!homes.length) options.push(Object.assign(new Option('Build a Cozy Hutch to give pigs a home', 'none'), { disabled: true }));
     sel.replaceChildren(...options);
     sel.value = p.homeId && homes.some(h => h.trackingId === p.homeId) ? p.homeId : '';
   }
-  $('homeSel').addEventListener('change', async e => {
-    const p = G.pigs.find(q => q.id === selected);
-    const value = e.target.value; e.target.blur();
-    if (!p || readOnly || saveLocked || homeBusy) { homeSig = ''; if (p) renderPig(); return; }
+  $('homeSel')?.addEventListener('change', async e => {
+    const town = G, p = G.pigs.find(q => q.id === selected), value = e.target.value;
+    e.target.blur(); homeSig = '';
+    if (!p || readOnly || saveLocked || householdActionBusy) { if (p) renderPig(); return; }
+    const current = residents().get(p.id);
+    if (current && !movableHome(current)) { renderPig(); return; }
+    const state = PigLife.households(G);
     if (!value) {
+      if (window.pigCloud?.hasPendingCommand?.()) { toast('Confirm the pending town action before changing homes.'); renderPig(); return; }
       delete p.homeId;
-      homeSig = ''; listSig = ''; residents(); toast(`${p.name} will live wherever there is room. 🏡`); renderPig(); save();
+      state.assignments = state.assignments.filter(a => a.pigTrackingId !== p.trackingId);
+      residents(); listSig = ''; toast(`${p.name} will live wherever there is room. 🏡`); renderPig(); save();
       return;
     }
     const home = G.buildings.find(b => b.trackingId === value && movableHome(b));
-    const pigId = PigLife.ensureTrackingId(p);
-    if (!home || !pigId) { homeSig = ''; renderPig(); return; }
-    const occupied = PigLife.households(G).assignments.filter(a => a.propertyTrackingId === value && a.pigTrackingId !== pigId).length;
-    if (occupied >= capOf(home)) { toast(`${lvName(home)} has no free beds.`); homeSig = ''; renderPig(); return; }
-    if (window.pigCloud?.rpcContext?.()) {
-      homeBusy = true; homeSig = ''; renderPig();
-      try {
-        await householdRPC('assign:' + pigId, 'assign_town_household', {
-          p_pig_tracking_id: pigId, p_property_tracking_id: value, p_role: 'resident',
-        });
-      } catch (error) {
-        toast(`${p.name} could not move: ` + (error?.message || 'network error') + '. Try again to resend the same move.');
-        return;
-      } finally { homeBusy = false; homeSig = ''; }
-    }
-    // Applied after the receipt is accepted so the next autosave carries the choice.
-    PigLife.chooseHome(G, p, value);
-    homeSig = ''; listSig = ''; residents();
-    p.hop = .5; toast(`${p.name} moved into ${lvName(home)}! 🏡`); sfx('tap');
-    renderPig(); save();
+    if (!home || !p.trackingId) { renderPig(); return; }
+    const occupied = state.assignments.filter(a => a.propertyTrackingId === value && a.pigTrackingId !== p.trackingId).length;
+    if (occupied >= capOf(home)) { toast(`${lvName(home)} has no free beds.`); renderPig(); return; }
+    const result = await runHouseholdAction('assign_town_household', {
+      p_pig_tracking_id: p.trackingId, p_property_tracking_id: value, p_role: 'resident',
+    }, () => {
+      const row = PigLife.chooseHome(G, p, value);
+      if (!row) return null;
+      residents(); return row;
+    });
+    homeSig = ''; listSig = '';
+    if (G !== town || !result) { if (G === town) renderPig(); return; }
+    p.hop = .5; toast(`${p.name} moved into ${lvName(home)}! 🏡`); sfx('tap'); renderPig();
   });
   $('choreBtn').addEventListener('click', async () => {
-    const p = G.pigs.find(q => q.id === selected); if (!p || readOnly || saveLocked) return;
-    const assignment = PigLife.households(G).assignments.find(a => a.pigTrackingId === p.trackingId);
-    const currentChore = PigLife.households(G).chores.find(c => c.pigTrackingId === p.trackingId && c.gameDay === dayNum() && !c.completed);
-    const chore = PigLife.completeChore(G, p, new Date().toISOString());
+    const p = G.pigs.find(q => q.id === selected); if (!p || readOnly || saveLocked || householdActionBusy) return;
+    const state = PigLife.households(G);
+    const assignment = state.assignments.find(a => a.pigTrackingId === p.trackingId);
+    const chore = state.chores.find(c => c.pigTrackingId === p.trackingId && c.propertyTrackingId === assignment?.propertyTrackingId && c.gameDay === dayNum() && !c.completed);
     if (!chore) return;
-    const rpcContext = window.pigCloud?.rpcContext?.();
-    if (rpcContext && assignment && currentChore) {
-      try {
-        await householdRPC('chore:' + chore.choreId, 'complete_town_household_chore', {
-          p_chore_id: chore.choreId,
-          p_pig_tracking_id: assignment.pigTrackingId,
-          p_property_tracking_id: assignment.propertyTrackingId,
-          p_chore_key: chore.choreKey,
-          p_game_day: chore.gameDay,
-          p_completed_at: chore.completedAt,
-        });
-      } catch (error) {
-        toast('House chore could not sync: ' + error.message);
-      }
-    }
-    p.joy = Math.min(100, p.joy + 6);
-    trackEvent('care', p, { action: 'house_chore', chore: chore.choreKey, property_tracking_id: chore.propertyTrackingId });
-    popup(p.x, p.y - 22, 'House chore complete! 🧹', '#7d9a55');
-    sfx('tap'); renderPig(); save();
+    const now = new Date().toISOString(), town = G;
+    const result = await runHouseholdAction('complete_town_household_chore', {
+      p_chore_id: chore.choreId, p_pig_tracking_id: p.trackingId, p_property_tracking_id: chore.propertyTrackingId,
+      p_chore_key: chore.choreKey, p_game_day: chore.gameDay, p_completed_at: now,
+    }, () => {
+      const completed = PigLife.completeChore(G, p, now, chore.choreId);
+      if (completed) trackEvent('care', p, { action: 'house_chore', chore: chore.choreKey, property_tracking_id: chore.propertyTrackingId });
+      return completed;
+    });
+    if (G !== town || !result) return;
+    popup(p.x, p.y - 22, 'House chore complete! 🧹', '#7d9a55'); sfx('tap');
   });
   $('houseTaxBtn').addEventListener('click', async () => {
-    const p = G.pigs.find(q => q.id === selected); if (!p || readOnly || saveLocked) return;
-    const households = PigLife.households(G);
-    const assignment = households.assignments.find(a => a.pigTrackingId === p.trackingId);
+    const p = G.pigs.find(q => q.id === selected); if (!p || readOnly || saveLocked || householdActionBusy) return;
+    const state = PigLife.households(G), town = G;
+    const assignment = state.assignments.find(a => a.pigTrackingId === p.trackingId);
     if (!assignment) return;
-    const rpcContext = window.pigCloud?.rpcContext?.();
-    const upkeep = households.upkeep.find(u => u.propertyTrackingId === assignment.propertyTrackingId);
-    const assessment = households.taxes.find(t => t.propertyTrackingId === assignment.propertyTrackingId && t.status === 'owed');
-    if (rpcContext && upkeep && assessment) {
-      try {
-        const receipt = await householdRPC('tax:' + assessment.assessmentId, 'pay_town_property_tax', {
-          p_assessment_id: assessment.assessmentId,
-          p_property_tracking_id: assignment.propertyTrackingId,
-          p_game_day: assessment.gameDay,
-          p_simulation_time: G.time,
-        });
-        PigLife.payPropertyTax(G, assignment.propertyTrackingId);
-        toast(`Paid ${receipt.amount} 🪙 in property tax`);
-      } catch (error) {
-        toast('Property tax could not sync: ' + error.message);
-      }
-      renderPig(); hudRes(); save();
-      return;
-    }
-    const paid = PigLife.payPropertyTax(G, assignment.propertyTrackingId);
-    if (!paid) { toast('No coins available to pay this property tax.'); return; }
-    trackEvent('property_tax_paid', p, { amount: paid, property_tracking_id: assignment.propertyTrackingId });
-    toast(`Paid ${paid} 🪙 in property tax`);
-    sfx('coin'); hudRes(); renderPig(); save();
+    const assessment = state.taxes.filter(t => t.propertyTrackingId === assignment.propertyTrackingId && t.status === 'owed').sort((a, b) => a.gameDay - b.gameDay)[0];
+    if (!assessment) return;
+    if (G.coins < assessment.amountCoins) { toast(`You need ${assessment.amountCoins} 🪙 for this property tax.`); return; }
+    const result = await runHouseholdAction('pay_town_property_tax', {
+      p_assessment_id: assessment.assessmentId, p_property_tracking_id: assessment.propertyTrackingId,
+      p_game_day: assessment.gameDay, p_simulation_time: G.time,
+    }, () => {
+      const paid = PigLife.payPropertyTax(G, assessment.propertyTrackingId, assessment.assessmentId);
+      if (!paid) return null;
+      trackEvent('property_tax_paid', p, { amount: paid, property_tracking_id: assignment.propertyTrackingId, assessment_id: assessment.assessmentId });
+      return assessment;
+    });
+    if (G !== town || !result) return;
+    toast(`Paid ${result.amountCoins} 🪙 in property tax`); sfx('coin');
   });
   $('carBtn').addEventListener('click', () => {
     const p = G.pigs.find(q => q.id === selected); if (!p || G.coins < 80 || !count('dealer')) return;
@@ -3250,13 +3241,13 @@ const PigHospital = window.PigHospital || null;
     try {
       const migrated = PigSaveHistory.prepareRestore(text);
       if (!alreadyArchived) archiveCurrent(reason);
+      if (!preserveCloud) window.pigCloud?.detach();
       if (desk && desk.writeSave(migrated) !== true) throw Error('Desktop save failed');
       try {
         preserveDamagedBrowserSave(localStorage.getItem('pigcity-v1'));
         localStorage.setItem('pigcity-v1', migrated);
       } catch (e) { if (!desk) throw e; }
       saveLocked = true;
-      if (!preserveCloud) window.pigCloud?.detach();
       location.reload();
       return true;
     } catch (e) { toast('Town could not be loaded: ' + e.message); return false; }
@@ -5671,9 +5662,12 @@ const PigHospital = window.PigHospital || null;
     trackCheckpoint();
     const d = dayNum(), yd = yearDay(d);
     const householdHomes = G.buildings.filter(isHome);
-    PigLife.upkeep(G, householdHomes, d);
-    PigLife.generateChores(G, householdHomes, d);
-    G.lastHouseholdTaxDay = d;
+    if (!readOnly && !saveLocked) {
+      residents();
+      PigLife.upkeep(G, householdHomes, d);
+      PigLife.generateChores(G, householdHomes, d);
+      G.lastHouseholdTaxDay = d;
+    }
     if (!readOnly && !saveLocked && (G.hayMarket !== undefined || allB().some(PigHayMill.supports))) {
       const moved = PigHayMill.updatePrice(G, d, G.pigs.length, allB(), economyEnabled() ? PigFarms : null);
       if (moved) {
@@ -5767,16 +5761,16 @@ const PigHospital = window.PigHospital || null;
   function residents() {
     const hs = G.buildings.filter(b => isHome(b) && !PigFounderHome.isCottage(b));
     const allHomes = G.buildings.filter(isHome);
-    // each castle keeps its place in line, so moving one doesn't shuffle who lives where
-    { let top = hs.reduce((mx, b) => Math.max(mx, b.ord ?? -1), -1); for (const b of hs.filter(b => b.ord === undefined).sort((a, b) => a.y - b.y || a.x - b.x)) b.ord = ++top; }
-    let map = new Map(), castles = hs.sort((a, b) => (isMansion(b) ? 1 : 0) - (isMansion(a) ? 1 : 0) || a.ord - b.ord);
+    // Each castle keeps its place in line when moved. Older saves use the original order.
+    if (!readOnly && !saveLocked) { let top = hs.reduce((mx, b) => Math.max(mx, b.ord ?? -1), -1); for (const b of hs.filter(b => b.ord === undefined).sort((a, b) => a.y - b.y || a.x - b.x)) b.ord = ++top; }
+    let map = new Map(), castles = hs.sort((a, b) => (isMansion(b) ? 1 : 0) - (isMansion(a) ? 1 : 0) || (a.ord ?? Infinity) - (b.ord ?? Infinity) || a.y - b.y || a.x - b.x);
     let ci = 0, n = 0;
-    const hasMansion = castles.some(isMansion), order = hasMansion ? [...G.pigs.filter(isMansionPig), ...G.pigs.filter(p => !isMansionPig(p))] : G.pigs;
-    // Pigs the player moved (p.homeId) take their chosen bed first; everyone else fills the rest in order.
+    const hasMansion = castles.some(isMansion), priority = G.pigs.filter(isMansionPig);
+    const order = hasMansion ? [...priority, ...G.pigs.filter(p => !isMansionPig(p))] : G.pigs;
     const chosen = new Map(), taken = new Map();
     for (const p of G.pigs) {
-      const h = p.homeId && hs.find(b => b.trackingId === p.homeId && movableHome(b));
-      if (h && (taken.get(h) || 0) < capOf(h)) { chosen.set(p.id, h); taken.set(h, (taken.get(h) || 0) + 1); }
+      const home = p.homeId && castles.find(b => b.trackingId === p.homeId && movableHome(b));
+      if (home && (taken.get(home) || 0) < capOf(home)) { chosen.set(p.id, home); taken.set(home, (taken.get(home) || 0) + 1); }
     }
     for (const p of order) {
       if (chosen.has(p.id)) { map.set(p.id, chosen.get(p.id)); continue; }
@@ -5785,14 +5779,12 @@ const PigHospital = window.PigHospital || null;
       map.set(p.id, castles[ci]); n++;
     }
     map = PigFounderHome.applyAssignments(G, map, capOf);
-    const priority = G.pigs.filter(isMansionPig);
-    const founderPig = G.pigs.find(p => PigMainPig.isLexi(p));
-    if (founderPig) priority.push(founderPig);
-    const result = PigLife.reconcile(G, allHomes, capOf,
-      priority,
-      new Set(G.buildings.filter(PigFounderHome.isCottage)));
-    // The computed map remains the gameplay source of truth until a property writer replaces it.
-    return map;
+    const cottages = G.buildings.filter(PigFounderHome.isCottage);
+    const reserved = new Map(cottages.map(cottage => [cottage, PigFounderHome.ownerFor(G, cottage)]));
+    if ((readOnly || saveLocked) && !G.households?.assignments?.length) return map;
+    const assignments = PigLife.reconcile(G, [...castles, ...cottages], capOf, priority, new Set(cottages), { preferred: map, reserved, priorityHomes: new Set(castles.filter(isMansion)), readOnly: readOnly || saveLocked });
+    const pigById = new Map(G.pigs.map(p => [p.trackingId, p])), homeById = new Map(allHomes.map(b => [b.trackingId, b]));
+    return new Map(assignments.map(a => [pigById.get(a.pigTrackingId).id, homeById.get(a.propertyTrackingId)]));
   }
   const cozyOf = b => { const its = b && (isHome(b) && b.house ? b.house.items : b.room ? b.room.items : null); return its ? its.reduce((s, it) => s + (F[it.k] ? F[it.k].cozy : 0), 0) + (isMansion(b) ? 12 : 0) : 0; };
   function logPay(p, b, pay) {
@@ -11213,6 +11205,12 @@ const PigHospital = window.PigHospital || null;
     for(let i=0;i<n;i++) candidates.push([m,b.x+i,b.y-1],[m,b.x+i,b.y+n],[m,b.x-1,b.y+i],[m,b.x+n,b.y+i]);
     return candidates.filter(supplyRoadOK);
   }
+  function supplyRouteValid(route, source, destination) {
+    const samePoint = (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+    return supplyFrontages(source).some(point => samePoint(point, route[0])) &&
+      supplyFrontages(destination).some(point => samePoint(point, route[route.length - 1])) &&
+      route.every((point, i) => i === 0 || supplyNeighbors(route[i - 1]).some(neighbor => samePoint(neighbor, point)));
+  }
   function supplyEvent(kind,o,b,actor=null) {
     trackEvent(kind,actor,{shipment_id:o.id,product:o.product,quantity:o.quantity,source_id:o.source,source_kind:o.sourceKind||'pool',destination_kind:o.destinationKind||'bakery',destination_id:o.destination,started_at:o.startedAt,ready_at:o.readyAt},b);
     if (kind === 'supply_delivered') {
@@ -11286,7 +11284,7 @@ const PigHospital = window.PigHospital || null;
     const buildings=G.buildings.concat(G.city||[]);
     for(const retired of PigFarms.reconcile(G,buildings)) trackEvent('farm_retired',null,retired);
     for(const retired of PigWarehouse.reconcile(G,buildings)) trackEvent('warehouse_retired',null,retired);
-    for(const result of PigSupply.advance(G,buildings,G.time,supplyRoadOK,PigEconomy,PigFarms,PigWarehouse)) supplyEvent(result.kind,result.shipment,result.building);
+    for(const result of PigSupply.advance(G,buildings,G.time,supplyRoadOK,PigEconomy,PigFarms,PigWarehouse,supplyRouteValid)) supplyEvent(result.kind,result.shipment,result.building);
     for (const b of buildings) {
       if (!economyBakery(b)) continue;
       bakeryComplete(b);
@@ -11307,8 +11305,12 @@ const PigHospital = window.PigHospital || null;
   }
   function bakeryBuy(b) {
     if (!bakeryPlayerOpen(b) || !PigInteriorActions.near(PigInteriorActions.station(b.type,2),life.room)) return;
+    if (!life.pig.trackingId) trackCheckpoint();
+    if (!PigLife.walletMatches(G,life.pig)) {lifeMessage('Wallet balance needs recovery before making a purchase.');return;}
+    const operationId=crypto.randomUUID();
     const sale = PigEconomy.sell(G,b,life.profile);
     if (!sale) { lifeMessage('Sold out or not enough personal coins.'); return; }
+    PigLife.recordWalletOperation(G,life.pig,sale.amount,'purchase',operationId);
     bakeryRecordSale(b,sale,life.pig); hudRes(); lifeMessage('Bought a berry bun for '+sale.amount+' coins.');
   }
   function payShop(m, b, x, y) {
@@ -13495,30 +13497,63 @@ const PigHospital = window.PigHospital || null;
     renderLife();
     save();
   }
-  function lifeAward(xp, coins, label, observe, walletKind = 'reward') {
-    const award = PigLife.reward(life.profile, xp, coins, dayNum());
-    if (award.coins > 0) {
-      const operationId = crypto.randomUUID();
-      PigLife.recordWalletOperation(G, life.pig, award.coins, walletKind, operationId);
-      const rpcContext = window.pigCloud?.rpcContext?.();
-      if (rpcContext && life.pig.trackingId) {
-        window.pigCloud.rpc('grant_town_resident_wallet', {
-          p_town_id: rpcContext.townId,
-          p_expected_version: rpcContext.expectedVersion,
-          p_operation_id: operationId,
-          p_pig_tracking_id: life.pig.trackingId,
-          p_amount_coins: award.coins,
-          p_kind: walletKind,
-          p_simulation_time: G.time,
-        }).then(receipt => window.pigCloud.acceptRPCResult(receipt)).catch(error => {
-          lifeMessage('Wallet reward saved locally; cloud sync needs a retry: ' + error.message);
-        });
+  function walletAwardMessage(award, paid, note = '') {
+    const unlocked = award.advanced ? ' · Level ' + award.level + ' unlocked ' + PigLife.levels[award.level - 1].unlock : '';
+    return award.label + ' · +' + award.xp + ' XP' + (paid ? ' · +' + paid + ' coins' : '') + unlocked + note;
+  }
+  function observeWalletAward(pig, award, paid) {
+    if (!award.observe) return;
+    const building=allB().find(b=>b.trackingId===award.observe.buildingId);
+    trackEvent(award.observe.kind,pig,{...award.observe.data,xp_awarded:award.xp,coins_awarded:paid},building,award.id);
+  }
+  async function settleWalletAward(pig) {
+    const town=G, session=life, p=PigLife.profile(town,pig.id), award=p.pendingWalletAward;
+    if (!award || session?.pig!==pig || session.walletSettling) return;
+    const rpcContext=window.pigCloud?.rpcContext?.();
+    if (!rpcContext || !window.pigCloud.townCommand) return lifeMessage('This payout needs the linked cloud town. Reconnect and confirm it.');
+    if (!PigLife.uuid(award.id) || !Number.isSafeInteger(award.amount) || award.amount<=0 || !['wage','reward'].includes(award.kind)) return lifeMessage('The pending wallet payout needs recovery.');
+    session.walletSettling=true; session.walletPause ??= paused; paused=true; keysDown.clear(); syncSpeed(); renderLife();
+    try {
+      if(!save())throw Error('Save the pending payout before sending it.');
+      const fields={p_operation_id:award.id,p_pig_tracking_id:pig.trackingId,p_amount_coins:award.amount,p_kind:award.kind,p_simulation_time:award.simulationTime};
+      let response=await window.pigCloud.townCommand('grant_town_resident_wallet',fields);
+      if(G===town && p.pendingWalletAward?.id===award.id && response.recovered && response.receipt?.operation_id!==award.id)
+        response=await window.pigCloud.townCommand('grant_town_resident_wallet',fields);
+      if(G!==town || life!==session)return;
+      if(p.pendingWalletAward?.id===award.id)throw Error('The payout is awaiting confirmation.');
+      sfx(award.advanced?'goal':'coin');
+      lifeMessage(walletAwardMessage(award,response.receipt?.amount??award.amount));
+    } catch(error) {
+      if(G===town && life===session)lifeMessage('Payout pending · '+(error.message||'Confirm it to retry.'));
+    } finally {
+      if(G===town && life===session){
+        session.walletSettling=false;
+        if(!p.pendingWalletAward){paused=session.walletPause;delete session.walletPause;syncSpeed();}
+        renderLife();
       }
     }
-    if (observe) observe(award);
-    const unlocked = award.advanced ? ' · Level ' + award.level + ' unlocked ' + PigLife.levels[award.level - 1].unlock : '';
-    sfx(award.advanced ? 'goal' : 'coin');
-    lifeMessage(label + ' · +' + award.xp + ' XP' + (award.coins ? ' · +' + award.coins + ' coins' : '') + unlocked);
+  }
+  function lifeAward(xp, coins, label, observe, walletKind = 'reward') {
+    const p=life.profile,pig=life.pig,day=dayNum();
+    if(p.pendingWalletAward)return lifeMessage('Confirm your previous payout before earning another.');
+    if(!pig.trackingId)trackCheckpoint();
+    const award={...PigLife.reward(p,xp,0,day),label,observe,id:crypto.randomUUID()};
+    const cap=Number.isSafeInteger(p.todayPay)&&p.todayPay>=0?Math.max(0,90-p.todayPay):0;
+    const affordable=walletKind==='wage'&&Number.isFinite(G.coins)?Math.max(0,Math.floor(G.coins)):coins;
+    const amount=Math.max(0,Math.min(coins,cap,affordable));
+    if (amount>0 && (window.pigCloud?.rpcContext?.() || window.pigCloud?.hasPendingCommand?.())) {
+      p.pendingWalletAward={...award,amount,kind:walletKind,simulationTime:G.time,day};
+      lifeMessage('Confirming '+amount+' coins…');
+      settleWalletAward(pig);
+      return;
+    }
+    let paid=0;
+    if(amount>0 && !window.pigCloud?.hasPendingCommand?.() && PigLife.awardWallet(G,pig,amount,walletKind,award.id)){
+      p.todayPay+=amount;paid=amount;hudRes();
+    }
+    observeWalletAward(pig,award,paid);
+    sfx(award.advanced?'goal':'coin');
+    lifeMessage(walletAwardMessage(award,paid,amount>paid?' · Wallet payout unavailable.':walletKind==='wage'&&affordable<coins?' · Limited by the town treasury.':''));
   }
   function lifeDiscover(b) {
     const key = lifeKey(b);
@@ -13595,9 +13630,11 @@ const PigHospital = window.PigHospital || null;
       if (profile.tutorial === 'leave') profile.tutorial = 'work';
       lifeMessage('Walk with WASD or arrows. The nearest actions appear above the map.');
     }
+    if(profile.pendingWalletAward){paused=true;syncSpeed();lifeMessage('Confirm your saved wallet payout.');}
     $('pigLifeToggle').blur();
   }
   function lifeStop() {
+    if(life.walletSettling){toast('Confirming your payout.');return;}
     const prior = life.prior;
     life = null;
     document.body.classList.remove('pig-life');
@@ -13660,7 +13697,9 @@ const PigHospital = window.PigHospital || null;
     profile.joy = PigLife.clamp(profile.joy + 6);
     if (profile.tutorial === 'work') profile.tutorial = 'unlock';
     else if (profile.tutorial === 'unlock' && shift.kind === 'bakery') profile.tutorial = 'rest';
-    lifeAward(job.xp, job.coins, job.name + ' complete', shift.kind === 'bakery' && shift.venue.type === 'mochibakery' ? award => trackEvent('interior_shift_completed', life.pig, { job_kind: shift.kind, completed_steps: shift.step, xp_awarded: award.xp, coins_awarded: award.coins }, shift.venue) : null, shift.kind === 'bakery' ? 'wage' : 'reward');
+    if (!shift.venue.trackingId) trackCheckpoint();
+    lifeAward(job.xp,job.coins,job.name+' complete',shift.kind==='bakery'&&shift.venue.type==='mochibakery'
+      ? {kind:'interior_shift_completed',buildingId:shift.venue.trackingId,data:{job_kind:shift.kind,completed_steps:shift.step}}:null,'wage');
   }
   function lifeRest() {
     const p = life.profile;
@@ -13722,10 +13761,38 @@ const PigHospital = window.PigHospital || null;
       trackEvent('grocery_restocked', null, { item: move.sku, quantity: move.quantity, amount: move.amount, shop_tracking_id: move.to, operation_id: move.id }, shop, move.id);
     }
   }
-  function applyStoreReceipt(name, receipt) {
+  function applyStoreReceipt(name, receipt, request) {
     if (readOnly || saveLocked) throw Error('Town saving is locked.');
-    const seen = PigStoreInventory.state(G, false)?.moves?.some(move => move.id === receipt.operation_id);
-    const move = PigStoreInventory.acceptReceipt(G, name, receipt);
+    if (name === 'assign_town_household' || name === 'complete_town_household_chore' || name === 'pay_town_property_tax') {
+      const result = PigLife.acceptHouseholdReceipt(G, name, receipt);
+      if (!result.duplicate) {
+        if (name === 'complete_town_household_chore') {
+          const actor = G.pigs.find(p => p.trackingId === result.pigTrackingId);
+          trackEvent('care', actor, { action: 'house_chore', chore: result.choreKey, property_tracking_id: result.propertyTrackingId }, null, receipt.operation_id);
+        } else if (name === 'pay_town_property_tax') trackEvent('property_tax_paid', null, { amount: result.amountCoins, property_tracking_id: result.propertyTrackingId, assessment_id: result.assessmentId }, null, receipt.operation_id);
+      }
+      if (!save()) throw Error('The cloud household action succeeded. Free local save space and retry confirmation.');
+      hudRes(); renderPig();
+      return result;
+    }
+    if(name==='grant_town_resident_wallet') {
+      const matches=G.pigs.filter(p=>p.trackingId===receipt?.pig_tracking_id);
+      if(matches.length!==1 || (request && (request.p_pig_tracking_id!==receipt.pig_tracking_id || request.p_kind!==receipt.kind || request.p_amount_coins!==receipt.amount))) throw Error('refresh_required: Resident payout scope changed.');
+      const pig=matches[0], p=PigLife.profile(G,pig.id), award=p.pendingWalletAward;
+      const result=PigLife.receiveWalletGrant(G,pig,receipt,receipt.pay_day);
+      if(!result)throw Error('refresh_required: Resident payout needs the accepted wallet checkpoint.');
+      if(award?.id===receipt.operation_id){
+        delete p.pendingWalletAward;
+        if(!result.replayed)observeWalletAward(pig,award,receipt.amount);
+      }
+      if(!save())throw Error('Cloud payout succeeded. Free local save space and confirm it again.');
+      hudRes();if(life)renderLife();
+      return result.operation;
+    }
+    const seen = PigStoreInventory.state(G, false)?.moves?.some(move => move?.id === receipt.operation_id);
+    let move;
+    try {move=PigStoreInventory.acceptReceipt(G,name,receipt);}
+    catch(error){throw Error('refresh_required: '+error.message);}
     if (!seen) storeActivity(name, move);
     if (!save()) throw Error('The cloud shop operation succeeded. Free local save space and retry confirmation.');
     hudRes();
@@ -13746,6 +13813,9 @@ const PigHospital = window.PigHospital || null;
         const response = await window.pigCloud.storeCommand(name, { ...fields, p_operation_id: operationId, p_simulation_time: G.time });
         return { ok: true, message: response.recovered ? 'Previous transaction confirmed. Choose your next item.' : storeMessage(name, response.result) };
       }
+      if (window.pigCloud?.hasPendingCommand?.()) return { ok: false, message: 'Confirm the pending cloud transaction before making local grocery changes.' };
+      const actor=fields.p_pig_tracking_id&&G.pigs.find(p=>p.trackingId===fields.p_pig_tracking_id);
+      if(actor&&!PigLife.walletMatches(G,actor))return {ok:false,message:'The resident wallet balance needs recovery.'};
       const move = localOperation(operationId);
       if (!move) return { ok: false, message: 'Stock, available coins or inventory changed. Refresh the shop.' };
       storeActivity(name, move);
@@ -13797,6 +13867,7 @@ const PigHospital = window.PigHospital || null;
   function lifeActions() {
     if (!life) return [];
     const { profile: p, shift } = life, home = lifeHome(), level = PigLife.level(p), actions = [];
+    if(p.pendingWalletAward)return [['Confirm pending payout',()=>settleWalletAward(life.pig),!!life.walletSettling]];
     if (shift) return [[PigLife.jobs[shift.kind].steps[shift.step], lifeShiftStep, shift.ready > 0 || !atBakeryStation(shift) || (shift.batchReady && shift.step===2 && G.time<shift.batchReady)], ['End shift early', () => { life.shift = null; lifeMessage('Shift ended early.'); }]];
     const near = view === 'inside' ? [insideB] : listOf(street.m)
       .filter(b => !DECOR[b.type] && lifeDistance(b) < STREET.reach)
@@ -13909,6 +13980,7 @@ const PigHospital = window.PigHospital || null;
     });
   }
   function lifeTick(dt, motionDt) {
+    if(life.profile.pendingWalletAward)return;
     if (life.shift) life.shift.ready = Math.max(0, life.shift.ready - motionDt);
     if (view !== 'inside') {
       life.profile.position = { x: street.x, y: street.y, map: street.m };

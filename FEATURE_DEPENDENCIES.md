@@ -74,3 +74,7 @@ The New town chooser previews versioned 14×14 authored designs, uses the existi
 ## Grocery markets
 
 General Store and Miso Market carry the imported 1,510 products; Veggie Market and Clover Produce Stand carry produce. The grocery browser reuses existing Pig Life, tracked shops, personal wallets, current checkpoint, owner ledger and stable receipt contracts. Product search, modal filters and pagination stay in memory. Replenishment checks capacity and costs, while use from the resident bag changes simulated needs only when an actual unit is consumed.
+
+## Accuracy repair dependencies
+
+Grocery purchases and restocks share stable tracked shop and resident identities, validated catalog quantities, versioned town saves and balanced ledger accounts. Pig Life payouts use the same resident wallet identity across shifts, purchases and restores. Household residence rendering uses the reconciled saved assignment, with the verified founder cottage reservation enforced. Chore and tax operations use exact recorded entity IDs with the same serialized durable cloud command coordinator. Supply route validation reuses current road graph and site frontages and preserves the inventory conservation contract for returned shipments.

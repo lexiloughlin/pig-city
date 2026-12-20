@@ -68,10 +68,13 @@ app.whenReady().then(async () => {
     const point = pc.iso(pc.lifeState().x, pc.lifeState().y);
     for (let i = 0; i < 15; i++) pc.stepLife(.05);
     const cameraFollowed = Math.abs(pc.cam().x - point.x) < 20;
+    const treasuryBeforeShifts = pc.G.coins;
     shift('Start produce shift', ['Water the greens', 'Sort the harvest', 'Pack a produce basket']);
     const p = pc.G.pigLife.residents[pig.id];
     const level2 = PigLife.level(p) === 2 && p.coins === 12;
     shift('Start bakery shift', ['Measure ingredients', 'Bake berry buns', 'Box the buns']);
+    const paidWages = treasuryBeforeShifts-pc.G.coins===28 && PigLife.wallet(pc.G,pig).balance===28
+      && PigLife.wallet(pc.G,pig).operations.every(op=>op.kind==='wage');
     const returned = p.tutorial === 'rest';
     move('y', 128); move('x', 80);
     action([...$('lifeActions').children].find(b => b.textContent.startsWith('Enter ')).textContent);
@@ -84,9 +87,9 @@ app.whenReady().then(async () => {
     const intactTown = layout() === town;
     pc.tick(.25, 24);
     return { id: pig.id, aiPaused, aiResumed: JSON.stringify(pig) !== aiBefore, cameraFollowed,
-      level2, returned, rest, restoredCam, intactTown, xp, coins, exited: pc.lifeState() === null };
+      level2, returned, rest, restoredCam, intactTown, paidWages, xp, coins, exited: pc.lifeState() === null };
   })()`);
-  for (const key of ['aiPaused', 'aiResumed', 'cameraFollowed', 'level2', 'returned', 'rest', 'restoredCam', 'intactTown', 'exited']) assert.equal(first[key], true, key);
+  for (const key of ['aiPaused', 'aiResumed', 'cameraFollowed', 'level2', 'returned', 'rest', 'restoredCam', 'intactTown', 'paidWages', 'exited']) assert.equal(first[key], true, key);
   assert.equal(first.coins, 28);
   assert.ok(first.xp >= 80);
   await load();
@@ -103,8 +106,9 @@ app.whenReady().then(async () => {
     action('Pick up parcel');
     const route = p.parcel;
     move('y', 128);
+    const treasuryBeforeReward=pc.G.coins;
     action('Deliver parcel');
-    const delivered = p.deliveries === 1 && !p.parcel;
+    const delivered = p.deliveries === 1 && !p.parcel && pc.G.coins===treasuryBeforeReward;
     move('y', 271);
     const buns = ['Measure ingredients', 'Bake berry buns', 'Box the buns'];
     shift('Start bakery shift', buns);

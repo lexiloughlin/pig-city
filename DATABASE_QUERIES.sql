@@ -307,3 +307,15 @@ select source_path, count(*) as indexed_passages, max(indexed_at) as last_indexe
 from public.pigcity_knowledge_chunks
 group by source_path
 order by source_path;
+
+-- Verify owner-scoped balanced settlement history for the repaired ledger kinds.
+select t.town_id, t.transaction_id, t.kind, t.amount, sum(e.amount) as posting_net
+from public.town_ledger_transactions t
+join public.town_ledger_entries e using (town_id, transaction_id)
+where t.kind in ('resident_wage','resident_reward','resident_purchase','store_purchase','grocery_restock','property_tax_payment')
+group by t.town_id, t.transaction_id, t.kind, t.amount
+having sum(e.amount) <> 0;
+-- Observed payment history by assessment; retained projected tax rows may include earlier checkpoint history.
+select town_id, receipt->>'assessment_id' as assessment_id, amount, occurred_at
+from public.town_ledger_transactions where kind='property_tax_payment'
+order by occurred_at desc;
