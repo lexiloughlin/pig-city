@@ -267,6 +267,14 @@ from public.gameplay_founder_home_history group by town_id, kind;
 select town_id, productivity_mode, kind, count(*) as observed_events
 from public.gameplay_founder_management_history group by town_id, productivity_mode, kind;
 
+-- Current accepted city layouts (cloud town UUID, owner-scoped).
+select town_id, location_name, design_code, design_version, map, current_building_count,
+       build_cost, built_day, checkpoint_updated_at
+from public.town_city_layouts order by town_id, built_day, location_id;
+-- Observed construction (telemetry town UUID, owner-scoped).
+select town_id, design_code, count(*) as builds, sum(cost) as observed_construction_cost
+from public.gameplay_city_layout_history group by town_id, design_code;
+
 -- SQL Chat uses the same accepted checkpoint projections through a narrow RPC.
 -- It is checked in but not deployed. Replace the town UUID with an owned town;
 -- the RPC enforces its fixed report catalog and 25-row maximum.

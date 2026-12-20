@@ -70,3 +70,7 @@ Seats 4/6/8, teacher slots 2/3/4, coverage 10/14/20 tiles, learning 1x/1.5x/2x b
 ## Founder benefits
 
 `lexi_founder_v1` provides a 1,000-basis-point productivity bonus at eligible explicitly managed sites. Existing work, harvest, production batches, postal sorting or warehouse deliveries advance at 1.1× rate. The management assignment itself transfers no currency or stock. Normal work payment amounts, inputs, output quantities, capacities, prices and fees are retained. Management removal or an absent founder restores 1× for new work. Completed work and production events preserve assignment context. Lexi’s optional cottage is a one-time zero-cost grant realizing her reserved bed. Starter pieces have no resale proceeds. Subsequent purchases use the ordinary payment path.
+
+## Island city designs
+
+The New town design price uses the existing 150-coin island cost, a 20% bulk discount on authored building, road (2 coins per tile) and sidewalk (1 coin per tile) parts rounded to the nearest five coins, plus 4 coins per bridge tile. The preview and confirmation calculate the same actual amount from the existing building catalog. The transaction checks available coins, archives the current save and records the exact observed sink and operation identity. No new payout, stock conversion or independent balance writer is introduced.

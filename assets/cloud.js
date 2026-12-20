@@ -43,6 +43,34 @@
       savedAt = 0; lastSent = null; status = '';
       if (sb) render();
     },
+    rpcContext() {
+      return linked() && !leaving
+        ? { townId: link.town, expectedVersion: link.version }
+        : null;
+    },
+    async rpc(name, args) {
+      await clientReady;
+      if (!sb || !linked() || leaving) throw new Error('Sign in and link a cloud town before changing household records.');
+      const sessionResult = await sb.auth.getSession();
+      if (sessionResult.error) throw sessionResult.error;
+      const session = sessionResult.data?.session;
+      if (!session?.access_token || session.user?.id !== user?.id) {
+        throw new Error('Your Pig City account session changed. Sign in again.');
+      }
+      const request = sb.rpc(name, args);
+      if (typeof request.setHeader === 'function') request.setHeader('Authorization', 'Bearer ' + session.access_token);
+      const result = await request;
+      if (result.error) throw result.error;
+      return result.data;
+    },
+    acceptRPCResult(receipt) {
+      if (!linked() || leaving || !receipt?.result_version) return;
+      setLink({ ...link, version: receipt.result_version });
+      lastSent = T.text();
+      savedAt = Date.now();
+      status = 'saved';
+      render();
+    },
   };
   // a town saved by a newer Pig City is open read-only: never upload it from here (older games lack these hooks)
   const locked = () => !!(T.readOnly && T.readOnly());

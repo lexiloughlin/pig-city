@@ -22,13 +22,13 @@ Work through these gates in order. Link evidence from the feature change, and re
 | --- | --- |
 | A. Design | Every pig receives a stable property assignment when an available home exists. Each home tracks cleanliness, maintenance and accrued property tax. One daily chore is assigned to each occupant; completing it restores upkeep. Taxes are accrued by house level and can be paid from town coins. |
 | B. Inspect | Reuses stable pig and building tracking UUIDs, existing `towns.state` checkpoints, `town_citizens`, `town_buildings`, and gameplay event infrastructure. It does not infer missing identities or recreate historical tax charges. |
-| C. Model | The migration defines pig/property assignment, upkeep, chore and assessment tables, composite owner scope, checks, indexes and RLS. The accepted checkpoint is the current write authority and SQL tables are projections. |
-| D. Migrate | `20261220060000_town_households.sql` is checked in. Runtime and PGlite owner-RLS tests pass. Hosted staging or production deployment was not performed. |
-| E. Backend | The local save contract reconciles legacy assignments, stable identities, chores and tax records. No independent SQL write RPC exists; direct table writes are revoked. |
-| F. Frontend | The pig profile shows assigned home, cleanliness, maintenance and tax owed. It exposes a daily chore action and a property-tax payment action. |
-| G. History | Chores and tax assessments use stable IDs. Property tax remains a checkpoint balance and assessment projection, not an authoritative balanced ledger. |
-| H. Verify | `scripts/test-households.cjs` covers assignments, upkeep, chores and tax payment. `scripts/test-households-db.cjs` covers projection and cross-owner RLS. Live sign-in, restore and cross-device checks remain unavailable. |
-| I. Document | Coverage, dictionary and migration history identify the projection and its unfinished independent deed/tax backend. |
+| C. Model | The migrations define pig/property assignment, upkeep, chore and assessment tables, operation replay, occupied-bed checks, composite owner scope, indexes and RLS. |
+| D. Migrate | `20261220060000_town_households.sql` is deployed. `20261220061400_household_authority.sql` is checked in and PGlite RPC/replay-tested; production deployment is pending. |
+| E. Backend | Assignment, chore completion and property-tax RPCs validate owners, versions, identities and capacity. Tax payment writes balanced town-wallet and tax-revenue entries. Direct table writes remain revoked. |
+| F. Frontend | The pig profile shows assigned home, cleanliness, maintenance and tax owed. Signed-in chores and taxes use cloud RPCs; signed-out/offline play retains checkpoint fallback behavior. |
+| G. History | Operation IDs replay assignments, chores and taxes. Stable assessments and ledger transaction IDs preserve tax history. |
+| H. Verify | Runtime, PGlite projection/RLS, replay and Electron two-home tests pass. Live sign-in, restore and cross-device checks remain unavailable. |
+| I. Document | Coverage, dictionary and migration history document the RPC authority boundary and remaining deed/transfer and repair writers. |
 
 **Local completion status.** The playable household loop is complete locally. Hosted migration application and live cross-device restore verification remain release gaps.
 

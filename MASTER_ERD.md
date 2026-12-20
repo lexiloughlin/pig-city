@@ -276,3 +276,22 @@ erDiagram
 ```
 
 `town_founder_homes` and `town_founder_managed_businesses` link accepted checkpoint fields to the existing same-town resident and building tracking identities. The owner-scoped invoker history views read meaningful cottage and management events from the telemetry stream. These read views own no gameplay writes.
+
+## Island city designs
+
+```mermaid
+flowchart LR
+    D["city_layout_definitions<br/>design_code + design_version"]
+    T["towns<br/>accepted checkpoint"]
+    B["town_buildings<br/>town_id + tracking_id"]
+    G["gameplay_events<br/>player and event identity"]
+    C["town_city_layouts"]
+    H["gameplay_city_layout_history"]
+    D --> C
+    T --> C
+    B --> C
+    D --> H
+    G --> H
+```
+
+The design reference is persisted on the island. Current layout and history projections are owner-scoped read views and do not create additional state writers.

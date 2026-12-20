@@ -105,3 +105,7 @@ The owner-only security-invoker view `town_mayor_status` reads the Mayor policy 
 ## Founder character, home and business management
 
 Lexi’s optional founder preset reuses the account Main Pig and its stable resident membership. The personal cottage reserves one existing founder bed with a stable property and resident tracking ID. Free starter furniture is recorded as a one-time grant and has no resale proceeds. Business Genius is a 1,000-basis-point productivity multiplier on explicit eligible building assignments. It advances existing work, resource production, batch, mail sorting or logistics operations at 1.1× rate. Normal inputs, prices, costs and work settlements apply. Owner-readable views project validated management and home relationships from accepted checkpoints and meaningful events. Pose selection, animation timers and props are runtime-only. [Main Pig](docs/MAIN_PIG.md).
+
+## Versioned city designs
+
+`city_layout_definitions` stores public read-only versioned geometry and descriptive metadata for the five authored new island plans. The accepted checkpoint contains the selected definition code/version, stable island UUID and ordinary district/building and infrastructure records; the same save and restore RPCs retain authority. An owner-only invoker view resolves current layouts and counts tracked buildings by island footprint. A second invoker view reports actual construction events by telemetry town and event ID. Preview state is runtime-only. See [City layouts](docs/CITY_LAYOUTS.md).

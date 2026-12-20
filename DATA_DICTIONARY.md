@@ -15,7 +15,7 @@ The checked-in migration `20261220060000_town_households.sql` adds `town_househo
 - `town_household_chores` stores stable daily chore IDs, assigned pig and property, chore key, game day and completion timestamp.
 - `town_property_tax_assessments` stores stable daily property-tax assessments and paid or owed status.
 
-Every table cascades from `towns.id`, uses owner RLS and grants SELECT only to authenticated owners. The town checkpoint remains authoritative; these tables are not an independent property, ledger or chore writer yet.
+Every table cascades from `towns.id`, uses owner RLS and grants SELECT only to authenticated owners. `town_household_operations` records replay-safe assignment, chore and tax actions. `20261220061400_household_authority.sql` adds owner-authorized RPCs that validate capacity and update the town checkpoint and tax ledger atomically. Offline and signed-out play still keeps household state in the local checkpoint until a later cloud RPC reconcile.
 
 ### `players`
 
@@ -711,3 +711,13 @@ Both views use `security_invoker`, are SELECT-only to authenticated users, and i
 | `gameplay_founder_management_history` | Owner-scoped observed assignment and productive action history | Player, telemetry town, event UUID, event kind, game day/time, wall time, validated assignment/manager/building UUIDs, mode and bonus, optional integral observed units. Partial index on player/town/assignment/time. |
 
 The existing versioned checkpoint owns `building.founderManager` and the tracked resident association. Both projections have authenticated-only SELECT with invoker security. The event journal retains actual observations under its existing retention policy even after restoring an earlier checkpoint. The bonus accelerates supported actions at 1.1× and preserves normal unit quantities, costs and settlements; the event observations are not an authoritative ledger.
+
+## Island city designs
+
+| Object | Purpose and keys | Fields and constraints |
+|---|---|---|
+| `city_layout_definitions` | Public versioned blueprint catalog, composite PK (`design_code`, `design_version`) | Validated code, positive version, display name, summary, theme, layout character, zone, icon, 5–24 tile width/height, map, JSONB object containing bounded roads, paths, crossings, building placement, activity points and connections, created_at. Read-only public RLS. |
+| `town_city_layouts` | Current accepted designed islands, logically keyed by cloud town and island tracking UUID | Cloud town and player ID, revision, UUID and numeric location ID, design code/version and descriptive metadata, map, name, coordinates, width/height, rotation, district ID/name, current tracked building count, build day/time/cost, checkpoint update timestamp. Validates UUID, geometry and numeric identity; matches an unambiguous district. |
+| `gameplay_city_layout_history` | Observed construction, existing player/event identity and telemetry town namespace | Stable island event UUID, numeric location ID, design code/version, map, exact cost, placed building/decor count, road/path/bridge tile counts, rotation, district ID, coordinates, game day/time, occurrence and ingestion times. Partial owner/town/time index for construction events. |
+
+Both views use invoker security and authenticated-only SELECT. Current instances use the original checkpoint and shared building projection. Existing version retention and gameplay journal retention apply; restoring older saves changes current results while retaining recorded construction history. No earlier island is assigned a new design or invented history.

@@ -2572,19 +2572,65 @@ const PigHospital = window.PigHospital || null;
     trackEvent('care', p, { action: 'treat', happiness_before: before, happiness_after: p.joy });
     popup(p.x, p.y - 22, `Wheek! ${FOODS[p.fav][0]}`, '#5f8f2e'); sfx('wheek'); renderPig(); hudRes();
   });
-  $('choreBtn').addEventListener('click', () => {
+  $('choreBtn').addEventListener('click', async () => {
     const p = G.pigs.find(q => q.id === selected); if (!p || readOnly || saveLocked) return;
+    const assignment = PigLife.households(G).assignments.find(a => a.pigTrackingId === p.trackingId);
+    const currentChore = PigLife.households(G).chores.find(c => c.pigTrackingId === p.trackingId && c.gameDay === dayNum() && !c.completed);
     const chore = PigLife.completeChore(G, p, new Date().toISOString());
     if (!chore) return;
+    const rpcContext = window.pigCloud?.rpcContext?.();
+    if (rpcContext && assignment && currentChore) {
+      try {
+        const operationId = crypto.randomUUID();
+        const receipt = await window.pigCloud.rpc('complete_town_household_chore', {
+          p_town_id: rpcContext.townId,
+          p_expected_version: rpcContext.expectedVersion,
+          p_operation_id: operationId,
+          p_chore_id: chore.choreId,
+          p_pig_tracking_id: assignment.pigTrackingId,
+          p_property_tracking_id: assignment.propertyTrackingId,
+          p_chore_key: chore.choreKey,
+          p_game_day: chore.gameDay,
+          p_completed_at: chore.completedAt,
+        });
+        window.pigCloud.acceptRPCResult(receipt);
+      } catch (error) {
+        toast('House chore could not sync: ' + error.message);
+      }
+    }
     p.joy = Math.min(100, p.joy + 6);
     trackEvent('care', p, { action: 'house_chore', chore: chore.choreKey, property_tracking_id: chore.propertyTrackingId });
     popup(p.x, p.y - 22, 'House chore complete! 🧹', '#7d9a55');
     sfx('tap'); renderPig(); save();
   });
-  $('houseTaxBtn').addEventListener('click', () => {
+  $('houseTaxBtn').addEventListener('click', async () => {
     const p = G.pigs.find(q => q.id === selected); if (!p || readOnly || saveLocked) return;
-    const assignment = PigLife.households(G).assignments.find(a => a.pigTrackingId === p.trackingId);
+    const households = PigLife.households(G);
+    const assignment = households.assignments.find(a => a.pigTrackingId === p.trackingId);
     if (!assignment) return;
+    const rpcContext = window.pigCloud?.rpcContext?.();
+    const upkeep = households.upkeep.find(u => u.propertyTrackingId === assignment.propertyTrackingId);
+    const assessment = households.taxes.find(t => t.propertyTrackingId === assignment.propertyTrackingId && t.status === 'owed');
+    if (rpcContext && upkeep && assessment) {
+      try {
+        const receipt = await window.pigCloud.rpc('pay_town_property_tax', {
+          p_town_id: rpcContext.townId,
+          p_expected_version: rpcContext.expectedVersion,
+          p_operation_id: crypto.randomUUID(),
+          p_assessment_id: assessment.assessmentId,
+          p_property_tracking_id: assignment.propertyTrackingId,
+          p_game_day: assessment.gameDay,
+          p_simulation_time: G.time,
+        });
+        window.pigCloud.acceptRPCResult(receipt);
+        PigLife.payPropertyTax(G, assignment.propertyTrackingId);
+        toast(`Paid ${receipt.amount} 🪙 in property tax`);
+      } catch (error) {
+        toast('Property tax could not sync: ' + error.message);
+      }
+      renderPig(); hudRes(); save();
+      return;
+    }
     const paid = PigLife.payPropertyTax(G, assignment.propertyTrackingId);
     if (!paid) { toast('No coins available to pay this property tax.'); return; }
     trackEvent('property_tax_paid', p, { amount: paid, property_tracking_id: assignment.propertyTrackingId });

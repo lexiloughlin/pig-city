@@ -470,6 +470,46 @@
     </div>
   </div>
 </dialog>
+<dialog id="cityLayoutDialog" aria-labelledby="cityLayoutTitle" aria-describedby="cityLayoutIntro">
+  <form id="cityLayoutForm">
+    <header class="city-layout-header">
+      <div>
+        <h2 id="cityLayoutTitle">Design your new island town</h2>
+        <p id="cityLayoutIntro">Choose a ready-to-build blueprint, then give your island its own name.</p>
+      </div>
+      <button class="ibtn city-layout-close" id="cityLayoutClose" type="button" aria-label="Close town layout chooser">×</button>
+    </header>
+    <div class="city-layout-scroll">
+      <div class="city-layout-legend" aria-label="Map legend">
+        <span><i class="layout-legend-residential"></i> Homes</span>
+        <span><i class="layout-legend-civic"></i> Civic services</span>
+        <span><i class="layout-legend-commercial"></i> Shops</span>
+        <span><i class="layout-legend-agriculture"></i> Farms</span>
+        <span><i class="layout-legend-decor"></i> Green space &amp; decor</span>
+        <span><i class="layout-legend-road"></i> Roads</span>
+        <span><i class="layout-legend-path"></i> Paths</span>
+      </div>
+      <fieldset class="city-layout-fieldset">
+        <legend class="city-layout-sr-only">Town blueprints</legend>
+        <div id="cityLayoutOptions" class="city-layout-grid"></div>
+      </fieldset>
+    </div>
+    <footer class="city-layout-footer">
+      <label class="city-layout-name" for="cityLayoutName">Island name
+        <input id="cityLayoutName" name="islandName" type="text" maxlength="22" required autocomplete="off" placeholder="Name your island">
+      </label>
+      <div class="city-layout-total">
+        <span id="cityLayoutSelected"></span>
+        <strong id="cityLayoutPrice"></strong>
+        <small id="cityLayoutStatus" role="status" aria-live="polite"></small>
+      </div>
+      <div class="city-layout-actions">
+        <button id="cityLayoutCancel" class="btn ghost" type="button">Cancel</button>
+        <button id="cityLayoutBuild" class="btn" type="submit">Build new town</button>
+      </div>
+    </footer>
+  </form>
+</dialog>
 <script src="assets/js/playtime-arcade.js"></script>
 <script src="assets/js/playtime-town.js"></script>
 <script src="assets/js/playtime.js"></script>
@@ -513,6 +553,8 @@
 <script src="assets/js/real-towns.js"></script>
 <script src="assets/js/real-town-economy.js"></script>
 <script src="assets/js/opening-scene.js"></script>
+<script src="assets/js/city-layouts.js"></script>
+<script src="assets/js/city-layout-picker.js"></script>
 <script src="assets/js/game-core.js"></script>
 <script src="assets/js/gameplay-ui.js"></script>
 <script src="assets/js/cloud-auth.js"></script>

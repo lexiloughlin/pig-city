@@ -66,3 +66,7 @@ Always on (no opt-in). Reads school buildings, teachers (pigs with a school job)
 ## Lexi founder
 
 The explicit preset, account/device identity, stable tracked personal home and reserved resident, nine-room furnishings and actual home activity all reuse the existing saved town. Property reservation and the starter grant use the resident and building IDs. Business Genius uses one validated manager-to-building assignment with a 1,000-basis-point rate bonus for supported work, harvest, production, postal sorting and deliveries. The checkpoint remains the sole current writer and action observations use the gameplay log. Future shared property, inventory and ledger commands can adopt these identities without duplicate payouts.
+
+## Island city designs
+
+The New town chooser previews versioned 14×14 authored designs, uses the existing rotatable preset engine, shoreline/bridge siting and bulk-builder price, and produces ordinary editable district and building instances. Existing housing, jobs, businesses, street paths, neighborhood activity and automatic checkpoint synchronization continue to apply. The current island and observed construction are separately reportable by the existing cloud and telemetry IDs.
