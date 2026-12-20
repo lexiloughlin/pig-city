@@ -177,4 +177,4 @@ Work through these gates in order. Link evidence from the feature change, and re
 | H | Runtime, focused PostgreSQL, mock-cloud and isolated Electron grocery, household move/retry, linked payout, city-layout, app-shell and Pig Life tests exercise saving, reload and retries. The aggregate npm suite includes the focused household, store, wallet and spending regressions. Real account sign-in/second-device interactive checks remain unverified. |
 | I | Coverage, architecture, ERD, dictionary, dependencies, economy, owner reports, roadmap and migration history describe the contracts and remaining gaps. |
 
-See [migration history](DATABASE_MIGRATION_HISTORY.md#december-20-accuracy-repairs) for hosted verification.
+All three forward migrations were applied to staging and production after isolated verification. Four hosted rollback-only fixture groups and full-row preservation checks passed on each. See [migration history](DATABASE_MIGRATION_HISTORY.md#december-20-accuracy-repairs).
