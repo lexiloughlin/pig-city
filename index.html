@@ -6,6 +6,7 @@
 <title>Pig City</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src https://mrbmybiwxayhhneixdgc.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none'">
 <link rel="stylesheet" href="assets/css/game.css">
+<link rel="stylesheet" href="assets/css/city-atlas.css">
 <link rel="stylesheet" href="assets/css/city-journey.css">
 </head>
 <body>
@@ -291,6 +292,7 @@
       </div>
       </div>
       <div class="railpane" id="railTown" role="tabpanel" aria-labelledby="railTabTown" data-rail-pane="town">
+      <div class="panel"><button type="button" class="btn alt" id="cityAtlasButton">📚 City guide</button></div>
       <div class="panel" id="parkPanel" hidden></div>
       <div class="panel" id="marketPanel">
         <h2>Market</h2>
@@ -569,6 +571,8 @@
 <script src="assets/js/workplace-props.js"></script>
 <script src="assets/js/market-supplies.js"></script>
 <script src="assets/js/grocery-catalog.js"></script>
+<script defer src="assets/js/city-atlas-data.js"></script>
+<script defer src="assets/js/city-atlas.js"></script>
 <script src="assets/js/store-inventory.js"></script>
 <script src="assets/js/business-economy.js"></script>
 <script src="assets/js/supply-logistics.js"></script>

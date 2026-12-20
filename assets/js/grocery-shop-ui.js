@@ -32,7 +32,8 @@
     if (!product || typeof sku !== 'string' || !sku || typeof product.name !== 'string') return null;
     const name = product.name, department = product.department || 'Other groceries';
     const category = product.category || department, unit = product.unit || 'each';
-    return { ...product, sku, name, department, category, unit, search: searchable(`${name} ${department} ${category} ${unit} ${sku}`) };
+    const source = root.PigAtlas?.grocery(sku);
+    return { ...product, source, sku, name, department, category, unit, search: searchable(`${name} ${department} ${category} ${unit} ${sku} ${source?.id || ""} ${source?.supplier || ""}`) };
   }
 
   function setChoices(control, choices, allText, selected) {
@@ -126,6 +127,7 @@
     icon.style.backgroundColor = departments[p.department]?.[1] || '#e9edd9'; icon.setAttribute('aria-hidden', 'true');
     const copy = element('div', 'grocery-product-copy');
     copy.append(element('h4', 'grocery-product-name', p.name), element('p', 'grocery-product-category', `${p.department} · ${p.category}`), element('span', 'grocery-product-unit', p.unit));
+    if (p.source) copy.append(element('p','grocery-product-category',p.source.id+' · '+p.source.supplier));
     top.append(icon, copy);
     const middle = element('div', 'grocery-product-stock');
     const bottom = element('div', 'grocery-product-bottom');
@@ -284,7 +286,7 @@
     try {
       $('groceryShopTitle').textContent = options.shopName || 'Grocery shop';
       $('groceryShopLocation').textContent = [options.cityName, options.residentName].filter(Boolean).join(' · ') || 'Shop inventory';
-      $('groceryShopSearch').value = ''; $('groceryShopAvailability').value = 'all'; setStatus();
+      $('groceryShopSearch').value = options.initialSku || ''; $('groceryShopAvailability').value = 'all'; setStatus();
       loadCatalog(state); render(state, true);
       $('groceryShopDialog').showModal();
       $('groceryShopSearch').focus({ preventScroll: true });

@@ -130,6 +130,8 @@
   const PigPowerGrid = window.PigPowerGrid || null;
 const PigHospital = window.PigHospital || null;
   function uniqueFallbackName(used) {
+    const candidate = window.PigAtlasData?.pigs?.find(p=>!used.has(p[1]));
+    if (candidate) return candidate[1];
     for (const suffix of ['II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']) {
       const n = NAMES.find(base => !used.has(base + ' ' + suffix));
       if (n) return n + ' ' + suffix;
@@ -3536,6 +3538,35 @@ const PigHospital = window.PigHospital || null;
   };
   // hooks for cloud saves (assets/cloud.js, web version only)
   window.pigTown = {
+    // Project the current city on demand. Never export save objects or persist workbook IDs into towns.
+    atlas() {
+      const town = G;
+      const shops = allB().filter(b => B[b.type] && !DECOR[b.type]).map(b => ({
+        type:b.type, label:lvName(b), place:(b.map === 'city' ? 'Job City' : 'Home Town')+' · '+b.x+', '+b.y,
+        level:L(b), workers:workersAt(b).map(p => p.name),
+        stock:sku => G === town ? PigStoreInventory.stockFor(G,b,sku) : null,
+        open:sku => {
+          if (G !== town || !allB().includes(b) || !PigStoreInventory.productFor(sku)?.shops.includes(b.type)) return;
+          openGroceryShop(b,null,'browse',true,sku);
+        }
+      }));
+      return { shops, names:G.pigs.map(p=>p.name), coins:G.coins,
+        furnish(name) {
+          if (!isHouse() || readOnly || saveLocked || furnitureMove) return null;
+          const entry = Object.entries(F).find(([k,f])=>!f.unknown && !f.prize && f.name.toLowerCase() === name.toLowerCase());
+          if (!entry) return null;
+          const [k,f] = entry;
+          const tab = [...tabsEl.children].find(t=>t.dataset.c === (f.hcat || f.cat));
+          if (!tab) return null;
+          return {name:f.name, cost:f.cost, choose() {
+            if (G!==town || !isHouse() || readOnly || saveLocked || furnitureMove) return;
+            tab.click();
+            const button = [...toolsEl.children].find(t=>t.dataset.k===k);
+            if (button && tool!==k) button.click();
+          }};
+        }
+      };
+    },
     character: mainPigBridge,
     applyStoreReceipt,
     text: townText,
@@ -13725,7 +13756,7 @@ const PigHospital = window.PigHospital || null;
       return { ok: false, message: error.message || 'The shop transaction could not finish.' };
     }
   }
-  function openGroceryShop(building, pig = life?.pig, initialTab = 'browse', manage = false) {
+  function openGroceryShop(building, pig = life?.pig, initialTab = 'browse', manage = false, initialSku = '') {
     if (!window.PigGroceryShop || !window.PigStoreInventory?.productsForShop) { toast('Refresh Pig City to open the grocery shop.'); return; }
     if (building && !allB().includes(building)) return;
     if (pig && !G.pigs.includes(pig)) return;
@@ -13738,7 +13769,7 @@ const PigHospital = window.PigHospital || null;
     const island = building && landRectAt(map, building.x, building.y);
     const cityName = island && !island.main ? isleName(map, island) : map === 'city' ? 'Job City' : 'Home Town';
     const options = {
-      shopName: building ? lvName(building) : 'Personal grocery bag', cityName, residentName: pig?.name, initialTab,
+      shopName: building ? lvName(building) : 'Personal grocery bag', cityName, residentName: pig?.name, initialTab, initialSku,
       getProducts: () => building ? PigStoreInventory.productsForShop(building.type) : [],
       getStock: sku => building ? PigStoreInventory.stockFor(G, building, sku) : null,
       getProduct: sku => { const product = PigStoreInventory.productFor(sku); return product && { sku, ...product }; },

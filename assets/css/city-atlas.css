@@ -1,0 +1,30 @@
+#cityAtlas{margin:auto;padding:18px;width:min(840px,94vw);height:min(675px,90dvh);box-sizing:border-box;border:1px solid var(--line-strong);border-radius:22px;background:var(--surface,#fffbf4);color:#49334a;box-shadow:var(--shadow-2);font-size:15px;text-align:left;overflow:hidden}
+#cityAtlas[open]{display:flex;flex-direction:column;gap:10px}
+#cityAtlas::backdrop{background:#2e253966}
+#cityAtlas :is(header,nav,.atlas-info){display:flex;align-items:center;gap:6px;flex-wrap:wrap;position:static;padding:0;background:none;box-shadow:none;border:0}
+#cityAtlas h2,#cityAtlas .atlas-info span{margin:0 auto 0 0}
+#cityAtlas :is(button,input){font:inherit;font-weight:650;color:inherit;border:1px solid var(--line,#dccfc5);background:#fff;border-radius:12px;padding:8px 12px;cursor:pointer;min-width:0;white-space:normal;height:auto;overflow-wrap:anywhere}
+#cityAtlas input{cursor:text}
+#cityAtlas button:hover{background:#f8ecde}
+#cityAtlas button[aria-pressed=true]{background:#74375a;color:white}
+#cityAtlas button:disabled{opacity:.45;cursor:default}
+#cityAtlas .atlas-info{font-size:13px}
+#cityAtlas .atlas-split{min-height:0;flex:1;display:grid;grid-template-columns:34% 1fr;gap:12px}
+#cityAtlas :is(.atlas-list,section){min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px 6px 8px 2px}
+#cityAtlas .atlas-list button{display:block;width:100%;text-align:left;margin-bottom:5px}
+#cityAtlas small{display:block;font-size:12px;opacity:.85;margin-top:3px}
+#cityAtlas article{background:#f6efe7;border-radius:15px;padding:12px;margin:8px 0}
+#cityAtlas article button{margin:3px 5px 3px 0}
+#cityAtlas h3{font-size:21px;margin:5px 0}
+#cityAtlas h4{font-size:16px;margin:0 0 6px;color:#783655}
+#cityAtlas p{margin:5px 0;line-height:1.4}
+#cityAtlas .atlas-link{color:#226155}
+@media(max-width:620px){
+ #cityAtlas{padding:10px;gap:6px;font-size:13px;height:94dvh}
+ #cityAtlas :is(button,input){padding:7px}
+ #cityAtlas .atlas-info span{font-size:11px;flex:1}
+ #cityAtlas .atlas-split{grid-template-columns:38% minmax(0,1fr);gap:4px}
+ #cityAtlas article{padding:8px}
+ #cityAtlas section{overflow-wrap:anywhere}
+ #cityAtlas input[type=number]{width:85%}
+}
