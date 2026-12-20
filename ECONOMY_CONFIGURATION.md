@@ -40,6 +40,8 @@ The current runtime has multiple synchronous writers. They update the in-memory 
 
 The initial source scan found 54 direct `G.coins` mutation matches in `index.html` alone, plus direct core-resource writes and mutations in supporting modules. Manual Market purchases and sitter auto-restocking now share one local helper; the other writer groups are intentionally not redirected to the shop RPC because it cannot yet account for them, ordinary checkpoint saves can still replace snapshot balances, and offline purchase intents have no cloud outbox. Migrate by writer group behind shared contracts, then enable the Market UI only after offline retries, serialization against autosaves, stale-version recovery, and legacy save reconciliation are tested.
 
+Resident lifetime activity reports observed personal bakery spending, resident art gallery payments and item-unknown discretionary savings spending. The report preserves the existing prices, wallets, inventory and settlement paths. It excludes mixed bills, guest payments and the bakery's duplicate revenue observation. Police and fire response rewards remain town coin effects under the existing rule of 6 and 10 coins respectively for resolution. The recorded amount describes the town reward. [Resident activity schema](DATA_DICTIONARY.md#gameplay_pig_activity).
+
 ## Relational transaction and configuration contract
 
 - Give each versioned rule a stable key, source, unit, scope and activation boundary. Initially use server-side configuration seeded from verified client behavior. Record the rule version on financial, resource and XP events when a durable comparison depends on it.

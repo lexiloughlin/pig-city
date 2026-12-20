@@ -24,6 +24,30 @@ from public.gameplay_latest_pigs
 where player_id = (select auth.uid())
 order by town_id, active desc, pig_id;
 
+-- Per-pig police and fire responses and personally attributable purchases.
+-- Optional predicates on town_id and pig_id use tracking IDs from the save.
+select town_id as tracking_town_id, pig_id as tracking_pig_id, event_id, game_day,
+       game_time, occurred_at, activity, service, scenario, outcome,
+       map, building_id, building_type, building_name, reward_coins,
+       purchase_source, item, quantity, amount
+from public.gameplay_pig_activity
+where player_id = (select auth.uid())
+order by town_id, pig_id, game_time desc, occurred_at desc, event_id desc;
+
+-- Coverage is limited to recorded responses and personally attributable spending.
+select town_id as tracking_town_id, pig_id as tracking_pig_id,
+       count(*) filter (where service = 'police') as police_responses,
+       count(*) filter (where scenario = 'carrot_theft') as theft_calls,
+       count(*) filter (where service = 'fire') as fire_and_rescue_responses,
+       count(*) filter (where scenario in ('building_fire', 'kitchen_fire')
+                        and outcome = 'resolved') as fires_put_out,
+       count(*) filter (where activity = 'purchase') as observed_purchases,
+       coalesce(sum(amount) filter (where activity = 'purchase'), 0) as observed_coins_spent
+from public.gameplay_pig_activity
+where player_id = (select auth.uid())
+group by town_id, pig_id
+order by town_id, pig_id;
+
 -- Observed wage earnings, grouped by citizen and simulation day.
 -- No estimate for shifts before telemetry or during periods not uploaded.
 select town_id as tracking_town_id, entity_id as tracking_pig_id, game_day,

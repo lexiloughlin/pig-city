@@ -12,4 +12,4 @@ After staging new assets, run `node scripts/mobile-cache.cjs` whenever the app c
 
 Serve this directory on an unused localhost port in a clean browser profile and visit /scripts/test-mobile.html. This runs a disposable local game. Do not use an origin containing a real town. Verify that all checks pass, then stop the server and open the root URL in the same browser. Physical iPhone/Android installation, multitouch, and a two-device signed-in restore still need testing before release.
 
-Verified in desktop Safari with phone-sized frames (390×844, 320×568, 568×320, 430×932), desktop restoration at 1280×800, and cold navigation with the localhost server unavailable. Page and tracking tests passed. Full npm test reaches a pre-existing duplicate furniture_definitions relation in the economy migrations (20261202030606 and 20261204030000). No migration changes in this branch.
+Verified in desktop Safari with phone-sized frames (390×844, 320×568, 568×320, 430×932) and desktop restoration at 1280×800. All 20 browser checks and npm test passed after integrating d33e2d7. Also verified offline startup with the localhost server unavailable before that integration.

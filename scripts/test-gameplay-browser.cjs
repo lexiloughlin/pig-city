@@ -24,11 +24,13 @@ app.whenReady().then(async()=>{let code=0;try{
   // Persist a wage with amount zero: zero is data, not a missing-value default.
   t.record('wage_paid',pig,{amount:0},building);p.save();await t.flush();
   const cloud=new Map();let attempts=0,dropAck=true;
-  t.connect(()=>({userId:'user-a',canSync:true,client:{rpc:async(_,args)=>{attempts++;for(const e of args.p_events)cloud.set(e.id,e);if(dropAck){dropAck=false;return {error:{message:'Simulated lost acknowledgment'}};}return {data:{accepted:args.p_events.map(e=>e.id)}};}}}));
+  const firstClient={rpc:async(_,args)=>{attempts++;for(const e of args.p_events)cloud.set(e.id,e);if(dropAck){dropAck=false;return {error:{message:'Simulated lost acknowledgment'}};}return {data:{accepted:args.p_events.map(e=>e.id)}};}};
+  t.connect(()=>({userId:'user-a',canSync:true,client:firstClient}));
   await t.sync();check((await t.status()).pending>0,'Failed sync removed pending records');
   await t.sync();const synced=await t.exportData();check((await t.status()).pending===0,'Retry failed to clear pending records');check(cloud.size===synced.events.length,'Retry duplicated cloud events');
   t.record('care',pig,{action:'test-offline'});await t.flush();let otherWrites=0;
-  t.connect(()=>({userId:'user-b',canSync:true,client:{rpc:async()=>{otherWrites++;return {data:{accepted:[]}}}}}));await t.sync();check(otherWrites===0,'Another account received queued data');
+  const secondClient={rpc:async()=>{otherWrites++;return {data:{accepted:[]}}}};
+  t.connect(()=>({userId:'user-b',canSync:true,client:secondClient}));await t.sync();check(otherWrites===0,'Another account received queued data');
   // Simulate abrupt termination after the durable journal write, before the DB commit.
   const journalEvent={id:crypto.randomUUID(),town_id:town,kind:'journal_recovery_test',entity_id:null,game_day:1,game_time:0,occurred_at:new Date().toISOString(),data:{}};
   localStorage.setItem('pigcity-gameplay-event/'+journalEvent.id,JSON.stringify(journalEvent));

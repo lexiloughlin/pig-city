@@ -164,6 +164,7 @@
   dialog.addEventListener('keydown', event => event.stopPropagation());
   dialog.addEventListener('close', () => { if (!dialog.open) clear(); });
   window.addEventListener('pigcity-auth-change', close);
+  window.addEventListener('pigcity-assistant-town-change', close);
 
   window.PigActivityUI = { open, close };
 })();

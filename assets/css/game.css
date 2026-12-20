@@ -269,6 +269,22 @@ body.pig-life #goalPanel, body.pig-life #res, body.pig-life #resetBtn, body.pig-
 #playtimeDialog .playtime-cards canvas { width: 72px; }
 #playtimeDialog .playtime-cards small { display: block; }
 #playtimeDialog .playtime-grid:not([hidden]) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#pigActivityDialog { width: min(600px, calc(100% - 24px)); max-height: 86dvh; overflow: auto; overscroll-behavior: contain; border: 1.5px solid var(--line-strong); border-radius: 20px; padding: clamp(12px, 4vw, 22px); background: #fffaf2; color: var(--ink); box-shadow: var(--shadow-2); }
+#pigActivityDialog::backdrop { background: rgba(46, 33, 49, .56); }
+#pigActivityDialog header { align-items: center; }
+#pigActivityDialog h2 { margin: 0; font: 26px var(--font-display); overflow-wrap: anywhere; }
+#pigActivityDialog .mini { min-height: 32px; }
+#pigActivityDialog .small { color: #71533f; }
+#pigActivityDialog .kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)); }
+#pigActivityDialog .kv { font-size: 22px; overflow-wrap: anywhere; }
+#pigActivityDialog .kl { color: #71533f; }
+.pig-activity-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.pig-activity-filters button[aria-pressed="true"] { background: #e4edd2; }
+#pigActivityList { padding: 0; margin: 0; list-style: none; }
+#pigActivityList li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 7px 0; border-bottom: 1px solid #eadacf; overflow-wrap: anywhere; }
+#pigActivityList li > small { grid-column: 1 / -1; color: #71533f; }
+#pigActivityList li > span { text-align: right; }
+#pigActivityDialog footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
 .art-profile { white-space: pre-line; line-height: 1.5; }
 #artsDialog { width: min(680px, 92vw); max-height: 85vh; box-sizing: border-box; border: 2px solid #bd94ad; border-radius: 18px; background: #fff8eb; color: #523d49; padding: 20px; }
 #artsDialog::backdrop { background: #35213988; }

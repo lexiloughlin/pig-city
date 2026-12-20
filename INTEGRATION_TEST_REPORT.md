@@ -3,6 +3,17 @@
 **Testing**: All 16 merged feature branches with comprehensive test suite  
 **Environment**: macOS (Node.js v26.0.0)
 
+## December 20 follow-up
+
+The saved-work reconciliation supersedes the failed and blocked checks listed in the original report below. The full `npm test` suite passes, including all six economy checks, the disposable PostgreSQL migration chain, owner-scoped reporting, save restoration and IndexedDB/SQLite tracking.
+
+- The app-shell, simulation and save-recovery, Pig Life, Lifetime Activity and SQL Chat Electron tests passed in isolated profiles.
+- All 23 Deno assistant tests and the Edge Function type check passed. Production SQL Chat source matches the restored implementation.
+- Production activity migration registration, invoker security and role grants were checked read-only. The fresh-profile activity restore used a mock Supabase client. Live player sign-in and real cross-device restore were not exercised.
+- The Hay Mill SQL and module checks passed. Optional Pig Post and City Development Pathway checks still expose previously lost gameplay integration and missing Clover Coast workplace definitions. These gaps remain tracked in the [migration history](DATABASE_MIGRATION_HISTORY.md) and [City Progression guide](docs/CITY_PROGRESSION.md).
+
+No live player saves or hosted database schema were modified during the follow-up. The original report remains below as a record of the earlier test run.
+
 ---
 
 ## Test Execution Summary

@@ -165,15 +165,15 @@ async function migration() {
     }
     const interactions = await run("select furniture_key, station_kind from public.furniture_interactions where adds_station and furniture_key like 'post-%'");
     assert.deepEqual(Object.fromEntries(interactions.map(r => [r.furniture_key, r.station_kind])), { ...P.FUNCTIONAL });
-    const defs = await run("select furniture_key, name, width_tiles, cost_coins, coziness, asset_path from public.furniture_definitions where building_type = 'post'");
+    const defs = await run("select d.furniture_key, d.display_name, d.tile_width, d.price_coins, d.comfort, a.sprite_path from public.furniture_definitions d join public.furniture_artwork a using (furniture_key) where d.building_type = 'post' and a.variant_key = 'default' and a.revision = 1");
     assert.equal(defs.length, 12);
-    const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+    const html = require('./lib/game-source.cjs').readGameScript();
     for (const d of defs) {
       const m = html.match(new RegExp(`'${d.furniture_key}': \\{ name: '([^']+)', w: (\\d+), cost: (\\d+), cozy: (\\d+)`));
       assert.ok(m, 'in the game catalog: ' + d.furniture_key);
-      assert.deepEqual([d.name, d.width_tiles, d.cost_coins, d.coziness], [m[1], +m[2], +m[3], +m[4]], 'catalog matches the database: ' + d.furniture_key);
+      assert.deepEqual([d.display_name, d.tile_width, d.price_coins, d.comfort], [m[1], +m[2], +m[3], +m[4]], 'catalog matches the database: ' + d.furniture_key);
     }
-    for (const d of defs) assert.ok(fs.existsSync(path.join(__dirname, '..', d.asset_path)), d.asset_path);
+    for (const d of defs) assert.ok(fs.existsSync(path.join(__dirname, '..', d.sprite_path)), d.sprite_path);
     await assert.rejects(run("insert into public.mail_kinds values ('x_y', 'X', false, 1)"));
 
     await role('authenticated', alice);

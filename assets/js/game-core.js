@@ -1049,7 +1049,16 @@ const PigHospital = window.PigHospital || null;
       // spare money moves to savings: the better the savings rate, the more pigs put away
       if (a.chk > 20) { const mv = r2((a.chk - 20) * Math.min(.9, .3 + K.rate.sav * .07)); a.chk = r2(a.chk - mv); a.sav = r2(a.sav + mv); bankLog(p, 'Moved to savings', mv); }
       // a big nest egg gets spent on something nice now and then
-      if (a.wage && a.sav > a.wage * 10 && Math.random() < .2) { const sp = r2(a.sav * (.3 + Math.random() * .2)); a.sav = r2(a.sav - sp); p.joy = Math.min(100, p.joy + 8); G.coins += Math.round(sp * .1); bankLog(p, 'Treated themselves', -sp); }
+      if (a.wage && a.sav > a.wage * 10 && Math.random() < .2) {
+        const sp = r2(a.sav * (.3 + Math.random() * .2));
+        a.sav = r2(a.sav - sp);
+        p.joy = Math.min(100, p.joy + 8);
+        G.coins += Math.round(sp * .1);
+        bankLog(p, 'Treated themselves', -sp);
+        if (!readOnly && !saveLocked && sp > 0) {
+          trackEvent('resident_purchase', p, { source: 'discretionary', item: null, quantity: null, amount: sp });
+        }
+      }
     }
     // loan applications: pigs with a job and no loan sometimes ask for one
     const want = Math.max(.2, Math.min(1.5, 1.7 - K.rate.loan / 10)); let asked = 0;
@@ -1285,8 +1294,8 @@ const PigHospital = window.PigHospital || null;
     G = newTown();
   }
   var tracking = null;
-  function trackEvent(kind, pig, data = {}, building = null) {
-    if (tracking && !readOnly) { try { tracking.record(kind, pig, data, building); } catch (e) { tracking.fail(e); console.error('Gameplay tracking:', e); } }
+  function trackEvent(kind, pig, data = {}, building = null, eventId = null) {
+    if (tracking && !readOnly) { try { tracking.record(kind, pig, data, building, eventId); } catch (e) { tracking.fail(e); console.error('Gameplay tracking:', e); } }
   }
   function trackCheckpoint() {
     if (tracking && !readOnly) { try { tracking.checkpoint(); } catch (e) { tracking.fail(e); console.error('Gameplay tracking:', e); } }
@@ -1473,8 +1482,18 @@ const PigHospital = window.PigHospital || null;
     const event = activeArtEvent();
     if (auctionPrice === undefined && event?.lot === work.id && !event.closed) return false;
     artIndexValid = false;
-    return PigArts.buy(work, customer, artWallet(customer), artWallet(work.owner), artAt(b), dayNum(),
+    const bought = PigArts.buy(work, customer, artWallet(customer), artWallet(work.owner), artAt(b), dayNum(),
       auctionPrice === undefined ? null : arts().charity, auctionPrice);
+    if (bought && !readOnly && !saveLocked && typeof customer === 'number') {
+      const buyer = G.pigs.find(p => p.id === customer);
+      const amount = work.history.at(-1).price;
+      if (buyer && amount > 0) {
+        trackEvent('resident_purchase', buyer, {
+          source: 'art_gallery', item: work.title, quantity: 1, amount, building_name: lvName(b)
+        }, b);
+      }
+    }
+    return bought;
   }
   function artReady(p) { return !lifeControls(p) && !p.state && !p.trip && ['home', 'city'].includes(pigMap(p)) && p.health > 60 && p.food > 35 && p.water > 35; }
   function artTick() {
@@ -2344,6 +2363,7 @@ const PigHospital = window.PigHospital || null;
     const visitor = selectedGuest?.id === selected ? selectedGuest : null;
     const p = visitor ? { name: visitor.guest.name, skin: visitor.skin, id: visitor.id } : G.pigs.find(q => q.id === selected);
     $('pigDismiss').hidden = !p;
+    $('pigActivity').hidden = !p?.trackingId || !!visitor || readOnly || !tracking?.pigActivity;
     $('pigPanel').classList.toggle('profile-open', !!p);
     $('pigEmpty').hidden = !!p; $('pigInfo').hidden = !p;
     if (!p) return;
@@ -2401,6 +2421,11 @@ const PigHospital = window.PigHospital || null;
     $('petBtn').disabled = p.petCd > 0; $('treatBtn').disabled = G.veg < 1;
     renderJobSel(p);
   }
+  $('pigActivity').addEventListener('click', () => {
+    if ($('pigActivity').hidden || readOnly || selectedGuest?.id === selected) return;
+    const pig = G.pigs.find(p => p.id === selected);
+    if (pig?.trackingId) PigActivityUI.open(pig.name, () => tracking.pigActivity(pig.trackingId));
+  });
   let jobSig = '';
   function renderJobSel(p) {
     const sel = $('jobSel');
@@ -3009,6 +3034,7 @@ const PigHospital = window.PigHospital || null;
     const town = typeof raw === 'string' ? JSON.parse(raw) : raw;
     if (!validTown(town)) throw Error('This shared city is not valid.');
     if (schemaOf(town) > SAVE_SCHEMA) throw Error('This city needs a newer version of Pig City.');
+    PigActivityUI.close();
     readOnly = true; saveLocked = true; paused = true;
     G = PigSimulation.migrate(JSON.parse(JSON.stringify(town)));
     nextId = Math.max(0, ...G.pigs.map(p => p.id)) + 1;
@@ -10501,12 +10527,20 @@ const PigHospital = window.PigHospital || null;
     rc.v = roadVer; rc.list = list; return list;
   }
   const DIRS4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-  // ---------- emergency calls (never saved): now and then something happens at a building, and the staffed station's
-  // vehicle drives there with its lights going. The pig gets out, sorts it out, and the town pays a small reward. ----------
+  // ---------- emergency calls: vehicles and active routes live in memory; terminal outcomes go to gameplay history. ----------
   const calls = { home: [], city: [] }, callT = { police: 18, fire: 32 };
   const CALLS = {
-    fire: [{ e: '🔥', s: 'Smoke at', r: 'put out the fire at', fire: true }, { e: '🍳', s: 'A burnt hay pie at', r: 'put out the kitchen fire at', fire: true }, { e: '🐱', s: 'A cat is stuck on the roof of', r: 'rescued the cat from the roof of' }],
-    police: [{ e: '🥕', s: 'A carrot thief at', r: 'chased off the carrot thief at' }, { e: '🐹', s: 'A lost piglet near', r: 'walked the lost piglet home from' }, { e: '📢', s: 'A noise complaint at', r: 'settled the noise complaint at' }, { e: '🛒', s: 'A runaway shopping cart at', r: 'caught the runaway cart at' }]
+    fire: [
+      { code: 'building_fire', e: '🔥', s: 'Smoke at', r: 'put out the fire at', fire: true },
+      { code: 'kitchen_fire', e: '🍳', s: 'A burnt hay pie at', r: 'put out the kitchen fire at', fire: true },
+      { code: 'cat_rescue', e: '🐱', s: 'A cat is stuck on the roof of', r: 'rescued the cat from the roof of' }
+    ],
+    police: [
+      { code: 'carrot_theft', e: '🥕', s: 'A carrot thief at', r: 'chased off the carrot thief at' },
+      { code: 'lost_piglet', e: '🐹', s: 'A lost piglet near', r: 'walked the lost piglet home from' },
+      { code: 'noise_complaint', e: '📢', s: 'A noise complaint at', r: 'settled the noise complaint at' },
+      { code: 'runaway_cart', e: '🛒', s: 'A runaway shopping cart at', r: 'caught the runaway cart at' }
+    ]
   };
   // shortest way along the roads from one tile to the road tile nearest a building
   function callRoute(m, sx, sy, b) {
@@ -10530,15 +10564,38 @@ const PigHospital = window.PigHospital || null;
     const hx = Math.floor(car.cx / T), hy = Math.floor(car.cy / T); let b = null, route = null;
     for (let i = 0; i < 6 && !route; i++) { b = pick(pool); route = callRoute(m, hx, hy, b); if (route && route.length < 3) route = null; }
     if (!route) return;
-    const sc = pick(CALLS[kind]), dr = G.pigs.find(q => q.id === car.driver), call = { kind, b, sc, state: 'enroute', t: 80, car, who: dr ? dr.name : 'The crew' };
+    const sc = pick(CALLS[kind]);
+    const driver = G.pigs.find(p => p.id === car.driver);
+    const responder = driver && jobOf(driver)?.type === kind && (driver.job.map || 'home') === m
+      ? driver : pick(workersAt(st));
+    car.driver = responder.id;
+    const call = {
+      id: crypto.randomUUID(), kind, b, sc, state: 'enroute', t: 80, car,
+      responder, who: responder.name
+    };
     const [nx, ny] = route[1].split(',').map(Number);
     car.cx = (hx + .5) * T; car.cy = (hy + .5) * T; car.dx = nx - hx; car.dy = ny - hy; car.tile = route[0]; car.route = route; car.call = call; car.gone = false; car.life = 999; car.max = kind === 'fire' ? 58 : 66;
     calls[m].push(call); toast(`${sc.e} ${sc.s} ${lvName(b)}! ${call.who} is on the way.`); sfx('tap');
   }
   function endCall(m, call, ok) {
+    const index = calls[m].indexOf(call);
+    if (index < 0) return;
+    calls[m].splice(index, 1);
     const car = call.car; if (car) { car.call = null; car.route = null; car.parked = false; car.life = 60 + Math.random() * 40; car.max = call.kind === 'fire' ? 34 : 40; }
-    calls[m].splice(calls[m].indexOf(call), 1);
-    if (ok) { const pay = call.kind === 'fire' ? 10 : 6; G.coins += pay; toast(`${call.kind === 'fire' ? '🚒' : '🚓'} ${call.who} ${call.sc.r} ${lvName(call.b)}. +${pay} 🪙`); sfx('goal'); for (const p of G.pigs) p.joy = Math.min(100, p.joy + 1); }
+    const pay = ok ? (call.kind === 'fire' ? 10 : 6) : 0;
+    const buildingName = lvName(call.b);
+    if (ok) {
+      G.coins += pay;
+      toast(`${call.kind === 'fire' ? '🚒' : '🚓'} ${call.who} ${call.sc.r} ${buildingName}. +${pay} 🪙`);
+      sfx('goal');
+      for (const p of G.pigs) p.joy = Math.min(100, p.joy + 1);
+    }
+    if (!readOnly && !saveLocked) {
+      trackEvent('emergency_response', call.responder, {
+        service: call.kind, scenario: call.sc.code, outcome: ok ? 'resolved' : 'unresolved',
+        map: m, building_name: buildingName, reward_coins: pay
+      }, call.b, call.id);
+    }
   }
   function callsTick(m, dt, list, tiles, night) {
     for (const call of calls[m].slice()) {
@@ -12795,7 +12852,7 @@ const PigHospital = window.PigHospital || null;
     lifeState: () => life ? { x: street.x, y: street.y, map: street.m, inside: view === 'inside' && insideB?.type,
       room: life.room && { ...life.room }, pig: life.pig.id } : null,
     stepLife(dt) { streetTick(dt); if (life) { lifeTick(dt, dt); renderLife(); } },
-    themeMusic, artTick, artAt, artWallet, artBuy, openArts, enterRoom, planVacationIsland, vacationSiteOK, vacationCost, buildVacationIsland, planCloverCoast, cloverCoastSiteOK, cloverCoastCost, buildCloverCoast, planSqueakville, squeakvilleCost, buildSqueakville, residents, hire, parkSpot, roadRoute, goIsland, VacationIsland, CloverCoast, characterOf, buildingCharacter, districtProfile, activitySpots, actWeight, busyness, walkerLook, cityPlan, growTown, drawSprite, isoBuilding, markGround, renderHoods, lockSave() { saveLocked = true; }, pause(value = true) { paused = value; }, simulation, productionTick, useTown, get saveProblem() { return saveProblem; }, get streetState() { return street ? { map: street.m, x: street.x, y: street.y, facing: street.face } : null; }, selectPig(id) { selected = id; renderPig(); }, B, DISTRICTS, setView, cams, cam, iso, T, save, crowds, presetLayout, checkLayout, sprites, kinds, chunkBuildings, districtStep, districtNear, draw, startStreet, stopStreet, streetTick, goInside, setBuilder, growCity,
+    themeMusic, artTick, artAt, artWallet, artBuy, openArts, enterRoom, planVacationIsland, vacationSiteOK, vacationCost, buildVacationIsland, planCloverCoast, cloverCoastSiteOK, cloverCoastCost, buildCloverCoast, planSqueakville, squeakvilleCost, buildSqueakville, residents, hire, parkSpot, roadRoute, goIsland, VacationIsland, CloverCoast, characterOf, buildingCharacter, districtProfile, activitySpots, actWeight, busyness, walkerLook, cityPlan, growTown, drawSprite, isoBuilding, markGround, renderHoods, lockSave() { saveLocked = true; }, pause(value = true) { paused = value; }, simulation, productionTick, useTown, get saveProblem() { return saveProblem; }, get streetState() { return street ? { map: street.m, x: street.x, y: street.y, facing: street.face } : null; }, selectPig(id) { selected = id; renderPig(true); }, B, DISTRICTS, setView, cams, cam, iso, T, save, crowds, presetLayout, checkLayout, sprites, kinds, chunkBuildings, districtStep, districtNear, draw, startStreet, stopStreet, streetTick, goInside, setBuilder, growCity,
     boxClearPlan, boxClear, pruneTodayEarnings, rotateBuilding, canRotate,
     setHover(x, y) { hover = { x, y }; }, setTool(t) { tool = t; }, place(key) { placeDistrict(key); }, select(b) { selBld = b; renderBld(); },
     hoods: m => hoodsOf(m), at: (m, x, y) => listOf(m).find(b => covers(b, x, y)), walk: (m, h) => walkGrid(m, h), DECOR, sz, toScr: (tx, ty) => { const r = canvas.getBoundingClientRect(), p = isoToScr(iso(tx * T, ty * T)); return { x: p.x + r.left, y: p.y + r.top }; }, tick: (dt, n = 1) => { for (let i = 0; i < n; i++) simulation.advance(dt, 1, false, tick); }

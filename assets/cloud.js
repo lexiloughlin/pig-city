@@ -90,7 +90,7 @@
     if (!linked() || leaving) throw new Error('Sign in and link a cloud town before using SQL Chat.');
     const body = { question: question.trim(), mode: 'sql', townId: link.town };
     if (report !== undefined) body.report = report;
-    else if (context && typeof context === 'object' && !Array.isArray(context)) body.context = context;
+    if (context && typeof context === 'object' && !Array.isArray(context)) body.context = context;
     const result = await invokeAssistant(body, scopeVersion);
     if (scopeVersion !== assistantScopeVersion) throw new Error('Your cloud town changed. Run the report again for your current town.');
     if (report !== undefined && result.report !== report) throw new Error('The requested report was unavailable. Try asking a question instead.');
@@ -172,6 +172,7 @@
     try {
       if (!(await T.askYes(`Signed in as ${user.email}. Your town saves to the cloud every 30 seconds. Sign out?`, 'Sign out')) || user?.id !== owner) return;
       await push();
+      if (user?.id === owner) await T.tracking?.sync();
       if (user?.id !== owner) return;
       const { error } = await sb.auth.signOut();
       if (error) throw error;

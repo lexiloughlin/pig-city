@@ -106,9 +106,29 @@ Append-only client-reported observations and actions. `game_day` is the game-clo
 
 **Keys and constraints.** `CHECK ((jsonb_typeof(data) = 'object'::text))`, `CHECK (((length(event_id) >= 1) AND (length(event_id) <= 240)))`, `CHECK ((game_day >= 1))`, `CHECK (((game_time >= (0)::double precision) AND (game_time < ('1000000000000000'::numeric)::double precision)))`, `CHECK (((length(kind) >= 1) AND (length(kind) <= 60)))`, `CHECK ((pg_column_size(payload) <= 100000))`, `FOREIGN KEY (player_id, town_id) REFERENCES gameplay_towns(player_id, town_id) ON DELETE CASCADE`, `PRIMARY KEY (player_id, event_id)`.
 
-**Indexes.** `gameplay_events_entity`, `gameplay_events_pkey`, `gameplay_events_town_day`.
+**Indexes.** `gameplay_events_entity`, `gameplay_events_pkey`, `gameplay_events_town_day`, and the partial `gameplay_events_pig_activity_idx` on `(player_id, town_id, entity_id, game_time DESC, occurred_at DESC, event_id DESC)` for the resident activity event kinds with a non-null entity ID.
 
 **Access policies.** INSERT for authenticated, SELECT for authenticated under the ownership rules above.
+
+### `gameplay_pig_activity`
+
+Owner-scoped reporting view over `gameplay_events` for a resident's emergency responses and personally attributable spending. The source is gameplay telemetry. Accepted town checkpoints and financial balances have their own write paths. The view stores no rows and needs no backfill job. Qualifying existing bakery events are visible. The view and its source index are deployed on staging and production. [Resident activity migration](supabase/migrations/20261208201135_gameplay_pig_activity.sql).
+
+| Columns | SQL type | Presence and meaning |
+| --- | --- | --- |
+| `player_id`, `town_id` | `uuid` | Always present. Auth owner and tracking town identifier from the source event. The tracking town can differ from `towns.id`. |
+| `pig_id`, `event_id` | `text` | Always present and UUID-formatted. Resident tracking identity and immutable action identity. |
+| `game_day`, `game_time`, `occurred_at` | `integer`, `double precision`, `timestamptz` | Source game day, simulation time and client wall time. The event's server ingestion time remains in `gameplay_events.received_at`. |
+| `activity` | `text` | `emergency_response` or `purchase`. |
+| `service`, `scenario`, `outcome` | `text` | Present for an emergency response. The service and incident describe what the pig responded to. Outcomes are `resolved` or `unresolved`. |
+| `map`, `building_id`, `building_type`, `building_name` | `text`, `uuid`, `text`, `text` | Response map and building UUID/type are required. Purchase location is optional. Building name is an optional label captured at the time. |
+| `reward_coins` | `numeric` | Town reward for a resolved response. Zero for an unresolved response. Null for a purchase. |
+| `purchase_source`, `item` | `text` | Purchases come from `bakery`, `art_gallery`, or `discretionary`. The discretionary source has no recorded item. |
+| `quantity`, `amount` | `bigint`, `numeric` | Positive spending amount for a purchase. Quantity is 1 for itemized purchases and null for discretionary spending. |
+
+**Identity and retention.** The source keys are `(player_id, event_id)` and `(player_id, town_id)`. A resident or building leaving the current checkpoint does not delete observed activity. Rows follow the source event's retention and can survive checkpoint restores. No older police calls, fire responses or shopping entries are reconstructed from aggregates or anonymous customer receipts.
+
+**Access and validation.** `security_invoker` applies source owner RLS. SELECT is granted to `authenticated`. Public and anonymous access and direct view writes are revoked. The view validates UUID shape, scenario/service combinations, outcome and reward, purchase sources and item details, and safely bounded numeric amounts. Unknown offender identity is outside the response record. [Deployment and rollback history](DATABASE_MIGRATION_HISTORY.md#resident-lifetime-activity).
 
 ### `city_shares`
 
@@ -571,7 +591,7 @@ Full design and rules: [docs/MAIN_PIG.md](docs/MAIN_PIG.md).
 
 Relationships in words: a player has at most one active Main Pig. A character has exactly one appearance, many interests, many owned items and at most one equipped item per slot. A character can be a member of many of its player's towns, and in each town it is represented by exactly one citizen.
 
-## City needs (migration 20261204010000, not yet deployed)
+## City needs (migration 20261207030222, production registry previously confirmed)
 
 | Object | Purpose | Key | Important columns and constraints |
 |---|---|---|---|
@@ -588,7 +608,8 @@ Save field: `G.needs = { v, status: { need_key: 'met' | 'unmet' | 'off' } }` hol
 | `commodity_products` | Tradable goods | `product_key` | `name`, `unit`, `hay_units` (hay = 1, hay_bale = 2) |
 | `production_recipes` | What a building makes from what | (`recipe_key`, `recipe_version`) | `building_type`, input and output product and quantity, `station_kind` that starts it, `finishing_station_kind` |
 | `building_level_configs` | What each upgrade level gives | (`building_type`, `level`, `config_version`) | `level_name`, `worker_slots`, `raw_capacity`, `product_capacity`, `batch_seconds`, `max_units_per_sale`, `stations` (JSON object of station counts) |
-| `furniture_definitions` | Building-specific furniture | `furniture_key` | `name`, `building_type` (null = any room), `asset_path`, `width_tiles`, `cost_coins`, `coziness` |
+| `furniture_definitions` | Shared catalog, including building-specific furniture | `furniture_key` | Existing `display_name`, `category`, `placement_layer`, `tile_width`, `tile_depth`, `price_coins`, `comfort`, `created_at`, `interaction_kind`, `prize_key`, plus nullable `building_type` (null = unrestricted). Readable by anon and authenticated, no client writes. |
+| `furniture_artwork` | Versioned shared artwork including mill and post sprites | (`furniture_key`, `variant_key`, `revision`) | FK to definitions, `sprite_path`, `render_width`, `max_height`, `anchor_x`, `anchor_y`, `created_at`. Existing read-only RLS. |
 | `furniture_interactions` | What a piece is used for | (`furniture_key`, `station_kind`) | `activity`, `capacity`, `adds_station` |
 | `gameplay_mill_batches` (view) | One row per batch | — | building, batch id, station, started/completed game time, raw used, bales made |
 | `gameplay_mill_transactions` (view) | Mill money movements | — | `entry_type` capital/expense/revenue/transfer_to_town/closing, buyer, quantity, unit price, amount |

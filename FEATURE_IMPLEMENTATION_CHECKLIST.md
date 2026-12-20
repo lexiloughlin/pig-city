@@ -16,6 +16,20 @@ Work through these gates in order. Link evidence from the feature change, and re
 
 **Release gate.** A feature with missing required persistence, security, history, restore, or validation remains incomplete. State whether checks ran locally, in staging, or in production. Do not claim remote deployment or cross-device verification from a local test.
 
+## Resident lifetime activity
+
+| Gate | Evidence |
+| --- | --- |
+| A. Design | The pig profile shows recorded police and fire responses, actual fires put out, and identifiable spending. Calls store service, scenario, outcome, map, affected building and reward. Personal purchases store source, amount and available item and merchant details. Vehicle routes and in-progress calls are runtime-only. The theft scenario identifies the responding pig. |
+| B. Inspect | Reuses `gameplay_events`, the existing owner-scoped ingestion RPC, and saved tracking UUIDs. Cloud checkpoint IDs and game-local numeric IDs are separate. Legacy guest receipts and mixed expenses cannot establish personal purchases. |
+| C. Model | [Typed invoker view and partial index](DATA_DICTIONARY.md#gameplay_pig_activity) follow the existing owner/town FK and event PK. Source events carry the actor, action ID, simulation day/time and wall time. RLS and explicit grants scope the read path. |
+| D. Migrate | [Versioned additive SQL](supabase/migrations/20261208201135_gameplay_pig_activity.sql) preserves old saves and events. PGlite full-chain replay verifies reads of existing qualifying activity. The migration is deployed and verified in staging and production. [Deployment and rollback history](DATABASE_MIGRATION_HISTORY.md#resident-lifetime-activity). |
+| E. Backend | The local journal commits to IndexedDB or SQLite. Resident activity schedules a debounced upload through `ingest_gameplay`. Sign-out waits for a pending sync. Cloud reads filter on the owner, tracking town and resident. Session changes discard in-flight remote results. Local and cloud duplicates merge by event ID. |
+| F. Frontend | A resident's Lifetime Activity dialog shows service filters, recorded lifetime totals and latest activity on demand. The game loop has no activity-read queries. |
+| G. History | Terminal responses, successful purchases and discretionary spending are append-only observations. Existing financial writers still settle the unchanged reward, wallet and inventory effects. View and local code exclude anonymous customer payments and count each identified bakery purchase once. |
+| H. Verify | Recorder tests cover local and cloud merge, retries, account changes and failure fallback. SQLite tests cover persistence across reopen. [Electron regression](scripts/test-resident-gameplay-history-browser.cjs) covers named police, fire, gallery and bank activity, local reload, a fresh profile reopening a cloud checkpoint using a mock Supabase client, and clearing cloud rows on sign-out. Staging and production passed catalog, ingestion retry, reopened-checkpoint lookup and isolation checks with rollback-only fixtures. The December 19 restoration reran the tracking aggregate suite and the full Electron resident-history regression successfully. A read-only production inspection reconfirmed the registered migration and invoker view grants. No real player sign-in was used. |
+| I. Document | [Coverage](DATABASE_COVERAGE_AUDIT.md), [architecture](MASTER_DATABASE_ARCHITECTURE.md), [ERD](MASTER_ERD.md), [dictionary](DATA_DICTIONARY.md#gameplay_pig_activity), [dependencies](FEATURE_DEPENDENCIES.md), [economy](ECONOMY_CONFIGURATION.md), [owner queries](DATABASE_QUERIES.sql) and [rollout](DATABASE_MIGRATION_HISTORY.md#resident-lifetime-activity). |
+
 ## Clover Coast evidence (checked-in feature)
 
 | Gate | Evidence |

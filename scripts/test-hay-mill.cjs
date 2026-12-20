@@ -146,9 +146,15 @@ async function migration() {
     assert.equal(recipe.input_quantity, M.RECIPE.inputQty); assert.equal(recipe.output_quantity, M.RECIPE.outputQty);
     const interactions = await run("select furniture_key, station_kind from public.furniture_interactions where adds_station and furniture_key like 'mill-%'");
     assert.deepEqual(Object.fromEntries(interactions.map(r => [r.furniture_key, r.station_kind])), { ...M.FUNCTIONAL });
-    const defs = await run("select furniture_key, asset_path from public.furniture_definitions where building_type = 'haymill'");
+    const defs = await run("select d.furniture_key, a.sprite_path from public.furniture_definitions d join public.furniture_artwork a using (furniture_key) where d.building_type = 'haymill' and a.variant_key = 'default' and a.revision = 1");
     assert.equal(defs.length, 12);
-    for (const d of defs) assert.ok(fs.existsSync(path.join(__dirname, '..', d.asset_path)), d.asset_path);
+    const [legacy] = await run("select furniture_key, display_name, tile_width, price_coins, building_type from public.furniture_definitions where furniture_key = 'couch'");
+    assert.deepEqual(legacy, { furniture_key: 'couch', display_name: 'Couch', tile_width: 2, price_coins: 25, building_type: null });
+    const postal = await run("select d.furniture_key, a.sprite_path from public.furniture_definitions d join public.furniture_artwork a using (furniture_key) where d.building_type = 'post' and a.variant_key = 'default' and a.revision = 1");
+    assert.equal(postal.length, 12);
+    for (const d of postal) assert.ok(fs.existsSync(path.join(__dirname, '..', d.sprite_path)), d.sprite_path);
+    await assert.rejects(run("update public.furniture_definitions set price_coins = 0 where furniture_key = 'couch'"));
+    for (const d of defs) assert.ok(fs.existsSync(path.join(__dirname, '..', d.sprite_path)), d.sprite_path);
     await assert.rejects(run("insert into public.commodity_products values ('x_y', 'X', 'u', 1)"));
 
     await role('authenticated', alice);

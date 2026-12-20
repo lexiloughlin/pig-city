@@ -277,8 +277,8 @@
     else reports.open = false;
     try {
       const sqlArgs = [text];
-      if (reportButton) sqlArgs.push(reportButton.dataset.report);
-      else if (sqlContext) sqlArgs.push(undefined, sqlContext);
+      if (sqlContext) sqlArgs.push(reportButton?.dataset.report, sqlContext);
+      else if (reportButton) sqlArgs.push(reportButton.dataset.report);
       const response = sqlMode
         ? await town.askSqlAssistant(...sqlArgs)
         : await town.askAssistant(text, includeTown.checked, history.map(message => ({...message})));
@@ -287,7 +287,7 @@
       if (sqlMode) {
         addSqlResponse(response);
         const context = response.context;
-        sqlContext = context && typeof context === 'object' && !Array.isArray(context) ? context : null;
+        if (context && typeof context === 'object' && !Array.isArray(context)) sqlContext = context;
       } else {
         addMessage('assistant', response.answer, Array.isArray(response.sources) ? response.sources : [], response);
         history.push({role: 'user', content: text}, {role: 'assistant', content: response.answer});
@@ -295,7 +295,6 @@
       }
     } catch (error) {
       if (activeRequest !== request) return;
-      if (sqlMode) sqlContext = null;
       status.textContent = '';
       addMessage('assistant', error && error.message ? error.message : 'The chat couldn’t load a reply. Try again.');
     } finally {

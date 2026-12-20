@@ -6,9 +6,15 @@ The development game now records real gameplay without requiring an account or a
 
 - **Mac:** `Gameplay/gameplay.sqlite` under the app's own Application Support/user-data folder. The exact location depends on whether the development or installed app is running. The `events` table contains the full immutable JSON payload and indexed event fields. `gameplay_earnings` and `gameplay_pig_snapshots` are local SQL views.
 - **Browser:** the `pigcity-gameplay` IndexedDB database. It retains records after closing the page. Clearing browser/site storage also removes local saves and unsynced tracking history; export before doing that.
-- **Supabase:** `gameplay_towns` and `gameplay_events`. Reporting views are `gameplay_daily`, `gameplay_pig_snapshots`, and `gameplay_latest_pigs`. Existing `towns`, `town_versions`, `player_games`, and legacy pig tables are preserved. The three new timestamped migrations in `supabase/migrations/` have already been applied to the configured project. Earlier migration files are historical source; the older schema was originally installed manually, so do not blindly replay them over the live database.
+- **Supabase:** `gameplay_towns` and `gameplay_events`. Reporting includes `gameplay_daily`, `gameplay_pig_snapshots`, `gameplay_latest_pigs` and `gameplay_pig_activity`. See [migration history](../DATABASE_MIGRATION_HISTORY.md) for deployment evidence. Existing `towns`, `town_versions`, `player_games`, and legacy pig tables are preserved.
 
-**Export gameplay data** downloads the complete locally recorded history for the current town as JSON. It is separate from **Export town**, which exports the playable save. **Import gameplay data** merges a history file into its matching town, skipping existing event IDs. To transfer a save and its history to another device, import the town save first, then the gameplay history. The save retains the tracking IDs.
+**Export gameplay data** downloads the complete locally recorded history for the current town as JSON. **Export town** exports the playable save, including the tracking IDs. For an offline transfer, import the town save first, then use **Import gameplay data** to merge the matching history file by event ID.
+
+## Lifetime Activity on a pig's profile
+
+Select a resident and choose **Lifetime Activity** to see police responses, fires and rescues, and recorded shopping totals. Carrot theft is a police call attributed to the responding pig. Fires put out count resolved building and kitchen fires. Shopping includes identified personal bakery checkout, paid artwork purchases and observed discretionary spending. The log starts when the activity was first recorded.
+
+After signing in and linking the town to Cloud save, recorded activity uploads in the background. When you reopen that town with the same account, the profile combines synced history with activity on the device and counts each event once. Offline, the profile shows device history. Town checkpoints and lifetime activity sync separately. Reopening an older checkpoint retains the activity already recorded for its tracking identities.
 
 ## What is recorded
 
@@ -16,6 +22,7 @@ The development game now records real gameplay without requiring an account or a
 - Actual new pigs, births and parent IDs, pig departures, rename/job/home/health-status changes, building additions/removals/moves/upgrades.
 - Petting, treats, automatic feeding/watering, sitter care and park snacks.
 - Wage payments, including park wages and legitimate zero amounts, plus customer payments at shops.
+- Terminal police and fire response outcomes, including the responding resident when known, and identifiable personal shopping and discretionary spending.
 - One first-observed snapshot per pig and town per game day, and a pig-state observation at each session start. A game day is 240 simulation seconds; pig `age_game_seconds` is explicitly not calendar days. Snapshot happiness comes from the game's `joy`, and numeric health is retained separately from the derived health-status label.
 
 Wages are payment events at the game's existing pay intervals, not invented work-shift durations. Pig state and building changes are reconciled at saves (normally every five real seconds) and at births, hiring and day boundaries; they are not a per-frame movement trace. Daily snapshots are the first observation in that day, not end-of-day totals. Historical events from before this update cannot be reconstructed. No fabricated efficiency score or guessed lifetime earnings is stored.
@@ -68,5 +75,6 @@ Normal signed-in clients see only their own records. The Supabase SQL editor run
 - `npm run test:tracking`: real SQLite reopen/integrity, transaction rollback, duplicate retries, stable snapshots, zero values, account ownership, sync status, failed cloud restore, network allowlist, desktop link/code parsing and pig-need timing.
 - `npm run test:tracking:browser`: actual IndexedDB, gameplay buttons, legacy cloud identity migration, offline persistence, crash-journal recovery, duplicate imports/snapshots and a simulated lost cloud acknowledgment/account switch.
 - `npm run test:tracking:desktop`: real app protocol and preload bridge, a pre-update save fixture and exact migration backup, actual SQLite persistence, reload identities, integrity checks and a read-only HTTPS connection to Supabase.
+- [Resident history browser regression](../scripts/test-resident-gameplay-history-browser.cjs): records named police, fire, gallery and bank activity through gameplay, reopens it on the device and in a fresh Electron profile using a mock Supabase client, and clears cloud rows on sign-out.
 - Live Supabase transactional tests cover ingestion, retries, stable snapshots, zero values, collision rollback, account isolation and anonymous denial. Test records are rolled back.
 - Existing camera, builder, interior, park, save/reload and building-rendering checks continue to run. No real player save or login session is used in automated tests. The final sign-in step requires the player to use their own email.

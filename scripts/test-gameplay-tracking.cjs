@@ -83,6 +83,7 @@ async function pigActivity(tracker, state) {
   const switched = await tracker.pigActivity(pig.trackingId);
   assert.equal(switched.cloudAvailable, false);
   assert.equal(switched.rows.length, 3);
+  tracker.connect(null);
 }
 
 async function main(){
@@ -98,7 +99,8 @@ async function main(){
   const storage=new MemoryStorage();
   const tracker=new Recorder({store,storage,getState:()=>state});
   tracker.ensure(state);
-  tracker.connect(()=>({userId:'test-user',canSync:true,client:{async rpc(name,args){assert.equal(name,'ingest_gameplay');return {data:{accepted:args.p_events.map(event=>event.id)},error:null};}}}));
+  const client = {async rpc(name,args){assert.equal(name,'ingest_gameplay');return {data:{accepted:args.p_events.map(event=>event.id)},error:null};}};
+  tracker.connect(()=>({userId:'test-user',canSync:true,client}));
 
   tracker.record('session_started',null,{platform:'test'});
   let status=await tracker.status();
@@ -126,7 +128,8 @@ async function main(){
   assert.equal(offlineStatus.pending,1);
 
   tracker.record('care',null,{action:'pet'});
-  tracker.connect(()=>({userId:'test-user',canSync:true,client:{async rpc(){return {data:{accepted:[]},error:null};}}}));
+  const incomplete = {async rpc(){return {data:{accepted:[]},error:null};}};
+  tracker.connect(()=>({userId:'test-user',canSync:true,client:incomplete}));
   await tracker.sync();
   status=await tracker.status();
   assert.equal(status.pending,1);
@@ -136,7 +139,7 @@ async function main(){
   const corruptStorage=new MemoryStorage();
   corruptStorage.setItem('pigcity-gameplay-event/broken','{');
   const corrupt=new Recorder({store,storage:corruptStorage,getState:()=>state});
-  corrupt.connect(()=>({userId:'test-user',canSync:true,client:{async rpc(name,args){return {data:{accepted:args.p_events.map(event=>event.id)},error:null};}}}));
+  corrupt.connect(()=>({userId:'test-user',canSync:true,client}));
   await corrupt.sync();
   assert.match((await corrupt.status()).error,/journal entry could not be read/);
   await pigActivity(tracker, state);
