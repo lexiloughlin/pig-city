@@ -255,6 +255,18 @@ select game_day, lessons, pupils, bus_trips, avg_points_gained, avg_teachers, gr
 -- Pig school: pupils who learned the most.
 select pig_id, sum(points_gained) as points_gained, count(*) as lessons from public.v_school_days group by pig_id order by points_gained desc limit 5;
 
+-- Founder account and selection history under owner RLS.
+select character_id, previous_preset_code, preset_code, changed_at
+from public.character_preset_history order by changed_at desc;
+-- Current accepted cottage and management relationships (cloud town UUID).
+select * from public.town_founder_homes order by town_id, building_id;
+select * from public.town_founder_managed_businesses order by town_id, building_tracking_id;
+-- Observed activities in the telemetry town namespace.
+select town_id, kind, count(*) as observed_events
+from public.gameplay_founder_home_history group by town_id, kind;
+select town_id, productivity_mode, kind, count(*) as observed_events
+from public.gameplay_founder_management_history group by town_id, productivity_mode, kind;
+
 -- SQL Chat uses the same accepted checkpoint projections through a narrow RPC.
 -- It is checked in but not deployed. Replace the town UUID with an owned town;
 -- the RPC enforces its fixed report catalog and 25-row maximum.

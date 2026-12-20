@@ -4,7 +4,7 @@
   'use strict';
   const WHITE = '#fbf6ee';
   const LEXI_PRESET_CODE = 'lexi_founder_v1';
-  // Shared reference data from 20261220054531_lexi_founder_preset.sql. User profile edits are saved separately.
+  // Shared reference data from 20261220055946_lexi_founder_preset.sql. User profile edits are saved separately.
   const LEXI_PRESET = Object.freeze({
     code: LEXI_PRESET_CODE, definition_version: 1, display_name: 'Lexi Loughlin',
     role_title: 'Founder & Mayor of Pig City', favorite_color_name: 'Ballet slipper pink',

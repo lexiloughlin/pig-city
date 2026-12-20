@@ -8,7 +8,8 @@ const path = require('node:path');
 const { PGlite } = require(process.env.PIGCITY_PGLITE || '@electric-sql/pglite');
 
 const target = new Set(['20261220052338', '20261220052346', '20261220052356']);
-const otherPending = new Set(['20261220052404', '20261220053818', '20261208110000']);
+const baselineEnd = '20261208201135';
+const otherPending = new Set(['20261208110000']);
 const alice = '10000000-0000-0000-0000-000000000001';
 const bob = '10000000-0000-0000-0000-000000000002';
 const town = '20000000-0000-0000-0000-000000000001';
@@ -55,7 +56,10 @@ async function main() {
     const dir = path.join(__dirname, '../supabase/migrations');
     const files = fs.readdirSync(dir).filter(file => file.endsWith('.sql')).sort();
     const apply = file => db.exec(fs.readFileSync(path.join(dir, file), 'utf8'));
-    for (const file of files) if (!target.has(file.slice(0, 14)) && !otherPending.has(file.slice(0, 14))) await apply(file);
+    for (const file of files) {
+      const version = file.slice(0, 14);
+      if (version <= baselineEnd && !otherPending.has(version)) await apply(file);
+    }
     await run('insert into auth.users (id) values ($1), ($2)', [alice, bob]);
     await role('authenticated', alice);
     const old = event('care', { action: 'pet' });

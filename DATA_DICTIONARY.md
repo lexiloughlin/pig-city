@@ -602,7 +602,7 @@ Full design and rules: [docs/MAIN_PIG.md](docs/MAIN_PIG.md).
 
 Relationships in words: a player has at most one active Main Pig. A character has exactly one appearance, many interests, many owned items and at most one equipped item per slot. A character can be a member of many of its player's towns, and in each town it is represented by exactly one citizen.
 
-### Lexi founder preset (migration 20261220054531)
+### Lexi founder preset (migration 20261220055946)
 
 | Object | Purpose | Key | Columns, relationships and constraints |
 |---|---|---|---|
@@ -691,7 +691,7 @@ Save fields: `b.mill = { version, cash, raw, bales, nextBatch, batches[{id, trac
 
 Save fields: `G.postV1 = { version, nextId, items[{id, trackingId?, transitionIndex?, feeSettled?, kind, from{type,id,name}, to{type,id,name}, text, gift{item,qty}|null, fee, day, created, status, statusAt, office, carrier, read, ready?, sortedAt?}] }` (finished items beyond the newest 300 are trimmed; unread player mail is kept); `b.post = { version, cash, revenue, accepted, sorted, delivered, returned, collected, sortBudget }` on each post office; `p.mailRun = { office, ids, i }` on a carrier out on a round. New mail carries immutable UUID `trackingId`; each status action also carries the persisted `transitionIndex`. Numeric IDs remain usable within the checkpoint; legacy items without UUID/index retain the numeric fallback. New recipient/sender pig references use saved tracking UUIDs; prior numeric references remain readable within their original save. A requeued item keeps `feeSettled` to avoid crediting its postage twice. The public Share My City copy omits `postV1`, carrier rounds and office account records; private saves retain them. Mail text lives in the private checkpoint; the append-only cloud event log records event metadata and text length.
 
-## Founder cottage (migration 20261220054600)
+## Founder cottage (migration 20261220060449)
 
 | Object | Purpose and key | Columns and constraints |
 |---|---|---|
@@ -702,3 +702,12 @@ Save fields: `G.postV1 = { version, nextId, items[{id, trackingId?, transitionIn
 
 Both views use `security_invoker`, are SELECT-only to authenticated users, and inherit owner scoping. The cloud checkpoint remains authoritative for `b.lexiHome = {version:1,preset:'lexi_founder_v1',residentTrackingId}` and the existing `b.house` furniture placements and styles. Retention follows the original checkpoint/version and event journal policies. Restoring older versions removes current reservations without deleting observed history. No backfill or retroactive grant is made. SQL/runtime catalog parity, isolated PostgreSQL ownership tests and rollback fixture are verified locally. Deployment status is in [migration history](DATABASE_MIGRATION_HISTORY.md). Gameplay details are in [Founder cottage](docs/FOUNDER_HOME.md).
 
+## Founder business management (migration 20261220055954)
+
+| Object | Purpose and key | Columns and constraints |
+|---|---|---|
+| `founder_business_eligible_types` | Shared eligible site catalog, PK (`preset_code`, `building_type`) | Preset FK, validated building type, productivity mode in harvest/batch/sorting/logistics/work, creation time. Public read-only with RLS. |
+| `town_founder_managed_businesses` | Current same-town management assignment, keyed by accepted cloud town and building tracking UUID | Town revision and player, building type/map, manager citizen ID and tracking UUID, name, assignment UUID, preset, bonus in basis points, effective productivity mode, game day/time, creation time, identity verification. |
+| `gameplay_founder_management_history` | Owner-scoped observed assignment and productive action history | Player, telemetry town, event UUID, event kind, game day/time, wall time, validated assignment/manager/building UUIDs, mode and bonus, optional integral observed units. Partial index on player/town/assignment/time. |
+
+The existing versioned checkpoint owns `building.founderManager` and the tracked resident association. Both projections have authenticated-only SELECT with invoker security. The event journal retains actual observations under its existing retention policy even after restoring an earlier checkpoint. The bonus accelerates supported actions at 1.1× and preserves normal unit quantities, costs and settlements; the event observations are not an authoritative ledger.

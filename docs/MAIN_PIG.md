@@ -53,7 +53,7 @@ The local citizen stores `preset_code`, `skin.look.preset_code`, `mainBirthday`,
 
 Her optional [personal cottage](FOUNDER_HOME.md) has nine furnished connected rooms, a one-bed reservation and playable home activities. Build it through her resident card in the Pigs panel after choosing her preset.
 
-Migration `20261220054531_lexi_founder_preset.sql` is authored locally and tested on isolated PostgreSQL. It makes no changes to existing town checkpoints. Preserve account data and selection history if a forward repair is required. A rollback after players have chosen the preset must retain the associations, wardrobe ownership and history until a compatible replacement is verified.
+Migration `20261220055946_lexi_founder_preset.sql` is verified on isolated PostgreSQL, hosted staging and production. It makes no changes to existing town checkpoints. Preserve account data and selection history if a forward repair is required. A rollback after players have chosen the preset must retain the associations, wardrobe ownership and history until a compatible replacement is verified.
 
 ## Files
 

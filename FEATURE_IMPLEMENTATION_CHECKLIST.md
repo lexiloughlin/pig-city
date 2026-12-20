@@ -117,3 +117,14 @@ Work through these gates in order. Link evidence from the feature change, and re
 | Daily Wheek | "{pig} graduates from school", "The schoolhouse is full today" |
 | Tests | `test-pig-school.cjs`, `test-pig-school-db.cjs`, Daily Wheek tests, headless run with 6 jobless pigs, 4 seats |
 | Not done | School bus drawn on the map, graduates earning more (kept out so wages stay unchanged), per-grade lessons, hosted migration, two-device check |
+
+## Lexi playable founder (December 20)
+
+| Gate | Evidence |
+| --- | --- |
+| A–C. Design, inspect and model | Versioned founder preset, account and tracked citizen identities, free wardrobe, exclusive cottage, same-town management, definitions and invoker history. Reused the existing character, town, building, furniture and journal contracts. |
+| D. Migrate | Three isolated-replayed migrations with verified staging and production application and private backups. [Migration history](DATABASE_MIGRATION_HISTORY.md#lexi-founder-business-genius-and-cottage-december-20). |
+| E–F. Backend and frontend | Explicit preset selection / adoption, saved profile, playable pig, nine connected rooms with interactive furniture, eligible business assignment/release and 1.1× progression. No frame-level persistence. |
+| G. History | Account selection history, stable cottage grant, room activities, management assignment/release and observed work; normal checkpoint settlements unchanged. |
+| H. Verify | Isolated DB, actual browser selection/adoption, management rate and reload, cottage navigation and reload, hosted rollback-only role and restore fixtures, full npm suite and fresh/legacy household compatibility checks. Real signed-in browser and second-device restore are still unverified. |
+| I. Document | Dictionary, architecture, ERD, coverage, economy, migration history, queries, [Main Pig](docs/MAIN_PIG.md) and [Founder cottage](docs/FOUNDER_HOME.md). |

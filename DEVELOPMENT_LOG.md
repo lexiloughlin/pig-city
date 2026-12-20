@@ -1,5 +1,11 @@
 # Development log
 
+## 2026-12-20 — Playable Lexi founder
+
+- Added the opt-in Lexi founder identity, character card, distinct coat and wardrobe, animated poses and a personal nine-room cottage with its own furniture and activities. Explicit business management applies the 10% productivity skill to supported businesses.
+- Reused stable Main Pig, resident and building identities, versioned town checkpoints and owner-scoped observations. Deployed and verified the three additive migrations on staging and production. Existing saves and historical versions were backed up.
+- Verified offline selection and reopen, stable adoption, cottage reservation and room activities, the measured business bonus and removal, and hosted owner isolation and retry fixtures. The complete npm regression suite passed. Verified the concurrently merged household features, including fresh startup and a pre-household save reopening with exact retained IDs, furniture and wallet. Real account and another-device play remain unverified.
+
 ## 2026-12-20 — Hay Mill, Pig Post and City Journey restored
 
 - Restored the saved production, mail and progression gameplay into the split game. Hay Mills process farm/pantry hay into bales with staffed stations, price history and three upgrade levels. Pig Post delivers saved letters, gifts and orders through staffed offices and carriers. City Journey supports Levels 1–11 and Campaign, Legacy and Sandbox modes.
