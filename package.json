@@ -62,6 +62,7 @@
     "test:wallet": "node scripts/test-resident-wallets.cjs",
     "test:wallet:db": "node scripts/test-resident-wallets-db.cjs",
     "test:wallet:browser": "electron scripts/test-resident-wallet-browser.cjs",
+    "test:spending:db": "node scripts/test-resident-spending-db.cjs",
     "test:mill-post:db": "node scripts/test-mill-post-history-db.cjs",
     "test:progression": "node scripts/test-city-progression.cjs",
     "test:progression:browser": "electron scripts/test-city-journey-browser.cjs",
