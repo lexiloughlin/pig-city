@@ -209,6 +209,20 @@ Work through these gates in order. Link evidence from the feature change, and re
 | H. Verify | PGlite passes replay, checkpoint pig/profile, household assignment, cross-owner isolation and seed rerun coverage. |
 | I. Document | Migration history, mapping and implementation tracking are updated. |
 
+## Excel citizen employment authority (December 21)
+
+| Gate | Evidence |
+| --- | --- |
+| A. Design | Activated citizens can receive one active workbook job, record worked/absent shifts and receive replay-safe weekly-prorated wages. |
+| B. Inspect | Reuses resident activation, tracked buildings, resident wallets and the shared ledger; workbook jobs remain external source mappings. |
+| C. Model | Employment operation and shift operation tables preserve town, actor, citizen, pig, job, building, day, status, wages and replay receipts. |
+| D. Migrate | `20261222003000` is checked in and PGlite-tested. It is not deployed. |
+| E. Backend | RPCs validate owner, activation, job ownership, workplace tracking, active-job uniqueness and replay conflicts. |
+| F. Frontend | No automatic scheduling or visual employee assignment is enabled; existing gameplay remains unchanged. |
+| G. History | Shift and wage operations retain attendance, simulation day, wall-clock time and replay identity. |
+| H. Verify | PGlite verifies worked wages, absent wages, replay, duplicate active jobs and cross-owner activation boundaries. |
+| I. Document | Migration history and implementation tracking are synchronized. |
+
 ## December 20 accuracy repairs
 
 | Gate | Evidence |

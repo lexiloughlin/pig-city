@@ -22,6 +22,8 @@
 - Added town activation and town employment projections; activation does not spawn or replace existing citizens.
 - Generated an idempotent seed migration containing 1,000 citizens, 400 households, 675 jobs, 2,996 relationships and 1,000 favorites.
 - Recorded Mochi, Poki, Miso, Toki and Emma as review-required name matches without assigning existing UUIDs or creating duplicates.
+- Added replay-safe one-citizen activation authority. Activation requires an owner, open tracked-home capacity, and a verified existing-identity match when the workbook citizen is special; general pool citizens receive a stable server UUID.
+- Added replay-safe workbook job assignment and shift recording. Worked shifts pay 1/7 of weekly pay through `grant_town_resident_wallet`; absences pay zero; duplicate active employment is rejected.
 
 ## Known limitations
 
