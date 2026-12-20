@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Home for the Harvest · Pig City</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff7e9;background-image:linear-gradient(90deg,#f6b0a528 50%,transparent 50%),linear-gradient(#f6b0a528 50%,transparent 50%);background-size:22px 22px;color:#53362d;font:600 15px/1.35 ui-rounded,"Trebuchet MS",system-ui,sans-serif}
+main{max-width:920px;padding:16px;margin:auto}
+header,.row,#friends,#stock{display:flex;align-items:center;justify-content:space-between;gap:4px}
+header{margin-bottom:12px}small,#level{color:#98414f;letter-spacing:2px;font-size:11px}
+h1,h2{font:bold 35px/1.1 Georgia,serif;margin:0;letter-spacing:-1px}
+h2{font-size:25px;margin:10px 0 5px}
+p{margin:5px 0 10px}
+button{font:inherit;cursor:pointer;color:inherit;border:1px solid #e1bfa1;background:#fffdf7;border-radius:14px;padding:9px;touch-action:manipulation;box-shadow:0 2px #ebd4bb}
+button:active{transform:translateY(1px)}button:focus-visible{outline:3px solid #723845;outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+#help{border-radius:50%;width:42px;height:42px;font-size:20px}
+article{display:grid;grid-template-columns:minmax(0,1.23fr) minmax(322px,1fr);gap:18px}
+section{min-width:0}
+#stock{background:#fffcf6;padding:11px;border-radius:18px 18px 0 0;border:1px solid #e1c6a4;font-size:16px}
+#land{display:grid;grid-template-columns:repeat(5,1fr);background:#90b765;border:5px solid #789950;border-radius:0 0 24px 24px;padding:4px;gap:3px;box-shadow:0 5px #997042}
+.plot{position:relative;aspect-ratio:1;min-width:0;border-radius:14%;background:#bfda89;border:0;box-shadow:inset 0 -3px #60955330;padding:0;display:grid;place-items:center}
+.plot:nth-child(2n){background:#cde699}
+.plot svg{width:100%;height:100%;position:absolute;pointer-events:none}
+.plot.pond{background:#82ccdb}
+.plot.ready{box-shadow:inset 0 0 0 3px #fff8be}
+.plot.ready:hover{background:#eff4ae}
+.yield{position:absolute;bottom:1px;right:2px;font-size:11px;background:#fffce2;color:#546525;border-radius:10px;padding:0 4px}
+#friends{padding:12px 0 5px;text-align:center;font-size:13px}
+#friends span{flex:1}#friends svg{display:block;width:100%;height:54px}
+.away svg{filter:grayscale(1);opacity:.36}
+#goal{background:#fffcf5;border-radius:20px;padding:14px;box-shadow:0 3px #ebd4bb;border:1px solid #e8d0bb}
+#progress{display:flex;gap:4px;margin:6px 0}
+#progress i{flex:1;height:6px;background:#ebdfd4;border-radius:8px}
+#progress .done{background:#74964b}#progress .now{background:#da7682}
+#feedback{font-size:14px;min-height:46px;display:flex;align-items:center;color:#79443a;padding:5px}
+#tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:12px}
+#tools button{display:flex;align-items:center;gap:5px;text-align:left;line-height:1.15;padding:7px;font-size:14px}
+#tools svg{width:37px;height:37px;flex:none}
+#tools em{display:block;font:12px system-ui;color:#79544b}
+#tools .selected,#choices button:first-child{background:#a74857;color:white;border-color:#923c46;box-shadow:0 2px #77313c}
+#tools .selected em{color:white}#tools .special{background:#dfedbe;border-color:#b0c88e}
+.row button{font-size:13px;padding:7px 10px}
+footer{text-align:center;color:#815b4b;font-size:12px;padding:10px}
+dialog{width:min(92%,380px);border:1px solid #e9cdb5;padding:20px;border-radius:24px;color:inherit;background:#fffaf1;max-height:90dvh;overflow:auto}
+dialog::backdrop{background:#402c2670}
+#message>svg{height:90px;width:100%}
+#choices{display:grid;gap:8px;margin-top:16px}#message li{padding:4px}
+@media(max-width:700px){
+ main{max-width:460px;padding:8px 10px}article{display:flex;flex-direction:column;gap:3px}
+ header{margin-bottom:7px}h1{font-size:clamp(21px,6.6vw,28px)}h2{font-size:21px;margin-top:5px}
+ #goal{padding:7px 10px}#goal p{margin:2px 0;font-size:14px}
+ #stock{padding:6px 9px;font-size:14px}#friends svg{height:32px}
+ #friends{padding:9px 0 2px;font-size:11px}#feedback{min-height:32px;font-size:13px}
+ #tools{gap:6px}#tools button{font-size:13px;min-height:48px;padding:5px}
+ #tools svg{width:30px;height:30px}#progress{margin:4px 0}
+}
+@media(max-height:510px) and (orientation:landscape){
+ main{max-width:none;padding:6px}header{margin:0}h1{font-size:21px}article{display:grid;grid-template-columns:min(44vw,74vh) 1fr;gap:12px}
+ #friends svg{height:30px}#meadow{position:sticky;top:0;align-self:start}#stock{padding:4px;font-size:12px}
+}
+</style></head><body>
+<main><header><div><small>PIG CITY &nbsp; / &nbsp; STORY MODE</small><h1>Home for the Harvest</h1></div><button id="help" aria-label="Instructions">?</button></header>
+<article><section id="meadow"><div id="stock"></div><div id="land" aria-label="Meadow plots"></div><div id="friends"></div></section>
+<section><div id="goal"><div class="row"><strong id="level"></strong><button id="chapters">All levels</button></div>
+<div id="progress"></div><h2 id="title"></h2><p id="task"></p></div>
+<div id="feedback" role="status"></div><div id="tools"></div>
+<div class="row"><button id="undo">↶ Undo</button><button id="restart">Start over</button></div></section></article>
+<footer id="save"></footer></main>
+<dialog id="popup"><div id="message"></div><div id="choices"></div></dialog>
+<script>
+'use strict';
+function rules(){
+ const cast=['Mochi','Poki','Miso','Toki'];
+ const water=[2,7,17,22];
+ const near=(i,j)=>Math.abs(i%5-j%5)+Math.abs(Math.floor(i/5)-Math.floor(j/5))===1;
+ const wet=i=>water.some(j=>near(i,j));
+ // Label, wood, berries, first level, limit
+ const plans={
+  patch:['Berry patch',2,0,1,6],home:['Cottage',4,0,2,4],mill:['Sawmill',5,0,4,2],
+  flower:['Flowers',1,3,4,4],shop:['Bakery',6,5,6,1],arch:['Flower arch',5,6,9,1]
+ };
+ const count=(s,k)=>s.map.filter(x=>x===k).length;
+ const goals=[
+  ['Plant the first patch','Pick a berry patch and tap grass. Patches beside water grow twice as much.',s=>count(s,'patch')],
+  ['A roof for Mochi','Build a cottage. Each friend needs their own home.',s=>count(s,'home')],
+  ['Bring Mochi home','Invite Mochi with a basket of 4 berries.',s=>s.pigs>=1],
+  ['A garden for Poki','Plant flowers directly beside a cottage. A sawmill can earn 2 wood a day.',s=>count(s,'flower')],
+  ['Welcome Poki','Build a second cottage and invite Poki.',s=>s.pigs>=2],
+  ['Open the bakery','Build a bakery to make pies from your berries.',s=>count(s,'shop')],
+  ['A pie for Miso','Bake a welcome pie, have a third cottage ready and invite Miso.',s=>s.pigs>=3],
+  ['Room for Toki','Have four cottages and two flower beds, then invite Toki.',s=>s.pigs>=4],
+  ['Dress the green','Build a flower arch to welcome everyone.',s=>count(s,'arch')],
+  ['The harvest festival','Save 4 pies and 8 berries, then host your festival!',s=>s.won]
+ ];
+ const initial=()=>({map:Array.from({length:25},(_,i)=>water.includes(i)?'pond':''),wood:6,berries:2,pies:0,pigs:0,day:1,level:1,won:false});
+ const gain=s=>[count(s,'mill')*2,s.map.reduce((n,k,i)=>n+(k==='patch'?(wet(i)?2:1):0),0)];
+ function issue(s,k,i){
+  if(s.won)return 'The festival is complete.';
+  if(k==='forage')return '';
+  if(k==='clear')return Number.isInteger(i)&&['mill','patch'].includes(s.map[i])?'':'Pick a patch or a sawmill to clear.';
+  if(k==='invite'){
+   if(s.level!==[3,5,7,8][s.pigs])return 'Finish the current goal first.';
+   if(count(s,'home')<=s.pigs)return 'Build another cottage first.';
+   if(s.pigs===2&&!s.pies)return 'Bake a welcome pie first.';
+   if(s.pigs===3&&count(s,'flower')<2)return 'Plant a second flower bed.';
+   return s.berries<4?'You need 4 berries for a welcome basket.':'';
+  }
+  if(k==='bake')return !count(s,'shop')?'Build a bakery first.':s.berries<5?'You need 5 berries per pie.':'';
+  if(k==='party')return s.level!==10?'Finish earlier goals first.':s.berries<8||s.pies<4?'You need 4 pies and 8 berries.':'';
+  if(!Object.hasOwn(plans,k))return 'Unknown action';
+  const [,w,b,l,max]=plans[k];
+  if(s.level<l||count(s,k)>=max)return 'Unavailable';
+  if(!Number.isInteger(i)||s.map[i]!=='')return 'Pick an empty plot.';
+  if(k==='flower'&&!s.map.some((x,j)=>x==='home'&&near(i,j)))return 'Plant beside a cottage, not diagonally.';
+  return s.wood<w||s.berries<b?'Forage for more supplies.':'';
+ }
+ function step(prev,{k,i}){
+  const why=issue(prev,k,i);
+  if(why)throw Error(why);
+  const s={...prev,map:prev.map.slice()};
+  if(k==='forage'){s.wood+=3;s.berries+=2}
+  else if(k==='clear'){s.wood++;s.map[i]=''}
+  else if(k==='invite'){s.berries-=4;if(s.pigs===2)s.pies--;s.pigs++}
+  else if(k==='bake'){s.berries-=5;s.pies++}
+  else if(k==='party'){s.berries-=8;s.pies-=4;s.won=true}
+  else{s.wood-=plans[k][1];s.berries-=plans[k][2];s.map[i]=k}
+  if(!s.won){const [w,b]=gain(s);s.wood+=w;s.berries+=b;s.day++}
+  while(s.level<=10&&goals[s.level-1][2](s))s.level++;
+  return s;
+ }
+ const replay=log=>log.reduce(step,initial());
+ const medal=day=>day<=24?'Gold':day<=30?'Silver':'Bronze';
+ return {cast,wet,plans,count,goals,gain,issue,step,replay,initial,medal};
+}
+const H=rules(),$=id=>document.getElementById(id);
+const svg=body=>'<svg viewBox="0 0 80 76" aria-hidden="true" stroke="#664333" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.3">'+body+'</svg>';
+const dot=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+const pink='#ef8899',leaf='#68904b',cream='#fff5db';
+const flower=(x,y,c)=>[0,1,2,3,4].map(i=>dot(x+5*Math.cos(i*1.257),y+5*Math.sin(i*1.257),4,c)).join('')+dot(x,y,3,'#ffcf55');
+const pig=n=>svg(`<g fill="${['#f4d18e','#d99a61','#694737','#956953','#ebb577'][n]}"><ellipse cx="40" cy="45" rx="33" ry="24"/>
+<path d="M19 31Q5 17 13 14Q25 10 29 24M52 24Q72 6 71 24L64 33" fill="#cd8a7d"/>
+<path d="M37 22Q39 39 28 54Q23 63 39 68Q58 65 51 54Q40 37 45 22" stroke="none" fill="${cream}"/>
+${[24,56].map(x=>dot(x,43,4,'#382a24')+dot(x-1,41,1,'white')).join('')}
+<path d="M36 51Q40 48 44 51L40 55Z" fill="${pink}"/><path d="M34 57Q37 60 40 55Q43 60 46 57" fill="none"/>
+<g stroke="none" opacity=".72">${dot(17,52,4,pink)+dot(63,52,4,pink)}</g>
+${n===0?'<path fill="#ef8299" d="M30 18Q5 -3 13 26L30 21Q54 36 47 9Z"/>'+dot(30,19,5,pink):''}</g>`);
+const hut=roof=>`<rect x="14" y="28" width="52" height="37" rx="5" fill="${cream}"/><path d="M9 34L39 7L71 34Z" fill="${roof}"/><path d="M29 65V51Q40 35 51 51V65Z" fill="#aa7354"/>${dot(45,56,1.3,'#ffdf78')+dot(40,24,5,cream)}<path stroke="#fff9e5" d="M15 30L39 9L61 29"/>`;
+const art={
+ home:hut('#ec8b82'),mill:hut('#7897b5')+'<path fill="#fff1be" d="M40 28L25 7L18 15L40 28L60 11L52 5L40 28L54 48L63 40L40 28L21 44L29 51Z"/>'+dot(40,28,5,'#d79756'),
+ shop:hut('#b098cf')+'<path fill="#f5acc5" d="M10 32H70V41Q63 49 55 41Q48 49 40 41Q32 49 25 41Q17 49 10 41Z"/><path stroke="white" stroke-width="6" d="M21 35V41M38 35V41M54 35V41"/>',
+ flower:'<path fill="#628f4f" d="M13 61Q6 37 38 48Q64 32 69 53Q58 71 13 61Z"/>'+flower(22,39,pink)+flower(41,24,cream)+flower(56,44,'#efb6dd'),
+ arch:'<path d="M11 65V34C11 0 69 0 69 34V65H61V35C61 12 19 12 19 35V65Z" fill="#fbebcc"/>'+flower(15,36,pink)+flower(40,13,cream)+flower(65,36,pink),
+ patch:'<rect x="8" y="28" width="64" height="36" rx="11" fill="#b97d50"/>'+[21,40,59].map((x,i)=>dot(x,i%2?26:37,13,leaf)+dot(x-4,i%2?26:39,6,'#ed5a60')+dot(x+5,i%2?34:45,5,pink)).join(''),
+ pond:'<path fill="none" stroke="#cef5ed" stroke-width="4" d="M10 42Q17 36 26 42T42 42M37 52Q45 46 53 52T70 52"/>'+dot(49,26,10,'#91bc6b')+flower(53,22,'#ffafbb'),
+ forage:'<path d="M22 38C21 -2 59 -2 58 38" stroke-width="6" stroke="#b87c48" fill="none"/>'+dot(29,32,10,leaf)+dot(41,29,10,pink)+dot(54,35,8,leaf)+'<path d="M10 36H70L61 63H19Z" fill="#f3bc78"/><path d="M14 45H66M17 54H63M30 36L32 62M50 36L48 62"/>',
+ bake:'<ellipse cx="40" cy="46" rx="33" ry="19" fill="#be774b"/><ellipse cx="40" cy="39" rx="33" ry="18" fill="#f6c672"/><path d="M26 37L33 32M38 40L45 35M50 43L57 38"/>',
+ party:'<path fill="#eb8398" d="M12 67L28 11L66 48Z"/>'+flower(57,17,cream),
+ clear:'<path d="M22 62L60 14" stroke-width="6"/><path fill="#c9d9d5" d="M6 53L22 38L42 54L29 69Q9 74 6 53Z"/>',
+ grass:'<path fill="none" stroke="#94b963" stroke-width="3" d="M27 49L22 42M29 48L31 40M55 23L57 18"/><g stroke="none">'+dot(49,52,2,cream)+dot(55,55,2,cream)+'</g>'
+};
+const key='pigcity-harvest-standalone-v1';
+let raw=null,canSave=true,data={version:1,log:[],best:null},s=H.initial(),selected='';
+try{
+ raw=localStorage.getItem(key);
+ if(raw!==null){
+  const parsed=JSON.parse(raw);
+  if(parsed.version!==1||!Array.isArray(parsed.log)||!(parsed.best===null||Number.isSafeInteger(parsed.best)))throw Error();
+  s=H.replay(parsed.log);data=parsed;
+ }
+}catch{canSave=false}
+function commit(log){
+ const next=H.replay(log);
+ const updated={version:1,log,best:next.won?Math.min(data.best||Infinity,next.day):data.best};
+ if(canSave){
+  try{
+   if(localStorage.getItem(key)!==raw){$('feedback').textContent='Another tab changed the story. Reload to continue.';return false}
+   const encoded=JSON.stringify(updated);
+   localStorage.setItem(key,encoded);raw=encoded;
+  }catch{canSave=false}
+ }
+ data=updated;s=next;selected='';render();return true;
+}
+function show(html,buttons){
+ $('message').innerHTML=html;$('choices').replaceChildren();
+ for(const [label,act] of buttons){
+  const b=document.createElement('button');b.textContent=label;
+  b.onclick=()=>{$('popup').close();act?.()};$('choices').append(b);
+ }
+ $('popup').showModal();
+}
+function finish(){
+ show(pig(0)+'<h2>'+H.medal(s.day)+' festival · Day '+s.day+'</h2><p>Mochi cuts the pie, Poki hangs the last lantern and Miso and Toki squeeze in beside Lexi. Everyone made it home.</p><p>Best finish • Day '+data.best+'<br>Gold in 24 days · Silver in 30</p>',[['See my village'],['Play again',()=>commit([])]]);
+}
+function act(k,i){
+ const error=H.issue(s,k,i);
+ if(error){$('feedback').textContent=error;return}
+ const old=s.level;
+ if(!commit([...data.log,{k,i,time:Date.now()}]))return;
+ if(s.won)finish();
+ else if(k==='invite'){
+  const notes=['I brought sawmill plans! Build one for two wood every day.','My secret recipe? Five berries and a little patience. Let’s build a bakery!','I saved a seat for Toki. Can we grow more flowers?','We’re all here! Let’s hang a flower arch for the party.'];
+  show(pig(s.pigs)+'<h2>'+H.cast[s.pigs-1]+' is home!</h2><p>'+notes[s.pigs-1]+'</p>',[['Continue']]);
+ }else if(s.level>old)$('feedback').textContent='Level '+old+' complete! '+$('feedback').textContent;
+}
+function render(){
+ const [wood,berries]=H.gain(s);
+ $('stock').innerHTML=['Day '+s.day,'🪵 '+s.wood,'🍓 '+s.berries,'🥧 '+s.pies].map(t=>'<b>'+t+'</b>').join('');
+ $('land').replaceChildren();
+ s.map.forEach((t,i)=>{
+  const b=document.createElement('button');
+  b.className='plot '+t+(selected&&!H.issue(s,selected,i)?' ready':'');
+  const name=H.plans[t]?.[0]||(t?'Pond':H.wet(i)?'Waterside grass':'Grass');
+  b.setAttribute('aria-label',name+' row '+(1+Math.floor(i/5))+' column '+(i%5+1));
+  b.innerHTML=svg(art[t||'grass']);
+  if(t==='patch'||(!t&&selected==='patch'))b.innerHTML+='<span class="yield">+'+(H.wet(i)?2:1)+'</span>';
+  b.onclick=()=>{
+   if(selected)act(selected,i);
+   else $('feedback').textContent=t?name+' · '+(t==='pond'?'Plant berries along the shore.':'Choose a tool below.'):'Choose a building below, then tap a glowing plot.';
+  };
+  $('land').append(b);
+ });
+ $('friends').innerHTML=['Lexi',...H.cast].map((name,i)=>'<span class="'+(i>s.pigs?'away':'')+'">'+pig(i)+name+'</span>').join('');
+ $('level').textContent=s.won?'COMPLETE':'LEVEL '+s.level+' / 10';
+ $('progress').innerHTML=H.goals.map((g,i)=>'<i class="'+(i+1<s.level?'done':i+1===s.level?'now':'')+'"></i>').join('');
+ $('title').textContent=s.won?'Everyone is home!':H.goals[s.level-1][0];
+ $('task').textContent=s.won?H.medal(s.day)+' medal · Day '+s.day:H.goals[s.level-1][1];
+ $('feedback').textContent=selected?'Tap a glowing plot or tap the tool again to cancel.':'Each day +'+wood+' wood · +'+berries+' berries';
+ $('undo').disabled=!data.log.length||s.won;
+ $('save').textContent=(canSave?'Local progress · Separate from your city':'Session only · Storage unavailable or incompatible')+(data.best?' · Best day '+data.best:'');
+ $('tools').replaceChildren();
+ function tool(k,name,detail,fn,style=''){
+  const b=document.createElement('button');
+  b.className=k===selected?'selected':style;
+  b.innerHTML=(k==='invite'?pig(s.pigs+1):svg(art[k]))+'<span>'+name+'<em>'+detail+'</em></span>';
+  b.onclick=fn;$('tools').append(b);
+ }
+ function choose(k){selected=selected===k?'':k;render();if(selected)$('land').scrollIntoView({block:'nearest'})}
+ if(s.won){tool('party','Your medal','See results',finish,'special');return}
+ tool('forage','Forage','+3 wood +2 berries',()=>act('forage'));
+ if([3,5,7,8].includes(s.level))tool('invite','Invite '+H.cast[s.pigs],s.pigs===2?'4 berries + 1 pie':'4 berries',()=>act('invite'),'special');
+ if(s.level===10)tool('party','Host festival','4 pies + 8 berries',()=>act('party'),'special');
+ if(s.level>=7)tool('bake','Bake a pie','5 berries',()=>act('bake'),'special');
+ for(const [k,[label,w,b,l,max]] of Object.entries(H.plans)){
+  if(s.level<l||H.count(s,k)>=max)continue;
+  tool(k,label,w+' wood'+(b?' · '+b+' berries':''),()=>{
+   if(s.wood<w||s.berries<b){$('feedback').textContent='Forage first for extra wood and berries.';return}
+   choose(k);
+  });
+ }
+ if(s.level>1)tool('clear','Clear plot','Patch or mill · +1 wood',()=>choose('clear'));
+}
+$('undo').onclick=()=>commit(data.log.slice(0,-1));
+$('restart').onclick=()=>show('<h2>Start a new meadow?</h2><p>Your best medal stays. This replaces your current run.</p>',[['Keep playing'],['Start over',()=>commit([])]]);
+$('chapters').onclick=()=>show('<h2>Road to the festival</h2><ol>'+H.goals.map(([name],i)=>'<li>'+name+(i+1<s.level?' ✓':i+1===s.level?' • now':'')+'</li>').join('')+'</ol>',[['Back to the meadow']]);
+$('help').onclick=()=>show(pig(0)+'<h2>Lexi’s big plan</h2><p>Bring four friends home and throw a harvest festival. Every action takes one day. Nothing changes while you’re away.</p><p>Forage for supplies. Pick a building and tap a glowing plot. Patches grow berries each day, twice as many beside water. Sawmills produce two wood a day.</p><p>Finish by day 24 for gold or 30 for silver. Take as long as you like for bronze.</p>',[['Let’s play']]);
+render();
+if(!data.log.length)$('help').click();
+else if(s.won)finish();
+</script></body></html>
