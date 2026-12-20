@@ -6,7 +6,9 @@
   const siteKey = ({ map, x, y }) => `${map || 'home'}:${x}:${y}`;
   const validAmount = value => Number.isFinite(value) && value >= 0 ? value : null;
 
-  function summarize(town, { buildings, housingCapacity, slotsOf, businessName, farms, warehouses, bakery, supply }) {
+  const availableAdult = pig => pig.age >= 90 && !pig.emma && !pig.noJob && !pig.state;
+
+  function summarize(town, { buildings, housingCapacity, slotsOf, businessName, openJobSlots, workplaceName, farms, warehouses, bakery, supply }) {
     const workplaceByKey = new Map();
     const byBusiness = new Map();
     const workplaces = [];
@@ -19,27 +21,35 @@
         byBusiness.set(name, business);
       }
       if (!slots) continue;
-      const workplace = { slots, assigned: 0, business };
+      const workplace = { building, slots, assigned: 0, occupied: new Set(), business };
       const key = siteKey(building);
       if (!workplaceByKey.has(key)) workplaceByKey.set(key, workplace);
       workplaces.push(workplace);
     }
 
+    const applicants = [], openings = [];
     let adults = 0, employed = 0, happiness = 0, happinessCount = 0;
     for (const pig of town.pigs) {
       if (Number.isFinite(pig.joy) && pig.joy >= 0 && pig.joy <= 100) {
         happiness += pig.joy;
         happinessCount++;
       }
+      const workplace = pig.job && workplaceByKey.get(siteKey(pig.job));
+      if (workplace) workplace.occupied.add(pig.job.slot);
       if (!(pig.age >= 90)) continue;
       adults++;
-      const workplace = pig.job && workplaceByKey.get(siteKey(pig.job));
+      if (!workplace && availableAdult(pig)) applicants.push({ id: pig.id, name: pig.name });
       if (!workplace) continue;
       employed++;
       workplace.assigned++;
     }
     let vacancies = 0;
-    for (const { slots, assigned, business } of workplaces) {
+    for (const { slots, assigned, business, building, occupied } of workplaces) {
+      const available = openJobSlots(building, occupied).length;
+      if (available) {
+        const { map, type, x, y } = building;
+        openings.push({ map, type, x, y, name: workplaceName(building), open: available });
+      }
       const open = Math.max(0, slots - assigned);
       vacancies += open;
       if (business) {
@@ -77,7 +87,7 @@
     return {
       population: town.pigs.length,
       happiness: happinessCount ? Math.round(happiness / happinessCount) : null,
-      adults, employed, vacancies, housingCapacity,
+      adults, employed, vacancies, applicants, openings, housingCapacity,
       housingUsed: Math.min(town.pigs.length, housingCapacity),
       unhoused: Math.max(0, town.pigs.length - housingCapacity),
       coins: validAmount(town.coins),
@@ -89,7 +99,7 @@
     };
   }
 
-  const api = { summarize };
+  const api = { summarize, availableAdult };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PigMayorDashboard = api;
 })(globalThis);

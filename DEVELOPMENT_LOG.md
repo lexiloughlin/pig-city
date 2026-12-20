@@ -1,56 +1,8 @@
 # Development log
 
-## 2026-12-08 — App shell redesign
+## 2026-12-07 — Mayor’s office
 
-- **Look and layout.** One compact top bar (time and speed, Pig Life, a Games menu, Wheek, Ask, sound, help, account), a single navigation row (places on the left, town supplies on the right), the map filling the window, a collapsible build menu under the map and a tabbed side panel (Pigs, Goals, Town, Settings). On a desktop-sized window the page no longer scrolls: at 1440×900 the header went from about 240px to 109px and the page from about 3,700px tall to one screen. With the build menu open the map is 559px tall at that size (it was 680px, with the build menu below the fold); collapsing the build menu gives it about 750px. Thick ink outlines and hard drop shadows are replaced by hairline borders and soft shadows. Every element id is unchanged.
-- **Files.** Styles: the "App shell" section at the end of the stylesheet in `index.html`, replacing the old header, tab, button, panel and build-menu rules. Behavior: new `assets/js/app-shell.js`. Markup: the header, navigation row, build menu head and side panel groups in `index.html`.
-- **Game script changes (three, all layout-related).** `resize()` frames the current room again when the map area changes size; `roomLabels()` calls `resize()` because showing or hiding the build menu now changes the map's height; two inline card styles use the shared border and shadow tokens.
-- **Guided tour.** A step whose target is inside a side tab that is not showing brings that tab forward first.
-- **Database review.** Presentation only. No tables, migrations, save fields or sync payloads changed. The open side tab and the collapsed build menu are device-only display preferences in `localStorage['pigcity-shell']`, deliberately outside town saves and the cloud schema. Existing saves load unchanged.
-- **Code cleanup, prepared but not applied.** `scripts/split-index.cjs` moves the 376-line inline stylesheet and the 12,700-line inline game script out of `index.html` byte for byte (1.15 MB → about 36 KB of markup). It is not run on this branch because other sessions are editing the inline script; `scripts/port-index-patch.cjs` brings such a branch over afterwards. The text-based tests now read the page through `scripts/lib/game-source.cjs`, which works for both layouts. The split result is on branch `claude/modernize-pig-city-split`.
-- **Speed, measured.** No gain is claimed. Load time is unchanged (about 0.5 s locally before and after) and a 253-building city still draws in about 6 ms per frame in the Electron benchmark. At the same map size, frame cost is the same as before.
-- **Tests.** New `scripts/test-app-shell-browser.cjs` (fits 1280×800, map height stable across build categories and when stepping into a room, canvas re-measured on build-menu changes, side tabs, Games menu, tour reveal, big map, narrow layout). `test-playtime-browser.cjs` now stops the first-visit intro, which selects a new pig every few seconds and raced its selection check.
-- **Checked:** full `npm test`, the sandbox audit, the Electron benchmark, and every `*-browser`/`*-desktop` script compared against `main`. Screens checked by screenshot at 1440×900, 1280×800 and 1180×760: both towns, a grown city, park, dashboards, interiors, Street View, builder mode, big map, Pig Life, dialogs and the tour.
-- **Not checked:** a real Mac window, the packaged Mac app, trackpad gestures, Safari, a signed-in account, a town with many island tabs, and phones beyond a 390px screenshot (the phone layout was tidied, not redesigned).
-
-## 2026-12-08 — Clean-up fixes
-
-- Shopping district paving changed from tan with brown plank-style lines to light stone with neutral joints, so Home Town no longer reads as wooden.
-- Baby names never fall back to "Pig 12"; when every base name is used, a suffixed real name (for example "Sakura II") is chosen.
-- The Main Pig now has a reserved bed in the town capacity count, so a full town no longer shows one pig over capacity.
-- Renaming the Main Pig from the pig panel is kept at the next sign-in. A changed account name still applies.
-- Database review: runtime and presentation changes only. No new tables or migrations. `mainPigName` is a small field on the existing pig record in the town save.
-- Checked: Main Pig, district, simulation tests and a headless browser load with no page errors. Not checked: a real browser sign-in, other devices, the Mac app, or the capacity change against a town that is full of babies.
-- Not changed: Adam's party (no party code remains, only a flag that skips it in old saves), the family label ("Pups") which is waiting for a decision, and revenue clearing, which already runs `pruneTodayEarnings()` on clears and needs a play-test on every island.
-
-## 2026-12-08 — Wheek Beach Resort
-
-- Added a 14×14 beach vacation island beside Job City with a Wheek Beach Hotel, Sunset Beach Club, Cocoa Cabana Pool, palms, cabanas, paths and beach activities.
-- Hotel, club and pool buildings have stable tracking identities and beach-specific concierge, host and lifeguard jobs.
-- The island, hotel, club and pool are currently checkpoint-authoritative: existing island/building state saves in `towns.state` and recreates on reload. Gameplay visitors and frame poses remain runtime-only.
-- Database draft: `docs/drafts/beach_resort_draft.sql` defines owner-scoped resort and venue projections plus idempotent activity history; it is not a migration and has not been applied.
-- Verified: beach preset overlap/orientation tests, existing vacation unit tests, Electron beach build/cost/activities/duplicate/reload test, and inline script syntax.
-
-## 2026-12-08 — Adaptive visual performance
-
-- Added quality-aware render pacing: 30 FPS for Performance and reduced-motion devices, 60 FPS for Balanced and High detail, while simulation and UI updates continue independently.
-- Cached water gradients, scaled rain/snow/firefly counts by quality, reduced ambient water shimmer and pig hopping for reduced-motion users, and kept High detail richer than Balanced.
-- Database review: this is a device presentation preference only. The existing localStorage graphics setting remains device-local, and no town save, sync payload, migration, history event, or persistent game identifier changes.
-- Verified with the render/performance invariants, simulation suite, game bug checks, Electron benchmark, and browser tests. A 253-building city benchmark improved average draw time from 1.885 ms to 1.468 ms at 0.5 zoom and from 0.431 ms to 0.354 ms at 2.4 zoom.
-
-## 2026-12-08 — Clover Coast
-
-- Implemented a 12×12 Clover Coast island blueprint with a lighthouse, marina, seafood shop, beach home, café, harbor paths, bridge/ferry access, and four site orientations.
-- Added coastal jobs, staffed tourism payments, full beach-home interiors, stable island/building tracking UUIDs, duplicate-build protection, pre-construction backup, save schema 8 and island-tab restore.
-- Database: checked-in migration `20261208065000_clover_coast.sql` projects location definitions/current buildings from accepted checkpoints and derives owner-scoped tourism history from the existing idempotent gameplay event stream. `towns.state` remains the only gameplay write authority; this is not a second ledger.
-- Verified locally: blueprint overlap/site tests, complete PGlite migration chain with RLS and event projection, full Node suite, and Electron build/render/staffed revenue/reload test.
-- Not verified: authorized staging/production deployment, live sign-out/sign-in, and another-device restore.
-
-## 2026-12-08 — On-screen Street View controls
-
-Street View in Home Town and Job City now has on-screen walking arrows and an **Exit Street View** button. The nearby-building prompt offers **Go inside** when the building has an interior. The controls use the existing walking, collision, and building-entry paths alongside WASD, arrow keys, Shift to run, Enter, and Esc.
-
-Directional input, the Street View walker, and its camera are runtime-only. The database review covered checked-in cloud town and version migrations and the local gameplay telemetry schema, accounting for their separate identities. With no new persistent gameplay or economy effects, the change requires no schema migration, checkpoint update, sync change, or history event. The review used repository files only.
+Open the Mayor tab or select Town Hall on the map. Public works compares the cost and capacity of a new site with the least expensive eligible local upgrade. The population selector forecasts service gaps for four, eight or sixteen additional residents. The hiring desk matches available adults to actual open positions, including the reserved owner seat at Emma’s studio in its availability check. Funded upgrades, construction and assignments use the existing gameplay and save paths.
 
 ## 2026-12-03 — Rotate buildings anywhere
 
@@ -73,7 +25,7 @@ Directional input, the Street View walker, and its camera are runtime-only. The 
 
 - Published first: merged the guided tour (pig-city-ai) with the roadmap branch (safe city recovery, workplace interiors, mayor tools) and put both on `main`. The branches merged without conflicts.
 - Implemented: `assets/js/city-needs.js`. As the population grows the town needs homes, hay, water, parks (8+), health care (10+), a school (12+), fire protection (15+) and police (20+), scaled per resident; upgraded buildings count for more. A new town of 6 pigs starts with every need met. The Mayor dashboard has a City needs table (have, needed, status, how to meet it, and the next need coming). A toast announces each need that becomes unmet or met. Each unmet service need slowly lowers Home Town pigs' happiness (capped).
-- Database: production migration `20261207030222_city_needs.sql` adds `city_need_definitions` and the owner-scoped views `gameplay_city_need_history` and `gameplay_city_need_status`. Changes are recorded through the existing `ingest_gameplay` path as `city_need_changed` events. Status itself is derived, not stored; `G.needs` keeps only the last announced statuses. The recovered SQL was replayed on staging; live event sync remains unverified.
+- Database: migration `20261204010000_city_needs.sql` adds `city_need_definitions` and the owner-scoped views `gameplay_city_need_history` and `gameplay_city_need_status`. Changes are recorded through the existing `ingest_gameplay` path as `city_need_changed` events. Status itself is derived, not stored; `G.needs` keeps only the last announced statuses. Not deployed to the hosted database.
 - Tested and passed: `scripts/test-city-needs.cjs` (rules, change detection, migration on PGlite: definitions match the game, idempotent ingest, another account sees nothing); the 25 runnable Node test scripts; headless Chrome: a new town shows all needs met, growing to 9 pigs records hay, water, housing and parks as unmet, building a park records it as met, nothing is recorded twice after a reload, no page errors.
 - Not tested: the Electron browser tests (Electron could not be downloaded here), Safari, the Mac app, live cloud sync of the new events.
 
@@ -164,31 +116,3 @@ Removed the TCB gathering, banner, hats, confetti and debug trigger. Adam no lon
 - Branch `checkpoint/2026-12-01-before-ai-and-main-pig` marks `main` before this phase. Work happens on `pig-city-ai`.
 - Merged the city sharing and large-city performance branches into `main`; restored a Sign in button in the header.
 - Player saves live in the browser (`pigcity-v1` and backup keys), the Mac app's save file and, when signed in, `towns` and `town_versions`. None of them were read, changed or reset by this work. A copy of the real town was not taken from the device: use 💾 Export town to keep one.
-
-## First impression and real-town economy
-- Opening scene (assets/js/opening-scene.js): town headline with time, weather and pig count, plus a "Meet the pigs" card introducing named pigs with a short line each. Device-local only (localStorage key `pigcity-meet`); no database change.
-- Real-town economy (assets/js/real-town-economy.js): opt-in per town. `G.realTown = {v, id, carry}` scales wages, park wages, shop payments, park visitor spending and bank bills/rent using PigRealTowns multipliers (design rules, not Census facts). Only future payments change; no history is rewritten and no money is created beyond the scaled payments. Fractions carry to the next payment. Persistence: saved in the town save/checkpoint; no migration yet. Tests: `npm run test:realtown`.
-- Not tested: a long play-through comparing all four towns; cloud save round trip of `realTown`.
-
-## Pig Mansion
-- "👑 Build the Pig Mansion" (settings panel) places a free giant 3×3 palace-style home, building type `pigmansion` (always level 3, 4 beds). It is a red-walled, three-tier hall with curved jade and gold roofs, lanterns and a stone terrace. `residents()` seats Toki, Mochi, Poke and Miso Soup there first; the player's Main Pig is excluded. +12 coziness. Hidden from the build menu (`prize`).
-- Counts as a home for housing capacity, interiors and saves. Not yet counted by the SQL city-needs and progression rules, which list only `hutch`/`townhouse`. No migration. Tested headless: all four pigs live there, interior opens, type is in the saved town. Not tested: reload from a cloud save, demolishing it.
-
-## The Daily Wheek (events log reuse)
-- New "📰 Wheek" header button opens a newspaper for any game day: up to 8 headlines (births, new buildings and islands, new residents, new jobs, city needs), a quiet-day line from real numbers, Pig of the week, and classifieds (open jobs, free beds). A red dot shows when today's issue is unread (device-local).
-- Reuses the existing event log; adds migration `20261208080000_event_types_daily_wheek.sql` (not applied to hosted). Issues are derived on demand, never stored. No backfill: towns start with whatever the log already holds.
-- Tests: `node scripts/test-daily-wheek.cjs`; `PIGCITY_PGLITE=<path> node scripts/test-daily-wheek-db.cjs`. Not tested: cloud sync of events to a hosted project, two devices, a long play-through.
-
-## Power grid and utility bills (opt-in)
-- Settings: "⚡ Enable power grid" (asks first, backs up the town, reversible with "Turn grid off"). Adds a ⚡ Power tab with Gas, Solar, Wind, Battery and Hay Biomass plants (placeholder-style art).
-- Every game hour buildings draw power (evening peak, quiet night). Short supply sheds decor first, then shops and jobs, then homes; hospitals and town hall are protected. A small town connection keeps a plant-less town running. A battery stores surplus for the evening.
-- Bills: after 3 free days, every 3 game days the treasury pays the utility; the utility pays plants daily to a supplier account. Whole cents, conserved, never negative; unpaid amounts become "late", unaffordable plant costs become "owed".
-- Tests: `node scripts/test-power-grid.cjs`, `PIGCITY_PGLITE=<path> node scripts/test-power-grid-db.cjs`. Headless: 30 game days in the real page kept treasury + utility + supplier constant. Not tested: hosted database, two devices, a long real-time play-through, interaction with Builder placement by mouse.
-- Added backup reason `before-grid` to assets/js/save-history.js.
-
-## Pig hospital as a system
-- Sick pigs (health under 60) go to the nearest hospital with a free bed. Inside the hospital's coverage radius they walk; farther away an 🚑 ambulance fetches them (a few seconds, longer when farther). When every bed is full they wait, sickest first, with a popup.
-- Higher levels cover more ground, heal faster and have more beds. The hospital panel shows beds in use, coverage, town records and the latest patients.
-- History: new events `hospital_admitted`, `hospital_discharged`, `hospital_waiting` through the existing log. The Daily Wheek turns them into stories.
-- Tests: `node scripts/test-pig-hospital.cjs`, `PIGCITY_PGLITE=<path> node scripts/test-pig-hospital-db.cjs`. Headless: 5 sick pigs, 3 beds: 5 ambulance trips, 2 waited, all discharged at 98+. An 🚑 is drawn over a pig while it is being fetched. Not tested: hosted database, two devices, a long play-through.
-- Double-check pass: fixed stale hospital waiting-list entries (a pig that healed or left kept blocking sicker-first admissions and inflated "waiting"); moved the Power grid, Daily Wheek and hospital report queries in DATABASE_QUERIES.sql above the assistant section and made the Daily Wheek one runnable without placeholders, which an older database test (test-cloud-town-projection) had caught. Headless checks: heal while waiting, demolish hospital during an ambulance trip, save and reload mid-treatment, grid + hospital + Wheek at 3x with no console errors.

@@ -245,6 +245,18 @@ button.famchip:hover { background: #fff3e2; }
 .board tr { cursor: pointer; } .board tbody tr:hover { background: #fff3e2; }
 .board .num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 800; }
 #mayorView .board tr { cursor: default; }
+.mayor-desk { margin-bottom: 12px; padding: 14px; }
+.mayor-desk h3 { font-size: 21px; }
+.mayor-fields, #mayorProjects { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 8px; }
+.mayor-fields label { display: grid; gap: 3px; font-size: 12px; font-weight: 800; min-width: 0; max-width: 100%; }
+.mayor-fields select { max-width: 100%; min-width: 0; font: inherit; color: var(--ink); background: #fff; padding: 6px 8px; border: 2px solid var(--fleece-deep); border-radius: 8px; }
+#mayorForecast { margin: 12px 0 2px; font-weight: 800; }
+#mayorProjects { align-items: stretch; }
+.mayor-project { flex: 1 1 150px; min-width: 0; background: #fff7e8; border: 1px solid var(--fleece-deep); padding: 10px; border-radius: 10px; display: flex; flex-direction: column; }
+.mayor-project .mini { align-self: start; margin-top: auto; }
+.mayor-project p:last-of-type { margin-bottom: 8px; }
+.mayor-desk [role="status"]:empty { margin: 0; }
+.mayor-desk button:disabled { opacity: .6; cursor: default; }
 #mayorView .board tbody th { font-size: inherit; text-transform: none; letter-spacing: normal; color: inherit; border-bottom: 1px solid #f1e3dc; }
 .boardwrap { overflow-x: auto; }
 .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -573,9 +585,30 @@ body.pig-life #gamesMenu { display: none !important; }
   <div class="main">
     <div class="col-main">
       <section class="panel dash" id="mayorView" role="tabpanel" aria-labelledby="mayorTab" hidden>
-        <h2>Mayor dashboard</h2>
+        <h2>Mayor’s office</h2>
         <p class="small" id="mayorDay"></p>
         <div class="kpis" id="mayorKpis"></div>
+        <section class="dcard mayor-desk" aria-labelledby="mayorWorksTitle">
+          <h3 id="mayorWorksTitle">Public works</h3>
+          <div class="mayor-fields">
+            <label>Plan for <select id="mayorHorizon"><option value="0">Today’s population</option><option value="4">4 more residents</option><option value="8">8 more residents</option><option value="16">16 more residents</option></select></label>
+            <label>City service <select id="mayorService"></select></label>
+          </div>
+          <p id="mayorForecast"></p>
+          <p class="small" id="mayorCoverage"></p>
+          <div id="mayorProjects"></div>
+          <p class="small" role="status" id="mayorDecision"></p>
+        </section>
+        <section class="dcard mayor-desk" aria-labelledby="mayorHiringTitle">
+          <h3 id="mayorHiringTitle">Hiring desk</h3>
+          <p class="small" id="mayorHiringNote"></p>
+          <div class="mayor-fields">
+            <label>Resident <select id="mayorApplicant"></select></label>
+            <label>Workplace <select id="mayorWorkplace"></select></label>
+            <button type="button" class="mini" id="mayorAppoint">Assign job</button>
+          </div>
+          <p class="small" role="status" id="mayorHireResult"></p>
+        </section>
         <div class="dgrid">
           <section class="dcard">
             <h3>Town finance and construction</h3>
@@ -716,7 +749,7 @@ body.pig-life #gamesMenu { display: none !important; }
           <p class="small" id="bDesc" style="margin:0 0 6px"></p>
           <p class="small" id="bInfo" style="margin-top:0"></p>
           <p class="small" id="bNext"></p>
-          <div class="btns"><button class="btn alt" id="goInBtn" hidden>Go inside 🚪</button><button class="btn ghost" id="styleBtn" hidden title="Switch this home to the next house look">🎨 New look</button><button class="btn ghost" id="rotBtn" hidden title="Turn this building to face the other way (R)">↻ Rotate</button><button class="btn" id="upBtn">Upgrade</button><button class="btn alt" id="bPlaytime" hidden>🎮 Play</button><button class="btn ghost" id="bArts" hidden>Manage arts</button><button class="btn ghost" id="bClose">Close</button></div>
+          <div class="btns"><button type="button" class="btn alt" id="townHallOffice" hidden>Mayor’s office</button><button class="btn alt" id="goInBtn" hidden>Go inside 🚪</button><button class="btn ghost" id="styleBtn" hidden title="Switch this home to the next house look">🎨 New look</button><button class="btn ghost" id="rotBtn" hidden title="Turn this building to face the other way (R)">↻ Rotate</button><button class="btn" id="upBtn">Upgrade</button><button class="btn alt" id="bPlaytime" hidden>🎮 Play</button><button class="btn ghost" id="bArts" hidden>Manage arts</button><button class="btn ghost" id="bClose">Close</button></div>
         </aside>
         <div class="buildbar" id="buildBar"><button class="btn" id="builderBtn" aria-pressed="false" title="Builder mode: move buildings around (B)">🏗️ Builder mode</button><button class="btn" id="growBtn" title="Fill the empty land of Job City with streets and city blocks" hidden>🏙️ Grow city</button><button class="btn" id="newTownBtn" title="Raise a new island with its own starter home town: homes, farms, shops, services and a bridge">🏘️ New town</button><button class="btn" id="squeakvilleBtn">🏝️ Squeakville Island</button><button class="btn" id="cloverCoastBtn" title="Build or visit a lighthouse coast with a marina, seafood shop, beach home and harbor visitors">🌊 Clover Coast</button><button class="btn" id="vacationBtn" title="Build or visit a complete Vegas-inspired resort island">🌴 Vacation island</button><button class="btn" id="detailBtn" aria-pressed="true" title="When on, new shops, offices and homes come with a few matching props nearby (paid, removable)">✨ Auto-details: on</button><span class="buildtip" id="buildTip" hidden>Click a building to pick it up, then click where it should go. <b>Esc</b> puts it back. Whole districts move from the Neighborhoods panel.</span></div>
         <div class="zoombar" id="zoombar"><button class="ibtn" id="zStreet" title="Street view: walk around on foot (V)" aria-label="Street view" aria-pressed="false">🚶</button><button class="ibtn" id="zIn" title="Zoom in" aria-label="Zoom in">+</button><button class="ibtn" id="zOut" title="Zoom out" aria-label="Zoom out">−</button><button class="ibtn" id="zHome" title="Back to the middle" aria-label="Recenter">⌖</button><button class="ibtn" id="zBig" title="Big map: hide the side panels" aria-label="Big map">⛶</button><button class="ibtn" id="zMap" title="Planning overlays: neighborhoods, services, happiness" aria-label="Planning overlays">🗺️</button><button class="ibtn" id="zWalls" title="Walls up / cutaway / down" aria-label="Change wall view" hidden>🧱</button></div>
@@ -954,6 +987,7 @@ body.pig-life #gamesMenu { display: none !important; }
 <script src="assets/js/farm-economy.js"></script>
 <script src="assets/js/warehouse-economy.js"></script>
 <script src="assets/js/mayor-dashboard.js"></script>
+<script src="assets/js/mayor-office.js"></script>
 <script src="assets/js/city-needs.js"></script>
 <script src="assets/js/art-studio.js"></script>
 <script src="assets/js/simulation.js?v=7"></script>
@@ -3060,10 +3094,14 @@ const PigHospital = window.PigHospital || null;
     popup(x, y - 24, 'Lawyer in town! ⚖️', '#1f2f5c');
     toast("⚖️ Adam, Bronson's really smart lawyer friend, moved to Pig City!");
   }
+  function openJobSlots(b, used, owner = false) {
+    return Array.from({ length: slotsOf(b) }, (_, i) => i)
+      .filter(i => !used.has(i) && (b.type !== PigArts.studio || (i === 0) === owner));
+  }
   function hire(p, b, quiet, role) {
     if (p.emma && b.type !== PigArts.studio) return false;
-    const used = workersAt(b).filter(q => q !== p).map(q => q.job.slot);
-    const available = Array.from({ length: slotsOf(b) }, (_, i) => i).filter(i => !used.includes(i) && (b.type !== PigArts.studio || (i === 0) === !!p.emma));
+    const used = new Set(workersAt(b).filter(q => q !== p).map(q => q.job.slot));
+    const available = openJobSlots(b, used, !!p.emma);
     let slot = role === undefined ? available[0] : available.find(i => i === role);
     if (slot === undefined) return false;
     // the CEO always gets the big desk (slot 0)
@@ -4297,6 +4335,7 @@ const PigHospital = window.PigHospital || null;
     if (!b) selBld = null;
     if (view === 'park' && pSel !== b) { pSel = b; parkPanelSig = ''; renderParkPanel(); } // the Squealtopia sidebar list follows the map selection
     $('bldPanel').hidden = !b; $('bArts').hidden = !isArts(b);
+    $('townHallOffice').hidden = b?.type !== 'townhall' || $('mayorTab').hidden;
     $('bPlaytime').hidden = !PigPlaytime.gamesAt(b).length;
     if (!b) return;
     if (b.map === 'park') { renderParkBld(b); return; }
@@ -5755,6 +5794,35 @@ const PigHospital = window.PigHospital || null;
     return !isHome(building) && (PROFILE[type]?.spend || ['biz', 'cbiz'].includes(B[type]?.cat)) ? B[type].name : null;
   };
   let mayorSignature = '';
+  const mayorWritable = () => view === 'mayor' && !readOnly && !saveLocked && !life;
+  function mayorNeedsFor(population, buildings, beds) {
+    const needs = PigCityNeeds.evaluate(population, buildings, beds);
+    return window.PigCityJourney ? PigCityJourney.adjustNeeds(needs) : needs;
+  }
+  const mayorOffice = PigMayorOffice.mount({
+    town: () => G, buildings: allB, writable: mayorWritable, refresh: renderMayor, evaluate: mayorNeedsFor,
+    definitions: PigCityNeeds.NEEDS, catalog: B, beds: CAP, units: PigCityNeeds.unitsOf,
+    level: L, siteName: lvName, upgradeCost: upCost, upgrade, confirm: askYes,
+    canUpgrade: b => !DECOR[b.type] && (!window.PigCityJourney || PigCityJourney.allowMechanic('upgrades', false)),
+    lockLevel: type => window.PigCityJourney?.gate('building', type)?.level,
+    chooseSite(type) {
+      if (window.PigCityJourney?.gate('building', type)) { PigCityJourney.openFor('building', type); return; }
+      if (G.coins < B[type].cost) { toast('There are too few town coins for this building.'); return; }
+      setView(B[type].city ? 'city' : 'home');
+      cat = B[type].cat; drawTools();
+      const button = toolsEl.querySelector('[data-k="' + type + '"]');
+      if (button) { button.click(); button.focus({ preventScroll: true }); }
+      toast('Choose an empty site on the map for ' + B[type].name + '.');
+    },
+    appoint(p, b) {
+      if (!PigMayorDashboard.availableAdult(p) || jobOf(p) || !JOBS[b.type] || !hire(p, b)) return false;
+      jobSig = ''; listSig = ''; save(); renderPig();
+      return true;
+    }
+  });
+  $('townHallOffice').onclick = () => {
+    if (selBld?.type === 'townhall' && !$('mayorTab').hidden && !life) { setView('mayor'); $('mayorTab').focus(); }
+  };
   function mayorTable(id, rows) {
     $(id).replaceChildren(...rows.map(([label, ...values]) => {
       const row = document.createElement('tr');
@@ -5772,7 +5840,7 @@ const PigHospital = window.PigHospital || null;
     const fmt = value => Number.isInteger(value) ? mayorNumber.format(value) : value.toFixed(1);
     const shortBy = needs.unmet.length;
     $('mayorNeedsNote').textContent = (shortBy
-      ? `${mayorCount(shortBy, 'need')} not met. Each missing service makes pigs a little less happy over time.`
+      ? `${mayorCount(shortBy, 'need')} not met. Review public works to improve coverage.`
       : needs.active ? `All ${mayorCount(needs.active, 'active need')} met.` : 'No needs yet.')
       + (needs.next ? ` Next: ${needs.next.icon} ${needs.next.name} at ${needs.next.at} pigs (you have ${needs.population}).` : '')
       + ' Upgraded buildings count for more.';
@@ -5791,12 +5859,14 @@ const PigHospital = window.PigHospital || null;
   }
   function renderMayor() {
     if (view !== 'mayor') return;
+    const buildings = allB();
     const summary = PigMayorDashboard.summarize(G, {
-      buildings: allB(), housingCapacity: capacity(), slotsOf: b => JOBS[b.type] ? slotsOf(b) : 0,
+      buildings, openJobSlots, workplaceName: b => JOBS[b.type].place, housingCapacity: capacity(), slotsOf: b => JOBS[b.type] ? slotsOf(b) : 0,
       businessName: mayorBusinessName, farms: PigFarms, warehouses: PigWarehouse, bakery: PigEconomy, supply: PigSupply
     });
     const day = `Day ${dayNum()} · ${hudClock()}${summary.happiness === null ? '' : ` · ${summary.happiness}% average happiness`}`;
-    const needs = cityNeeds || PigCityNeeds.evaluate(G.pigs.length, allB(), capacity());
+    const needs = mayorNeedsFor(summary.population, buildings, summary.housingCapacity);
+    mayorOffice.render(summary, buildings, needs);
     const signature = JSON.stringify([day, summary, needs]);
     if (signature === mayorSignature) return;
     mayorSignature = signature;
