@@ -551,6 +551,34 @@ async function main() {
     assert.deepEqual(await rows(
       'select event_id, kind, amount_coins::int as amount from public.town_location_tourism_history'
     ), [{ event_id: coastEvent, kind: 'customer_payment', amount: 2 }]);
+    // Location events carry the coast's tracking UUID. 20261208065000 matched it
+    // against a pattern with one group too many, so these were never projected
+    // after the migration's backfill; 20261220080000 corrects the pattern.
+    const visitEvent = '50000000-0000-0000-0000-000000000002';
+    const builtEvent = '50000000-0000-0000-0000-000000000003';
+    await rows('select public.ingest_gameplay($1, $2::jsonb, $3)', [
+      secondTown,
+      JSON.stringify([
+        {
+          id: builtEvent, town_id: secondTown, kind: 'location_built',
+          entity_id: null, game_day: 1, game_time: 11, occurred_at: '2026-12-08T00:01:00Z',
+          data: { location_id: coastTracking },
+        },
+        {
+          id: visitEvent, town_id: secondTown, kind: 'tourism_visit',
+          entity_id: null, game_day: 1, game_time: 12, occurred_at: '2026-12-08T00:02:00Z',
+          data: { location_id: coastTracking },
+        },
+      ]),
+      bob,
+    ]);
+    assert.deepEqual(await rows(
+      'select event_id, kind, location_tracking_id, location_name from public.town_location_tourism_history order by game_time'
+    ), [
+      { event_id: coastEvent, kind: 'customer_payment', location_tracking_id: coastTracking, location_name: 'Clover Coast' },
+      { event_id: builtEvent, kind: 'location_built', location_tracking_id: coastTracking, location_name: 'Clover Coast' },
+      { event_id: visitEvent, kind: 'tourism_visit', location_tracking_id: coastTracking, location_name: 'Clover Coast' },
+    ]);
     assert.deepEqual(await rows('select town_id, count(*)::int as count from public.town_buildings group by town_id'), [
       { town_id: secondTown, count: 4 },
     ]);
@@ -566,6 +594,22 @@ async function main() {
     assert.deepEqual(await rows('select resource, quantity::text from public.town_resource_balances where town_id = $1', [secondTown]), [{ resource: 'veg', quantity: '0' }]);
     await rows('delete from public.towns where id = $1', [secondTown]);
     await db.exec('reset role');
+    // One checkpoint path implementation: the wallet helper delegates to
+    // jsonb_set_path, which creates missing parents (including past an array's end).
+    for (const [target, path, value] of [
+      ['{"pigLife":{"residents":{"7":{"joy":2}}}}', '{pigLife,residents,7,coins}', '5'],
+      ['{}', '{pigLife,residents,7,coins}', '5'],
+      ['{"list":[{"x":1}]}', '{list,3,y}', '2'],
+    ]) {
+      const [result] = await rows(
+        'select pigcity_private.jsonb_set_path($1::jsonb, $2::text[], $3::jsonb) as a, pigcity_private.resident_wallet_jsonb_set($1::jsonb, $2::text[], $3::jsonb) as b',
+        [target, path, value],
+      );
+      assert.deepEqual(result.a, result.b);
+    }
+    assert.deepEqual((await rows(`select pigcity_private.jsonb_set_path('{"list":[{"x":1}]}', '{list,3,y}', '2') as v`))[0].v, { list: [{ x: 1 }, { y: 2 }] });
+    assert.deepEqual((await rows(`select pigcity_private.jsonb_set_path('{}', '{pigLife,residents,7,coins}', '5') as v`))[0].v, { pigLife: { residents: { 7: { coins: 5 } } } });
+    await assert.rejects(rows(`select pigcity_private.resident_wallet_jsonb_set('{"pigLife":3}', '{pigLife,residents}', '1')`), /invalid_save/);
     assert.deepEqual(await rows('select town_id from public.town_resource_balances where town_id = $1', [secondTown]), []);
     assert.deepEqual(await rows('select town_id from public.town_buildings where town_id = $1', [secondTown]), []);
     assert.deepEqual(await rows('select town_id from public.town_locations where town_id = $1', [secondTown]), []);
