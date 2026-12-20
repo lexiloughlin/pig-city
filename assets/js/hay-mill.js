@@ -36,7 +36,8 @@
   const DAILY_HAY_PER_PIG = 6;
 
   const integer = n => Number.isSafeInteger(n) && n >= 0;
-  const money = n => Number.isFinite(n) && n >= 0 && Math.round(n * 100) === n * 100;
+  const money = n => Number.isFinite(n) && n >= 0 && Number.isSafeInteger(Math.round(n * 100)) && Math.abs(n * 100 - Math.round(n * 100)) < 1e-6;
+  const uuid = id => typeof id === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
   const cents = n => Math.round(n * 100) / 100;
   const supports = b => b?.type === 'haymill';
   const levelOf = b => LEVELS[Number.isInteger(b?.lvl) && b.lvl >= 1 && b.lvl <= 3 ? b.lvl : 1];
@@ -50,8 +51,12 @@
     const m = b.mill;
     if (!m || m.version !== VERSION || !money(m.cash) || !['raw', 'bales', 'nextBatch', 'bought', 'processed', 'made', 'sold'].every(k => integer(m[k]))
       || !money(m.revenue) || !money(m.expenses) || !money(m.collected) || m.nextBatch < 1 || !Array.isArray(m.batches)) return null;
+    const batchIds = new Set(), trackingIds = new Set();
     for (const batch of m.batches) {
-      if (!batch || !integer(batch.id) || batch.id < 1 || batch.id >= m.nextBatch || batch.recipe !== RECIPE.id || !Number.isFinite(batch.readyAt) || typeof batch.station !== 'string') return null;
+      if (!batch || !integer(batch.id) || batch.id < 1 || batch.id >= m.nextBatch || batch.recipe !== RECIPE.id || !Number.isFinite(batch.readyAt) || typeof batch.station !== 'string' || batchIds.has(batch.id) ||
+        (batch.trackingId !== undefined && (!uuid(batch.trackingId) || trackingIds.has(batch.trackingId)))) return null;
+      batchIds.add(batch.id);
+      if (batch.trackingId) trackingIds.add(batch.trackingId);
     }
     return m;
   }
@@ -81,7 +86,7 @@
     let s = Number.isFinite(town.hay) ? Math.max(0, town.hay) : 0;
     for (const b of buildings || []) {
       const m = supports(b) ? state(b) : null;
-      if (m) s += m.raw + m.bales * RECIPE.hayPerBale;
+      if (m) s += m.raw + m.bales * RECIPE.hayPerBale + m.batches.length * RECIPE.inputQty;
       const f = farms && farms.product(b) === 'hay' ? farms.site(town, b) : null;
       if (f) s += f.stock;
     }
@@ -151,11 +156,13 @@
     const processors = Math.min(st.processor || 0, workersPresent);
     while (m.batches.length < processors && m.raw >= RECIPE.inputQty
       && m.bales + (m.batches.length + 1) * RECIPE.outputQty <= lv.baleCap && m.nextBatch < Number.MAX_SAFE_INTEGER) {
-      const station = 'processor-' + (m.batches.length + 1);
-      const batch = { id: m.nextBatch++, recipe: RECIPE.id, station, readyAt: now + lv.duration };
+      const occupied = new Set(m.batches.map(batch => batch.station));
+      const station = Array.from({ length: processors }, (_, i) => 'processor-' + (i + 1)).find(key => !occupied.has(key));
+      if (!station) break;
+      const batch = { id: m.nextBatch++, trackingId: root.crypto.randomUUID(), recipe: RECIPE.id, station, readyAt: now + lv.duration };
       m.raw -= RECIPE.inputQty; m.processed += RECIPE.inputQty;
       m.batches.push(batch);
-      started.push({ batch_id: batch.id, station, raw_used: RECIPE.inputQty, ready_at: batch.readyAt });
+      started.push({ batch_id: batch.id, batch_tracking_id: batch.trackingId, station, raw_used: RECIPE.inputQty, ready_at: batch.readyAt });
     }
     return started;
   }
@@ -172,7 +179,7 @@
       if (m.bales + RECIPE.outputQty > levelOf(b).baleCap) continue;
       m.batches.splice(i, 1);
       m.bales += RECIPE.outputQty; m.made += RECIPE.outputQty;
-      done.push({ batch_id: batch.id, station: batch.station, bales: RECIPE.outputQty });
+      done.push({ batch_id: batch.id, ...(batch.trackingId ? { batch_tracking_id: batch.trackingId } : {}), station: batch.station, bales: RECIPE.outputQty });
     }
     return done;
   }

@@ -91,6 +91,30 @@ const wallet = town => (fee, gift) => {
   assert.deepEqual(again.payments, [], 'a return is refunded once');
 }
 
+// ---- postage, transition ordering and identity survive office changes and restores ----
+{
+  const town = { coins: 20 }, b = office(), replacement = { ...office(), trackingId: 'post-2' };
+  const checkpoint = JSON.parse(JSON.stringify(town));
+  const first = P.create(town, { kind: 'letter', from: PLAYER, to: pig(2), day: 1, now: 1, payer: wallet(town) });
+  const replay = P.create(checkpoint, { kind: 'letter', from: PLAYER, to: pig(2), day: 1, now: 1, payer: wallet(checkpoint) });
+  assert.equal(first.item.id, replay.item.id);
+  assert.notEqual(first.item.trackingId, replay.item.trackingId);
+  assert.equal(first.event.transition_index, 0);
+  const accepted = P.advance(town, [b], 2, 1, () => true, () => all);
+  assert.deepEqual(accepted.events.map(e => e.transition_index), [1, 2]);
+  assert.ok(accepted.events.every(e => e.mail_tracking_id === first.item.trackingId));
+  const requeued = P.requeueOffice(town, b, 3);
+  assert.equal(requeued[0].transition_index, 3);
+  const reopened = P.advance(town, [replacement], 4, 1, () => true, () => all);
+  assert.equal(reopened.events[0].fee, 0, 'postage collected by a closing office is not credited twice');
+  assert.equal(b.post.cash + replacement.post.cash + town.coins, 20);
+  replacement.post.cash = 17.65;
+  assert.ok(P.office(replacement), 'valid cent amounts do not invalidate the account');
+  const legacy = JSON.parse(JSON.stringify(town));
+  delete legacy.postV1.items[0].trackingId; delete legacy.postV1.items[0].transitionIndex;
+  assert.ok(P.state(legacy), 'the old numeric-only mail shape remains readable');
+}
+
 // ---- levels and furniture ----
 {
   assert.deepEqual([1, 2, 3].map(l => P.LEVELS[l].workers), [3, 5, 7]);

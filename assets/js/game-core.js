@@ -151,7 +151,7 @@ const PigHospital = window.PigHospital || null;
     cafe:   { name: 'Hay Latte Café', ic: '☕', cat: 'biz', cost: 60, desc: '2 jobs: baristas earn 🪙' },
     salon:  { name: 'Fluff Salon', ic: '✂️', cat: 'biz', cost: 90, desc: '2 jobs: stylists pamper pigs' },
     toys:   { name: 'Toy Shop', ic: '🧸', cat: 'biz', cost: 75, desc: '2 jobs: makes the whole town happier' },
-    haymill: { name: 'Hay Mill', ic: '🌾', cat: 'biz', cost: 85, desc: 'Play the Hay Harvest game to earn bonus 🪙. Once per day!' },
+    haymill: { name: 'Hay Mill', ic: '🌾', cat: 'biz', cost: 85, desc: 'Buys raw hay, mills it into bales and sells to households. 2 miller jobs, includes working cash. Hay Harvest game inside.' },
     roller:  { name: 'Roller Coaster', ic: '🎢', cat: 'biz', cost: 120, desc: 'Play the Pressure Rush game to race your pig and earn bonus 🪙. 3 free plays then wait!' },
     // small-town buildings for Home Town (the Town tab)
     'sizzle-hotpot': { name: 'Sizzle Hotpot Stall', ic: '🍲', cat: 'cbiz', cost: 85, city: true, desc: '2 jobs · serves bubbling hotpot' },
@@ -166,7 +166,7 @@ const PigHospital = window.PigHospital || null;
     townhall: { name: 'Town Hall', ic: '🏛️', cat: 'town', cost: 180, desc: 'The town hall with a clock tower over the front doors. A 2×2 landmark with a big happiness boost' },
     police:   { name: 'Pig Police Station', ic: '🚓', cat: 'town', cost: 150, desc: 'A blue brick police station with a gold star and a garage bay. 2×2, 2 officer jobs' },
     fire:     { name: 'Pig Fire Station', ic: '🚒', cat: 'town', cost: 150, desc: 'A red brick fire station with the engine in its bay and a hose tower. 2×2, 2 firefighter jobs' },
-    post:     { name: 'Pig Post Office', ic: '📮', cat: 'town', cost: 90, desc: 'A little post office with a blue awning, a mailbox and a flag. 2 mail carrier jobs' },
+    post:     { name: 'Pig Post Office', ic: '📮', cat: 'town', cost: 90, desc: 'Accepts letters and parcels, sorts mail and sends carriers to homes and businesses. 3 postal worker jobs.' },
     furniture: { name: 'Cozy Hutch Furniture', ic: '🛋️', cat: 'town', cost: 95, desc: 'An outlet shop with sofas and lamps in the window. 2 seller jobs; neighbors shop here' },
     clothes:  { name: 'Fluff & Thread Clothing', ic: '👗', cat: 'town', cost: 95, desc: 'An outlet shop with dresses, shirts and hats in the window. 2 seller jobs; neighbors shop here' },
     hospital: { name: 'Pig Hospital', ic: '🏥', cat: 'help', cost: 150, desc: 'Sick pigs check in and come out healthy (3 beds, 2×2)' },
@@ -684,6 +684,37 @@ const PigHospital = window.PigHospital || null;
     'hotpot-platter': { name: 'Hotpot Ingredients', ic: '🥬', w: 1, cost: 10, cozy: 1, sprite: { dir: 'cozy-food', width: 39, anchorY: 0.89 } },
     'market-greens': { name: 'Market Greens', ic: '🥬', w: 1, cost: 12, cozy: 2, sprite: { dir: 'cozy-food', width: 48, anchorY: 0.87 } }
   })) F[id] = { cat: 'floor', hcat: 'food', ...item };
+  // Hay Mill furniture (assets/sprites/hay-mill, drawn for Interior Design 3.0). Sold only inside the mill.
+  // Processing machines, balers, scales and packing tables add a working station (see PigHayMill.FUNCTIONAL).
+  for (const [id, item] of Object.entries({
+    'mill-hay-processor': { name: 'Hay Processing Machine', w: 3, cost: 70, cozy: 2, desc: 'Adds a processing station: one more batch of hay at a time.' },
+    'mill-hay-baler': { name: 'Hay Baler', w: 3, cost: 60, cozy: 2, desc: 'Adds a baling station that ties finished bales.' },
+    'mill-loose-hay': { name: 'Loose Hay Pile', w: 2, cost: 12, cozy: 3 },
+    'mill-bale-stack': { name: 'Packaged Hay Bales', w: 2, cost: 16, cozy: 3 },
+    'mill-storage-rack': { name: 'Wooden Storage Rack', w: 2, cost: 28, cozy: 2 },
+    'mill-weighing-scale': { name: 'Weighing Scale', w: 2, cost: 30, cozy: 2, desc: 'Adds a weighing station.' },
+    'mill-packaging-table': { name: 'Packaging Table', w: 3, cost: 26, cozy: 2, desc: 'Adds a packing station.' },
+    'mill-delivery-crates': { name: 'Delivery Crates', w: 2, cost: 18, cozy: 2 },
+    'mill-sales-counter': { name: 'Mill Sales Counter', w: 3, cost: 34, cozy: 3 },
+    'mill-inventory-shelf': { name: 'Inventory Shelf', w: 1, cost: 24, cozy: 2 },
+    'mill-break-bench': { name: 'Break Bench & Tea', w: 3, cost: 22, cozy: 4 },
+    'mill-harvest-barrel': { name: 'Harvest Barrel', w: 1, cost: 14, cozy: 3 }
+  })) F[id] = { cat: 'floor', hcat: 'haymill', ic: '🌾', sprite: { dir: 'hay-mill', width: item.w * 38, anchorY: 0.93 }, ...item };
+  // Pig Post furniture (assets/sprites/pig-post). Sorting desks, counters and parcel carts add a working station.
+  for (const [id, item] of Object.entries({
+    'post-service-counter': { name: 'Postal Service Counter', w: 3, cost: 44, cozy: 3, desc: 'Adds a service counter for accepting mail.' },
+    'post-sorting-desk': { name: 'Letter Sorting Desk', w: 3, cost: 38, cozy: 2, desc: 'Adds a sorting station.' },
+    'post-mail-cubbies': { name: 'Wooden Mail Cubbies', w: 2, cost: 30, cozy: 3 },
+    'post-package-shelf': { name: 'Package Storage Shelf', w: 2, cost: 28, cozy: 2 },
+    'post-wrapping-station': { name: 'Wrapping Station', w: 3, cost: 26, cozy: 3 },
+    'post-stamp-display': { name: 'Stamp Display', w: 2, cost: 20, cozy: 3 },
+    'post-writing-desk': { name: 'Writing Desk', w: 2, cost: 24, cozy: 3 },
+    'post-mailbox': { name: 'Pig Post Mailbox', w: 1, cost: 16, cozy: 2 },
+    'post-delivery-bag': { name: 'Delivery Bag', w: 1, cost: 12, cozy: 2 },
+    'post-postal-sign': { name: 'Postal Sign', w: 1, cost: 14, cozy: 2 },
+    'post-waiting-bench': { name: 'Customer Waiting Bench', w: 3, cost: 22, cozy: 4 },
+    'post-parcel-cart': { name: 'Parcel Cart', w: 2, cost: 32, cozy: 2, desc: 'Adds a carrier station.' }
+  })) F[id] = { cat: 'floor', hcat: 'post', ic: '📮', sprite: { dir: 'pig-post', width: item.w * 38, anchorY: 0.93 }, ...item };
   const FOOD_CAT = ['food', '🍜 Food & shop'];
   const IN_CATS = [['floor', '🛋️ Furniture'], FOOD_CAT, ['wall', '🖼️ Wall decor'], ['style', '🎨 Walls & floor'], ['tool', '🛠️ Tools']];
   const WALLS = [['#f7dfe2', 'Pink'], ['#e3efd9', 'Mint'], ['#dfe8f7', 'Sky'], ['#f6ead0', 'Butter'], ['#e8dcf2', 'Lilac'], ['#2f3440', 'Night'], ['#b9bdc4', 'Steel'], ['#f4f6f8', 'White'], ['#f5e6d3', 'Cream'], ['#ffe8a3', 'Lemon']];
@@ -715,6 +746,7 @@ const PigHospital = window.PigHospital || null;
     cafe:  { title: 'Barista', place: 'Hay Latte Café', emoji: '☕', pay: 2, every: 5 },
     salon: { title: 'Stylist', place: 'Fluff Salon', emoji: '✂️', pay: 3, every: 7 },
     toys:  { title: 'Toy Seller', place: 'Toy Shop', emoji: '🧸', pay: 2, every: 6 },
+    haymill: { title: 'Miller', place: 'Hay Mill', emoji: '🌾', pay: 2, every: 6, slots: [2, 4, 6] },
     'sizzle-hotpot': { title: 'Hotpot Chef', place: 'Sizzle Hotpot Stall', emoji: '🍲', pay: 2, every: 5 },
     'lantern-night-market': { title: 'Food Stall Cook', place: 'Lantern Night Market', emoji: '🏮', pay: 2, every: 5, slots: [3, 4, 5] },
     'popcorn-kiosk': { title: 'Popcorn Maker', place: 'Popcorn Kiosk', emoji: '🍿', pay: 2, every: 5 },
@@ -722,7 +754,7 @@ const PigHospital = window.PigHospital || null;
     diner: { title: 'Cook', place: "Poke's Diner", emoji: '🍔', pay: 2, every: 5 },
     police: { title: 'Police Officer', place: 'Pig Police Station', emoji: '👮', pay: 3, every: 6, slots: [2, 3, 4] },
     fire: { title: 'Firefighter', place: 'Pig Fire Station', emoji: '🚒', pay: 3, every: 6, slots: [2, 3, 4] },
-    post: { title: 'Mail Carrier', place: 'Pig Post Office', emoji: '📮', pay: 2, every: 6 },
+    post: { title: 'Postal Worker', place: 'Pig Post Office', emoji: '📮', pay: 2, every: 6, slots: [3, 5, 7] },
     furniture: { title: 'Furniture Seller', place: 'Cozy Hutch Furniture', emoji: '🛋️', pay: 2, every: 6 },
     clothes: { title: 'Clothing Seller', place: 'Fluff & Thread Clothing', emoji: '👗', pay: 2, every: 6 },
     store: { title: 'Shopkeeper', place: 'General Store', emoji: '🛒', pay: 2, every: 6 },
@@ -763,8 +795,8 @@ const PigHospital = window.PigHospital || null;
     vet: ['Vet', 'Deluxe Vet', 'Modern Vet Clinic'], bank: ['Masaki Capital', 'Masaki Capital HQ', 'Masaki Capital Tower'],
     cafe: ['Hay Latte Café', 'Hay Latte Café Deluxe', 'Hay Latte Roastery'], salon: ['Fluff Salon', 'Fluff Salon Deluxe', 'Fluff Spa & Salon'],
     toys: ['Toy Shop', 'Toy Shop Deluxe', 'Toy Mega Store'], sitter: ['Pig Sitter', 'Sitter Cottage', 'Sitter Studio'],
-    roomba: ['Poop Roomba', 'Roomba Plus', 'Roomba Max'],
-    police: ['Pig Police Station', 'Pig Police Precinct', 'Pig Police HQ'], fire: ['Pig Fire Station', 'Pig Fire House', 'Pig Fire Brigade HQ'], post: ['Pig Post Office', 'Pig Post & Parcel', 'Grand Pig Post'],
+    roomba: ['Poop Roomba', 'Roomba Plus', 'Roomba Max'], haymill: ['Small Hay Mill', 'Expanded Hay Mill', 'Agricultural Distribution Center'],
+    police: ['Pig Police Station', 'Pig Police Precinct', 'Pig Police HQ'], fire: ['Pig Fire Station', 'Pig Fire House', 'Pig Fire Brigade HQ'], post: ['Neighborhood Post Office', 'Expanded Post Office', 'Central Postal Distribution Center'],
     furniture: ['Cozy Hutch Furniture', 'Cozy Hutch Home Store', 'Cozy Hutch Showroom'], clothes: ['Fluff & Thread Clothing', 'Fluff & Thread Boutique', 'Fluff & Thread Outlet'],
     diner: ["Poke's Diner", "Poke's Big Diner", "Poke's Drive-In"], store: ['General Store', 'General Store & Feed', 'Grand Mercantile'],
     library: ['Wheek Library', 'Wheek Reading Room', 'Wheek Grand Library'], school: ['Piglet Schoolhouse', 'Piglet Elementary', 'Piglet Academy'],
@@ -780,12 +812,23 @@ const PigHospital = window.PigHospital || null;
   };
   Object.assign(LV_NAMES, CorporateTowers.registry().LV);
   // looks a pig home can have (b.v picks one)
-  const HOUSE_STYLES = [{ n: ['Cavy Cottage', 'Cavy Townhouse'] }, { n: ['Craftsman Bungalow', 'Craftsman House'] }, { n: ['Farmhouse', 'Big Farmhouse'] }, { n: ['Brick Colonial', 'Grand Colonial'] }, { n: ['Victorian', 'Grand Victorian'] }];
+  const HOUSE_STYLES = [
+    { n: ['Cavy Cottage', 'Cavy Townhouse'] },
+    { n: ['Craftsman Bungalow', 'Craftsman House'] },
+    { n: ['Farmhouse', 'Big Farmhouse'] },
+    { n: ['Brick Colonial', 'Grand Colonial'] },
+    { n: ['Victorian', 'Grand Victorian'] },
+    { n: ['Alpine Chalet', 'Alpine Lodge'] },
+    { n: ['Coastal Cottage', 'Coastal Beach House'] },
+    { n: ['Garden Cottage', 'Garden Villa'] }
+  ];
   const houseStyle = b => (b.v || 0) % HOUSE_STYLES.length;
   const lvName = (b, l = L(b)) => isMansion(b) ? 'Pig Mansion' : (b.type === 'hutch' || b.type === 'beachhome') && l < 3 ? (b.type === 'beachhome' ? ['Clover Beach Home', 'Clover Beach House'][l - 1] : HOUSE_STYLES[houseStyle(b)].n[l - 1]) : ((LV_NAMES[b.type] || [B[b.type].name])[l - 1] || B[b.type].name);
   function perkText(t, l) {
     const every = k => +(RATE[k] / MULT[l - 1]).toFixed(1) + 's';
     switch (t) {
+      case 'post': { const P = PigPost.LEVELS[l]; return `${P.workers} postal workers · ${P.counters} counter${P.counters > 1 ? 's' : ''}, ${P.sorters} sorter${P.sorters > 1 ? 's' : ''}, ${P.carriers} carrier${P.carriers > 1 ? 's' : ''} · sorts ${P.sortPerMinute} a minute`; }
+      case 'haymill': { const M = PigHayMill.LEVELS[l]; return `${M.workers} millers · ${M.rawCap} raw hay and ${M.baleCap} bales of storage · a batch every ${M.duration}s`; }
       case 'hutch': case 'beachhome': return `Room for ${CAP[l - 1]} pigs`;
       case 'pigmansion': return 'Room for the four original pigs';
       case 'hay': return `+1 🌾 every ${every('hay')}`;
@@ -916,7 +959,8 @@ const PigHospital = window.PigHospital || null;
   const pigMap = p => p.trip ? p.trip.legs[p.trip.i].map : (p.loc || 'home');
   const pigPos = p => p.trip ? { x: p.trip.x, y: p.trip.y } : { x: p.x, y: p.y };
   function newTown() {
-    const g = { coins: 80, hay: 12, water: 12, veg: 6, buildings: [], pigs: [], poops: [], time: 0, breedT: 20, born: 0, best: 5, prod: {}, goalsDone: [], stats: {} };
+    const g = { coins: 80, hay: 12, water: 12, veg: 6, buildings: [], pigs: [], poops: [], time: 0, breedT: 20, born: 0, best: 5, prod: {}, goalsDone: [], stats: {},
+      progression: { v: 1, mode: 'campaign', fresh: true } };
     const place = (type, x, y) => g.buildings.push({ type, x, y, t: Math.random() * 3 });
     place('hutch', 1, 1); place('hutch', 4, 1);
     place('hay', 2, 7); place('water', 12, 2); place('garden', 4, 7);
@@ -1168,7 +1212,7 @@ const PigHospital = window.PigHospital || null;
   }
   const readSaveText = () => readLocalSaves().primary;
   const validTown = PigSimulation.valid;
-  let saveProblem = '', recoveredSave = false, openedReadOnlySave = null;
+  let saveProblem = '', recoveredSave = false, openedReadOnlySave = null, preJourneySave = null;
   function archiveCheckpoint(text, reason) {
     const id = desk && desk.archiveSave ? desk.archiveSave(text, reason)
       : PigSaveHistory.browser(localStorage).archive(text, reason);
@@ -1267,6 +1311,7 @@ const PigHospital = window.PigHospital || null;
           try { archiveCheckpoint(text, 'before-migration'); }
           catch (e) { saveProblem = 'Migration backup failed: ' + e.message; saveLocked = true; }
         }
+        if (schemaOf(state) <= SAVE_SCHEMA && !state.progression?.fresh && !window.PigCityProgression?.valid(state.progression)) preJourneySave = text;
         G = schemaOf(state) > SAVE_SCHEMA ? state : PigSimulation.migrate(state);
         nextId = Math.max(0, ...G.pigs.map(p => p.id), ...Object.keys(G.kin || {}).map(Number)) + 1;
         if (schemaOf(state) > SAVE_SCHEMA) { openedReadOnlySave = text; readOnly = true; saveLocked = true; }
@@ -2175,7 +2220,7 @@ const PigHospital = window.PigHospital || null;
     }
     const defs = view === 'inside' ? F : B;
     const house = isHouse();
-    Object.entries(defs).filter(([k, b]) => (view==='inside'||k!=='warehouse'||economyEnabled()) && !b.prize && (house || (view === 'inside' && b.hcat === 'food') ? (b.hcat || b.cat) === cat : b.cat === cat) && !(b.house && view === 'inside' && !isHouse()) && (view === 'inside' || !SHARED_CATS.includes(b.cat) || b.both || !!b.city === (view === 'city'))).forEach(([k, b]) => {
+    Object.entries(defs).filter(([k, b]) => (view==='inside'||k!=='warehouse'||economyEnabled()) && !b.prize && (house || (view === 'inside' && ['food', 'haymill', 'post'].includes(b.hcat)) ? (b.hcat || b.cat) === cat : b.cat === cat) && !(['haymill', 'post'].includes(b.hcat) && insideB?.type !== b.hcat) && !(b.house && view === 'inside' && !isHouse()) && (view === 'inside' || !SHARED_CATS.includes(b.cat) || b.both || !!b.city === (view === 'city'))).forEach(([k, b]) => {
       const el = document.createElement('button');
       el.className = 'tool'; el.dataset.k = k; el.setAttribute('aria-pressed', 'false'); el.title = b.desc || `Coziness +${b.cozy}`;
       const bth = view !== 'inside' && hasThumb(k);
@@ -2183,7 +2228,12 @@ const PigHospital = window.PigHospital || null;
       el.innerHTML = `${furnitureThumb || bth ? '<canvas class="thumb" width="168" height="120"></canvas>' : `<span class="ic" aria-hidden="true">${b.ic}</span>`}<b>${b.name}</b>${b.cost ? `<span class="cost">${b.cost} 🪙</span>` : '<span class="cost">0 🪙</span>'}`;
       if (furnitureThumb) furnThumb(k, el.querySelector('canvas'));
       else if (bth) bldThumb(k, el.querySelector('canvas'));
-      el.addEventListener('click', () => { tool = tool === k ? null : k; furnitureMove = null; sfx('tap'); syncTools(); });
+      const journeyKind = view === 'inside' ? 'furniture' : 'building';
+      window.PigCityJourney?.decorateTool(el, journeyKind, k);
+      el.addEventListener('click', () => {
+        if (window.PigCityJourney?.gate(journeyKind, k)) { sfx('tap'); PigCityJourney.openFor(journeyKind, k); return; }
+        tool = tool === k ? null : k; furnitureMove = null; sfx('tap'); syncTools();
+      });
       el.addEventListener('pointerenter', () => { hoverTool = k; syncTools(); });
       el.addEventListener('pointerleave', () => { hoverTool = null; syncTools(); });
       toolsEl.appendChild(el);
@@ -2212,19 +2262,19 @@ const PigHospital = window.PigHospital || null;
     [...toolsEl.children].forEach(el => {
       const k = el.dataset.k;
       el.setAttribute('aria-pressed', tool === k ? 'true' : 'false');
-      el.disabled = TD(k) ? TD(k).cost > G.coins && tool !== k : false;
+      el.disabled = TD(k) ? TD(k).cost > G.coins && tool !== k && !el.classList.contains('jlocked') : false;
     });
     if (view === 'inside' && cat === 'style') return;
     const show = (hoverTool && TD(hoverTool) ? hoverTool : null) || (tool && TD(tool) ? tool : null);
     if (view === 'inside') {
-      $('toolHint').innerHTML = show ? (show === 'remove' ? 'Click furniture to put it away (you get half the coins back).' : show === 'move' ? (furnitureMove ? 'Click its new spot. Press R to turn or Esc to cancel.' : 'Click a floor tile occupied by the furniture you want to move.') : show === 'turn' ? 'Click any furniture in the house to turn it to face the other way.' : `<b>${F[show].ic} ${F[show].name}</b> · ${F[show].cost} 🪙 · Coziness +${F[show].cozy}${F[show].cat === 'wall' ? ' · goes on the wall' : ''}${F[show].w > 1 ? ` · ${F[show].w} tiles wide` : ''}${isHouse() && F[show].cat !== 'wall' && show === tool ? ` · facing ${placeRot ? 'right ↘' : 'left ↙'} <button class="btn" id="turnBtn" style="padding:2px 10px;font-size:13px;margin-left:6px">🔄 Turn (R)</button>` : ''}`)
+      $('toolHint').innerHTML = show ? (show === 'remove' ? 'Click furniture to put it away (you get half the coins back).' : show === 'move' ? (furnitureMove ? 'Click its new spot. Press R to turn or Esc to cancel.' : 'Click a floor tile occupied by the furniture you want to move.') : show === 'turn' ? 'Click any furniture in the house to turn it to face the other way.' : `<b>${F[show].ic} ${F[show].name}</b> · ${F[show].cost} 🪙 · Coziness +${F[show].cozy}${window.PigCityJourney?.lockNote('furniture', show) || ''}${F[show].cat === 'wall' ? ' · goes on the wall' : ''}${F[show].w > 1 ? ` · ${F[show].w} tiles wide` : ''}${isHouse() && F[show].cat !== 'wall' && show === tool ? ` · facing ${placeRot ? 'right ↘' : 'left ↙'} <button class="btn" id="turnBtn" style="padding:2px 10px;font-size:13px;margin-left:6px">🔄 Turn (R)</button>` : ''}`)
         : isHouse() ? (houseRoom ? `Decorating the ${houseRoom}: pick furniture, then click a spot in the room. Wall decor goes on the two back walls.` : 'Click any room to step inside and decorate it. Or pick furniture and click a floor tile. Press 🧱 for walls up, cutaway or down.') : 'Pick furniture, then click the room to place it. Cozier rooms keep the pigs who live here happier. Click a pig to check on it.';
       return;
     }
     $('toolHint').innerHTML = tool === 'bulldoze' && !hoverTool ? 'Click a building to remove it, or drag a box to clear a whole area. You get back half of what you spent.'
       : tool === 'upgrade' && !hoverTool ? 'Click a building to upgrade it through level 3. Homes fit 4, 6 or 8 pigs; upgraded buildings work better.'
       : show && B[show].district ? districtHint(show)
-      : show ? `<b>${B[show].ic} ${B[show].name}</b>${B[show].cost ? ` · ${B[show].cost} 🪙` : ''} · ${B[show].desc}${tool === show && B[show].cost ? (show === 'bridge' ? '. Press Esc to stop.' : ['road', 'path'].includes(show) ? '. Click and drag to paint it, or press Esc to stop.' : '. Click empty grass to place it, or press Esc to stop.') : ''}`
+      : show ? `<b>${B[show].ic} ${B[show].name}</b>${B[show].cost ? ` · ${B[show].cost} 🪙` : ''} · ${B[show].desc}${window.PigCityJourney?.lockNote('building', show) || ''}${tool === show && B[show].cost ? (show === 'bridge' ? '. Press Esc to stop.' : ['road', 'path'].includes(show) ? '. Click and drag to paint it, or press Esc to stop.' : '. Click empty grass to place it, or press Esc to stop.') : ''}`
       : tool === 'broom' && !hoverTool ? 'Drag across poop to sweep it up (1 🪙 each). Press Esc when you are done.'
       : view === 'city' ? 'Build businesses on the sidewalks (not the road). Pigs who work here drive in each morning. Click a parked car or pig to check on it.'
       : "Pick something to build, then click an empty patch of grass. Drag the map to look around and scroll (or pinch) to zoom. Click a pig to check on it, or click poop to scoop it.";
@@ -2254,6 +2304,8 @@ const PigHospital = window.PigHospital || null;
         case 'build': tone(180, .14, 0, 'triangle', .12, 90); tone(320, .1, .08, 'triangle', .07); break;
         case 'wheek': tone(1100, .12, 0, 'sine', .07, 1900); tone(1500, .16, .13, 'sine', .07, 2300); break;
         case 'goal': [523, 659, 784, 1046].forEach((f, i) => tone(f, .18, i * .09, 'triangle', .07)); break;
+        case 'levelup': [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, .2, i * .1, 'triangle', .07)); tone(1568, .45, .52, 'sine', .05); break;
+        case 'levelup-major': [392, 523, 659, 784, 1046, 1318, 1568].forEach((f, i) => tone(f, .24, i * .11, 'triangle', .075)); [1046, 1318, 1568].forEach(f => tone(f, .7, .86, 'sine', .045)); break;
         case 'baby': [784, 988, 1175].forEach((f, i) => tone(f, .14, i * .08, 'sine', .06)); break;
         case 'buy': tone(740, .08, 0, 'triangle', .06); tone(990, .1, .06, 'triangle', .06); break;
         case 'sell': tone(990, .08, 0, 'triangle', .06); tone(740, .1, .06, 'triangle', .06); break;
@@ -2305,6 +2357,7 @@ const PigHospital = window.PigHospital || null;
     done: () => sfx('wheek'),
   });
   const openTut = () => { if (Tour) Tour.start(0); };
+  $('mailBtn').addEventListener('click', openMailbox); setTimeout(mailboxBadge, 0);
   $('helpBtn').addEventListener('click', openTut); $('helpBtn2').addEventListener('click', openTut);
 
   let toastT = 0;
@@ -2332,7 +2385,9 @@ const PigHospital = window.PigHospital || null;
     if (html !== resSig) { resSig = html; $('res').innerHTML = html; }
     setT('townTitle', `Pig City · ${G.pigs.length} pig${G.pigs.length === 1 ? '' : 's'}`);
     setT('popTag', `(${G.pigs.length})`);
-    $('buyHay').disabled = G.coins < 10; $('buyWater').disabled = G.coins < 6; $('buyVeg').disabled = G.coins < 12;
+    const hayQuote = PigMarketSupplies.quote(G, 'hay_bundle');
+    $('buyHay').textContent = `5 🌾 for ${hayQuote.price}🪙`;
+    $('buyHay').disabled = G.coins < hayQuote.price; $('buyWater').disabled = G.coins < 6; $('buyVeg').disabled = G.coins < 12;
     const h = hourNow(), hh = Math.floor(h), mm = Math.floor((h - hh) * 6) * 10;
     const time = `${(hh + 11) % 12 + 1}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'}`;
     const s = season(), w = WEATHER[G.weather.k];
@@ -2956,15 +3011,24 @@ const PigHospital = window.PigHospital || null;
     rollerState.gameCtx = rollerState.gameCanvas.getContext('2d');
   }
 
-  const buy = productCode => () => { if (!PigMarketSupplies.purchase(G, productCode)) return; hudRes(); syncTools(); };
+  function buySupply(productCode) {
+    if (readOnly || saveLocked) return null;
+    const purchase = PigMarketSupplies.purchase(G, productCode);
+    if (purchase && purchase.resource === 'hay') trackEvent('commodity_purchased', null, { commodity: 'hay', quantity: purchase.quantity, amount: purchase.amount, unit_price: purchase.amount / purchase.quantity });
+    return purchase;
+  }
+  const buy = productCode => () => { if (!buySupply(productCode)) return; hudRes(); syncTools(); };
   $('buyHay').addEventListener('click', buy('hay_bundle'));
   $('buyWater').addEventListener('click', buy('water_bundle'));
   $('buyVeg').addEventListener('click', buy('veg_bundle'));
   $('resetBtn').addEventListener('click', async () => {
     if (!(await askYes('Start a brand new town? Your current town will be gone. (Tip: 💾 Export town first to keep a copy.)', 'Start over'))) return;
     if (readOnly && !(await askYes('This town was saved by a newer version of Pig City. Starting over here REPLACES it on this device. Are you sure?', 'Replace it'))) return;
+    const journeyMode = window.PigCityJourney ? await PigCityJourney.chooseMode() : 'campaign';
+    if (!journeyMode) return;
     const previousNextId = nextId;
-    if (!useTown(JSON.stringify(newTown()), { reason: 'before-reset' })) nextId = previousNextId;
+    const freshTown = newTown(); freshTown.progression.mode = journeyMode;
+    if (!useTown(JSON.stringify(freshTown), { reason: 'before-reset' })) nextId = previousNextId;
   });
 
   // ---------- export / import a town file ----------
@@ -3035,6 +3099,8 @@ const PigHospital = window.PigHospital || null;
     if (!validTown(town)) throw Error('This shared city is not valid.');
     if (schemaOf(town) > SAVE_SCHEMA) throw Error('This city needs a newer version of Pig City.');
     PigActivityUI.close();
+    if (mailboxOpen()) $('mailBox').close();
+    $('mailBtn').hidden = true;
     readOnly = true; saveLocked = true; paused = true;
     G = PigSimulation.migrate(JSON.parse(JSON.stringify(town)));
     nextId = Math.max(0, ...G.pigs.map(p => p.id)) + 1;
@@ -3246,6 +3312,7 @@ const PigHospital = window.PigHospital || null;
     if (B[b.type] && B[b.type].unknown) { toast('This building comes from a newer version of Pig City. Update the game to upgrade it.'); return false; }
     if (DECOR[b.type]) { toast('Decorations are already perfect just the way they are. 🌷'); return false; }
     if (readOnly || saveLocked) { toast('Town is read-only or saving is locked.'); return false; }
+    if (window.PigCityJourney && !PigCityJourney.allowMechanic('upgrades', true)) return false;
     if (l >= 3) { toast(`${lvName(b)} is already fully upgraded! ⭐⭐⭐`); return false; }
     const cost = upCost(b);
     if (G.coins < cost) { toast(`You need ${cost} 🪙 to upgrade to ${lvName(b, l + 1)}.`); return false; }
@@ -3343,13 +3410,13 @@ const PigHospital = window.PigHospital || null;
     $('goInBtn').hidden = true; $('upBtn').hidden = true; // rides don't upgrade, and there is nothing inside them to visit
   }
   function renderBld() {
-    const b = selBld && bl().includes(selBld) ? selBld : null;
+    const b = selBld && (bl().includes(selBld) || (view === 'inside' && selBld === insideB && ['haymill', 'post'].includes(selBld.type) && allB().includes(selBld))) ? selBld : null;
     if (!b) selBld = null;
     if (view === 'park' && pSel !== b) { pSel = b; parkPanelSig = ''; renderParkPanel(); } // the Squealtopia sidebar list follows the map selection
     $('bldPanel').hidden = !b; $('bArts').hidden = !isArts(b);
     $('bPlaytime').hidden = !PigPlaytime.gamesAt(b).length;
     if (!b) return;
-    if (b.map === 'park') { renderParkBld(b); return; }
+    if (b.map === 'park') { if ($('millBox')) $('millBox').remove(); renderParkBld(b); return; }
     const l = L(b);
     $('bName').textContent = lvName(b);
     $('styleBtn').hidden = !(b.type === 'hutch' && l < 3);
@@ -3410,16 +3477,10 @@ const PigHospital = window.PigHospital || null;
       }
     }
     renderBldCanvas(b);
-    $('goInBtn').hidden = !canEnter(b);
+    $('goInBtn').hidden = view === 'inside' || !canEnter(b);
     if (isHome(b)) $('bInfo').textContent += ` · Coziness ${cozyOf(b)}`;
-    if (b.type === 'haymill') {
-      $('bLvl').textContent = 'Mini-Game';
-      $('bNext').textContent = 'Click Play to start the Hay Harvest game and earn bonus coins!';
-      $('upBtn').hidden = false;
-      $('upBtn').textContent = '▶ Play Game';
-      $('upBtn').disabled = false;
-      $('upBtn').onclick = () => startHayHarvest();
-    } else if (b.type === 'roller') {
+    if (b.type === 'haymill') renderMillBox(b); else if (b.type === 'post') renderPostBox(b); else if ($('millBox')) $('millBox').remove();
+    if (b.type === 'roller') {
       $('bLvl').textContent = 'Mini-Game';
       resetRollerPlays();
       const playsText = rollerPlaysLeft > 0 ? `${rollerPlaysLeft} plays left today` : 'No plays left - come back later!';
@@ -3901,6 +3962,7 @@ const PigHospital = window.PigHospital || null;
   // Takes one building out of its list. Workers lose that job and art on display goes back to its owner.
   // Returns the refund; the caller adds it to the town's coins.
   function removeBuilding(b, list) {
+    closeMill(b); closePost(b);
     for (const q of workersAt(b)) { q.job = null; q.working = false; }
     if (b.type === PigArts.gallery) {
       const event = activeArtEvent();
@@ -4016,6 +4078,7 @@ const PigHospital = window.PigHospital || null;
       const b = pickBuilding(s) || at(tx, ty); if (!b) { toast('Click a building to upgrade it.'); return; }
       selBld = b; upgrade(b); renderBld(); return;
     }
+    if (tool && B[tool] && window.PigCityJourney?.gate('building', tool)) { PigCityJourney.openFor('building', tool); tool = null; syncTools(); return; }
     if (tool && B[tool] && B[tool].district) { placeDistrict(B[tool].district); return; }
     if (tool) {
       if (!fits(tool, tx, ty)) { toast(isRoad(view, tx, ty) ? "You can't build on the road." : sz(tool) > 1 ? `The ${B[tool].name} needs a free 2×2 patch (it grows toward the bottom of the screen from where you click).` : 'Something is already built there.'); return; }
@@ -4025,6 +4088,7 @@ const PigHospital = window.PigHospital || null;
       if (tool === 'parkedcar') nb.v = Math.floor(Math.random() * PARKED.length); if (tool === 'finoffice') nb.v = Math.floor(Math.random() * FIRMS.length);
       if (isArts(nb) && artBuildings().some(b => b.type === nb.type)) { toast('Emma already owns this business. Move it in Builder mode.'); return; }
       G.coins -= B[tool].cost; bl().push(nb);
+      if (nb.type === 'haymill') openMill(nb, 'included_in_building_cost');
       if (isArts(nb)) {
         const state = arts(), capital = nb.type === PigArts.studio ? 60 : 70;
         const previous = Object.values(state.businesses).find(account => account.type === nb.type);
@@ -4095,6 +4159,7 @@ const PigHospital = window.PigHospital || null;
   }
   function furnFits(k, x, y) {
     const d = F[k], w = d.w || 1;
+    if (['haymill', 'post'].includes(d.hcat) && d.hcat !== insideB?.type) return false;
     if (x < 0 || x + w > IC) return false;
     if (d.cat === 'wall' ? (y < 0 || y > 0) : (y < WALL_R || y > 5)) return false;
     for (let i = 0; i < w; i++) if (furnAt(x + i, y, !!d.under)) return false;
@@ -4117,7 +4182,7 @@ const PigHospital = window.PigHospital || null;
   const DESKS = [[80, 150], [200, 150], [320, 150], [80, 232], [200, 232], [320, 232]];
   const BBB_DESKS = [[96, 150], [230, 140], [330, 140], [70, 236], [180, 236], [290, 236]];
   function stationOf(b, slot) {
-    const stations = workplaceLayout(b.type)?.stations;
+    const stations = workplaceLayout(b.type, b)?.stations;
     if (stations?.length) {
       const [x, y, face] = stations[slot % stations.length];
       return { x, y, face };
@@ -4203,11 +4268,31 @@ const PigHospital = window.PigHospital || null;
     }
   };
   Object.assign(WORKPLACES, CorporateTowers.registry().WORKPLACES);
-  function workplaceLayout(type) {
-    return Object.hasOwn(PigWorkplaceInteriors.rooms, type) ? PigWorkplaceInteriors.rooms[type] : INTERIORS[type];
+  function drawPropArt(c, x, y, o) {
+    if (!F[o.k] || !furnitureArt(o.k)) return;
+    const image = furnitureImage(o.k);
+    if (!image.naturalWidth) return;
+    const w = o.w || 100, h = w * image.naturalHeight / image.naturalWidth, t = G.time || 0;
+    c.save(); c.translate(x, y); if (o.flip) c.scale(-1, 1);
+    c.drawImage(image, -w / 2, -h * .93, w, h);
+    c.restore();
+    if (o.active) { // straw flying out of a running machine
+      for (let i = 0; i < 6; i++) {
+        const k = (t * 1.3 + i / 6) % 1, px = x - w * .18 + Math.sin(i * 2.3 + t * 3) * w * .2, py = y - h * .75 - k * 26;
+        c.globalAlpha = 1 - k; c.strokeStyle = i % 2 ? '#d9a93a' : '#f2cd62'; c.lineWidth = 1.6;
+        c.beginPath(); c.moveTo(px, py); c.lineTo(px + 5 * Math.cos(t * 4 + i), py - 3); c.stroke();
+      }
+      c.globalAlpha = 1;
+    }
+  }
+  function workplaceLayout(type, b = null) {
+    const rooms = PigWorkplaceInteriors.rooms, levelKey = b && L(b) > 1 ? type + '@' + L(b) : null;
+    if (levelKey && Object.hasOwn(rooms, levelKey)) return rooms[levelKey];
+    return Object.hasOwn(rooms, type) ? rooms[type] : INTERIORS[type];
   }
   // the prop library: each draws itself around (x, y), front view, in the house style
   function iprop(c, k, x, y, o = {}) {
+    if (k === 'furn') { drawPropArt(c, x, y, o); return; }
     if (PigWorkplaceProps.draw(c, k, x, y, o)) return;
     const t = G.time || 0, line = (w = 1.5) => { c.strokeStyle = INK; c.lineWidth = w; c.stroke(); };
     switch (k) {
@@ -4254,7 +4339,7 @@ const PigHospital = window.PigHospital || null;
     return Math.min(.95, .2 + peak + Math.min(.4, today / 40));
   }
   function interiorScene(c, b) {
-    const IN = workplaceLayout(b.type), props = [], bakery = economyBakery(b), e = bakery ? PigEconomy.state(b) : null;
+    const IN = workplaceLayout(b.type, b), props = [], bakery = economyBakery(b), e = bakery ? PigEconomy.state(b) : null;
     const staffed = bakery ? bakeryStaffed(b) : workersHere(b).length > 0;
     const open = bakery ? PigEconomy.open(hourNow()) && (staffed || bakeryPlayerOpen(b)) : staffed;
     const full = open && staffed && (!bakery || e?.stock.berry_bun > 0) ? shopFullness(b) : 0, slot = Math.floor((G.time || 0) / 25);
@@ -4263,7 +4348,7 @@ const PigHospital = window.PigHospital || null;
     sign(c, 200, 26, title, color, lettering, 11);
     if (JOBS[b.type] && !open) { const [cx2, cy2] = IN.closedAt || [200, 262]; props.push({ y: cy2, cover: true, f: (c) => iprop(c, 'closed', cx2, cy2) }); } // a chalkboard A-frame on the floor, clear of the wall decor
     for (const p of IN.props) if (p[2] >= 80) props.push({ y: (p[3] && p[3].d) || p[2], cover: true, f: (c) => {
-      const options = bakery && p[0] === 'display' ? {...p[3],stock:e?.stock.berry_bun ?? 0} : bakery && p[0] === 'oven' ? {...p[3],active:!!e?.batch} : p[3];
+      const options = bakery && p[0] === 'display' ? {...p[3],stock:e?.stock.berry_bun ?? 0} : bakery && p[0] === 'oven' ? {...p[3],active:!!e?.batch} : p[0] === 'furn' && p[3]?.station === 'processor' && b.type === 'haymill' ? {...p[3],active:millRunning(b)} : p[3];
       iprop(c, p[0], p[1], p[2], options);
       if (bakery && p[0] === 'display') sign(c,p[1],p[2]+19,`${e?.stock.berry_bun ?? 0} buns · ${e?.price ?? 4} coins`,'#a96883','#fff',8);
     } }); // o.d: draw order override
@@ -4365,7 +4450,7 @@ const PigHospital = window.PigHospital || null;
       });
       return [];
     }
-    if (workplaceLayout(b.type)) return interiorScene(c, b);
+    if (workplaceLayout(b.type, b)) return interiorScene(c, b);
     const t = G.time || 0, props = [], lv = L(b), slots = JOBS[b.type] ? slotsOf(b) : 0;
     switch (b.type) {
       case 'office': {
@@ -4511,7 +4596,7 @@ const PigHospital = window.PigHospital || null;
   function insidePigList() {
     if (!insideB) return [];
     if (isArts(insideB)) return artInteriorPigs(insideB);
-    if (isWork(insideB)) return workersHere(insideB).map(p => { const s = stationOf(insideB, p.job.slot); return { p, x: s.x, y: s.y + Math.sin((G.time || 0) * 3 + p.id) * .8 * (p.working ? 1 : 0), face: s.face, sleep: false }; });
+    if (isWork(insideB)) return workersHere(insideB).filter(p => !p.mailRun).map(p => { const s = stationOf(insideB, p.job.slot); return { p, x: s.x, y: s.y + Math.sin((G.time || 0) * 3 + p.id) * .8 * (p.working ? 1 : 0), face: s.face, sleep: false }; });
     return insideResidents().map(p => { const s = insidePigs.get(p.id); return s ? { p, x: s.x, y: s.y, face: s.face, sleep: s.sleep } : null; }).filter(Boolean);
   }
   function drawInside(c, preview = false) {
@@ -4553,6 +4638,21 @@ const PigHospital = window.PigHospital || null;
           const jb = jobOf(p); 
           c.font = '12px sans-serif'; c.textAlign = 'center'; 
           c.fillText(JOBS[jb.type].emoji, s.x + s.face * 4, s.y - 24 + Math.sin(G.time * 3 + p.id) * 1.5);
+          { // what the worker is doing at this station (stations carry an activity name in their 4th field)
+            const st = (workplaceLayout(insideB.type, insideB)?.stations || []).find(q => q[3] && Math.hypot(q[0] - s.x, q[1] - s.y) < 26);
+            if (st) {
+              const mm = insideB.type === 'haymill' ? insideB.mill : null, busy = !mm || /Tying|Weighing|Wrapping/.test(st[3]) ? !mm || mm.bales > 0 || millRunning(insideB) : millRunning(insideB) || mm.raw >= PigHayMill.RECIPE.inputQty;
+              const label = busy ? st[3] : /Tying|Weighing|Wrapping/.test(st[3]) ? 'Waiting for bales' : 'Waiting for hay';
+              c.font = 'bold 9px Nunito, sans-serif'; const tw = c.measureText(label).width;
+              c.fillStyle = 'rgba(255,250,236,.92)'; rr(c, s.x - tw / 2 - 5, s.y - 46, tw + 10, 13, 6); c.fill();
+              c.fillStyle = '#6b4228'; c.fillText(label, s.x, s.y - 36);
+              if (busy) { // arms working: a little pitchfork or twine swing
+                const a = Math.sin(G.time * 6 + p.id) * .6;
+                c.save(); c.translate(s.x + s.face * 10, s.y - 4); c.rotate(a * s.face); c.strokeStyle = '#a7763f'; c.lineWidth = 2;
+                c.beginPath(); c.moveTo(0, 0); c.lineTo(s.face * 12, -10); c.stroke(); c.restore();
+              }
+            }
+          }
           // Show clock with shift end time
           const h = hourNow(), endH = Math.round(p.backH), endM = Math.round((p.backH - Math.floor(p.backH)) * 60);
           const timeStr = `${(endH + 11) % 12 + 1}:${String(endM).padStart(2, '0')} ${endH < 12 ? 'am' : 'pm'}`;
@@ -4631,6 +4731,7 @@ const PigHospital = window.PigHospital || null;
         case 'play': openPlaytime(b, G, option); return;
         case 'arts': openArts(b, option); return;
         case 'harvest': startHayHarvest(); return;
+        case 'mill': case 'post': selBld = b; renderBld(); return;
         case 'view': setView(option); return;
         case 'mirror': {
           const colors = ['Rose', 'Pearl', 'Lavender'];
@@ -4677,6 +4778,7 @@ const PigHospital = window.PigHospital || null;
   };
 
   function insideClick(tx, ty, point) {
+    if (tool && F[tool] && window.PigCityJourney?.gate('furniture', tool)) { PigCityJourney.openFor('furniture', tool); tool = null; syncTools(); return; }
     if (insideB.type === 'playarcade' && !tool) {
       const col = Math.round((point.x - 71) / 127), row = Math.round((point.y - 87) / 69);
       if (col >= 0 && col < 3 && row >= 0 && row < 3 &&
@@ -4711,7 +4813,8 @@ const PigHospital = window.PigHospital || null;
   }
 
   // ---------- views ----------
-  const curCats = () => view === 'park' ? PARK_CATS : view === 'city' ? CITY_CATS : view === 'inside' ? (isHome(insideB) ? HOUSE_CATS : IN_CATS) : CATS.filter(c => c[0] !== 'power' || (G.grid && G.grid.on));
+  const BUILDING_CATS = { haymill: ['haymill', '🌾 Hay Mill'], post: ['post', '📮 Post office'] };
+  const curCats = () => view === 'park' ? PARK_CATS : view === 'city' ? CITY_CATS : view === 'inside' ? (isHome(insideB) ? HOUSE_CATS : BUILDING_CATS[insideB?.type] ? [BUILDING_CATS[insideB.type], ...IN_CATS] : IN_CATS) : CATS.filter(c => c[0] !== 'power' || (G.grid && G.grid.on));
   const TD = k => view === 'inside' ? F[k] : B[k];
   function drawTabs() {
     tabsEl.innerHTML = '';
@@ -4846,7 +4949,7 @@ const PigHospital = window.PigHospital || null;
       businessName: mayorBusinessName, farms: PigFarms, warehouses: PigWarehouse, bakery: PigEconomy, supply: PigSupply
     });
     const day = `Day ${dayNum()} · ${hudClock()}${summary.happiness === null ? '' : ` · ${summary.happiness}% average happiness`}`;
-    const needs = cityNeeds || PigCityNeeds.evaluate(G.pigs.length, allB(), capacity());
+    const needs = cityNeeds || (window.PigCityJourney ? PigCityJourney.adjustNeeds(PigCityNeeds.evaluate(G.pigs.length, allB(), capacity())) : PigCityNeeds.evaluate(G.pigs.length, allB(), capacity()));
     const signature = JSON.stringify([day, summary, needs]);
     if (signature === mayorSignature) return;
     mayorSignature = signature;
@@ -4890,6 +4993,7 @@ const PigHospital = window.PigHospital || null;
     const jb = jobOf(p);
     if (pigMap(p) === 'city') return p.working ? '💼 Working downtown' : '🚶 Walking to the car';
     if (jb && jb.map === 'city') { const h = hourNow(); return h < p.leaveH ? '☕ Getting ready for work' : '🏠 Home for the evening'; }
+    if (p.mailRun) return '📮 Delivering mail';
     if (p.working) return '💼 Working in town';
     if (p.nap > 0) return '😴 Napping';
     return jb ? '🌸 On a break' : '🌸 Relaxing';
@@ -5000,7 +5104,7 @@ const PigHospital = window.PigHospital || null;
   }
   function hudGoals() {
     const done = new Set(G.goalsDone);
-    const active = GOALS.filter(g => !done.has(g.id)).slice(0, 3);
+    const active = GOALS.filter(g => !done.has(g.id) && (!window.PigCityJourney || PigCityJourney.goalAvailable(g.id))).slice(0, 3);
     const rows = active.map(g => { const [a, b] = g.f(); return [g, Math.min(a, b), b]; });
     const sig = rows.map(([g, a]) => g.id + a).join('|') + G.goalsDone.length;
     if (sig === goalSig) return; goalSig = sig;
@@ -5199,12 +5303,20 @@ const PigHospital = window.PigHospital || null;
   function newDay() {
     trackCheckpoint();
     const d = dayNum(), yd = yearDay(d);
+    if (!readOnly && !saveLocked && (G.hayMarket !== undefined || allB().some(PigHayMill.supports))) {
+      const moved = PigHayMill.updatePrice(G, d, G.pigs.length, allB(), economyEnabled() ? PigFarms : null);
+      if (moved) {
+        trackEvent('commodity_price_recorded', null, moved);
+        const S = G.mkt && G.mkt.st && G.mkt.st.HAY; if (S && moved.previous) S.shock += (moved.price - moved.previous) / moved.previous * 4;
+      }
+    }
     pickFriends();
     bankDay();
     if (G.jd.day !== d) { G.jobHist.push({ d: G.jd.day, v: Math.round(G.jd.total) }); if (G.jobHist.length > 20) G.jobHist.shift(); G.jd = { day: d, place: {}, pig: {}, total: 0 }; }
     if ((d - 1) % SEASON_DAYS === 0 && d > 1) { const s = season(); toast(`${s.e} ${s.name} is here!${s.name === 'Winter' ? ' Hay grows slower, stock up.' : s.name === 'Spring' ? ' Baby season: pigs feel romantic.' : ''}`); celebrate(); }
     const hay = G.mkt.st.HAY.own; if (hay >= 5) { const n = Math.floor(hay / 5); G.hay += n; setTimeout(() => toast(`🌾 Hay Holdings paid a dividend: +${n} 🌾`), 3500); }
     const bdays = G.pigs.filter(p => !p.adam && p.bday === yd && p.age >= 30);
+    dailyMail(d, bdays);
     if (bdays.length) {
       const names = bdays.map(p => p.name).join(' & ');
       G.party = { ids: bdays.map(p => p.id), t: 40 }; G.stats.parties++;
@@ -5351,6 +5463,336 @@ const PigHospital = window.PigHospital || null;
       }
     }
   }
+  // ---------- Pig Post (assets/js/pig-post.js) ----------
+  // Mail lives in G.postV1 and each office's account in b.post. Every status change is a gameplay event.
+  let postT = 0;
+  // offices and businesses are addressed by their stable tracking id (the same id the event log uses)
+  const stableMailId = entity => {
+    if (!entity.trackingId && !readOnly && !saveLocked) entity.trackingId = crypto.randomUUID();
+    return entity.trackingId || null;
+  };
+  const postId = stableMailId;
+  const postOffices = () => allB().filter(b => b.type === 'post');
+  const findMailPig = id => G.pigs.find(p => p.trackingId === id || String(p.id) === String(id));
+  const pigParty = p => ({ type: 'pig', id: stableMailId(p), name: p.name });
+  const PLAYER = { type: 'player', id: 'mayor', name: 'The Mayor' };
+  const CITY = { type: 'city', id: 'cityhall', name: 'Town Hall' };
+  const bizParty = b => ({ type: 'business', id: postId(b), name: lvName(b) });
+  const findBiz = id => allB().find(b => b.trackingId && b.trackingId === id);
+  const partyExists = q => q.type === 'pig' ? !!findMailPig(q.id) : q.type === 'business' ? !!findBiz(q.id) : true;
+  function postRole(b, p) { const st = workplaceLayout('post', b)?.stations || []; return st.length ? (st[(p.job?.slot || 0) % st.length][4] || 'carrier') : 'carrier'; }
+  // Each postal worker has the role of their station. While a role has nobody hired for it (a small staff), the
+  // first worker on shift covers it as well, so mail never gets stuck behind an empty job.
+  function postDuties(b, p) {
+    const own = postRole(b, p), held = new Set(workersAt(b).map(q => postRole(b, q)));
+    const first = workersHere(b).filter(q => q.working && !q.mailRun && !q.state && !lifeControls(q)).sort((a, z) => (a.job?.slot || 0) - (z.job?.slot || 0))[0];
+    return first === p ? ['counter', 'sorter', 'carrier'].filter(r => r === own || !held.has(r)) : [own];
+  }
+  function postWorkers(b) {
+    const out = { counter: 0, sorter: 0, carrier: 0 };
+    for (const p of workersHere(b)) if (p.working && !p.mailRun && !p.state && !lifeControls(p)) for (const r of postDuties(b, p)) out[r]++;
+    return out;
+  }
+  function postEvent(ev, b = null) {
+    const actor = ev.carrier != null && ev.carrier !== 'van' ? findMailPig(ev.carrier) : ev.previous_status === null && ev.from_type === 'pig' ? findMailPig(ev.from_id) : null;
+    trackEvent(ev.previous_status === null ? 'mail_created' : 'mail_status_changed', actor, ev, b);
+  }
+  // Hand a delivered (or returned) gift to its recipient. Goods go to the household pantry; coins to the pig's savings,
+  // the mill's account or the town treasury.
+  function receiveGift(to, gift) {
+    if (!gift) return;
+    if (gift.item === 'coins') {
+      if (to.type === 'pig') { const p = findMailPig(to.id); if (p) { const a = bankAcc(p); a.sav = Math.round((a.sav + gift.qty) * 100) / 100; return; } }
+      if (to.type === 'business') { const b = findBiz(to.id); if (b && b.mill) { b.mill.cash = Math.round((b.mill.cash + gift.qty) * 100) / 100; return; } }
+      G.coins += gift.qty; return;
+    }
+    G[gift.item] = (G[gift.item] || 0) + gift.qty;
+  }
+  // Who pays to send: the player pays from the treasury and pantry, a pig from its savings, a mill from its cash
+  // (goods in a mill's parcel were already taken from its stock when the bales were sold).
+  // Check first, then take: nothing is taken unless everything can be paid.
+  function payerFor(from, preparedHay = false) {
+    return (fee, gift) => {
+      const coins = fee + (gift && gift.item === 'coins' ? gift.qty : 0), goods = gift && gift.item !== 'coins' ? gift : null;
+      if (from.type === 'pig') {
+        const p = findMailPig(from.id); if (!p || goods) return false;
+        const a = bankAcc(p); if (!a || a.sav < coins) return false; a.sav = Math.round((a.sav - coins) * 100) / 100; return true;
+      }
+      if (from.type === 'business') {
+        const m = PigHayMill.state(findBiz(from.id));
+        if (!m || m.cash < coins || (goods && (!preparedHay || goods.item !== 'hay'))) return false;
+        m.cash = Math.round((m.cash - coins) * 100) / 100; return true;
+      }
+      if (from.type === 'city') return coins === 0 && !goods;
+      if (G.coins < coins || (goods && !((G[goods.item] || 0) >= goods.qty))) return false;
+      G.coins -= coins; if (goods) G[goods.item] -= goods.qty; return true;
+    };
+  }
+  function sendMail(kind, from, to, text, gift = null, preparedHay = false) {
+    if (readOnly || saveLocked || !from || !to) return null;
+    if (from.type === 'pig') { const pig = findMailPig(from.id); if (!pig) return null; from = pigParty(pig); }
+    if (to.type === 'pig') { const pig = findMailPig(to.id); if (!pig) return null; to = pigParty(pig); }
+    const r = PigPost.create(G, { kind, from, to, text, gift, day: dayNum(), now: G.time, payer: payerFor(from, preparedHay) });
+    if (r) { postEvent(r.event); if (mailboxOpen()) renderMailbox(); }
+    return r && r.item;
+  }
+  function closePost(b) {
+    if (b.type !== 'post' || readOnly || saveLocked) return;
+    for (const p of G.pigs) if (p.mailRun && p.mailRun.office === b.trackingId) p.mailRun = null;
+    for (const ev of PigPost.requeueOffice(G, b, G.time)) postEvent(ev, b);
+    const collected = PigPost.collect(G, b);
+    if (collected) trackEvent('post_profit_collected', null, { ...collected, reason: 'office_closed' }, b);
+  }
+  // Where a carrier walks for an item: the recipient pig's home, or the business building, in Home Town.
+  function mailStop(m) {
+    if (m.to.type === 'pig') {
+      const p = findMailPig(m.to.id), h = p && residents().get(p.id);
+      if (h && (h.map || 'home') === 'home') return { x: h.x * T + sz(h.type) * T / 2, y: (h.y + sz(h.type)) * T + 2 };
+      return null;
+    }
+    if (m.to.type === 'business') { const b = findBiz(m.to.id); if (b && (b.map || 'home') === 'home') return { x: b.x * T + sz(b.type) * T / 2, y: (b.y + sz(b.type)) * T + 2 }; }
+    return null;
+  }
+  function deliverMail(id, b) {
+    const item = PigPost.state(G)?.items.find(m => m.id === id);
+    if (!item || !partyExists(item.to)) return;
+    const ev = PigPost.deliver(G, id, G.time, receiveGift);
+    if (!ev) return;
+    postEvent(ev, b);
+    const o = b && PigPost.office(b); if (o) o.delivered++;
+    const m = PigPost.state(G).items.find(q => q.id === id);
+    if (m && m.kind === 'order' && m.to.type === 'business') fulfilOrder(m);
+    if (m && m.to.type === 'player') { mailboxBadge(); toast(`📬 New mail: ${PigPost.KINDS[m.kind].name} from ${m.from.name}`); }
+    if (mailboxOpen()) renderMailbox();
+    if (selBld?.type === 'post') renderPostBox(selBld);
+  }
+  // A mailed order to a Hay Mill: the mill packs bales (paid at the counter price when it ships) and posts a parcel back.
+  function fulfilOrder(m) {
+    const b = findBiz(m.to.id), want = Math.max(1, Math.min(4, parseInt(m.text, 10) || 1));
+    const mill = PigHayMill.state(b);
+    if (!mill || m.from.type !== 'player') return;
+    const before = { coins: G.coins, cash: mill.cash, bales: mill.bales, sold: mill.sold, revenue: mill.revenue };
+    const sales = [], wallet = { coins: G.coins, hay: 0, hayMarket: G.hayMarket };
+    for (let i = 0; i < want; i++) {
+      const sale = PigHayMill.sellAtCounter(wallet, b);
+      if (!sale) break;
+      sales.push(sale);
+    }
+    if (sales.length) {
+      G.coins = wallet.coins;
+      const parcel = sendMail('parcel', bizParty(b), m.from, `Your order: ${sales.length} bale${sales.length > 1 ? 's' : ''} of hay`, { item: 'hay', qty: wallet.hay }, true);
+      if (parcel) {
+        for (const sale of sales) millEvent('mill_bales_sold', b, { ...sale, buyer: 'mail_order', mail_id: m.id, ...(m.trackingId ? { mail_tracking_id: m.trackingId } : {}), hay_delivered: 0 });
+        return;
+      }
+      G.coins = before.coins; mill.cash = before.cash; mill.bales = before.bales; mill.sold = before.sold; mill.revenue = before.revenue;
+    }
+    sendMail('business', bizParty(b), m.from, 'Sorry, we could not fill your order (no bales ready, or not enough coins). Please try again soon.');
+  }
+  function mailRunTick(p, dt) {
+    const run = p.mailRun;
+    if (!run) return false;
+    const b = postOffices().find(q => q.trackingId === run.office);
+    if (!b || !p.working || jobOf(p) !== b || p.state || p.food <= 30 || p.water <= 30 || p.joy <= 20 || p.health <= 60 || !Array.isArray(run.ids) || !Number.isInteger(run.i) || run.i < 0) { for (const ev of PigPost.unload(G, p.id, G.time)) postEvent(ev, b || null); p.mailRun = null; return false; }
+    // Ordinary resident needs and wages continue while a postal worker is on a round.
+    const s = PigPost.state(G);
+    let target = null;
+    while (run.i < run.ids.length) {
+      const m = s && s.items.find(q => q.id === run.ids[run.i]);
+      if (!m || m.status !== 'out_for_delivery' || m.carrier !== p.id) { run.i++; continue; }
+      target = mailStop(m);
+      if (!target) { deliverMail(m.id, b); run.i++; continue; } // recipients outside Home Town: the van takes it
+      break;
+    }
+    if (!target) target = { x: b.x * T + sz(b.type) * T / 2, y: (b.y + sz(b.type)) * T + 2, home: true };
+    const dx = target.x - p.x, dy = target.y - p.y, d = Math.hypot(dx, dy), step = 48 * dt;
+    if (d > step) { p.x += dx / d * step; p.y += dy / d * step; p.face = dx < 0 ? -1 : 1; p.hop = Math.max(p.hop || 0, .05); return true; }
+    p.x = target.x; p.y = target.y;
+    if (target.home) { p.mailRun = null; return false; }
+    deliverMail(run.ids[run.i], b); run.i++;
+    popup(p.x, p.y - 22, '✉️', '#c7615c');
+    return true;
+  }
+  function postTick(dt) {
+    postT -= dt; if (postT > 0) return; const step = 1 - postT; postT = 1;
+    if (readOnly || saveLocked) return;
+    const offices = postOffices();
+    if (!offices.length || !PigPost.state(G, true)) return;
+    for (const b of offices) { postId(b); if (b.post === undefined && PigPost.office(b, true)) trackEvent('post_office_opened', null, { level: L(b) }, b); }
+    const mailState = PigPost.state(G);
+    for (const carrier of new Set(mailState.items.filter(m => m.status === 'out_for_delivery' && m.carrier !== 'van').map(m => m.carrier))) {
+      const p = findMailPig(carrier);
+      if (!p || !p.mailRun || lifeControls(p) || p.state || p.trip || !p.working || jobOf(p)?.type !== 'post') {
+        for (const ev of PigPost.unload(G, carrier, G.time)) postEvent(ev, offices.find(b => b.trackingId === ev.office_id) || null);
+        if (p) p.mailRun = null;
+      }
+    }
+    const { events, payments } = PigPost.advance(G, offices, G.time, step, partyExists, postWorkers);
+    let changed = events.length > 0;
+    for (const ev of events) postEvent(ev, offices.find(b => b.trackingId === ev.office_id) || null);
+    for (const pay of payments) receiveGift(pay.to, pay.gift);
+    const s = PigPost.state(G);
+    for (const b of offices) {
+      const id = b.trackingId;
+      // the player's PO box, town hall and addresses outside Home Town go by the post van
+      if (postWorkers(b).carrier > 0) for (const ev of PigPost.dispatchVan(G, b, G.time, m => (b.map || 'home') !== 'home' || !mailStop(m))) { postEvent(ev, b); changed = true; }
+      for (const m of s.items) if (m.office === id && m.status === 'out_for_delivery' && m.carrier === 'van' && G.time - m.statusAt >= 6) deliverMail(m.id, b);
+      // carriers at work pick up a bag of sorted mail and set off on foot
+      if ((b.map || 'home') !== 'home') continue;
+      for (const p of workersHere(b)) {
+        if (!p.working || p.mailRun || p.state || lifeControls(p) || !postDuties(b, p).includes('carrier')) continue;
+        const bag = PigPost.loadBag(G, b, p.id, G.time);
+        if (!bag) continue;
+        changed = true;
+        for (const ev of bag.events) postEvent(ev, b);
+        p.mailRun = { office: id, ids: bag.ids, i: 0 };
+        p.x = b.x * T + sz(b.type) * T / 2; p.y = (b.y + sz(b.type)) * T + 2;
+      }
+    }
+    if (changed && mailboxOpen()) renderMailbox();
+    if (changed && selBld?.type === 'post') renderPostBox(selBld);
+  }
+  // Mail the town writes by itself, once a day.
+  function dailyMail(d, bdays) {
+    if (readOnly || !postOffices().length) return;
+    for (const p of bdays) { const f = friendOf(p); if (f) sendMail('birthday', pigParty(f), pigParty(p), `Happy birthday, ${p.name}! From your best friend ${f.name}.`); }
+    const pairs = G.pigs.filter(p => friendOf(p));
+    for (const p of pairs.slice().sort(() => Math.random() - .5).slice(0, 2)) { const f = friendOf(p); sendMail('friendship', pigParty(p), pigParty(f), `Dear ${f.name}, thanks for being my friend. See you at the park! From ${p.name}`); }
+    if (d % 7 === 0 && pairs.length) { const host = pairs[0], f = friendOf(host); sendMail('invitation', pigParty(host), pigParty(f), `You're invited to a picnic at ${host.name}'s place this weekend!`); }
+    for (const b of G.buildings.filter(q => q.type === 'haymill' && q.mill)) {
+      const m = PigHayMill.summary(G, b); if (m) sendMail('business', bizParty(b), PLAYER, `Daily statement: ${m.made} bales made, ${m.sold} sold, revenue ${m.revenue}, costs ${m.expenses}, cash ${m.cash}.`);
+    }
+    if (d % 7 === 0) sendMail('announcement', CITY, PLAYER, `Town newsletter, day ${d}: ${G.pigs.length} residents. Hay is ${PigHayMill.price(G).toFixed(2)} coins per unit.`);
+  }
+  // ----- the player's mailbox -----
+  const mailboxOpen = () => !!$('mailBox')?.open;
+  function mailboxBadge() { const btn = $('mailBtn'); if (!btn) return; btn.hidden = readOnly; if (readOnly) return; const n = PigPost.mailbox(G, PLAYER).filter(m => !m.read).length; btn.textContent = n ? `📬${n}` : '📭'; }
+  const MAIL_LABEL = { created: 'Waiting for a post office', accepted: 'Accepted', sorting: 'Sorting', out_for_delivery: 'Out for delivery', delivered: 'Delivered', returned: 'Returned' };
+  function renderMailbox() {
+    const box = $('mailBox'); if (!box || readOnly || saveLocked) return;
+    const active = box.querySelector('#mailForm');
+    const draft = active ? new FormData(active) : null;
+    const focused = active?.contains(document.activeElement) ? document.activeElement.name : null;
+    const inbox = PigPost.mailbox(G, PLAYER).slice().reverse(), sent = PigPost.outbox(G, PLAYER).slice().reverse().slice(0, 12), c = PigPost.counts(G);
+    const pigs = G.pigs.map(p => `<option value="pig:${escH(stableMailId(p))}">${escH(p.name)}</option>`).join('');
+    const mills = allB().filter(b => b.type === 'haymill').map(b => `<option value="biz:${escH(postId(b))}">${escH(lvName(b))}</option>`).join('');
+    box.querySelector('.mail-body').innerHTML = `
+      <p class="small">${postOffices().length ? '' : '<b>Build a Pig Post Office to send and deliver mail.</b> '}In the post: ${c.created + c.accepted} waiting · ${c.sorting} sorting · ${c.out_for_delivery} out for delivery · ${c.delivered} delivered · ${c.returned} returned</p>
+      <h3>Inbox</h3>${inbox.length ? '<ul class="mail-list">' + inbox.map(m => `<li class="${m.read ? '' : 'unread'}"><b>${escH(PigPost.KINDS[m.kind].name)}</b> from ${escH(m.from.name)} · day ${m.day}<br>${escH(m.text)}${m.gift ? ` <i>(${m.gift.qty} ${escH(m.gift.item)})</i>` : ''}</li>`).join('') + '</ul>' : '<p class="small">No mail yet.</p>'}
+      <h3>Send mail</h3>
+      <form id="mailForm" class="mail-form">
+        <label>To <select name="to">${pigs}${mills}</select></label>
+        <label>Kind <select name="kind"><option value="letter">Letter (1 🪙)</option><option value="friendship">Friendship letter (1 🪙)</option><option value="birthday">Birthday card (1 🪙)</option><option value="invitation">Invitation (1 🪙)</option><option value="gift">Gift parcel (3 🪙)</option><option value="order">Order hay bales from a mill (3 🪙)</option></select></label>
+        <label>Message <input name="text" maxlength="${PigPost.MAX_TEXT}" placeholder="A few words (for an order: how many bales, 1 to 4)"></label>
+        <label>Gift <select name="gift"><option value="">None</option><option value="hay">5 hay</option><option value="veg">3 vegetables</option><option value="coins">10 coins</option></select></label>
+        <button class="btn" type="submit">Send</button>
+      </form>
+      <h3>Sent</h3>${sent.length ? '<ul class="mail-list">' + sent.map(m => `<li>${escH(PigPost.KINDS[m.kind].name)} to ${escH(m.to.name)} · <b>${MAIL_LABEL[m.status]}</b></li>`).join('') + '</ul>' : '<p class="small">Nothing sent yet.</p>'}`;
+    const form = box.querySelector('#mailForm');
+    if (draft) for (const [key, value] of draft) if (form.elements.namedItem(key)) form.elements.namedItem(key).value = value;
+    if (focused) form.elements.namedItem(focused)?.focus();
+    const unread = inbox.some(m => !m.read);
+    for (const m of inbox) m.read = true;
+    if (unread) save();
+    mailboxBadge();
+    box.querySelector('#mailForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const f = new FormData(e.target), [type, ...rest] = String(f.get('to') || '').split(':'), raw = rest.join(':'), kind = String(f.get('kind'));
+      const to = type === 'pig' ? (p => p && pigParty(p))(findMailPig(raw)) : (b => b && bizParty(b))(findBiz(raw));
+      if (!to) { toast('Pick who the mail is for.'); return; }
+      if (!Object.hasOwn(PigPost.KINDS, kind)) return;
+      if (kind === 'order' && to.type !== 'business') { toast('Orders go to a Hay Mill.'); return; }
+      const giftKey = f.get('gift'), gift = giftKey && kind !== 'order' ? { item: giftKey, qty: { hay: 5, veg: 3, coins: 10 }[giftKey] } : null;
+      const finalKind = gift && !PigPost.KINDS[kind].parcel ? 'gift' : kind;
+      const item = sendMail(finalKind, PLAYER, to, String(f.get('text') || ''), gift);
+      if (item) { toast(`✉️ ${PigPost.KINDS[finalKind].name} posted to ${to.name}.`); box.querySelector('#mailForm').reset(); sfx('tap'); hudRes(); save(); renderMailbox(); }
+      else toast('Could not post that: check your coins and the gift.');
+    });
+  }
+  function openMailbox() {
+    if (readOnly || saveLocked) return;
+    let box = $('mailBox');
+    if (!box) {
+      box = document.createElement('dialog'); box.className = 'mail-panel'; box.id = 'mailBox';
+      box.setAttribute('aria-labelledby', 'mailTitle');
+      box.innerHTML = '<header><h2 id="mailTitle">📬 Your mailbox</h2><form method="dialog"><button class="btn ghost" id="mailClose">Close</button></form></header><div class="mail-body"></div>';
+      document.body.append(box);
+      box.addEventListener('keydown', e => e.stopPropagation());
+    }
+    if (!box.open) box.showModal();
+    renderMailbox();
+  }
+  function renderPostBox(b) {
+    let box = $('millBox');
+    if (!box) { box = document.createElement('div'); box.id = 'millBox'; box.className = 'mill-box'; $('bDesc').after(box); }
+    const o = PigPost.office(b), lv = PigPost.levelOf(b), staff = PigPost.staff(b), at = postWorkers(b), c = PigPost.counts(G);
+    const out = G.pigs.filter(p => p.mailRun && p.mailRun.office === b.trackingId).length;
+    box.innerHTML = `<b>${lv.name}</b><br>At work: counters ${at.counter}/${staff.counter} · sorters ${at.sorter}/${staff.sorter} · carriers ${at.carrier} in, ${out} on a round<br>`
+      + `Town mail: ${c.created + c.accepted} waiting · ${c.sorting} sorting · ${c.out_for_delivery} out for delivery · ${c.delivered} delivered`
+      + (o ? `<br>This office: postage ${o.revenue} 🪙 taken · cash ${o.cash} 🪙 · ${o.accepted} accepted · ${o.delivered} delivered · ${o.returned} returned` : '<br>Opens when it has staff.');
+    const row = document.createElement('div'); row.className = 'btns';
+    const mk = (label, fn, disabled) => { const btn = document.createElement('button'); btn.className = 'btn ghost'; btn.textContent = label; btn.disabled = !!disabled; btn.onclick = fn; row.append(btn); };
+    mk('📬 Open mailbox', openMailbox, readOnly || saveLocked);
+    mk('Collect postage', () => { if (readOnly || saveLocked || !allB().includes(b)) return; const r = PigPost.collect(G, b); if (r) { trackEvent('post_profit_collected', null, r, b); toast(`📮 Collected ${r.amount} 🪙 of postage.`); hudRes(); save(); } renderPostBox(b); }, !o || o.cash < 1 || readOnly || saveLocked);
+    mk('🚲 Delivery route game', () => openPlaytime(b, G, 'delivery'), readOnly || saveLocked);
+    box.append(row);
+  }
+  // ---------- Hay Mill (assets/js/hay-mill.js) ----------
+  // Runs every game second. All mill state is in the building (b.mill) and G.hayMarket; each change is
+  // recorded as a gameplay event with the building's tracking identity.
+  let millT = 0;
+  const millRunning = b => !!(b.mill && b.mill.batches && b.mill.batches.length);
+  const millWorkers = b => workersHere(b).filter(p => p.working).length;
+  function millEvent(kind, b, data) { trackEvent(kind, null, data, b); }
+  function openMill(b, capital) {
+    if (readOnly || saveLocked || b.mill !== undefined || !PigHayMill.state(b, true)) return false;
+    millEvent('mill_opened', b, { amount: PigHayMill.START_CASH, capital });
+    return true;
+  }
+  function closeMill(b) {
+    if (!PigHayMill.supports(b) || !b.mill || readOnly || saveLocked) return;
+    const closed = PigHayMill.close(G, b);
+    if (closed) millEvent('mill_closed', b, closed);
+  }
+  function millTick(dt) {
+    millT -= dt; if (millT > 0) return; millT = 1;
+    if (readOnly || saveLocked) return;
+    const farms = economyEnabled() ? PigFarms : null, list = allB();
+    let changed = false;
+    for (const b of list) {
+      if (b.type !== 'haymill') continue;
+      if (b.mill === undefined) changed = openMill(b, 'legacy_opening_issuance') || changed;
+      const m = PigHayMill.state(b);
+      if (!m) continue; // damaged or newer saved state is left alone
+      const workers = millWorkers(b);
+      if (m.raw < PigHayMill.RECIPE.inputQty * 2 && (G.time | 0) % 15 === 0) {
+        const bought = PigHayMill.buyRaw(G, b, G.pigs.length, farms, list);
+        if (bought) { millEvent('mill_raw_purchased', b, bought); changed = true; }
+      }
+      for (const started of PigHayMill.startBatches(b, G.time, workers)) { millEvent('mill_batch_started', b, started); changed = true; }
+      for (const done of PigHayMill.finishBatches(b, G.time, workers)) { millEvent('mill_batch_completed', b, done); changed = true; }
+      const sold = PigHayMill.sellToHouseholds(G, b, G.pigs.length);
+      if (sold) { millEvent('mill_bales_sold', b, sold); changed = true; if (view === 'home') popup(b.x * T + T, b.y * T, `🌾 +${sold.hay_delivered}`, '#a77c4c'); }
+    }
+    if (changed) { hudRes(); if (selBld && selBld.type === 'haymill') renderMillBox(selBld); }
+  }
+  function renderMillBox(b) {
+    let box = $('millBox');
+    if (!box) { box = document.createElement('div'); box.id = 'millBox'; box.className = 'mill-box'; $('bDesc').after(box); }
+    const sum = PigHayMill.summary(G, b);
+    if (!sum) { box.textContent = b.mill === undefined ? 'The mill opens as soon as the clock runs.' : 'This mill was saved by a newer or damaged version, so its stock is shown read-only.'; return; }
+    const st = Object.entries(sum.stations).map(([k, n]) => `${n} ${k}`).join(' · ');
+    box.innerHTML = `<b>${sum.name}</b> · hay ${PigHayMill.price(G).toFixed(2)} 🪙 per unit<br>`
+      + `Raw hay ${sum.raw}/${sum.rawCap} · Bales ${sum.bales}/${sum.baleCap} · ${sum.running} batch${sum.running === 1 ? '' : 'es'} running<br>`
+      + `Stations: ${st} · ${millWorkers(b)} of ${slotsOf(b)} millers at work<br>`
+      + `Cash ${sum.cash} 🪙 · sold ${sum.sold} bales · revenue ${sum.revenue} · costs ${sum.expenses} · profit ${sum.profit}`;
+    const row = document.createElement('div'); row.className = 'btns';
+    const mk = (label, fn, disabled) => { const btn = document.createElement('button'); btn.className = 'btn ghost'; btn.textContent = label; btn.disabled = !!disabled || readOnly || saveLocked; btn.onclick = fn; row.append(btn); };
+    mk(`Buy a bale for the pantry (${sum.balePrice} 🪙)`, () => { if (readOnly || saveLocked || !allB().includes(b)) return; const r = PigHayMill.sellAtCounter(G, b); if (r) { millEvent('mill_bales_sold', b, r); sfx('build'); hudRes(); save(); } else toast('No bales ready, or not enough coins.'); renderMillBox(b); }, sum.bales < 1 || G.coins < sum.balePrice);
+    mk('Collect profits', () => { if (readOnly || saveLocked || !allB().includes(b)) return; const r = PigHayMill.collect(G, b); if (r) { millEvent('mill_profit_collected', b, r); toast(`🌾 Collected ${r.amount} 🪙 from the mill.`); hudRes(); save(); } else toast('The mill keeps 40 coins of working cash; nothing extra to collect yet.'); renderMillBox(b); });
+    mk('🌾 Play Hay Harvest', () => startHayHarvest());
+    box.append(row);
+  }
   // ---------- city needs (assets/js/city-needs.js) ----------
   // Status is derived from buildings and population every 2 seconds of game time; nothing is stored but the
   // statuses last announced (G.needs), so each change is recorded once as a 'city_need_changed' event.
@@ -5360,6 +5802,7 @@ const PigHospital = window.PigHospital || null;
     if (cityNeeds && needsT > 0) return;
     needsT = 2;
     cityNeeds = PigCityNeeds.evaluate(G.pigs.length, allB(), capacity());
+    window.PigCityJourney?.adjustNeeds(cityNeeds);
     if (readOnly) return;
     const { memory, changed, baseline } = PigCityNeeds.changes(G.needs, cityNeeds);
     G.needs = memory;
@@ -5370,6 +5813,7 @@ const PigHospital = window.PigHospital || null;
         ? `${shown.icon} ${shown.population} pigs live here now, so the town needs ${shown.name.toLowerCase()}. ${shown.hint}`
         : `✅ ${shown.icon} ${shown.name}: covered. Nice work, Mayor!`);
       sfx(shown.status === 'unmet' ? 'tap' : 'goal');
+      if (postOffices().length) sendMail('notice', CITY, PLAYER, shown.status === 'unmet' ? `Your town of ${shown.population} needs ${shown.name.toLowerCase()}. ${shown.hint}` : `${shown.name} is now covered.`);
       mayorSignature = '';
     }
   }
@@ -5383,7 +5827,7 @@ const PigHospital = window.PigHospital || null;
     const dark = darkness(), wk = G.weather.k, sn = season().name;
     const cityDecor = (G.city || []).reduce((s, b) => s + (DECOR[b.type] || 0), 0), home = residents(), hourH = hourNow();
     const dirt = Math.min(1, G.poops.length / 30);
-    needsTick(dt);
+    needsTick(dt); millTick(dt); postTick(dt);
     G.warnT = (G.warnT || 0) - dt;
     if (G.warnT <= 0 && G.pigs.length) {
       const hungry = G.pigs.filter(p => !p.state && p.food < 40).length, thirsty = G.pigs.filter(p => !p.state && p.water < 40).length;
@@ -5497,6 +5941,7 @@ const PigHospital = window.PigHospital || null;
       // work
       const wb = jobOf(p);
       if (p.job && !wb) p.job = null;
+      const walkingMail = p.mailRun && mailRunTick(p, dt);
       p.working = false;
       if (artWalk(p, dt)) continue;
       if ((isArts(wb) || p.emma) && !p.state && !inCity && (hourH < 7 || hourH >= (wb ? p.backH : 19))) {
@@ -5520,12 +5965,14 @@ const PigHospital = window.PigHospital || null;
           // lunch hour: downtown workers walk over to a district café or coffee cart, then head back to their desks
           const lunch = cityJob ? lunchSpot(p, wb) : null;
           const spot = lunch ? { x: lunch.x * T + (p.id * 7 % 13 - 6), y: lunch.y * T + (p.id * 5 % 9 - 4) } : workSpot(wb, p.job.slot);
-          const aim = cityJob ? spot : homeTravelTarget(p, spot);
-          const dx = aim.x - p.x, dy = aim.y - p.y, d = Math.hypot(dx, dy);
-          if (d > (aim === spot ? 3 : 1.5)) { const sp = Math.min(d, (lunch ? 34 : 24) * dt); p.x += dx / d * sp; p.y += dy / d * sp; if (Math.abs(dx) > 1) p.face = dx > 0 ? 1 : -1; continue; }
-          if (aim !== spot) continue;
+          if (!walkingMail) {
+            const aim = cityJob ? spot : homeTravelTarget(p, spot);
+            const dx = aim.x - p.x, dy = aim.y - p.y, d = Math.hypot(dx, dy);
+            if (d > (aim === spot ? 3 : 1.5)) { const sp = Math.min(d, (lunch ? 34 : 24) * dt); p.x += dx / d * sp; p.y += dy / d * sp; if (Math.abs(dx) > 1) p.face = dx > 0 ? 1 : -1; continue; }
+            if (aim !== spot) continue;
+          }
           if (lunch) { p.act = lunch.k; p.actT = G.time + .3; p.joy = Math.min(100, p.joy + .8 * dt); continue; }
-          p.working = true; p.face = p.job.slot % 2 ? -1 : 1; p.tx = p.x; p.ty = p.y;
+          p.working = true; if (!walkingMail) p.face = p.job.slot % 2 ? -1 : 1; p.tx = p.x; p.ty = p.y;
           p.joy -= .2 * dt;
           const J = JOBS[wb.type];
           p.workT = (p.workT || 0) + dt;
@@ -5635,8 +6082,8 @@ const PigHospital = window.PigHospital || null;
       if (G.shopT <= 0) {
         G.shopT = 3;
         let bought = [];
-        if (G.hay < 3 && PigMarketSupplies.purchase(G, 'hay_bundle')) bought.push('5 🌾');
-        if (G.water < 3 && PigMarketSupplies.purchase(G, 'water_bundle')) bought.push('5 💧');
+        if (G.hay < 3 && buySupply('hay_bundle')) bought.push('5 🌾');
+        if (G.water < 3 && buySupply('water_bundle')) bought.push('5 💧');
         if (bought.length && homes[0]) popup(homes[0].x * T + T / 2, homes[0].y * T + 4, 'Bought ' + bought.join(' + '), '#3c7ab8');
       }
     }
@@ -7165,7 +7612,7 @@ const PigHospital = window.PigHospital || null;
       dchimney(c, o, .34, .72, h + 6, 15, '#a85a48'); dchimney(c, o, 1.5, .72, h + 6, 15, '#a85a48');
       dbox(c, o, .82, FV, .36, .12, 0, 1.6, '#e2d8c4', { hl: false, noAO: true });
       dbush(c, o, .3, 1.72, null); dbush(c, o, .62, 1.72, null); dbush(c, o, 1.38, 1.72, null); dbush(c, o, 1.7, 1.72, null);
-    } else { // victorian: lavender boards, steep teal roof, a corner turret, a bay window and a little spindle porch
+    } else if (st === 4) { // victorian: lavender boards, steep teal roof, a corner turret, a bay window and a little spindle porch
       const h = lv === 1 ? 30 : 44, WALL = '#cbb7e6', ROOF = '#4f8f8a', TRIM = '#fff4fb', PLUM = '#7d4f86';
       dshadow(c, o, U, V, DU, DV, h + 22); dbox(c, o, U, V, DU - .2, DV, 0, h, WALL);
       dwinGrid(c, o, 'R', RU - .2, V + .1, FV - .34, 6, h - 3, 2, lv, { seed: s0 + 9, frame: TRIM, padA: .26, padZ: .2 });
@@ -7183,6 +7630,49 @@ const PigHospital = window.PigHospital || null;
       { const [x, y] = IP(o, 1.56, 1.3, h + 30); c.fillStyle = '#f7d36b'; ell(c, x, y - 1, 1.5, 1.5); c.fill(); }
       dchimney(c, o, .5, .4, h + 8, 18, '#a8798f');
       dbush(c, o, .18, 1.88, '#f6a5c0'); dbush(c, o, 1.84, 1.9, '#d8c9f5');
+    } else if (st === 5) { // alpine chalet: honey siding, red roof, heavy timber trim and a snowy balcony
+      const h = lv === 1 ? 32 : 48, WALL = '#dfb875', ROOF = '#8e4f48', TRIM = '#fff0cf', BEAM = '#70483a';
+      dshadow(c, o, U, V, DU, DV, h + 14); dbox(c, o, U, V, DU, DV, 0, h, WALL);
+      dwin(c, o, 'L', FV, .34, .68, 7, 19, { seed: s0, frame: TRIM, transom: true });
+      dwin(c, o, 'L', FV, 1.32, 1.66, 7, 19, { seed: s0 + 1, frame: TRIM, transom: true });
+      dwinGrid(c, o, 'R', RU, V + .12, FV - .12, 7, h - 4, 3, lv, { seed: s0 + 10, frame: TRIM, padA: .24, padZ: .18 });
+      if (lv > 1) dwinGrid(c, o, 'L', FV, U + .12, RU - .12, 25, h - 4, 3, 1, { seed: s0 + 20, frame: TRIM, padA: .24 });
+      poly(c, fquad(o, 'L', FV + .004, .86, 1.14, 2.2, 18), TRIM, EDGE, .9);
+      poly(c, fquad(o, 'L', FV + .006, .9, 1.1, 2.2, 16), '#6f3f38', null);
+      gableU(c, o, U, V, DU, DV, h + 2, 22, ROOF, WALL, .12);
+      for (const u of [U - .04, RU + .04]) dbox(c, o, u, V, .08, DV, 0, h + 2, BEAM, { hl: false, noAO: true });
+      dbox(c, o, U, V, DU, .08, 0, h + 2, BEAM, { hl: false, noAO: true });
+      dporch(c, o, .28, 1.72, FV, .32, 23, 5, ROOF, TRIM, '#cda66e');
+      dchimney(c, o, 1.48, .42, h + 9, 16, '#9c6a58');
+      dbush(c, o, .16, 1.9, '#f7c1cb'); dbush(c, o, 1.84, 1.9, '#fff3a6');
+    } else if (st === 6) { // coastal cottage: blue siding, white trim, coral roof and flower boxes
+      const h = lv === 1 ? 30 : 46, WALL = '#9bcbd1', ROOF = '#d77d78', TRIM = '#fffaf0';
+      dshadow(c, o, U, V, DU, DV, h + 12); dbox(c, o, U, V, DU, DV, 0, h, WALL);
+      for (let z = 5; z < h; z += 5) { const p = fpt(o, 'L', FV + .003, U, z), q = fpt(o, 'L', FV + .003, RU, z); c.strokeStyle = 'rgba(255,255,255,.24)'; c.lineWidth = .6; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke(); }
+      dwin(c, o, 'L', FV, .32, .68, 8, 20, { seed: s0, frame: TRIM, sillCol: '#f7d4a7' });
+      dwin(c, o, 'L', FV, 1.32, 1.68, 8, 20, { seed: s0 + 1, frame: TRIM, sillCol: '#f7d4a7' });
+      dwinGrid(c, o, 'R', RU, V + .12, FV - .12, 7, h - 4, 3, lv, { seed: s0 + 10, frame: TRIM, padA: .24, padZ: .18 });
+      if (lv > 1) dwinGrid(c, o, 'L', FV, U + .12, RU - .12, 26, h - 3, 3, 1, { seed: s0 + 20, frame: TRIM, padA: .24 });
+      poly(c, fquad(o, 'L', FV + .004, .86, 1.14, 2.2, 18), TRIM, EDGE, .9);
+      poly(c, fquad(o, 'L', FV + .006, .9, 1.1, 2.2, 16), '#4d7e91', null);
+      gableV(c, o, U, V, DU, DV, h, 20, ROOF, WALL, .08);
+      dporch(c, o, .24, 1.76, FV, .34, 21.5, 4.5, ROOF, TRIM, '#d8c6a5');
+      dchimney(c, o, 1.48, .5, h + 6, 14, '#f1d2b0');
+      dbush(c, o, .14, 1.9, '#f4a2bd'); dbush(c, o, 1.86, 1.9, '#ffd7a3');
+    } else { // garden cottage: sunny yellow siding, mint roof and colorful flower beds
+      const h = lv === 1 ? 28 : 44, WALL = '#f3d990', ROOF = '#82b49e', TRIM = '#fffaf0';
+      dshadow(c, o, U, V, DU, DV, h + 13); dbox(c, o, U, V, DU, DV, 0, h, WALL);
+      dwin(c, o, 'L', FV, .34, .68, 7, 18, { seed: s0, frame: TRIM, transom: true });
+      dwin(c, o, 'L', FV, 1.32, 1.66, 7, 18, { seed: s0 + 1, frame: TRIM, transom: true });
+      dwinGrid(c, o, 'R', RU, V + .12, FV - .12, 7, h - 4, 3, lv, { seed: s0 + 10, frame: TRIM, padA: .24, padZ: .18 });
+      if (lv > 1) dwinGrid(c, o, 'L', FV, U + .12, RU - .12, 26, h - 3, 3, 1, { seed: s0 + 20, frame: TRIM, padA: .24 });
+      poly(c, fquad(o, 'L', FV + .004, .86, 1.14, 2.2, 18), TRIM, EDGE, .9);
+      poly(c, fquad(o, 'L', FV + .006, .9, 1.1, 2.2, 16), '#78a58f', null);
+      gableU(c, o, U, V, DU, DV, h + 2, 19, ROOF, WALL, .1);
+      dporch(c, o, .28, 1.72, FV, .31, 22, 4.5, ROOF, TRIM, '#d4b98d');
+      dchimney(c, o, 1.5, .48, h + 7, 15, '#b38b72');
+      dbush(c, o, .14, 1.9, '#f58aaa'); dbush(c, o, .38, 1.82, '#fff1a6');
+      dbush(c, o, 1.62, 1.82, '#bda4ed'); dbush(c, o, 1.86, 1.9, '#f5a4b6');
     }
   }
   Object.assign(DT_ART, {
@@ -8707,7 +9197,7 @@ const PigHospital = window.PigHospital || null;
   };
   function overviewRooms() {
     if (isArts(insideB)) return artRooms(insideB).map((name, i, rooms) => ({ name, x: 70 + i * 440 / rooms.length, y: 96, w: 440 / rooms.length, h: 310 }));
-    if (!isHome(insideB)) return [{ name: workplaceLayout(insideB.type)?.name || 'Main room', x: 70, y: 96, w: 440, h: 310 }];
+    if (!isHome(insideB)) return [{ name: workplaceLayout(insideB.type, insideB)?.name || 'Main room', x: 70, y: 96, w: 440, h: 310 }];
     const rooms = planOf(insideB).rooms;
     const columns = rooms.length > 6 ? 3 : 2;
     const h = 120;
@@ -9022,6 +9512,7 @@ const PigHospital = window.PigHospital || null;
     c.globalAlpha = 1;
   }
   function houseClick(sp) {
+    if (tool && F[tool] && window.PigCityJourney?.gate('furniture', tool)) { PigCityJourney.openFor('furniture', tool); tool = null; syncTools(); return; }
     const b = insideB, H = ensureHouse(b), pl = planOf(b), s = scrToIso(sp.x, sp.y), wpt = isoToWorld(s), tx = Math.floor(wpt.x / T), ty = Math.floor(wpt.y / T), o = { x: 0, y: 0 };
     const pop = (u, v, txt, col) => { const [px, py] = IP(o, u, v, 30); popup(px, py, txt, col, 'inside'); };
     const RM = curRoom();
@@ -9654,7 +10145,7 @@ const PigHospital = window.PigHospital || null;
     const refund = Math.floor(mem.reduce((s, b) => s + B[b.type].cost * [1, 2, 4][L(b) - 1], 0) / 2);
     if (!await askYes(`Demolish ${h.name}? Its ${mem.length} pieces, streets and sidewalks go away and you get ${refund} 🪙 back.`, 'Demolish')) return;
     const list = listOf(m);
-    for (const b of mem) { for (const q of workersAt(b)) { q.job = null; q.working = false; } list.splice(list.indexOf(b), 1); if (selBld === b) selBld = null; }
+    for (const b of mem) { closeMill(b); closePost(b); for (const q of workersAt(b)) { q.job = null; q.working = false; } list.splice(list.indexOf(b), 1); if (selBld === b) selBld = null; }
     liftStreets(m, h); G.hoods[m] = G.hoods[m].filter(q => q !== h); crowds.delete(h.id);
     G.coins += refund; markGround(); hoodSig = ''; zoneT = 0; sfx('tap'); hudRes(); save();
     toast(`🚜 ${h.name} was cleared. +${refund} 🪙`);
@@ -10010,7 +10501,7 @@ const PigHospital = window.PigHospital || null;
     const gen = genOf(m), keptRects = [], list = listOf(m), keeper = grownKeeper(m);
     for (const h of grownBlocks(m)) {
       const mem = districtMembers(m, h), keep = mem.filter(keeper);
-      for (const b of mem) { if (keep.includes(b)) { delete b.did; continue; } for (const q of workersAt(b)) { q.job = null; q.working = false; } list.splice(list.indexOf(b), 1); if (selBld === b) selBld = null; }
+      for (const b of mem) { if (keep.includes(b)) { delete b.did; continue; } closeMill(b); closePost(b); for (const q of workersAt(b)) { q.job = null; q.working = false; } list.splice(list.indexOf(b), 1); if (selBld === b) selBld = null; }
       if (keep.length) keptRects.push(h); else liftStreets(m, h); // blocks with kept buildings keep their sidewalks
       G.hoods[m] = G.hoods[m].filter(q => q !== h); crowds.delete(h.id); walkCache.delete(h.id);
     }
@@ -11568,6 +12059,7 @@ const PigHospital = window.PigHospital || null;
     if (n) { sfx('scoop'); hudRes(); }
   }
   function parkClick(tx, ty) {
+    if (tool && B[tool] && window.PigCityJourney?.gate('building', tool)) { PigCityJourney.openFor('building', tool); tool = null; syncTools(); return; }
     const P = ensurePark();
     if (tool === 'ppath') return;
     if (tool === 'pbull') {
@@ -12837,6 +13329,7 @@ const PigHospital = window.PigHospital || null;
     stepLife(dt) { streetTick(dt); if (life) { lifeTick(dt, dt); renderLife(); } },
     themeMusic, artTick, artAt, artWallet, artBuy, openArts, enterRoom, planVacationIsland, vacationSiteOK, vacationCost, buildVacationIsland, planCloverCoast, cloverCoastSiteOK, cloverCoastCost, buildCloverCoast, planSqueakville, squeakvilleCost, buildSqueakville, residents, hire, parkSpot, roadRoute, goIsland, VacationIsland, CloverCoast, characterOf, buildingCharacter, districtProfile, activitySpots, actWeight, busyness, walkerLook, cityPlan, growTown, drawSprite, isoBuilding, markGround, renderHoods, lockSave() { saveLocked = true; }, pause(value = true) { paused = value; }, simulation, productionTick, useTown, get saveProblem() { return saveProblem; }, get streetState() { return street ? { map: street.m, x: street.x, y: street.y, facing: street.face } : null; }, selectPig(id) { selected = id; renderPig(true); }, B, DISTRICTS, setView, cams, cam, iso, T, save, crowds, presetLayout, checkLayout, sprites, kinds, chunkBuildings, districtStep, districtNear, draw, startStreet, stopStreet, streetTick, goInside, setBuilder, growCity,
     boxClearPlan, boxClear, pruneTodayEarnings, rotateBuilding, canRotate,
+    millTick, renderMillBox, curCats, workplaceLayout, postTick, sendMail, openMailbox, renderPostBox, postWorkers, dailyMail, mailRunTick, closePost,
     setHover(x, y) { hover = { x, y }; }, setTool(t) { tool = t; }, place(key) { placeDistrict(key); }, select(b) { selBld = b; renderBld(); },
     hoods: m => hoodsOf(m), at: (m, x, y) => listOf(m).find(b => covers(b, x, y)), walk: (m, h) => walkGrid(m, h), DECOR, sz, toScr: (tx, ty) => { const r = canvas.getBoundingClientRect(), p = isoToScr(iso(tx * T, ty * T)); return { x: p.x + r.left, y: p.y + r.top }; }, tick: (dt, n = 1) => { for (let i = 0; i < n; i++) simulation.advance(dt, 1, false, tick); }
   };
@@ -12883,6 +13376,23 @@ const PigHospital = window.PigHospital || null;
       trackCheckpoint(); save();
       trackEvent('session_started', null, { platform: desk ? 'mac' : 'web' });
     } catch (e) { console.error('Gameplay tracking initialization:', e); $('gameplayStatus').textContent = 'Tracking could not start: ' + e.message; }
+  }
+  // City Journey evaluates the accepted town state using the same saved progression contract as cloud sync.
+  if (window.PigCityJourney) {
+    try {
+      PigCityJourney.start({
+        getState: () => G, isReadOnly: () => readOnly || saveLocked || sharedView,
+        save, backup: reason => preJourneySave ? archiveCheckpoint(preJourneySave, reason) : archiveCurrent(reason),
+        toast, sfx, celebrate, askYes,
+        track: (kind, data, eventId) => trackEvent(kind, null, data, null, eventId),
+        showResident: id => { selectRenderedPig({ id }); window.PigShell?.showRail('pig', { save: false }); resize(); },
+        catalog: { B, F }, hasThumb, thumb: (kind, key, cv) => kind === 'furniture' ? furnThumb(key, cv) : bldThumb(key, cv),
+        needs: () => cityNeeds, needTypes: Object.fromEntries(PigCityNeeds.NEEDS.map(n => [n.key, n.types])),
+        refresh: what => { hudRes(); if (what === 'all') { drawTools(); goalSig = ''; hudGoals(); syncBaby(); needsT = 0; cityNeeds = null; resize(); } },
+        layoutChanged: resize,
+        pause: () => { const was = paused; paused = true; syncSpeed(); return () => { paused = was; syncSpeed(); }; },
+      });
+    } catch (e) { console.error('City Journey could not start:', e); }
   }
   requestAnimationFrame(loop);
 })();

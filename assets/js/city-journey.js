@@ -17,7 +17,7 @@
   const doc = root.document;
   let host = null, started = false, timer = null;
   let cardSig = '', selected = null, tab = 'path', focusKey = null, mapSig = '';
-  let cloud = null, cloudBusy = false, cloudSig = '', cloudAt = 0, cloudResult = null, cloudError = '';
+  let cloud = null, cloudBusy = false, cloudRecordedVersion = null, cloudAt = 0, cloudResult = null, cloudError = '', cloudGeneration = 0;
   let noticeQueue = [];
 
   const MODE_NAME = { campaign: 'Campaign', legacy: 'Legacy', sandbox: 'Sandbox' };
@@ -127,6 +127,7 @@
       changed = true;
     }
     if (requests.added.length) changed = true;
+    if (requests.completed.length) host.save();
     if (changed && host.refresh) host.refresh('resources');
     render();
     flushNotices();
@@ -150,7 +151,7 @@
     const result = P.claim(G, uuid());
     if (!result) return null;
     host.track('city_level_completed', { level: result.to, previous_level: result.from, claim_id: result.claimId, coins: result.coins,
-      stage: result.stageTo, unlocks: result.unlocks.length, definition_version: P.VERSION });
+      stage: result.stageTo, unlocks: result.unlocks.length, definition_version: P.VERSION }, result.claimId);
     host.save();
     if (host.refresh) host.refresh('all');
     cardSig = ''; mapSig = '';
@@ -284,15 +285,18 @@
     const button = doc.getElementById('journeyBtn'), panel = doc.getElementById('journeyPanel');
     if (!button || !panel) return;
     const on = live();
+    const visibilityChanged = button.hidden === on || panel.hidden === on;
     button.hidden = panel.hidden = !on;
-    if (!on) return;
+    if (!on) { if (visibilityChanged) host.layoutChanged?.(); return; }
     const st = P.status(state()), rq = P.requestsStatus(state());
     const sig = JSON.stringify([st.level, st.xp, st.ready, st.mode, st.pin, st.target && st.target.requirements.map(q => [q.met, q.value]), rq.active.map(q => [q.id, q.value]), rq.done]);
-    if (sig === cardSig) return;
+    if (sig === cardSig) { if (visibilityChanged) host.layoutChanged?.(); return; }
     cardSig = sig;
     const level = P.levelDef(st.level);
+    const oldButtonLabel = button.textContent;
     button.classList.toggle('ready', st.ready);
-    button.innerHTML = `<span class="jlv">${st.level}</span>${st.ready ? 'Claim reward' : 'City Journey'}`;
+    button.innerHTML = `<span class="jlv">${st.level}</span><span class="lbl">${st.ready ? 'Claim reward' : 'City Journey'}</span>`;
+    button.setAttribute('aria-label', st.ready ? 'Claim city level reward' : 'Open City Journey');
     button.title = st.ready ? `${st.target.name} is ready to claim` : `City Level ${st.level}: ${level.name}`;
     const head = el('div', 'jhead', `<div class="jmedal">${icon(level.icon, 54)}</div><div><div class="jname">Level ${st.level} · ${esc(level.name)}</div><div class="jstage">${esc(st.stage.name)} · ${MODE_NAME[st.mode]}</div></div>`);
     head.onclick = () => open();
@@ -325,6 +329,7 @@
     body.push(openButton);
     const title = el('h2', '', 'City Journey');
     panel.replaceChildren(title, ...body);
+    if (visibilityChanged || oldButtonLabel !== button.textContent) host.layoutChanged?.();
     if (doc.getElementById('journeyDialog').open) { renderTop(); if (tab === 'path') { renderMap(); renderDetail(); } else renderTab(); }
   }
 
@@ -508,7 +513,7 @@
     body.style.gridTemplateColumns = '1fr'; body.style.overflowY = 'auto';
     const note = wrap.querySelector('#journeyCloudNote');
     note.textContent = cloudResult && cloudResult.status === 'ok'
-      ? `Cloud record: Level ${cloudResult.city_level} recorded, Level ${cloudResult.verified_level} verified from your saved town (${nf(cloudResult.development_xp)} XP).`
+      ? `Cloud record: Level ${cloudResult.city_level} recorded, Level ${cloudResult.verified_level} verified from your saved town (${nf(cloudResult.development_xp)} XP).${st.level > cloudResult.city_level ? ' Your local Level ' + st.level + ' remains saved and awaits compatible cloud verification.' : ''}`
       : cloud ? (cloudError ? 'Cloud record: not updated yet (' + cloudError + ').' : 'Cloud record: waiting for the next cloud save.') : 'Progress is saved with your town on this device. Sign in with Cloud save to keep a cloud record too.';
     // Switching modes can always be undone.
     const free = st.freeMode, toCampaign = st.mode !== 'campaign';
@@ -574,30 +579,39 @@
   }
 
   // ------------------------------------------------------------------ cloud record
-  function cloudSaved(info) {
-    if (!info || !info.client || !info.townId || !Number.isInteger(info.version)) return;
-    cloud = info;
-    maybeSync(true);
+  function cloudDisconnected() {
+    cloudGeneration++;
+    cloud = null; cloudBusy = false; cloudRecordedVersion = null; cloudAt = 0; cloudResult = null; cloudError = '';
+    if (live() && doc.getElementById('journeyDialog')?.open && tab === 'xp') renderTab();
   }
-  function maybeSync(saved) {
-    if (!cloud || cloudBusy || !live()) return;
-    const p = state().progression;
-    const sig = JSON.stringify([p.mode, p.level, Object.keys(p.done), p.marks, p.pin, p.requests.done]);
-    // The function reads the checkpoint the cloud just accepted, so it only runs right after a save.
-    if (!saved || (sig === cloudSig && cloudResult) || Date.now() - cloudAt < 15000) return;
+  function cloudSaved(info) {
+    if (!info || !info.client || !info.userId || !info.townId || !Number.isInteger(info.version)) return;
+    if (cloud && (cloud.userId !== info.userId || cloud.townId !== info.townId)) cloudDisconnected();
+    cloud = info;
+    maybeSync();
+  }
+  function maybeSync() {
+    if (!cloud || cloudBusy || !live() || cloudRecordedVersion === cloud.version || Date.now() - cloudAt < 15000) return;
+    // cloud contains only an accepted cloud checkpoint version. Retry that version after a transient error,
+    // and process a newer accepted version if one arrived during the last request or debounce interval.
     cloudBusy = true; cloudAt = Date.now();
-    const at = cloud;
+    const at = cloud, generation = cloudGeneration;
     Promise.resolve(at.client.rpc('sync_city_progression', { p_town_id: at.townId, p_expected_version: at.version })).then(({ data, error }) => {
+      if (generation !== cloudGeneration) return;
       if (error) throw error;
-      if (data && data.status === 'ok') { cloudResult = data; cloudSig = sig; cloudError = ''; }
-      else if (data && data.status === 'stale') cloudError = 'a newer save is on its way';
-      else if (data && data.status === 'no_progression') cloudError = 'the cloud save has no journey yet';
-    }).catch(e => { cloudError = (e && e.message ? e.message : String(e)).slice(0, 80); }).finally(() => { cloudBusy = false; });
+      if (data && data.status === 'ok') { cloudResult = data; cloudRecordedVersion = at.version; cloudError = ''; }
+      else if (data && data.status === 'stale') { cloudRecordedVersion = at.version; cloudError = 'a newer save is on its way'; }
+      else if (data && data.status === 'no_progression') { cloudRecordedVersion = at.version; cloudError = 'the cloud save has no journey yet'; }
+    }).catch(e => { if (generation === cloudGeneration) cloudError = (e && e.message ? e.message : String(e)).slice(0, 80); }).finally(() => {
+      if (generation !== cloudGeneration) return;
+      cloudBusy = false;
+      if (live() && doc.getElementById('journeyDialog')?.open && tab === 'xp') renderTab();
+    });
   }
 
   // ------------------------------------------------------------------ building the screens once
   function build() {
-    const ctrls = doc.querySelector('.ctrls'), goalPanel = doc.getElementById('goalPanel');
+    const ctrls = doc.querySelector('.actions') || doc.querySelector('.ctrls'), goalPanel = doc.getElementById('goalPanel');
     const button = el('button', 'btn', ''); button.id = 'journeyBtn'; button.type = 'button'; button.hidden = true;
     button.onclick = () => { const st = P.status(state()); if (st.ready) claim(); else open(); };
     const help = doc.getElementById('helpBtn');
@@ -631,7 +645,7 @@
     });
 
     // Big projects are a mechanic: stop the click before the game's own handler when they are still locked.
-    for (const [id, mechanic] of [['growBtn', 'big_projects'], ['newTownBtn', 'big_projects'], ['squeakvilleBtn', 'big_projects'], ['vacationBtn', 'big_projects']]) {
+    for (const [id, mechanic] of [['growBtn', 'big_projects'], ['newTownBtn', 'big_projects'], ['squeakvilleBtn', 'big_projects'], ['cloverCoastBtn', 'big_projects'], ['vacationBtn', 'big_projects']]) {
       const b = doc.getElementById(id);
       if (!b) continue;
       b.addEventListener('click', event => { if (!allowMechanic(mechanic, true)) { event.stopImmediatePropagation(); event.preventDefault(); } }, true);
@@ -640,7 +654,7 @@
   function syncGatedButtons() {
     if (!live()) return;
     const open = P.mechanicUnlocked(state().progression, 'big_projects');
-    for (const id of ['growBtn', 'newTownBtn', 'squeakvilleBtn', 'vacationBtn']) {
+    for (const id of ['growBtn', 'newTownBtn', 'squeakvilleBtn', 'cloverCoastBtn', 'vacationBtn']) {
       const b = doc.getElementById(id);
       if (!b) continue;
       b.classList.toggle('jgated', !open);
@@ -655,12 +669,15 @@
     if (!P || !A || !doc) return api;
     host = h;
     if (!doc.getElementById('journeyBtn')) build();
-    if (host.isReadOnly()) { started = false; render(); return api; }
     const G = state();
+    if (host.isReadOnly() || G.progression?.rulesVersion > P.VERSION) { started = false; render(); return api; }
     // A town from before the City Journey: keep a checkpoint of it exactly as it was before adding anything.
     let checkpoint = null;
     if (!P.valid(G.progression) && !(G.progression && G.progression.fresh) && host.backup) {
-      try { checkpoint = host.backup('before-migration'); } catch (e) { console.warn('City Journey: could not keep a checkpoint first:', e); }
+      try { checkpoint = host.backup('before-migration'); }
+      catch (e) {
+        started = false; render(); host.toast('City Journey needs a verified backup before it can assess this town.'); return api;
+      }
     }
     const made = P.ensure(G);
     if (made.created === 'assessed') G.progression.assessed.backup = !!checkpoint;
@@ -684,7 +701,7 @@
   }
 
   const api = {
-    start, gate, decorateTool, lockNote, allowMechanic, adjustNeeds, goalAvailable, open, openFor, claim, chooseMode, cloudSaved,
+    start, gate, decorateTool, lockNote, allowMechanic, adjustNeeds, goalAvailable, open, openFor, claim, chooseMode, cloudSaved, cloudDisconnected,
     status: () => (live() ? P.status(state()) : null),
     tick: () => { tick(); syncGatedButtons(); },
     get started() { return started; },

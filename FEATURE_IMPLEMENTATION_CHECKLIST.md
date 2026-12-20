@@ -16,6 +16,20 @@ Work through these gates in order. Link evidence from the feature change, and re
 
 **Release gate.** A feature with missing required persistence, security, history, restore, or validation remains incomplete. State whether checks ran locally, in staging, or in production. Do not claim remote deployment or cross-device verification from a local test.
 
+## Restored Hay Mill, Pig Post and City Journey (December 20)
+
+| Gate | Evidence |
+| --- | --- |
+| A. Design | Mill production, supply/demand prices, postal gifts and routes, and City Journey's 11 active levels reuse saved buildings, residents, resources, furniture and progression. |
+| B. Inspect | Production registry and catalog were inspected. Original progression schema remains intact, and duplicate furniture definitions were reconciled into a shared catalog. |
+| C. Model | Versioned recipe, furniture, level, mail and history definitions with scoped stable identities, RLS, read grants, validated telemetry and invoker views. Current operations remain checkpoint-authoritative. |
+| D. Migrate | Five verified migrations applied to staging and production under their registered versions. Restricted backups and matching saved-town and checkpoint fingerprints were verified before and after. [Migration history](DATABASE_MIGRATION_HISTORY.md#december-20-verified-staging-and-production-release). |
+| E. Backend | Validated operations preserve balances, retry IDs, batch and mail identities and one-time rewards. The existing versioned save and ingestion contracts apply. Public-share lookup redacts private mail in the returned copy. |
+| F. Frontend | Three-level staffed mills and offices, functional furniture/counter, mailbox, and Journey claims, unlocks and mode switches are restored in the app shell. |
+| G. History | Mill and postal action observations and progression records use existing history and owner-scoped read paths. The shared ledger cutover remains future work. |
+| H. Verify | PGlite, hosted rollback-only fixtures and isolated Electron Hay Mill, Pig Post, Journey and shell tests passed. All three production towns and 37 previous checkpoints remained identical. Live player sign-in and real cross-device gameplay were not exercised. |
+| I. Document | Coverage, architecture, dictionary, ERD, dependency map, roadmap, economy configuration, queries and migration history reflect the checked-in and hosted contracts. |
+
 ## Resident lifetime activity
 
 | Gate | Evidence |

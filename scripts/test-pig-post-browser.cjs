@@ -13,18 +13,19 @@ const data = mkdtempSync(path.join(tmpdir(), 'pigcity-pig-post-'));
 app.setPath('userData', data);
 app.on('quit', () => rmSync(data, { recursive: true, force: true }));
 app.whenReady().then(async () => {
-  let win;
+  let win, code = 0;
   const errors = [];
   try {
     session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (_, done) => done({ cancel: true }));
-    win = new BrowserWindow({ show: false, width: 1280, height: 900 });
+    win = new BrowserWindow({ show: false, width: 1280, height: 900, webPreferences: { backgroundThrottling: false } });
     const wc = win.webContents;
     wc.on('console-message', e => { if (/Uncaught|draw failed|update failed|init failed/.test(e.message)) errors.push(e.message); });
-    const load = () => win.loadFile(path.join(__dirname, '../index.html'), { query: { debug: '1' } });
+    const load = () => win.loadFile(path.join(__dirname, '../index.html'), { query: { debug: '1', paused: '1' } });
     await load();
     const result = await wc.executeJavaScript(`(async () => {
       const pc = __pc, G = pc.G, verify = (ok, message) => { if (!ok) throw Error(message); };
       const wait = ms => new Promise(r => setTimeout(r, ms));
+      pc.pause();
       document.getElementById('tutorial').hidden = true;
       const PLAYER = { type: 'player', id: 'mayor', name: 'The Mayor' };
       G.coins = 1000; G.hay = 200;
@@ -69,10 +70,17 @@ app.whenReady().then(async () => {
       const note = pc.sendMail('notice', { type: 'city', id: 'cityhall', name: 'Town Hall' }, PLAYER, 'Test notice');
       run(() => item(note.id).status === 'delivered', 120);
       verify(item(note.id).status === 'delivered', 'City notice delivered to the player');
-      pc.openMailbox();
+      document.getElementById('mailBtn').click();
       verify(/Test notice/.test(document.getElementById('mailBox').textContent), 'Mailbox shows the notice');
       verify(item(note.id).read === true, 'Opening the mailbox marks mail read');
+      const form = document.getElementById('mailForm'), beforeSend = G.coins;
+      form.elements.namedItem('to').value = 'pig:' + someone.trackingId;
+      form.elements.namedItem('text').value = 'Sent from the mailbox';
+      form.requestSubmit();
+      verify(G.coins === beforeSend - 1 && G.postV1.items.some(m => m.text === 'Sent from the mailbox' && m.to.id === someone.trackingId), 'Mailbox sends a paid letter to a stable resident identity');
       document.getElementById('mailClose').click();
+      for (let attempt = 0; attempt < 20 && document.getElementById('mailBox').open; attempt++) await wait(20);
+      verify(!document.getElementById('mailBox').open, 'Mailbox closed before opening another venue');
       // mail order to a Hay Mill
       const mill = { type: 'haymill', x: 3, y: 12, t: 0, trackingId: crypto.randomUUID() };
       G.buildings.push(mill); pc.millTick(5); mill.mill.bales = 3;
@@ -86,7 +94,7 @@ app.whenReady().then(async () => {
         b.lvl = lv;
         verify(pc.workplaceLayout('post', b).stations.length === PigPost.LEVELS[lv].workers, 'Level ' + lv + ' has a station per worker');
         pc.select(b); document.getElementById('goInBtn').click(); await wait(400);
-        verify(pc.curCats()[0][0] === 'post', 'Post furniture tab inside the office');
+        verify(pc.curCats()[0][0] === 'post', 'Post furniture tab inside the office (level ' + lv + ', tab ' + pc.curCats()[0][0] + ', mailbox open ' + document.getElementById('mailBox').open + ', selected building ' + document.getElementById('bName').textContent + ', enter hidden ' + document.getElementById('goInBtn').hidden + ')');
         document.querySelector('[data-v="home"]').click(); await wait(200);
       }
       b.lvl = 1; b.room = b.room || { wall: 0, floor: 0, items: [] }; b.room.items = b.room.items || [];
@@ -99,15 +107,15 @@ app.whenReady().then(async () => {
       G.time += 1; clockIn(); pc.postTick(1);
       pc.closePost(b);
       verify(item(pending.id).status === 'created' && item(pending.id).office === null, 'Closing an office hands its mail back to wait');
-      return { items: G.postV1.items.length };
+      return { mail: JSON.parse(JSON.stringify(G.postV1)), office: JSON.parse(JSON.stringify(b.post)), officeId: b.trackingId };
     })()`);
-    assert.ok(result.items > 0);
-    await new Promise(r => setTimeout(r, 1500));
+    assert.ok(result.mail.items.length > 0);
+    await wc.executeJavaScript('__pc.save()');
     await load();
-    const after = await wc.executeJavaScript(`(() => __pc.G.postV1 && __pc.G.postV1.items.length)()`);
-    assert.ok(after >= result.items - 1, 'Mail survives a reload');
+    const after = await wc.executeJavaScript(`(() => ({mail: __pc.G.postV1, office: __pc.G.buildings.find(b => b.trackingId === ${JSON.stringify(result.officeId)})?.post}))()`);
+    assert.deepEqual(after, { mail: result.mail, office: result.office }, 'Mail identities, status, read flags, and office accounts survive a reload');
     assert.deepEqual(errors, []);
     console.log('pig post browser: all checks passed');
-  } catch (e) { console.error(e); process.exitCode = 1; }
-  finally { if (win) win.destroy(); app.quit(); }
+  } catch (e) { console.error(e); code = 1; }
+  finally { if (win) win.destroy(); app.exit(code); }
 });

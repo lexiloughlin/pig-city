@@ -1,10 +1,10 @@
 # City Development Pathway
 
-**Levels 1–10 release record (2026-12-06).** Levels 1 to 10 are implemented, tested and played from start to finish. Levels 11 to 50 are defined and visible on the pathway but cannot be completed yet. The database migrations (`20261207032148` to `20261207033017`) are **applied to the hosted Supabase project** and verified against the checked-in SQL. The game code is on the `city-development-pathway` branch and is **not yet merged into `main`**, so the published game does not use it yet (see "Release status" at the end).
+**Restoration status (December 20, 2026).** The City Journey interface and gameplay hooks are restored. Levels 1–11 are playable and Levels 12–50 are previews. The original progression migrations and the separate version 2 commuter migration are registered in staging and production. Hosted rollback-only checks passed, and all existing town and progression rows were preserved.
 
 ## Commuter Town expansion
 
-The expansion branch implements Level 11. Levels 12–50 remain previews. The hosted release still uses the Level 1–10 database definitions until the separate Commuter Town migration is deployed.
+The restored Commuter Town expansion implements Level 11. Levels 12–50 remain previews. The version 2 definition migration is deployed on staging and production.
 
 | Milestone | Objectives | Reward |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ The expansion branch implements Level 11. Levels 12–50 remain previews. The ho
 
 Open Level 11 in City Journey to see each commuter's name and workplace. Selecting a name opens the resident card. The starter Wheek Tech HQ has four jobs and a new Veggie Market has three. Pigs keep counting outside their shifts. A missing workplace, decoration, Home Town job or park job contributes zero.
 
-The additive migration `20261208010000_commuter_town.sql` updates the four existing requirement rows, the market unlock and the private checkpoint metric function. It introduces no new tables. The function joins numeric resident job coordinates to a hiring site in the town's city building array and counts distinct resident IDs. The UI uses the same rules. A single accepted checkpoint supplies population, jobs, buildings and roads. The existing sync RPC, owner checks, completion keys and one-time reward claims apply.
+The additive migration `20261220052404_commuter_town.sql` updates the four existing requirement rows, the market unlock and the private checkpoint metric function. It introduces no new tables. The function joins numeric resident job coordinates to a hiring site in the town's city building array and counts distinct resident IDs. The UI uses the same rules, including Clover Coast, Hay Mill and all 30 corporate tower hiring types restored by prior merges. A single accepted checkpoint supplies population, jobs, buildings and roads. The existing sync RPC, owner checks, completion keys and one-time reward claims apply.
 
 Rules version 2 keeps checkpoint format 1. Existing Level 10 towns retain their previously opened catalog, including items they had yet to place. Existing claims and mode survive the upgrade. A town first joining the Journey in Legacy mode is assessed from its state and receives no retroactive coins.
 
@@ -65,7 +65,7 @@ City level is separate from the other progression in the game and shares no XP w
 | `scripts/test-city-journey-browser.cjs`, `scripts/test-city-journey-chrome.cjs`, `scripts/city-journey-page-scripts.cjs` | Browser checks (Electron and headless Chrome share the page scripts). |
 | `scripts/test-cloud-progression-chrome.cjs` | The signed-in cloud flow: the real page and `assets/cloud.js` against the real SQL in a throwaway PostgreSQL. |
 
-`index.html` has small hooks only: script tags, `progression` on a new town, the Campaign/Sandbox choice on reset, lock decoration and click guard in the build menu, a guard in `upgrade()` and in placement, the goal filter, two level-up sounds, the city-needs adjustment and `PigCityJourney.start(...)`. `assets/cloud.js` calls `PigCityJourney.cloudSaved` after each accepted cloud save.
+`index.html` loads the feature module and stylesheet. `assets/js/game-core.js` has the gameplay hooks: script tags, `progression` on a new town, the Campaign/Sandbox choice on reset, lock decoration and click guard in the build menu, a guard in `upgrade()` and in placement, the goal filter, two level-up sounds, the city-needs adjustment and `PigCityJourney.start(...)`. `assets/cloud.js` calls `PigCityJourney.cloudSaved` after each accepted cloud save.
 
 ## How progress is measured
 
@@ -106,12 +106,12 @@ Service buildings unlock before the population at which city needs start to ask 
 
 ### Levels 11 to 50
 
-- **11–20, status `defined`.** Every objective uses gameplay that exists (Job City, downtown, islands, PCSE, Bron Corp, Squealtopia, new towns, the vacation island). They are not balanced or switched on, so their objectives are stored as text and are never evaluated.
+- **12–20, status `defined`.** Every objective uses gameplay that exists (Job City, downtown, islands, PCSE, Bron Corp, Squealtopia, new towns, the vacation island). They are not balanced or switched on, so their objectives are stored as text and are never evaluated.
 - **21–50, status `planned`.** Each names the system it waits for (`waits_for`): transit routes, taxes and budget, elections, utilities, harbor trade, festivals, university, high-rise housing, rail, regional trade and administration, manufacturing chains, listed companies, property market, freight, airport and tourism, museum, stadium, world events, premium and legendary buildings, multiple cities.
 
 Inactive levels can be inspected on the pathway. They cannot be completed and earn nothing.
 
-Content planned for levels 11 to 20 opens together with Level 10 until its own level is activated, so a Campaign town is never left unable to build something that exists in the game. To activate a level later: give it metric objectives, set its status to `active`, bump `VERSION`, and add a new migration (the generator prints the rows).
+Content planned for levels 12 to 20 opens together with Level 11 until its own level is activated, so a Campaign town is never left unable to build something that exists in the game. To activate a level later: give it metric objectives, set its status to `active`, bump `VERSION`, and add a new migration (the generator prints the rows).
 
 ## Unlocks
 
@@ -185,11 +185,11 @@ Per town (owner can read; nobody writes directly): `city_progression`, `city_lev
 - records unlocks, and the content the town owned before the pathway;
 - refuses a town that is not the caller's, refuses anonymous callers, and returns `stale` if the town has been saved again since.
 
-It is idempotent: the same town version can be synced any number of times.
+It is idempotent and receives only accepted cloud checkpoint versions. The client retries a transient projection failure and coalesces pending versions. No projection request runs for an unlinked or signed-out town.
 
 **What this does and does not guarantee.** Pig City is local-first and playable without an account. The save on the device is the authority for gameplay, and coins are added on the device when a level is claimed. The server cannot prevent someone from editing their own save. What it does: it never copies a client-supplied XP or level number into the verified columns, it recomputes from the checkpoint, and it labels anything it could not verify. `development_xp` and `verified_level` are the server's own figures; `reported_xp` and `client_reported` rows are what the save claimed.
 
-Rollback: `drop function public.sync_city_progression(uuid, integer); drop view public.city_progression_overview, public.city_xp_by_source;` then drop the fifteen `city_*` tables listed above (state tables first) and the five `pigcity_private.city_*` functions. Nothing else depends on them.
+The rules v2 rollout was backed up and verified against representative version 1 checkpoints. If rollback is necessary, first stop the new client projection and keep all checkpoint versions, completions and reward claims. Restore the version 1 metric and reference rows only after verifying that no Level 11 claim would be stranded, or forward-repair the affected rule with a new migration.
 
 ## Tests
 
@@ -211,18 +211,11 @@ Against the hosted database (project `mrbmybiwxayhhneixdgc`), 2026-12-06:
 
 ## Release status and what is left
 
-- **Not merged into `main`.** The hosted database is ready; the published game still runs the previous code and does not touch the new tables. Publishing is held for two reasons: the final confirmation query on the hosted database got no answer (above), and a real signed-in session could not be tested before publishing (below).
-- **Not tested: a real signed-in browser against the hosted project.** The build environment cannot reach the Supabase API or sign in as the owner. The cloud test above runs the same client code and the same SQL, but the transport is a bridge. The first real check will be the owner's own game after publishing: opening it signed in should add a `city_progression` row per town, in `legacy` mode, with no reward claims, and one more `town_versions` row per town with the earlier versions unchanged.
-- **Not tested: Safari and the packaged Mac app.** WebKit could not be installed in the build environment, and the Mac app would have to be rebuilt on a Mac. Electron was tested as a Linux build.
-- Not tested: touch devices, a second device.
-- Levels 11–50 are not playable.
-- The play-through was a script, once (see above). No person has played Levels 1–10 on this build.
-- No personal player level (1–100), no business reputation system.
-- Rewards are coins only. Guinea pig accessories are not part of any unlock.
-- Branches affect objectives and XP only; no content is unlocked by a branch tier.
-- The guided tour does not mention the City Journey.
-- Merge note: the `pig-city-ai` branch (Hay Mill production, Pig Post mail; three unpublished commits by another session) touches `index.html` and the same documents. A trial merge conflicts only in `DATABASE_MIGRATION_HISTORY.md` and `DEVELOPMENT_LOG.md` (both add an entry at the same place). `main` has not moved since this branch was cut (`0ee45c9`).
-- The backup schema `pigcity_backup_20261206` can be dropped once the release has settled.
+- Local verification on December 20: the full progression Node/PGlite suite passed, checking SQL/JS definition and metric parity, one-time claims and owner-scoped projections. The five Electron City Journey cases passed, including real resident job selection, Level 11 payout and reload, old-town backup, switching mode and fresh reset.
+- A new town begins in Campaign and may switch to Sandbox. Existing towns join Legacy mode with a recoverable pre-update checkpoint. Levels earned before the Journey are assessed without retroactive payouts.
+- Staging and production now use rules version 2. The registered `20261220052404_commuter_town.sql` migration and rollback-only role/metric checks passed on both systems. Three production towns and all 37 prior checkpoints, existing claims and progression rows matched their backup after deployment. UI cloud status clears on account or town changes.
+- Real hosted sign-in, another-device restore, Safari, packaged Mac and a human play-through remain unverified in this restoration.
+- Levels 12–50 remain previews. Personal account-level progression, business reputation, and non-monetary rewards remain future work.
 
 ### Next phase (not started)
 

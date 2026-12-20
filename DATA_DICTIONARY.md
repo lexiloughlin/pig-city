@@ -132,7 +132,7 @@ Owner-scoped reporting view over `gameplay_events` for a resident's emergency re
 
 ### `city_shares`
 
-The game's public link feature uses a separately published snapshot with owner-managed direct table access. Read-only link retrieval uses `get_shared_city(p_id uuid)`, which is available to anonymous callers with the published snapshot ID. The function returns only the published name, state and creation time. Private town data and published snapshots have separate lifecycles. [Recovered sharing migration](supabase/migrations/20261115003103_shared_city_snapshots.sql).
+The game's public link feature uses a separately published snapshot with owner-managed direct table access. Read-only link retrieval uses `get_shared_city(p_id uuid)`, which is available to anonymous callers with the published snapshot ID. The function returns the published name, creation time and a read-only state copy with private mail, carrier rounds and postal office accounts excluded. Existing stored shares and private town state remain untouched. The redaction applies to direct API and older share links via migration 20261220053818. Private town data and published snapshots have separate lifecycles. [Recovered sharing migration](supabase/migrations/20261115003103_shared_city_snapshots.sql).
 
 **Retention.** Explicit unpublish or account deletion. No timed retention rule was identified.
 
@@ -591,6 +591,41 @@ Full design and rules: [docs/MAIN_PIG.md](docs/MAIN_PIG.md).
 
 Relationships in words: a player has at most one active Main Pig. A character has exactly one appearance, many interests, many owned items and at most one equipped item per slot. A character can be a member of many of its player's towns, and in each town it is represented by exactly one citizen.
 
+## City Development Pathway (migrations 20261207032148–033017, deployed; rules v2 migration 20261220052404 deployed)
+
+Definitions: readable by `anon` and `authenticated`, written only by migrations. Generated from `assets/js/city-progression.js`.
+
+| Object | Purpose | Key | Important columns and constraints |
+|---|---|---|---|
+| `city_development_stages` | The 10 stages | `stage_number` | `stage_key` unique, `name`, `description`, `level_from`, `level_to` (= from + 4) |
+| `city_development_branches` | The 4 specialisation branches | `branch_key` | `name`, `description`, `icon_key`, `sort_order` unique |
+| `city_branch_tiers` | Tier titles and the branch XP that reaches them | (`branch_key`, `tier` 1–10) | `title`, `xp_required` > 0 |
+| `city_level_definitions` | One row per city level | `level_number` 1–50 | `definition_version`, `level_key` unique, `stage_number` → stages (checked against the level number), `name`, `description`, `icon_key`, `xp_required` ≥ 0, `is_major`, `status` active/defined/planned, `waits_for`, `next_level` → itself (null only for 50) |
+| `city_level_prerequisites` | Levels required before a level | (`level_number`, `requires_level`) | `requires_level` < `level_number` |
+| `city_level_requirements` | Objectives | `requirement_key` (`L<level>.<n>`) | `level_number`, `sort_order` (unique per level), `metric`, `params` jsonb, `target` > 0 (metric and target both null for levels that are not active), `counts_for_assessment`, `label`, `hint` |
+| `city_milestone_rewards` | Reward of a level | (`level_number`, `reward_kind`) | `reward_kind` = coins, `amount` > 0 |
+| `city_unlockables` | Content a level opens | `unlock_key` (`kind:content_key`) | `kind` building/furniture/mechanic, `content_key`, `level_number`, `collection_key` |
+| `city_xp_sources` | Development XP configuration | `source_key` | `definition_version`, `name`, `branch_key` (nullable), `metric`, `params`, `unit_size` > 0, `tiers` jsonb `[[units up to, XP per unit], …]`, `sort_order` |
+
+Per town: RLS lets the owner (through `towns.player_id`) select; there are no insert, update or delete grants. All rows are written by `sync_city_progression`.
+
+| Object | Purpose | Key | Important columns and constraints |
+|---|---|---|---|
+| `city_progression` | Current state projected from the accepted checkpoint | `town_id` → `towns` (cascade) | `mode` campaign/legacy/sandbox (switchable), `origin` new/existing (never changes once existing), `free_build_used` (true once the town has ever played without locks), `city_level`, `verified_level`, `development_xp` (server-computed), `reported_xp` (what the save claims), `marks`, `objectives_met`, `branch_tiers` (jsonb objects), `pinned_requirement`, `requests_done`, `definition_version`, `town_version`, `game_day`, `created_at`, `updated_at` |
+| `city_level_completions` | Completed levels | (`town_id`, `level_number`) | `source` earned/assessed, `verification` server_verified/client_reported, `claim_id` (present exactly when earned), `game_day`, `town_version`, `completed_at`, `verified_at` (present exactly when verified) |
+| `city_reward_claims` | Rewards issued | (`town_id`, `level_number`, `reward_kind`) | `amount`, `claim_id` (unique per reward kind across all towns), `game_day`, `claimed_at`; FK to the completion and to the reward definition |
+| `city_unlock_records` | Content a town may build | (`town_id`, `unlock_key`) | `source` level/owned (owned: the town already had it, from before the pathway or built in a free mode), `level_number` (present exactly when source is level), `unlocked_at` |
+| `city_xp_events` | Development XP history | (`town_id`, `source_key`, `mark_to`) | `mark_from` < `mark_to`, `xp` ≥ 0, `game_day`, `town_version`, `recorded_at`; index (`town_id`, `game_day`) |
+| `city_branch_progress` | First time each branch tier was reached | (`town_id`, `branch_key`, `tier`) | `branch_xp`, `game_day`, `reached_at` |
+| `city_progression_overview` (view) | One row per town: level and stage names, verified level, XP, next level, completions, coins claimed | — | `security_invoker`; owner-scoped through the tables |
+| `city_xp_by_source` (view) | XP and best mark per source per town | — | `security_invoker` |
+
+Functions: `public.sync_city_progression(p_town_id uuid, p_expected_version integer) returns jsonb` (security definer, `authenticated` only; checks `auth.uid()` owns the town and that the version is current). Helpers in `pigcity_private`, not callable by clients: `city_buildings`, `city_pigs`, `city_metric`, `city_source_xp`, `city_marks`.
+
+Save field: `G.progression = { v, rulesVersion, mode, origin, level, marks, met, done, owned, pin, branches, freeBuild, requests, assessed? }`. `city_level_requirements.counts_for_assessment` is false for objectives not held against a pre-pathway town at placement (momentary conditions, town requests, hand-placed furniture). Retention: definitions are kept by version; per-town rows live as long as the town and are deleted with it. Details in [City progression](docs/CITY_PROGRESSION.md).
+
+Rules version 2 activates Level 11 through the existing `city_level_requirements` rows and a replacement of the private metric function. The `city_commuters` metric counts distinct numerical resident IDs with actual Job City hiring-site coordinates. `params.types` mirrors the merged hiring catalog, including Clover Coast, Hay Mill and corporate towers. `building_count` also accepts `params.map = city`. Existing keys, grants, RLS, checkpoint format and retention are unchanged. The migration is checked in and tested locally. Production and staging do not yet register it.
+
 ## City needs (migration 20261207030222, production registry previously confirmed)
 
 | Object | Purpose | Key | Important columns and constraints |
@@ -601,33 +636,35 @@ Relationships in words: a player has at most one active Main Pig. A character ha
 
 Save field: `G.needs = { v, status: { need_key: 'met' | 'unmet' | 'off' } }` holds only the statuses last announced, so a change is recorded once and not again after a reload. It is not a stored total; the current status is always recomputed.
 
-## Hay Mill and furniture (migration 20261204030000, not yet deployed)
+## Hay Mill and furniture (migration 20261220052346, deployed)
 
 | Object | Purpose | Key | Important columns |
 |---|---|---|---|
-| `commodity_products` | Tradable goods | `product_key` | `name`, `unit`, `hay_units` (hay = 1, hay_bale = 2) |
-| `production_recipes` | What a building makes from what | (`recipe_key`, `recipe_version`) | `building_type`, input and output product and quantity, `station_kind` that starts it, `finishing_station_kind` |
-| `building_level_configs` | What each upgrade level gives | (`building_type`, `level`, `config_version`) | `level_name`, `worker_slots`, `raw_capacity`, `product_capacity`, `batch_seconds`, `max_units_per_sale`, `stations` (JSON object of station counts) |
+| `commodity_products` | Tradable goods | `product_key` | `name`, `unit`, finite `hay_units` (hay = 1, hay_bale = 2), `created_at` |
+| `production_recipes` | What a building makes from what | (`recipe_key`, `recipe_version`) | `building_type`, input and output product and quantity, `station_kind` that starts it, `finishing_station_kind`, `created_at` |
+| `building_level_configs` | What each upgrade level gives | (`building_type`, `level`, `config_version`) | `level_name`, `worker_slots`, `raw_capacity`, `product_capacity`, `batch_seconds`, `max_units_per_sale`, `stations` (JSON object of integer counts 0–20 with safe station keys), `created_at` |
 | `furniture_definitions` | Shared catalog, including building-specific furniture | `furniture_key` | Existing `display_name`, `category`, `placement_layer`, `tile_width`, `tile_depth`, `price_coins`, `comfort`, `created_at`, `interaction_kind`, `prize_key`, plus nullable `building_type` (null = unrestricted). Readable by anon and authenticated, no client writes. |
 | `furniture_artwork` | Versioned shared artwork including mill and post sprites | (`furniture_key`, `variant_key`, `revision`) | FK to definitions, `sprite_path`, `render_width`, `max_height`, `anchor_x`, `anchor_y`, `created_at`. Existing read-only RLS. |
-| `furniture_interactions` | What a piece is used for | (`furniture_key`, `station_kind`) | `activity`, `capacity`, `adds_station` |
-| `gameplay_mill_batches` (view) | One row per batch | — | building, batch id, station, started/completed game time, raw used, bales made |
-| `gameplay_mill_transactions` (view) | Mill money movements | — | `entry_type` capital/expense/revenue/transfer_to_town/closing, buyer, quantity, unit price, amount |
-| `gameplay_commodity_price_history` (view) | Daily hay prices | — | commodity, game day, price, previous price, supply, demand |
+| `furniture_interactions` | What a piece is used for | (`furniture_key`, `station_kind`) | `activity`, `capacity`, `adds_station`, `created_at` |
+| `gameplay_mill_batches` (view) | One row per observed batch | Owner, telemetry town, building, batch UUID (legacy numeric fallback) | `building_id`, `batch_id` bigint, nullable `batch_tracking_id` UUID, station, started/completed game time, raw used, bales made |
+| `gameplay_mill_transactions` (view) | Validated mill money observations | Owner and `event_id` | `entry_type` capital/expense/revenue/transfer_to_town/closing, buyer, quantity, unit price, amount, returned hay, game day/time, `occurred_at` |
+| `gameplay_commodity_price_history` (view) | Observed commodity prices | Owner and `event_id` | commodity, game day, price, previous price, bigint supply and demand, `occurred_at` |
 
-Save fields: `b.mill = { version, cash, raw, bales, nextBatch, batches[{id, recipe, station, readyAt}], bought, processed, made, sold, revenue, expenses, collected }` on each Hay Mill; `G.hayMarket = { version, price, day, history[{day, price, supply, demand}] }`. Placed mill furniture uses the existing `b.room.items` records, so moving, turning and selling keep working.
+The new definition/configuration rows are public read-only with RLS and explicit `anon`/`authenticated` SELECT grants. All history views are authenticated, security-invoker reads of owner-scoped `gameplay_events`, using `gameplay_events_mill_history_idx` and `gameplay_events_post_history_idx` partial indexes. Malformed payloads remain in source history and are excluded from the applicable typed facts. Telemetry observations do not establish a financial ledger.
 
-## Pig Post (migration 20261204040000, not yet deployed)
+Save fields: `b.mill = { version, cash, raw, bales, nextBatch, batches[{id, trackingId?, recipe, station, readyAt}], bought, processed, made, sold, revenue, expenses, collected }` on each Hay Mill; `G.hayMarket = { version, price, day, history[{day, price, supply, demand}] }`. Placed mill furniture uses existing `b.room.items` records. A batch keeps its numeric ID and, for newly created batches, a UUID `trackingId` shared by its start and completion events. Legacy active batches keep the numeric fallback. Replaying an earlier checkpoint creates new batch UUIDs even if the numeric sequence repeats; no past events are regenerated. Opening previously uninitialized mills records current capital issuance, not inferred historic payments.
+
+## Pig Post (migration 20261220052356, deployed)
 
 | Object | Purpose | Key | Important columns |
 |---|---|---|---|
-| `mail_kinds` | Kinds of mail and their postage | `kind_key` | `name`, `is_parcel` (can carry a gift), `fee_coins` |
-| `mail_statuses` | Delivery statuses | `status_key` | `sort_order`, `is_final` (delivered, returned) |
-| `mail_status_transitions` | Allowed status changes | (`from_status`, `to_status`) | `reason` |
+| `mail_kinds` | Kinds of mail and their postage | `kind_key` | `name`, `is_parcel` (can carry a gift), finite `fee_coins`, `created_at` |
+| `mail_statuses` | Delivery statuses | `status_key` | `sort_order`, `is_final` (delivered, returned), `created_at` |
+| `mail_status_transitions` | Allowed distinct status changes | (`from_status`, `to_status`) | `reason`, `created_at` |
 | `building_level_configs` (post rows) | Post office levels | as above | `worker_slots`, `stations` {counter, sorter, carrier}, `sort_per_minute`, `carry_capacity` (new nullable columns) |
-| `gameplay_mail_events` (view) | Every mail event | — | mail id, event kind, mail kind, previous/new status, reason, office, carrier, fee, game time |
-| `gameplay_mail_items` (view) | Latest status of each item | — | mail kind, sender and recipient type/id, created day/time, latest status, office, gift item and quantity |
-| `gameplay_postal_transactions` (view) | Postal money | — | `entry_type` postage/transfer_to_town, office, mail id, amount |
+| `gameplay_mail_events` (view) | Validated mail observations | Owner and `event_id` | `mail_id` bigint, nullable `mail_tracking_id` UUID and `transition_index` bigint, event and mail kinds, previous/new status, reason, office, carrier, fee, sender/recipient type/id, gift item and quantity, game and wall time |
+| `gameplay_mail_items` (view) | Latest observed status of each item | Owner, telemetry town, mail UUID (legacy numeric fallback) | Mail kind, sender and recipient type/id, created day/time (null if no creation observation), latest status, transition index, status game/wall time, office, gift item and quantity |
+| `gameplay_postal_transactions` (view) | Validated postal money observations | Owner and `event_id` | `entry_type` postage/transfer_to_town, office, mail id/UUID, amount, game and wall time |
 
-Save fields: `G.postV1 = { version, nextId, items[{id, kind, from{type,id,name}, to{type,id,name}, text, gift{item,qty}|null, fee, day, created, status, statusAt, office, carrier, read, ready?, sortedAt?}] }` (finished items beyond the newest 300 are trimmed; unread player mail is kept); `b.post = { version, cash, revenue, accepted, sorted, delivered, returned, collected, sortBudget }` on each post office; `p.mailRun = { office, ids, i }` on a carrier out on a round.
+Save fields: `G.postV1 = { version, nextId, items[{id, trackingId?, transitionIndex?, feeSettled?, kind, from{type,id,name}, to{type,id,name}, text, gift{item,qty}|null, fee, day, created, status, statusAt, office, carrier, read, ready?, sortedAt?}] }` (finished items beyond the newest 300 are trimmed; unread player mail is kept); `b.post = { version, cash, revenue, accepted, sorted, delivered, returned, collected, sortBudget }` on each post office; `p.mailRun = { office, ids, i }` on a carrier out on a round. New mail carries immutable UUID `trackingId`; each status action also carries the persisted `transitionIndex`. Numeric IDs remain usable within the checkpoint; legacy items without UUID/index retain the numeric fallback. New recipient/sender pig references use saved tracking UUIDs; prior numeric references remain readable within their original save. A requeued item keeps `feeSettled` to avoid crediting its postage twice. The public Share My City copy omits `postV1`, carrier rounds and office account records; private saves retain them. Mail text lives in the private checkpoint; the append-only cloud event log records event metadata and text length.
 

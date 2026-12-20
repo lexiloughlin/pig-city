@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const P = require('../assets/js/city-progression');
+const C = require('../assets/js/corporate-towers');
 
 const html = require('./lib/game-source.cjs').readGameScript();
 // Catalog keys and flags, read from the game's own definitions.
@@ -20,7 +21,7 @@ function catalog(startMarker, endMarker) {
   }
   return out;
 }
-const B = catalog('const B = {', 'const CATS = [');
+const B = Object.assign(catalog('const B = {', 'const CATS = ['), C.registry().B);
 const F = catalog('const F = {', 'const FOOD_CAT');
 const defOf = key => B[key] || (key.startsWith('d_') ? { district: key.slice(2), city: false } : undefined);
 
@@ -57,7 +58,7 @@ const claimId = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
   assert.equal(P.LAST_ACTIVE, 11);
   const jobs = html.split('const JOBS = {')[1].split('\n  };')[0];
   const jobTypes = [...jobs.matchAll(/^\s*'?([a-z][a-z0-9-]*)'?:\s*\{/gm)].map(match => match[1]);
-  assert.deepEqual(P.levelDef(11).requirements[1].params.types, jobTypes, 'Commuter workplaces follow the hiring catalog');
+  assert.deepEqual(new Set(P.levelDef(11).requirements[1].params.types), new Set(jobTypes.concat(C.types)), 'Commuter workplaces follow the hiring catalog');
   for (const l of P.LEVELS) {
     for (const req of l.requirements) {
       if (l.status === 'active') { assert.ok(P.METRICS.includes(req.metric), req.key + ' metric'); assert.ok(req.target > 0, req.key); }
@@ -161,6 +162,13 @@ const claimId = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
   assert.equal(p.done[10].claim, claimId(10));
   assert.equal(town.coins, coins);
   assert.equal(P.ensure(town).upgraded, false);
+  const explicitVersion = JSON.parse(JSON.stringify(town));
+  explicitVersion.progression.rulesVersion = 1;
+  explicitVersion.progression.owned = [];
+  assert.equal(P.ensure(explicitVersion).upgraded, true);
+  assert.equal(P.unlocked(explicitVersion.progression, 'building', 'factory', B.factory), true);
+  assert.equal(explicitVersion.coins, coins);
+  assert.equal(explicitVersion.progression.done[10].claim, claimId(10));
 }
 
 // ---- XP cannot be farmed by building, deleting and re-buying ----
@@ -496,6 +504,11 @@ async function migration() {
         { id: 84, job, working: false }, { job }, { id: 85, job: { ...job, x: '2' } }];
       t.buildings.push({ type: 'market', x: 2, y: 2 });
       assert.deepEqual(P.commutersOf(t).map(c => c.pig.id), [80, 84]);
+      for (const [i, type] of ['lighthouse', 'marina', 'seafoodshop', 'haymill', C.types[0]].entries()) {
+        t.city.push({ type, x: 30 + i, y: 9 });
+        t.pigs.push({ id: 90 + i, job: { map: 'city', x: 30 + i, y: 9 } });
+      }
+      assert.deepEqual(P.commutersOf(t).map(c => c.pig.id), [80, 84, 90, 91, 92, 93, 94]);
       assert.equal(P.metric(t, 'building_count', { types: ['market', 'factory'], map: 'city' }), 0);
       fixtures.push(t);
     }

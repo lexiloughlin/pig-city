@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync(require('node:path').join(__dirname, '..', 'assets', 'cloud.js'), 'utf8');
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
-function harness({link = null, towns = [], rpc, pull, use = () => true, history, archive = () => {}, prepareRestore = () => {}}) {
+function harness({link = null, towns = [], rpc, pull, use = () => true, history, archive = () => {}, prepareRestore = () => {}, publishShare = () => {}}) {
   const values = new Map(link ? [['pigcity-cloud', JSON.stringify(link)]] : []);
   const timers = new Map(), intervals = [], handlers = {}, elements = {};
   let nextTimer = 0, auth, state = {pigs:[],buildings:[]};
@@ -16,6 +16,7 @@ function harness({link = null, towns = [], rpc, pull, use = () => true, history,
   const client = {
     auth: {onAuthStateChange(callback){auth = callback;}},
     from(table){
+      if (table === 'city_shares') return { insert(row) { publishShare(row); return { select: () => ({ single: async () => ({data: {id: 'share-id'}, error: null}) }) }; } };
       if (table === 'town_versions') return { select(columns) {
         if (columns === 'state') return { eq: () => ({ eq: () => ({ single: async () => ({ data: { state: history.state } }) }) }) };
         return { eq: () => ({ order: () => ({ limit: async () => ({ data: history.versions }) }) }) };
@@ -50,7 +51,7 @@ function harness({link = null, towns = [], rpc, pull, use = () => true, history,
       setItem:(key,value)=>values.set(key,value),
       removeItem:key=>values.delete(key),
     },
-    navigator:{onLine:true}, location:{origin:'https://example.test',pathname:'/',search:''}, URLSearchParams,
+    navigator:{onLine:true,clipboard:{writeText:async()=>{}}}, location:{origin:'https://example.test',pathname:'/',search:''}, URLSearchParams,
     console:{warn(){}},
     setTimeout:fn=>{const id=++nextTimer;timers.set(id,fn);return id;},
     clearTimeout:id=>timers.delete(id),
@@ -61,6 +62,7 @@ function harness({link = null, towns = [], rpc, pull, use = () => true, history,
   return {
     elements, values, timers, intervals, handlers,
     detach: () => context.window.pigCloud.detach(),
+    publish: () => context.window.pigCityShare.publish(),
     setState(value){state=value;},
     signIn(){auth('SIGNED_IN',{user:{id:'user-a',email:'test@example.test'}});},
     runTimer(){const [id,fn] = timers.entries().next().value;timers.delete(id);fn();}
@@ -157,7 +159,28 @@ async function main() {
   newerVersion.intervals[0](); await settle();
   assert.equal(newerVersion.values.has('pigcity-cloud'), false);
   assert.deepEqual(callsInOrder, []);
-  console.log('PASS cloud saves: failed save retry, pending changes, and failed cloud restore preserves link, validated cloud restore, quota and future checkpoints, local detach');
+  const privateTown = {
+    pigs: [{ id: 1, name: 'Mochi', mailRun: { office: 'post-1', ids: [7], i: 0 } }],
+    buildings: [{ type: 'post', post: { cash: 23 } }, { type: 'haymill', mill: { cash: 40 } }],
+    city: [{ type: 'post', post: { accepted: 4 } }],
+    park: { rides: [{ type: 'post', post: { delivered: 1 } }] },
+    postV1: { items: [{ text: 'PRIVATE DELIVERY', from: { name: 'Sender' }, to: { name: 'Recipient' } }] },
+    tracking: { town_id: 'tracking-town' },
+  };
+  let published;
+  const sharing = harness({ link: linkedTown, towns: [{ ...town, version: 3 }], publishShare(row) { published = JSON.parse(JSON.stringify(row)); } });
+  sharing.setState(privateTown);
+  sharing.signIn();
+  await sharing.publish();
+  assert.equal(published.owner_id, 'user-a');
+  assert.deepEqual(published.state, {
+    pigs: [{ id: 1, name: 'Mochi' }], buildings: [{ type: 'post' }, { type: 'haymill', mill: { cash: 40 } }],
+    city: [{ type: 'post' }], park: { rides: [{ type: 'post' }] },
+  }, 'the only payload publicly shared excludes postal content, routes and private accounts');
+  assert.equal(privateTown.postV1.items[0].text, 'PRIVATE DELIVERY');
+  assert.equal(privateTown.pigs[0].mailRun.ids[0], 7);
+  assert.equal(privateTown.buildings[0].post.cash, 23);
+  console.log('PASS cloud saves: failed save retry, pending changes, and failed cloud restore preserves link, validated cloud restore, quota and future checkpoints, local detach, private mailbox omitted from share');
 }
 
 main().catch(error=>{console.error(error);process.exitCode=1;});

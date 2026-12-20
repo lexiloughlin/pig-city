@@ -149,6 +149,17 @@ const CASES = [
       verify(J.goalAvailable('shop1'), 'The shop goal is offered once a shop can be built');
       const kept = saved().progression;
       verify(kept.level === 2 && kept.done['2'].src === 'earned' && /^[0-9a-f-]{36}$/.test(kept.done['2'].claim), 'Progress is in the save with its claim id');
+      // A delayed projection from an old signed-in account cannot appear after sign-out.
+      let finishCloud;
+      J.cloudSaved({ client: { rpc: () => new Promise(resolve => { finishCloud = resolve; }) }, userId: 'old-user', townId: 'old-town', version: 1 });
+      verify(typeof finishCloud === 'function', 'The old account projection was in flight');
+      J.cloudDisconnected();
+      finishCloud({ data: { status: 'ok', city_level: 11 }, error: null }); await wait(0);
+      verify(J.cloud.result === null, 'An old account projection is ignored after disconnect');
+      J.cloudSaved({ client: { rpc: async () => ({ data: { status: 'ok', city_level: 2, verified_level: 2, development_xp: 250 }, error: null }) }, userId: 'next-user', townId: 'next-town', version: 1 });
+      await wait(0);
+      verify(J.cloud.result?.city_level === 2, 'A new account may sync its own projection immediately');
+      J.cloudDisconnected();
       return { ok: true, level: G.progression.level, coins: G.coins };
     })()`,
     reload: `(async () => { ${helpers}

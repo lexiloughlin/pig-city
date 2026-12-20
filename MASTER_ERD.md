@@ -70,7 +70,7 @@ erDiagram
 - `town_population_summary`, `gameplay_daily`, `gameplay_pig_snapshots` and `gameplay_latest_pigs` are invoker-security read models. They follow the underlying owner visibility policies.
 - The recovered `city_shares` migration matches the hosted source. Its owner refers to Auth. `get_shared_city` looks up a published snapshot by its share ID. [Data dictionary](DATA_DICTIONARY.md) and [migration history](DATABASE_MIGRATION_HISTORY.md).
 
-## City Development Pathway (migrations 20261207032148–033017, applied to hosted Supabase 2026-12-06)
+## City Development Pathway (original migrations and deployed rules v2, 20261220052404)
 
 ```mermaid
 erDiagram
@@ -148,6 +148,48 @@ erDiagram
 - Every per-town table hangs off `city_progression`, which hangs off `towns` with `on delete cascade`. Ownership is always resolved through `towns.player_id`.
 - Primary keys make each write idempotent: one completion per town and level, one reward claim per town, level and reward, one unlock record per town and item, one XP row per town, source and mark.
 - The sum of `city_xp_events.xp` for a town equals `city_progression.development_xp`.
+
+## Interior catalog, Hay Mill and Pig Post (deployed December 20)
+
+```mermaid
+erDiagram
+    furniture_definitions ||--o{ furniture_artwork : illustrates
+    furniture_definitions ||--o{ furniture_interactions : supports
+    interior_templates ||--o{ interior_template_furniture : approves
+    furniture_definitions ||--o{ interior_template_furniture : defines
+    interior_templates ||--o{ interior_template_slots : places
+    interior_template_furniture ||--o{ interior_template_slots : allows
+    commodity_products ||--o{ production_recipes : input
+    commodity_products ||--o{ production_recipes : output
+    mail_statuses ||--o{ mail_status_transitions : from_status
+    mail_statuses ||--o{ mail_status_transitions : to_status
+    building_level_configs {
+        text building_type PK
+        integer level PK
+        integer config_version PK
+        integer worker_slots
+        jsonb stations
+        integer raw_capacity
+        integer product_capacity
+        integer sort_per_minute
+        integer carry_capacity
+    }
+    mail_kinds {
+        text kind_key PK
+        boolean is_parcel
+        numeric fee_coins
+    }
+    production_recipes {
+        text recipe_key PK
+        integer recipe_version PK
+        text input_product FK
+        text output_product FK
+        integer input_quantity
+        integer output_quantity
+    }
+```
+
+The reference tables are accessible to clients for reads under RLS with no client writes. The current mill stock, mail items, furniture placement and business accounts remain in `towns.state` and its versions. Six invoker-security history views use the existing `gameplay_events` owner/town boundary. Batch and mail tracking UUIDs distinguish events even when restored checkpoints reuse local sequence numbers. The views have no foreign key to cloud save IDs. See the [data dictionary](DATA_DICTIONARY.md) and [migration history](DATABASE_MIGRATION_HISTORY.md).
 
 ## Historical account and pig schema
 

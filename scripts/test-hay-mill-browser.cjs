@@ -11,18 +11,19 @@ const data = mkdtempSync(path.join(tmpdir(), 'pigcity-hay-mill-'));
 app.setPath('userData', data);
 app.on('quit', () => rmSync(data, { recursive: true, force: true }));
 app.whenReady().then(async () => {
-  let win;
+  let win, code = 0;
   const errors = [];
   try {
     session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (_, done) => done({ cancel: true }));
-    win = new BrowserWindow({ show: false, width: 1280, height: 900 });
+    win = new BrowserWindow({ show: false, width: 1280, height: 900, webPreferences: { backgroundThrottling: false } });
     const wc = win.webContents;
     wc.on('console-message', e => { if (/Uncaught|draw failed|update failed|init failed/.test(e.message)) errors.push(e.message); });
-    const load = () => win.loadFile(path.join(__dirname, '../index.html'), { query: { debug: '1' } });
+    const load = () => win.loadFile(path.join(__dirname, '../index.html'), { query: { debug: '1', paused: '1' } });
     await load();
     const result = await wc.executeJavaScript(`(async () => {
       const pc = __pc, G = pc.G, verify = (ok, message) => { if (!ok) throw Error(message); };
       const wait = ms => new Promise(r => setTimeout(r, ms));
+      pc.pause();
       document.getElementById('tutorial').hidden = true;
       G.coins = 1000; G.hay = 200;
       const b = { type: 'haymill', x: 9, y: 4, t: 0, trackingId: crypto.randomUUID() };
@@ -54,15 +55,21 @@ app.whenReady().then(async () => {
       // panel and counter
       pc.select(b); pc.renderMillBox(b);
       verify(/Raw hay/.test(document.getElementById('millBox').textContent), 'Mill panel shows stock');
-      return { bales: b.mill.bales };
+      const counter = [...document.querySelectorAll('#millBox button')].find(btn => btn.textContent.includes('Buy a bale'));
+      const beforeCounter = { bales: b.mill.bales, hay: G.hay, coins: G.coins };
+      verify(counter && !counter.disabled, 'Mill counter purchase button is available');
+      counter.click();
+      verify(b.mill.bales === beforeCounter.bales - 1 && G.hay === beforeCounter.hay + 2 && G.coins < beforeCounter.coins, 'Counter moves stock and payment through its real UI');
+      G.time = 65; pc.millTick(5);
+      return { mill: JSON.parse(JSON.stringify(b.mill)), buildingId: b.trackingId };
     })()`);
-    assert.ok(result.bales > 0);
-    await new Promise(r => setTimeout(r, 1500));
+    assert.ok(result.mill.sold > 0);
+    await wc.executeJavaScript('__pc.save()');
     await load();
-    const after = await wc.executeJavaScript(`(() => { const b = __pc.G.buildings.find(q => q.type === 'haymill'); return b && b.mill && b.mill.bales; })()`);
-    assert.ok(after >= 0, 'Mill state survives a reload');
+    const after = await wc.executeJavaScript(`(() => { const b = __pc.G.buildings.find(q => q.trackingId === ${JSON.stringify(result.buildingId)}); return b && b.mill; })()`);
+    assert.deepEqual(after, result.mill, 'Mill inventory, capital, batches and stable IDs survive a reload');
     assert.deepEqual(errors, []);
     console.log('hay mill browser: all checks passed');
-  } catch (e) { console.error(e); process.exitCode = 1; }
-  finally { if (win) win.destroy(); app.quit(); }
+  } catch (e) { console.error(e); code = 1; }
+  finally { if (win) win.destroy(); app.exit(code); }
 });

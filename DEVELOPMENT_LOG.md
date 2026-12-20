@@ -1,5 +1,12 @@
 # Development log
 
+## 2026-12-20 — Hay Mill, Pig Post and City Journey restored
+
+- Restored the saved production, mail and progression gameplay into the split game. Hay Mills process farm/pantry hay into bales with staffed stations, price history and three upgrade levels. Pig Post delivers saved letters, gifts and orders through staffed offices and carriers. City Journey supports Levels 1–11 and Campaign, Legacy and Sandbox modes.
+- Reused the versioned town-save and gameplay event contracts, preserved existing numeric and tracking identities, and added stable batch and mail tracking UUIDs. Fixed cent validation, repeat postage during office closure, restore chronology, scoped cloud progression retries and catalog gating. Public snapshots redact mail at both publication and public lookup.
+- With owner authorization, applied the shared furniture catalog, Hay Mill, Pig Post, Commuter Town and public mail redaction migrations to Supabase staging and production after isolated testing. Kept a verified private backup. All three production towns, 37 historical versions and existing progression and reward records matched their backups. Hosted role, malformed-input, retry and privacy fixtures rolled back without residual records.
+- Verified Hay Mill, Pig Post, City Journey, app shell and save/public-sharing regression tests. The shared economy ledger cutover and real signed-in cross-device gameplay remain future checks. See [database migration history](DATABASE_MIGRATION_HISTORY.md#december-20-verified-staging-and-production-release).
+
 ## 2026-12-20 — Saved work and merge reconciliation
 
 - Reconciled the three December 8 Git stashes with the current split-file game. Restored the resident Lifetime Activity profile, terminal police and fire events, attributable personal purchases, the scoped background uploader, and six-report SQL Chat history. Kept the original stashes available for recovery.

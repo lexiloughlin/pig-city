@@ -14,6 +14,10 @@ The saved-work reconciliation supersedes the failed and blocked checks listed in
 
 No live player saves or hosted database schema were modified during the follow-up. The original report remains below as a record of the earlier test run.
 
+## December 20 restored feature release
+
+The previously documented Hay Mill, Pig Post and Level 11 City Development Pathway integration gaps are now addressed. Their normal gameplay entry points, exact saved-state reopen, claim/retry behavior and ownership tests pass. The reference catalog, production and mail reporting, rules v2 and public mail redaction are deployed on staging and production. Rollback-only hosted fixtures passed and left no test records. A private backup and matching fingerprints verify all three production towns, 37 historical saves and existing progression/claim records were preserved. Personal signed-in cross-device verification remains outstanding. The shared economy remains checkpoint-authoritative, as documented in the [migration history](DATABASE_MIGRATION_HISTORY.md#december-20-verified-staging-and-production-release).
+
 ---
 
 ## Test Execution Summary

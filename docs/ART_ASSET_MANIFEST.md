@@ -143,5 +143,5 @@ Twelve illustrated furniture pieces in `assets/sprites/pig-post/`, in the same s
 | `post-waiting-bench` | Customer Waiting Bench | 269 × 156 | yes | — |
 | `post-parcel-cart` | Parcel Cart | 258 × 188 | yes | carrier |
 
-They are used as `furn` props in the three post office layouts (`post`, `post@2`, `post@3` in `assets/js/workplace-interiors.js`) and as catalog furniture (`F` in `index.html`, tab "📮 Post office", sold only inside a post office). Database rows: `furniture_definitions` / `furniture_interactions` in migration 20261204040000.
+They are used as `furn` props in the three post office layouts (`post`, `post@2`, `post@3` in `assets/js/workplace-interiors.js`) and as catalog furniture (`F` in `index.html`, tab "📮 Post office", sold only inside a post office). Database rows: `furniture_definitions` / `furniture_interactions` in migration 20261220052356.
 

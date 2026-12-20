@@ -123,6 +123,17 @@ body.builder .stage { outline: 4px dashed #e9b93b; outline-offset: 3px; } /* out
 .paused { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(59,42,26,.25); font-family: var(--font-display); font-size: 40px; color: #fff; text-shadow: 3px 3px 0 var(--ink); pointer-events: none; }
 .overlay { position: fixed; inset: 0; background: rgba(59,42,26,.45); display: grid; place-items: center; z-index: 10; padding: 16px; }
 .overlay .panel { max-width: 520px; width: 100%; max-height: 90vh; overflow-y: auto; }
+.mail-panel { width: min(560px, calc(100% - 24px)); max-height: 88vh; overflow: auto; padding: 16px; border-radius: 20px; color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); box-shadow: var(--shadow-2); }
+.mail-panel::backdrop { background: rgba(46,33,49,.56); }
+.mail-panel header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.mail-panel h2 { margin: 0; }
+.mail-list { list-style: none; padding: 0; margin: 4px 0 10px; max-height: 200px; overflow: auto; }
+.mail-list li { padding: 6px 8px; border-radius: 10px; background: #fff7ef; margin-bottom: 4px; font-size: 13px; }
+.mail-list li.unread { background: #fde4e2; }
+.mail-form { display: grid; gap: 6px; font-size: 13px; }
+.mail-form label { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 6px; }
+.mill-box { font-size: 13px; line-height: 1.5; margin: 4px 0 8px; padding: 8px 10px; border-radius: 12px; background: #f4efd9; border: 1px solid var(--line-strong); }
+.mill-box .btns { margin-top: 6px; flex-wrap: wrap; }
 /* guided tour (assets/js/guided-tour.js) draws inside #tutorial */
 #mayorNeedsRows tr.need-unmet th, #mayorNeedsRows tr.need-unmet td { color: #b2452f; font-weight: 600; }
 #tutorial.tour-mode { display: block; background: transparent; padding: 0; z-index: 40; }

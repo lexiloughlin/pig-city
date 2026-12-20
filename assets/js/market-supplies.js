@@ -7,9 +7,18 @@
     veg_bundle: Object.freeze({ resource: 'veg', quantity: 3, price: 12 }),
   });
 
-  function purchase(town, productCode) {
+  function quote(town, productCode) {
     if (!town || !Object.hasOwn(products, productCode)) return null;
     const product = products[productCode];
+    if (productCode !== 'hay_bundle' || town.hayMarket === undefined) return product;
+    const mill = typeof module !== 'undefined' && module.exports ? require('./hay-mill') : root.PigHayMill;
+    const price = Math.max(1, Math.round(product.quantity * mill.price(town)));
+    return { ...product, price };
+  }
+
+  function purchase(town, productCode) {
+    const product = quote(town, productCode);
+    if (!product) return null;
     const balanceAfter = town.coins - product.price;
     const stockAfter = town[product.resource] + product.quantity;
     if (!Number.isFinite(town.coins) || town.coins < product.price
@@ -26,7 +35,7 @@
     };
   }
 
-  const api = { products, purchase };
+  const api = { products, quote, purchase };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PigMarketSupplies = api;
 })(globalThis);

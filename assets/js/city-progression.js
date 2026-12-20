@@ -178,12 +178,13 @@
   const tiers = (minTier, branches, label) => r('branch_tiers', branches, label,
     'Open the City Journey to see your four branches. Any branch counts, so build the town you like.', { min_tier: minTier });
 
+  const towers = typeof module !== 'undefined' && module.exports ? require('./corporate-towers.js') : root.CorporateTowers;
   const JOB_TYPES = [
-    'artstudio', 'artgallery', 'resorthotel', 'casino', 'resortpool', 'showstage', 'cafe', 'salon', 'toys',
+    'artstudio', 'artgallery', 'resorthotel', 'casino', 'resortpool', 'showstage', 'lighthouse', 'marina', 'seafoodshop', 'cafe', 'salon', 'toys', 'haymill',
     'sizzle-hotpot', 'lantern-night-market', 'popcorn-kiosk', 'clover-produce-stand', 'diner', 'police', 'fire',
     'post', 'furniture', 'clothes', 'store', 'library', 'school', 'bank', 'office', 'factory', 'market',
     'sushi', 'dealer', 'pcse', 'bbb', 'squealtopia', 'finoffice', 'bronsonbank', 'adamlaw', 'tokiramen',
-    'mochibakery', 'misomarket', 'wheekcoffee'
+    'mochibakery', 'misomarket', 'wheekcoffee', ...towers.types
   ];
 
   const ACTIVE = [
@@ -520,7 +521,7 @@
       if (!current.requests || typeof current.requests !== 'object') current.requests = blank(current.mode).requests;
       if (!Array.isArray(current.owned)) current.owned = [];
       // V1 opened the entire catalog at the Village Charter, including items never placed.
-      const upgraded = current.rulesVersion === undefined && current.v === 1;
+      const upgraded = (current.rulesVersion === undefined || current.rulesVersion === 1) && current.v === SAVE_VERSION;
       if (upgraded) {
         if (current.done[10]) current.owned = [...new Set(current.owned.concat(UNLOCKS.filter(u => u.level >= 10).map(u => u.key)))].sort();
         current.rulesVersion = VERSION;

@@ -27,4 +27,8 @@ for (const [invalidTown, product] of [
   assert.deepEqual(invalidTown, before);
 }
 
+const priced = { coins: 30, hay: 0, hayMarket: { version: 1, price: 2.75, day: 1, history: [] } };
+assert.equal(Market.quote(priced, 'hay_bundle').price, 14);
+assert.deepEqual(Market.purchase(priced, 'hay_bundle'), { productCode: 'hay_bundle', resource: 'hay', quantity: 5, amount: 14 });
+assert.deepEqual([priced.coins, priced.hay], [16, 5]);
 console.log('Market supply purchase checks passed');

@@ -30,7 +30,7 @@
       if (link) localStorage.setItem(LINK_KEY, JSON.stringify(link));
       else localStorage.removeItem(LINK_KEY);
     } catch (e) {}
-    if (scopeChanged) assistantScopeChanged('pigcity-assistant-town-change');
+    if (scopeChanged) { window.PigCityJourney?.cloudDisconnected?.(); assistantScopeChanged('pigcity-assistant-town-change'); }
   }
   const linked = () => !sharedId && user && link && link.user === user.id;
   const linkIsCurrent = expected => user?.id === expected.user && link === expected;
@@ -342,9 +342,17 @@
       const state = JSON.parse(T.text());
       if (!T.valid(state)) throw Error('Your city could not be validated for sharing.');
       const preview = T.summary();
-      if (!(await T.askYes('Publish a view-only snapshot of ' + preview.name + ' (' + preview.buildings + ' home buildings, ' + preview.pigs + ' residents)? Anyone with the link can view this copy. They cannot edit your original.', 'Create link'))) return;
+      if (!(await T.askYes('Publish a view-only snapshot of ' + preview.name + ' (' + preview.buildings + ' home buildings, ' + preview.pigs + ' residents)? Anyone with the link can view this copy. Your private mailbox and postal accounts are omitted.', 'Create link'))) return;
       // Immutable snapshot; no personal account identifiers, auth data, or gameplay tracking sent.
       delete state.tracking;
+      // The owner checkpoint can contain private letters and delivery details. Publish only a copy
+      // with the postal state removed; the playable town and its history are unchanged.
+      delete state.postV1;
+      for (const pig of state.pigs) delete pig.mailRun;
+      for (const list of [state.buildings, state.city, state.park?.rides]) {
+        if (!Array.isArray(list)) continue;
+        for (const building of list) delete building.post;
+      }
       const {data, error} = await sb.from('city_shares').insert({owner_id:user.id,name:preview.name,state}).select('id').single();
       if (error) throw error;
       const url = sharingURL(data.id);
@@ -390,7 +398,7 @@
       const was = user && user.id;
       user = session ? session.user : null;
       render();
-      if (was !== (user && user.id)) assistantScopeChanged('pigcity-auth-change');
+      if (was !== (user && user.id)) { window.PigCityJourney?.cloudDisconnected?.(); assistantScopeChanged('pigcity-auth-change'); }
       // Load (or offer to create) the player's Main Pig. Deferred: supabase-js asks that its own calls wait until this callback returns.
       if (window.PigAccount && !sharedId && (user && user.id) !== was) setTimeout(() => window.PigAccount.session(user, sb, () => linked() ? link.town : null), 0);
       // supabase-js asks that its own calls wait until this callback returns

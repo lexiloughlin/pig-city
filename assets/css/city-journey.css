@@ -1,15 +1,16 @@
 /* City Journey: pathway screen, side card, catalog locks and the level-up celebration.
    Uses the game's own variables (--ink, --card, --fleece ...) and fonts. */
 .jsvg { display: inline-block; vertical-align: middle; flex: none; }
-#journeyBtn { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px 3px 6px; }
-#journeyBtn .jlv { background: #fff; color: var(--ink); border: 2px solid var(--ink); border-radius: 999px; min-width: 24px; height: 24px; display: inline-grid; place-items: center; font-size: 14px; padding: 0 5px; }
-#journeyBtn.ready { animation: jpulse 1.4s ease-in-out infinite; background: #c9853a; }
+#journeyBtn { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 6px; min-width: 36px; }
+#journeyBtn[hidden] { display: none; }
+#journeyBtn .jlv { background: #fff; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 999px; min-width: 24px; height: 24px; display: inline-grid; place-items: center; font-size: 14px; padding: 0 5px; }
+#journeyBtn.ready { background: #c9853a; }
 @keyframes jpulse { 0%, 100% { box-shadow: 0 3px 0 var(--ink), 0 0 0 0 rgba(233,185,59,.7); } 50% { box-shadow: 0 3px 0 var(--ink), 0 0 0 9px rgba(233,185,59,0); } }
 body.pig-life #journeyPanel, body.pig-life #journeyBtn { display: none !important; }
 
 /* ---- side card ---- */
 #journeyPanel .jhead { display: grid; grid-template-columns: 62px 1fr; gap: 10px; align-items: center; cursor: pointer; }
-#journeyPanel .jmedal { width: 62px; height: 62px; border-radius: 50%; background: #fff8f0; border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink); display: grid; place-items: center; overflow: hidden; }
+#journeyPanel .jmedal { width: 62px; height: 62px; border-radius: 50%; background: #fff8f0; border: 1px solid var(--line-strong); box-shadow: var(--shadow-1); display: grid; place-items: center; overflow: hidden; }
 #journeyPanel .jname { font-family: var(--font-display); font-size: 19px; line-height: 1.05; }
 #journeyPanel .jstage { font-size: 12px; font-weight: 800; color: var(--muted); }
 .jbar { height: 12px; background: #f1e3dc; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; margin: 6px 0 2px; position: relative; }
@@ -31,7 +32,7 @@ body.pig-life #journeyPanel, body.pig-life #journeyBtn { display: none !importan
 .jreq .jtrack { grid-column: 2; height: 6px; background: #f1e3dc; border-radius: 999px; overflow: hidden; border: 1.5px solid var(--ink); }
 .jreq .jtrack > i { display: block; height: 100%; background: #e9b93b; }
 .jreq .jpay { font-size: 12px; font-weight: 800; color: var(--muted); display: inline-flex; align-items: center; gap: 3px; }
-.btn.jclaim { width: 100%; margin-top: 8px; background: #c9853a; font-size: 19px; animation: jpulse 1.4s ease-in-out infinite; }
+.btn.jclaim { width: 100%; margin-top: 8px; background: #c9853a; font-size: 19px; }
 .jnote { font-size: 12px; color: var(--muted); margin: 6px 0 0; line-height: 1.4; }
 
 /* ---- catalog locks ---- */

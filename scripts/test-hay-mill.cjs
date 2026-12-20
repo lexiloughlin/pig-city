@@ -76,6 +76,25 @@ const mill = (lvl = 1, items = []) => ({ type: 'haymill', lvl, trackingId: 'mill
   void town;
 }
 
+// ---- exact cents, station holes and restored checkpoint identities ----
+{
+  const town = { coins: 50, hay: 100 }, b = mill(2); M.state(b, true);
+  b.mill.cash = 17.65;
+  assert.ok(M.state(b), 'valid fractional-cent representation remains usable');
+  b.mill.raw = 20;
+  const checkpoint = JSON.parse(JSON.stringify(b));
+  const started = M.startBatches(b, 5, 2);
+  const replay = M.startBatches(checkpoint, 5, 2);
+  assert.equal(started[0].batch_id, replay[0].batch_id);
+  assert.notEqual(started[0].batch_tracking_id, replay[0].batch_tracking_id, 'new work after restore has distinct history identity');
+  b.mill.batches[0].readyAt = 10; b.mill.batches[1].readyAt = 100;
+  const done = M.finishBatches(b, 20, 1);
+  assert.equal(done[0].batch_tracking_id, started[0].batch_tracking_id, 'completion retains its batch identity');
+  const next = M.startBatches(b, 21, 2);
+  assert.deepEqual(next.map(batch => batch.station), ['processor-1'], 'a newly freed station is reused without colliding with the busy one');
+  assert.equal(M.supplyOf(town, [b]), hayUnits(town, b), 'supply includes raw hay held by active processing batches');
+}
+
 // ---- farm reserves are used first, atomically ----
 {
   const town = { coins: 0, hay: 0 }, field = { type: 'hay', trackingId: 'field-1', lvl: 1 };

@@ -597,6 +597,61 @@ async function main() {
     assert.deepEqual(await rows('delete from public.city_shares where id = $1 returning id', [share.id]), [share]);
     await setRole('anon');
     assert.equal((await getShare(share.id))[0].snapshot, null);
+
+    // Public links redact private mail even when an older or direct API client supplies it.
+    // The owner can still read the original accepted checkpoint, history and immutable share.
+    const mailbox = {
+      ...accepted,
+      postV1: { version: 1, nextId: 2, items: [{ id: 1, text: 'Private letter', gift: { item: 'hay', qty: 4 } }] },
+      pigs: [{ ...accepted.pigs[0], mailRun: { ids: [1] } }, { id: 7, name: 'Second pig' }],
+      buildings: [{ ...accepted.buildings[0], post: { cash: 3 } }],
+      city: [{ ...accepted.city[0], post: { cash: 7 } }, accepted.city[1]],
+      park: { ...accepted.park, rides: [{ ...accepted.park.rides[0], post: { revenue: 3 } }, accepted.park.rides[1]] },
+    };
+    const publicMailbox = structuredClone(mailbox);
+    delete publicMailbox.postV1;
+    delete publicMailbox.pigs[0].mailRun;
+    delete publicMailbox.buildings[0].post;
+    delete publicMailbox.city[0].post;
+    delete publicMailbox.park.rides[0].post;
+    const malformedMail = {
+      postV1: { text: 'private' }, pigs: { mailRun: { private: true } },
+      buildings: [{ type: 'post', post: { cash: 9 } }, [{ post: { private: true } }], null],
+      city: 'malformed', park: { rides: { post: { cash: 7 } }, name: 'Keep' }, unrelated: ['keep', 1],
+    };
+    await setRole('authenticated', alice);
+    assert.equal((await save(4, mailbox))[0].version, 5);
+    const publish = async (state, name) => (await rows(
+      'insert into public.city_shares (owner_id, name, state) values ($1, $2, $3::jsonb) returning id, created_at::text',
+      [alice, name, JSON.stringify(state)],
+    ))[0];
+    const mailShare = await publish(mailbox, 'Mailbox share');
+    const malformedShare = await publish(malformedMail, 'Malformed share');
+    const emptyShare = await publish({ pigs: [], buildings: [], city: null, park: { rides: [] }, postV1: {} }, 'Empty share');
+    const invalidShare = await publish([{ postV1: { text: 'private' } }], 'Invalid share');
+    assert.deepEqual((await rows('select state from public.towns where id=$1', [town]))[0].state, mailbox);
+    assert.deepEqual((await rows('select state from public.town_versions where town_id=$1 and version=5', [town]))[0].state, mailbox);
+    assert.deepEqual((await rows('select state from public.city_shares where id=$1', [mailShare.id]))[0].state, mailbox);
+    await setRole('anon');
+    const publishedMailbox = (await getShare(mailShare.id))[0].snapshot;
+    assert.equal(publishedMailbox.name, 'Mailbox share');
+    assert.equal(new Date(publishedMailbox.created_at).getTime(), new Date(mailShare.created_at).getTime());
+    assert.deepEqual(publishedMailbox.state, publicMailbox);
+    assert.deepEqual((await getShare(malformedShare.id))[0].snapshot.state, {
+      pigs: null, buildings: [{ type: 'post' }, null, null], city: null, park: { rides: null, name: 'Keep' }, unrelated: ['keep', 1],
+    });
+    assert.deepEqual((await getShare(emptyShare.id))[0].snapshot.state, { pigs: [], buildings: [], city: null, park: { rides: [] } });
+    assert.equal((await getShare(invalidShare.id))[0].snapshot.state, null);
+    await assert.rejects(rows('select state from public.city_shares'), /permission denied/);
+    await setRole('authenticated', bob);
+    assert.deepEqual(await rows('select state from public.city_shares where id=$1', [mailShare.id]), []);
+    assert.deepEqual(await rows('select state from public.towns where id=$1', [town]), []);
+    assert.deepEqual((await getShare(mailShare.id))[0].snapshot.state, publicMailbox);
+    await setRole('authenticated', alice);
+    assert.deepEqual((await rows('select state from public.city_shares where id=$1', [mailShare.id]))[0].state, mailbox);
+    assert.deepEqual((await rows('select state from public.towns where id=$1', [town]))[0].state, mailbox);
+    assert.deepEqual((await rows('select state from public.town_versions where town_id=$1 and version=5', [town]))[0].state, mailbox);
+    assert.deepEqual((await rows('select state from public.city_shares where id=$1', [malformedShare.id]))[0].state, malformedMail);
     await db.exec('reset role');
     await db.exec('set role service_role');
     const quota = async () => (await rows(
@@ -609,6 +664,9 @@ async function main() {
     await rows('delete from public.towns where id = $1', [marketTown]);
     assert.deepEqual(await rows('select town_id from public.town_accounts where town_id = $1', [marketTown]), []);
     assert.deepEqual(await rows('select town_id from public.town_ledger_entries where town_id = $1', [marketTown]), []);
+    const publicFixture = await db.exec(readFileSync(join(__dirname, 'test-public-city-mail-live.sql'), 'utf8'));
+    assert.deepEqual(publicFixture.at(-1).rows.map(row => [row.verification, Number(row.residual_shares), Number(row.residual_accounts)]),
+      [['PASS rollback-only public city mail redaction', 0, 0]]);
     const engine = (await rows('show server_version'))[0].server_version;
     console.log(`PASS PostgreSQL ${engine}: documentation search, owner-only SQL Chat reports and town context, citizen/resource/building projections, observed resident activity, account identity registry, idempotent market purchase, balanced ledger and inventory movement, restore adjustments, range checks, owner isolation, retries, rollback and sharing`);
   } finally {

@@ -101,6 +101,35 @@ select h.town_id, h.need_key, h.status, h.game_day, h.population, h.have_units, 
 from public.gameplay_city_need_history h
 order by h.town_id, h.need_key, h.game_time;
 
+-- City Development Pathway, using owner-scoped accepted-checkpoint projections.
+-- Rules v2 and Level 11 are deployed by 20261220052404.
+select town_id, town_name, mode, city_level, level_name, stage_name, verified_level,
+       development_xp, next_level_name, next_level_xp, levels_completed, reward_coins_claimed
+from public.city_progression_overview
+where player_id = (select auth.uid())
+order by city_level desc, town_name;
+
+select x.town_id, coalesce(b.name, 'General') as branch, x.source_name, x.mark, x.xp
+from public.city_xp_by_source x
+join public.towns t on t.id = x.town_id
+left join public.city_development_branches b on b.branch_key = x.branch_key
+where t.player_id = (select auth.uid())
+order by x.town_id, x.xp desc;
+
+select c.town_id, c.level_number, d.name, c.source, c.verification, c.game_day, c.completed_at, r.amount as coins
+from public.city_level_completions c
+join public.towns t on t.id = c.town_id
+join public.city_level_definitions d on d.level_number = c.level_number
+left join public.city_reward_claims r on r.town_id = c.town_id and r.level_number = c.level_number and r.reward_kind = 'coins'
+where t.player_id = (select auth.uid())
+order by c.town_id, c.level_number;
+
+select d.level_number, d.name, d.status, d.xp_required,
+       (select count(*) from public.city_level_requirements q where q.level_number = d.level_number) as objectives,
+       (select count(*) from public.city_unlockables u where u.level_number = d.level_number) as unlocks
+from public.city_level_definitions d
+order by d.level_number;
+
 -- Run the following reports after 20261126020013_normalize_town_citizens_and_resources
 -- is installed. The owner joins retain explicit scope for connectors and scripts.
 -- These records describe the accepted cloud checkpoint only.
