@@ -1,0 +1,56 @@
+<!doctype html>
+<title>Pig City mobile tests</title>
+<style>iframe{border:0;vertical-align:top}pre{display:inline-block;vertical-align:top}</style>
+<iframe title="Local test town" width="390" height="844"></iframe>
+<pre>Testing…</pre>
+<script>
+// Only run on a dedicated localhost origin with throwaway browser storage.
+const frame=document.querySelector('iframe'), output=document.querySelector('pre');
+const log=line=>output.textContent+='\n'+line;
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const check=(ok,label)=>{if(!ok) log('FAIL '+label); else log('PASS '+label)};
+async function run(){
+  const w=frame.contentWindow,d=w.document,$=id=>d.getElementById(id);
+  await wait(800);
+  w.PigOpening.stop();
+  w.GuidedTour.stop();
+  w.__pc.pause();
+  const rect=id=>$(id).getBoundingClientRect();
+  const fits=()=>rect('side').bottom<=w.innerHeight && rect('stage').right<=w.innerWidth &&
+    rect('stage').height>130 && (rect('stage').bottom<=rect('buildPanel').top || rect('stage').right<=rect('buildPanel').left) &&
+    rect('buildPanel').bottom<=rect('side').top && d.documentElement.scrollWidth<=w.innerWidth;
+  $('phoneClose').click();
+  w.PigShell.setDock(false,false);
+  for(const [width,height] of [[390,844],[320,568],[568,320],[430,932]]) {
+    frame.width=width; frame.height=height;
+    await wait(220);
+    check(fits(),width+'x'+height+' map and toolbar');
+    $('dockToggle').click(); await wait(100);
+    check(rect('dockBody').height>0 && fits(),width+' build menu');
+    $('dockToggle').click();
+  }
+  $('phoneMenu').click();
+  check(rect('helpBtn').width>0,'menu opens');
+  $('phoneMenu').click();
+  for(const name of ['Pig','Goals','Town','More']){
+    $('railTab'+name).click();
+    check(rect('rail'+name).height>0 && rect('side').top>=0,name+' sheet');
+    $('phoneClose').click();
+    check(rect('rail'+name).height===0,name+' closes');
+  }
+  $('zStreet').click();
+  check(!$('streetControls').hidden,'walking controls');
+  $('streetExit').click();
+  frame.width=1280;frame.height=800;await wait(200);
+  check(!rect('phoneMenu').width && rect('side').left>=rect('stage').right,'desktop restored');
+  frame.width=390;frame.height=844;
+  await w.navigator.serviceWorker.ready;
+  const cache=await w.caches.match(new URL('../index.html',location.href));
+  check(cache?.ok,'cached entry point');
+  log('DONE');
+}
+if(['localhost','127.0.0.1'].includes(location.hostname)){
+  frame.onload=()=>run().catch(e=>log('FAIL '+e.message+' '+e.stack));
+  frame.src='../?debug=1&paused=1';
+}
+</script>

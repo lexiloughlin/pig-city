@@ -871,7 +871,7 @@ const PigHospital = window.PigHospital || null;
   const listenForReducedMotion = e => { reducedMotion = e.matches; };
   if (reducedMotionQuery.addEventListener) reducedMotionQuery.addEventListener('change', listenForReducedMotion);
   else reducedMotionQuery.addListener(listenForReducedMotion);
-  let graphicsQuality = 'balanced';
+  let graphicsQuality = window.matchMedia('(pointer: coarse) and (max-width: 960px)').matches ? 'performance' : 'balanced';
   try { const value = localStorage.getItem(GRAPHICS_QUALITY_KEY); if (['performance', 'balanced', 'high'].includes(value)) graphicsQuality = value; } catch (e) {}
   function graphicsPixelRatio() {
     const device = Math.max(1, window.devicePixelRatio || 1);
@@ -3652,6 +3652,23 @@ const PigHospital = window.PigHospital || null;
   const endPtr = e => { if (parkPaint) { parkPaint = false; lastPP = null; ppCache = null; save(); } if (bridgeLine) { if (e.type === 'pointerup') buildBridgeLine(); bridgeLine = null; } if (zoneDrag && e.type === 'pointerup') { updateZoneEnd(e); finishZone(); } zoneDrag = null; if (paintMode) { if (paintMode === 'bridge') bridgeReport(); paintMode = null; lastPaint = null; save(); } ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = null; if (!ptrs.size) { drag = null; sweeping = false; canvas.style.cursor = ''; } };
   canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
   canvas.addEventListener('pointerleave', () => { mapPointer = null; pigHover = null; hover = null; if (!ptrs.size) canvas.style.cursor = ''; });
+  // A stationary hold inspects a pig or building without dispatching a second tap.
+  let inspectTimer;
+  const stopInspect = () => clearTimeout(inspectTimer);
+  canvas.addEventListener('pointerdown', e => {
+    stopInspect();
+    if (e.pointerType !== 'touch' || ptrs.size !== 1 || tool || builder || life || street ||
+        !['home','city'].includes(view)) return;
+    const initialView = view;
+    inspectTimer = setTimeout(() => {
+      if (!ptrs.has(e.pointerId) || dragMoved || initialView !== view || tool || builder || life || street) return;
+      dragMoved = true;
+      if (pickRenderedPig(e)) return;
+      const p = cssPt(e), b = pickBuilding(scrToIso(p.x, p.y));
+      if (b) { selBld = b; renderBld(); }
+    }, 480);
+  });
+  for (const event of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(event, stopInspect);
   let wheelZoom = null, zoomingUntil = 0;
   function zoomAt(sx, sy, f) {
     zoomingUntil = performance.now() + 180;

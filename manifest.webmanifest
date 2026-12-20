@@ -1,0 +1,14 @@
+{
+  "name": "Pig City",
+  "short_name": "Pig City",
+  "description": "Build a town and care for its guinea pigs.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#fff8eb",
+  "background_color": "#fff8eb",
+  "icons": [
+    {"src":"assets/icons/pig-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"assets/icons/pig-512.png","sizes":"512x512","type":"image/png"}
+  ]
+}
