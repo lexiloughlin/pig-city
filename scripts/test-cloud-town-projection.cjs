@@ -554,6 +554,14 @@ async function main() {
     // Location events carry the coast's tracking UUID. 20261208065000 matched it
     // against a pattern with one group too many, so these were never projected
     // after the migration's backfill; 20261220080000 corrects the pattern.
+    // An older copy of the same town (same tracking ID, no Clover Coast) must not
+    // claim location events (20261220081000). Rewriting the real town's row puts
+    // its tuple after the stale copy, so an unordered scan meets the copy first.
+    const staleCopy = '30000000-0000-0000-0000-0000000000c0';
+    await rows('insert into public.towns (id, player_id, state, updated_at) values ($1, $2, $3::jsonb, $4)', [
+      staleCopy, bob, JSON.stringify({ tracking: { town_id: secondTown } }), '2026-12-01T00:00:00Z',
+    ]);
+    await rows('update public.towns set name = name where id = $1', [secondTown]);
     const visitEvent = '50000000-0000-0000-0000-000000000002';
     const builtEvent = '50000000-0000-0000-0000-000000000003';
     await rows('select public.ingest_gameplay($1, $2::jsonb, $3)', [
@@ -579,6 +587,8 @@ async function main() {
       { event_id: builtEvent, kind: 'location_built', location_tracking_id: coastTracking, location_name: 'Clover Coast' },
       { event_id: visitEvent, kind: 'tourism_visit', location_tracking_id: coastTracking, location_name: 'Clover Coast' },
     ]);
+    assert.deepEqual(await rows('select distinct town_id from public.town_location_tourism_events'), [{ town_id: secondTown }]);
+    await rows('delete from public.towns where id = $1', [staleCopy]);
     assert.deepEqual(await rows('select town_id, count(*)::int as count from public.town_buildings group by town_id'), [
       { town_id: secondTown, count: 4 },
     ]);
