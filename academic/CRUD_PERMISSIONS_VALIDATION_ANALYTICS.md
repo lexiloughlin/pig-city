@@ -236,7 +236,7 @@ def delete_citizen(user: User, city_id: int, citizen_id: int) -> Log:
 
 ---
 
-### 1.2 Building CRUD
+ok complete### 1.2 Building CRUD
 
 **Purpose:** Manage structures (homes, businesses, farms) with upgrades and costs
 

@@ -121,8 +121,8 @@ This was a **comprehensive technical audit**, not just a checklist review. I sys
 - ✅ No credentials exposed (.env.example has no secrets)
 - ✅ No production player saves included
 - ✅ No API keys or service roles
-- ✅ 82 files packaged cleanly
-- ✅ Verification tool passes (16 required files, 21 seeded entities, 15 screenshots)
+- ✅ Submission ZIP rebuilt with 109 files and an archive manifest
+- ✅ Verification tool passes (16 required files, 21 seeded entities, 20 screenshots)
 
 ---
 

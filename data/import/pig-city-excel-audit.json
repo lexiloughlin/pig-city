@@ -1,0 +1,468 @@
+{
+  "workbooks": {
+    "Grocery_Inventory.xlsx": {
+      "sha256": "264e62a1ae7a74486f8b2d3024958db1e2312d27cc13490f8afb4a230306b8f2",
+      "bytes": 126720,
+      "sheets": {
+        "Inventory": {
+          "columns": [
+            "Food",
+            "Department",
+            "Category",
+            "Unit",
+            "On hand",
+            "Reorder at",
+            "Unit cost ($)",
+            "Price ($)",
+            "Stock cost ($)",
+            "Status",
+            "Brand",
+            "Pack size",
+            "Earliest expiry",
+            "Notes"
+          ],
+          "rows": 1510
+        },
+        "Summary": {
+          "columns": [
+            "Department",
+            "Foods",
+            "Counted",
+            "Out",
+            "Reorder",
+            "With cost¹",
+            "Stock cost ($)"
+          ],
+          "rows": 22
+        }
+      },
+      "missing_sheets": [],
+      "unexpected_sheets": [],
+      "grocery_product_count": 1510
+    },
+    "Pig_City_Product_Catalog.xlsx": {
+      "sha256": "a59b7f7c00eb2562d306aed508d97faf1b32796c80a39baeaf647dc880d115d1",
+      "bytes": 355514,
+      "sheets": {
+        "Stores": {
+          "columns": [
+            "Store ID",
+            "Shop",
+            "Level",
+            "Shopkeeper",
+            "Purpose",
+            "Products",
+            "Low stock",
+            "Stock cost",
+            "Order cost"
+          ],
+          "rows": 22
+        },
+        "Products": {
+          "columns": [
+            "Product ID",
+            "Product",
+            "Store ID",
+            "Shop",
+            "Department",
+            "Category",
+            "Unit",
+            "Cost",
+            "Price",
+            "On hand",
+            "Reorder at",
+            "Target",
+            "Margin",
+            "Order qty",
+            "Stock cost",
+            "Order cost"
+          ],
+          "rows": 2867
+        },
+        "Guide": {
+          "columns": [
+            "Topic",
+            "How it works"
+          ],
+          "rows": 12
+        }
+      },
+      "missing_sheets": [],
+      "unexpected_sheets": [],
+      "duplicate_store_ids": [],
+      "duplicate_product_ids": []
+    },
+    "Pig_City_Supply_Chain.xlsx": {
+      "sha256": "119d9fb4f1a1bbf9cbfb6fe7a4c53a5f30c5174d9463458bd7ab847e7cbcf17c",
+      "bytes": 577526,
+      "sheets": {
+        "Dispatch": {
+          "columns": [
+            "Route",
+            "Store ID",
+            "Destination",
+            "Vehicle",
+            "Trip min",
+            "Fee / unit",
+            "Products",
+            "To refill",
+            "Units sent",
+            "Freight",
+            "Total spend"
+          ],
+          "rows": 23
+        },
+        "Runs": {
+          "columns": [
+            "Product ID",
+            "Product",
+            "Route",
+            "Recipe",
+            "Unit",
+            "On hand",
+            "Reorder at",
+            "Target",
+            "Price",
+            "Buy / unit",
+            "To refill",
+            "Batch size",
+            "Batches",
+            "Units sent",
+            "Extra",
+            "Work min",
+            "ETA min",
+            "Make / unit",
+            "Ship / unit",
+            "Landed cost",
+            "Unit margin",
+            "Run cost"
+          ],
+          "rows": 2867
+        },
+        "Recipes": {
+          "columns": [
+            "Recipe",
+            "Product group",
+            "Process",
+            "Batch size",
+            "Min / batch",
+            "Supplier",
+            "Inputs / unit",
+            "Labor / unit",
+            "Make / unit",
+            "Units needed",
+            "Batches"
+          ],
+          "rows": 85
+        },
+        "Inputs": {
+          "columns": [
+            "Recipe",
+            "Product group",
+            "Component",
+            "Supplier",
+            "Qty / unit",
+            "Portion cost",
+            "Cost / unit",
+            "Portions due",
+            "Order cost"
+          ],
+          "rows": 151
+        },
+        "Guide": {
+          "columns": [
+            "Setting",
+            "Value or explanation"
+          ],
+          "rows": 11
+        }
+      },
+      "missing_sheets": [],
+      "unexpected_sheets": [],
+      "duplicate_recipe_ids": [],
+      "duplicate_run_product_ids": []
+    },
+    "Pig_City_Citizens.xlsx": {
+      "sha256": "b200c27883cdfad201c72307b9b425177fa467da4872ee04178ffed3c5e852d9",
+      "bytes": 294051,
+      "sheets": {
+        "Profile": {
+          "columns": [
+            "Resident|Details|Daily life|Details",
+            "Resident|Details|Daily life|Details",
+            "Resident|Details|Daily life|Details",
+            "Resident|Details|Daily life|Details"
+          ],
+          "rows": 18
+        },
+        "Citizens": {
+          "columns": [
+            "Citizen ID",
+            "Name",
+            "Age",
+            "Stage",
+            "Birthday",
+            "Breed",
+            "Coat",
+            "Trait 1",
+            "Trait 2",
+            "Hobby",
+            "Home ID",
+            "District",
+            "Home role",
+            "Weekly pay"
+          ],
+          "rows": 1000
+        },
+        "Homes": {
+          "columns": [
+            "Home ID",
+            "District",
+            "Address",
+            "Building",
+            "Household",
+            "Rent / week",
+            "Residents"
+          ],
+          "rows": 400
+        },
+        "Jobs": {
+          "columns": [
+            "Citizen ID",
+            "Employee",
+            "Store ID",
+            "Workplace",
+            "Job",
+            "Shift",
+            "Pay / week"
+          ],
+          "rows": 675
+        },
+        "Relationships": {
+          "columns": [
+            "First ID",
+            "First citizen",
+            "Second ID",
+            "Second citizen",
+            "Relationship",
+            "Bond score"
+          ],
+          "rows": 2996
+        },
+        "Favorites": {
+          "columns": [
+            "Citizen ID",
+            "Name",
+            "Product ID",
+            "Favorite item",
+            "Store ID",
+            "Shop",
+            "Price",
+            "Priority",
+            "Hangout"
+          ],
+          "rows": 1000
+        },
+        "Shops": {
+          "columns": [
+            "Store ID",
+            "Shop",
+            "Owner ID",
+            "Owner",
+            "Staff",
+            "Weekly payroll"
+          ],
+          "rows": 21
+        }
+      },
+      "missing_sheets": [],
+      "unexpected_sheets": [],
+      "duplicate_citizen_ids": [],
+      "duplicate_home_ids": [],
+      "missing_home_ids": [],
+      "missing_job_citizen_ids": [],
+      "missing_job_store_ids": [],
+      "population_pool": 1000,
+      "household_count": 400,
+      "job_count": 675,
+      "relationship_count": 2996,
+      "favorite_count": 1000,
+      "duplicate_normalized_names": [],
+      "existing_special_matches": [
+        {
+          "citizen_id": "C0001",
+          "name": "Mochi Pinebloom",
+          "matched_existing_name": "Mochi",
+          "status": "review_required"
+        },
+        {
+          "citizen_id": "C0002",
+          "name": "Poki Pinewood",
+          "matched_existing_name": "Poki",
+          "status": "review_required"
+        },
+        {
+          "citizen_id": "C0004",
+          "name": "Miso Nutmegwood",
+          "matched_existing_name": "Miso",
+          "status": "review_required"
+        },
+        {
+          "citizen_id": "C0007",
+          "name": "Toki Sunbank",
+          "matched_existing_name": "Toki",
+          "status": "review_required"
+        },
+        {
+          "citizen_id": "C0011",
+          "name": "Emma Winterwood",
+          "matched_existing_name": "Emma",
+          "status": "review_required"
+        }
+      ]
+    }
+  },
+  "derived_metrics": {
+    "grocery_universal_name_overlap": {
+      "count": 1469,
+      "examples": [
+        "1milk",
+        "2milk",
+        "a2wholemilk",
+        "aapure",
+        "acornsquash",
+        "activedryyeast",
+        "adzukibeans",
+        "agavesyrup",
+        "albacoretuna",
+        "alfalfasprouts",
+        "alfredosauce",
+        "alkalinewater",
+        "allpurposeflour",
+        "allspice",
+        "almondbutter",
+        "almondcroissant",
+        "almondextract",
+        "almondflour",
+        "almondmilkbeverage",
+        "almonds",
+        "almondunsweetenedmilkbeverage",
+        "almondyogurt",
+        "amaranth",
+        "ambrosiaapples",
+        "americancheeseslices",
+        "anaheimpeppers",
+        "anchovies",
+        "andouillesausage",
+        "angelfoodcake",
+        "angelhair",
+        "animalcrackers",
+        "anjoupears",
+        "applebabypure",
+        "appleblueberrybabypure",
+        "applebutter",
+        "applechips",
+        "applecider",
+        "applecidervinegar",
+        "applecinnamonoatmeal",
+        "applecranberryjuice"
+      ]
+    }
+  },
+  "warnings": [],
+  "vertical_slice": {
+    "business_count": 22,
+    "product_count": 2867,
+    "cupcake": {
+      "Product ID": "P01511",
+      "Product": "Strawberry cupcake",
+      "Route": "S002-FOOD",
+      "Recipe": "R018",
+      "Unit": "each",
+      "On hand": 5,
+      "Reorder at": 12,
+      "Target": 48,
+      "Price": 5.5,
+      "Buy / unit": 0,
+      "To refill": 43,
+      "Batch size": 12,
+      "Batches": 4,
+      "Units sent": 48,
+      "Extra": 5,
+      "Work min": 140,
+      "ETA min": 150,
+      "Make / unit": 2.3249999999999997,
+      "Ship / unit": 0.08,
+      "Landed cost": 2.405,
+      "Unit margin": 0.5627272727272727,
+      "Run cost": 115.44,
+      "_row": 1515
+    },
+    "recipe": {
+      "Recipe": "R018",
+      "Product group": "Strawberry pastries",
+      "Process": "Bake",
+      "Batch size": 12,
+      "Min / batch": 35,
+      "Supplier": "Honeycomb Mill",
+      "Inputs / unit": 2.15,
+      "Labor / unit": 0.17500000000000002,
+      "Make / unit": 2.3249999999999997,
+      "Units needed": 48,
+      "Batches": 4,
+      "_row": 22
+    },
+    "route": {
+      "Route": "S002-FOOD",
+      "Store ID": "S002",
+      "Destination": "Mochi Bakery",
+      "Vehicle": "Food cart",
+      "Trip min": 10,
+      "Fee / unit": 0.08,
+      "Products": 53,
+      "To refill": 10,
+      "Units sent": 468,
+      "Freight": 37.44,
+      "Total spend": 1138.7400000000002,
+      "_row": 7
+    },
+    "ingredients": [
+      {
+        "Recipe": "R018",
+        "Product group": "Strawberry pastries",
+        "Component": "Batter",
+        "Supplier": "Honeycomb Mill",
+        "Qty / unit": 1,
+        "Portion cost": 1.15,
+        "Cost / unit": 1.15,
+        "Portions due": 48,
+        "Order cost": 55.199999999999996,
+        "_row": 5
+      },
+      {
+        "Recipe": "R018",
+        "Product group": "Strawberry pastries",
+        "Component": "Icing",
+        "Supplier": "Honeycomb Mill",
+        "Qty / unit": 1,
+        "Portion cost": 0.45,
+        "Cost / unit": 0.45,
+        "Portions due": 48,
+        "Order cost": 21.6,
+        "_row": 6
+      },
+      {
+        "Recipe": "R018",
+        "Product group": "Strawberry pastries",
+        "Component": "Strawberry filling",
+        "Supplier": "Honeycomb Mill",
+        "Qty / unit": 1,
+        "Portion cost": 0.55,
+        "Cost / unit": 0.55,
+        "Portions due": 48,
+        "Order cost": 26.400000000000002,
+        "_row": 7
+      }
+    ]
+  }
+}

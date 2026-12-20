@@ -167,6 +167,34 @@ Work through these gates in order. Link evidence from the feature change, and re
 | H. Verify | Source regeneration, local purchase/use/restock and receipt idempotency, real game browser transactions and reopen, app shell and full npm suite, hosted owner and retry fixtures. Live account/browser second-device play unverified. |
 | I. Document | [Grocery market](docs/GROCERY_MARKET.md), data dictionary, architecture, ERD, roadmap, feature dependencies, economy, queries, migration history and coverage. |
 
+## Excel economy vertical slice (December 21)
+
+| Gate | Evidence |
+| --- | --- |
+| A. Design | Strawberry cupcake economy slice maps S002 Mochi Bakery, P01511, R018, Honeycomb Mill, a food cart, ingredients, citizen purchase and transaction history. |
+| B. Inspect | Four workbooks are copied and audited. Existing grocery SKUs, stable UUID citizens/buildings, town checkpoints, wallets and ledger remain reused; no save/citizen replacement occurs. |
+| C. Model | Migration adds normalized workbook business/product/supplier/vehicle/route/recipe/ingredient definitions and town purchase replay history. Existing wallet, inventory and ledger contracts remain the transaction authority. |
+| D. Migrate | Migration `20261221000000_excel_economy_vertical_slice.sql` is checked in and PGlite migration/replay/owner-isolation verification passes. It is not deployed to hosted Supabase. |
+| E. Backend | The replay-safe cupcake purchase RPC is prepared behind normalized definitions. Full importer and all-business import remain incremental follow-up work. |
+| F. Frontend | A feature-flagged local shipment, production, stock and citizen-bag module exists; existing UI wiring and visible mayor/dashboard integration remain incremental work. |
+| G. History | Purchase replay, resident wallet debit, merchant credit and existing ledger shape provide the transaction contract. |
+| H. Verify | Dry-run audit and local vertical-slice unit test are pending final rerun. Existing saves and citizens are not modified. |
+| I. Document | [Excel mapping](data/import/PIG_CITY_EXCEL_MAPPING.md), [implementation tracking](EXCEL_ECONOMY_IMPLEMENTATION_TRACKING.md) and migration history are being synchronized. |
+
+## Excel citizen population pool (December 21)
+
+| Gate | Evidence |
+| --- | --- |
+| A. Design | The workbook population remains inactive. Housing and employment activation are separate from existing town citizen and household state. |
+| B. Inspect | Existing stable pig/building UUID, town citizen projections and household assignments are reused; workbook IDs are external source identities only. |
+| C. Model | Pool, household, relationship, job, favorite, match, town activation and town employment tables are normalized with checks and owner-RLS for town state. |
+| D. Migrate | Schema and idempotent seed migrations are checked in and PGlite rerun-tested. No hosted migration is applied. |
+| E. Backend | Town activation and employment rows validate owner scope by RLS; automatic spawn, employment assignment and save projection remain future work. |
+| F. Frontend | No citizens are spawned or removed; existing gameplay remains unchanged behind the inactive pool. |
+| G. History | Activation and employment records preserve town, external citizen and optional pig/building identities. |
+| H. Verify | PGlite confirms 1,000 citizens, 400 households, 675 jobs, 2,996 relationships and 1,000 favorites, with duplicate rerun protection and cross-owner denial. |
+| I. Document | Mapping, migration history and implementation tracking record counts and remaining activation work. |
+
 ## December 20 accuracy repairs
 
 | Gate | Evidence |
