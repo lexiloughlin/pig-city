@@ -83,7 +83,7 @@
       c.lineWidth = 1; c.strokeStyle = skin.dark ? '#cfc6c8' : INK; c.stroke();
       if (!skin.dark) { c.fillStyle = 'rgba(240,130,130,.4)'; ell(c, 22, 4, 5, 3); c.fill(); }
     }
-    PigLooks.front(c, skin, o); PigLooks.end(c, skin);
+    PigLooks.front(c, skin, o); window.PigXmas?.hat(c); PigLooks.end(c, skin);
   }
 
   function drawPoop(c, x, y, a, s = 1) {
@@ -9065,10 +9065,13 @@ const PigHospital = window.PigHospital || null;
     try { draw(); } finally { delete cx.fillText; delete cx.strokeText; cx.restore(); }
   }
   function drawSprite(c, b, o) {
+    const xmas = window.PigXmas?.on() ? window.PigXmas : null;
+    if (xmas?.isTree(b.type)) { const [tx, ty] = IP(o, .5, .5); xmas.tree(c, tx, ty, 1.15); return; }
     const districtStyle = buildingCharacter(b), turned = b.rot === 1;
     const kind = b.type + '|' + L(b) + (b.v ? '|' + b.v : '') + (b.plain ? '|plain' : '') + '|' + (districtStyle || '') + (turned ? '|r' : ''), info = kinds.get(kind), phase = !info || info.anim ? ((b.x % 4) + 4) % 4 : 0;
     const render = (cx, o2) => isoBuilding(cx, Object.assign({}, b, { x: phase, y: 0, districtStyle }), o2);
     stampSprite(c, kind, seasonIdx() + '|' + (lit() ? 1 : 0) + '|' + phase, bLoose(b), turned ? (cx, o2) => drawMirrored(cx, o2.x, () => render(cx, o2)) : render, o);
+    if (xmas && !DECOR[b.type] && !['hay', 'garden', 'park', 'roomba'].includes(b.type)) xmas.lights(c, o, sz(b.type), htOf(b));
   }
   // furniture: o is the house origin, the piece is stamped at its own tile
   function furnSprite(c, it, o, alpha) {
@@ -13281,6 +13284,12 @@ const PigHospital = window.PigHospital || null;
       for (const rb of roombas) items.push({ d: dw(rb.x, rb.y), f: (c) => drawRoomba(c, rb) });
     }
     if (!builder) for (const p of G.pigs) if (p.state !== 'admitted' && !lifeControls(p) && !p.trip && pigMap(p) === view && onS(p.x, p.y)) items.push({ d: dw(p.x, p.y), f: (c) => { drawPigAt(c, p); if (p.state === 'ambulance') { const q = iso(p.x, p.y); c.save(); c.font = '26px serif'; c.textAlign = 'center'; c.fillText('🚑', q.x, q.y - 34); c.restore(); } } });
+    // Christmas trees on empty grass: drawn only, never added to the town
+    if (window.PigXmas?.on() && !builder && (view === 'home' || view === 'city')) for (let x = 0; x < COLS; x++) for (let y = 0; y < ROWS; y++) {
+      if ((x * 7 + y * 13) % 17 || !isLand(view, x, y) || isRoad(view, x, y) || isPath(view, x, y)) continue;
+      const wx = (x + .5) * T, wy = (y + .5) * T; if (!onS(wx, wy) || at(x, y)) continue;
+      const P = iso(wx, wy); items.push({ d: dw(wx, wy), f: (c) => window.PigXmas.tree(c, P.x, P.y, .85) });
+    }
     if (street && view === street.m) items.push({ d: dw(street.x, street.y) + .001, f: (c) => drawStreetPig(c) });
     drawPigLayers(c, items, 'd');
     if (selBld && bl().includes(selBld)) footprint(c, selBld.x, selBld.y, sz(selBld.type), null, '#e9b93b', true);
@@ -13373,7 +13382,7 @@ const PigHospital = window.PigHospital || null;
     const drawInterval = 1000 / renderFps();
     if (t - lastDraw >= drawInterval - .5) {
       lastDraw = t;
-      try { draw(); } catch (e) { pigFrameView = null; try { if (ctx.reset) ctx.reset(); } catch (e2) {} if (t - drawErrT > 1000) { drawErrT = t; console.error('Pig City: draw failed', e); } }
+      try { draw(); if (!['dash', 'mayor', 'pcse', 'bank'].includes(view)) window.PigXmas?.overlay(ctx, dprNow, vw, vh); } catch (e) { pigFrameView = null; try { if (ctx.reset) ctx.reset(); } catch (e2) {} if (t - drawErrT > 1000) { drawErrT = t; console.error('Pig City: draw failed', e); } }
     }
     sweepSprites(dt);
     // Frequently changing counters stay responsive. Detailed cards and charts can update
