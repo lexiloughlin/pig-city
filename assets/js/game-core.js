@@ -2169,10 +2169,14 @@ const PigHospital = window.PigHospital || null;
     popup(x, y - 24, 'Lawyer in town! ⚖️', '#1f2f5c');
     toast("⚖️ Adam, Bronson's really smart lawyer friend, moved to Pig City!");
   }
+  function openJobSlots(b, used, owner = false) {
+    return Array.from({ length: slotsOf(b) }, (_, i) => i)
+      .filter(i => !used.has(i) && (b.type !== PigArts.studio || (i === 0) === owner));
+  }
   function hire(p, b, quiet, role) {
     if (p.emma && b.type !== PigArts.studio) return false;
-    const used = workersAt(b).filter(q => q !== p).map(q => q.job.slot);
-    const available = Array.from({ length: slotsOf(b) }, (_, i) => i).filter(i => !used.includes(i) && (b.type !== PigArts.studio || (i === 0) === !!p.emma));
+    const used = new Set(workersAt(b).filter(q => q !== p).map(q => q.job.slot));
+    const available = openJobSlots(b, used, !!p.emma);
     let slot = role === undefined ? available[0] : available.find(i => i === role);
     if (slot === undefined) return false;
     // the CEO always gets the big desk (slot 0)
@@ -5331,7 +5335,7 @@ const PigHospital = window.PigHospital || null;
   function renderMayor() {
     if (view !== 'mayor') return;
     const summary = PigMayorDashboard.summarize(G, {
-      buildings: allB(), housingCapacity: capacity(), slotsOf: b => JOBS[b.type] ? slotsOf(b) : 0,
+      buildings: allB(), openJobSlots, workplaceName: b => JOBS[b.type].place, housingCapacity: capacity(), slotsOf: b => JOBS[b.type] ? slotsOf(b) : 0,
       businessName: mayorBusinessName, farms: PigFarms, warehouses: PigWarehouse, bakery: PigEconomy, supply: PigSupply
     });
     const day = `Day ${dayNum()} · ${hudClock()}${summary.happiness === null ? '' : ` · ${summary.happiness}% average happiness`}`;
