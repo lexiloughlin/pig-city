@@ -40,3 +40,23 @@ for(const [type,levels] of Object.entries(city.beds)) {
   }
 }
 console.log('City life, housing, plots and unlocks passed.');
+
+const core = require('./lib/game-source.cjs').readGameScript();
+const interiorSource = core.match(/const INTERIORS = \{[^]*?\n  };/)[0];
+const templates = new Function(interiorSource+';return INTERIORS;')();
+const layouts = city.interiors(templates);
+for (const d of city.defs.filter(d=>d.spend)) {
+  assert.equal(layouts[d.type].sign[0],d.name);
+  assert.deepEqual(layouts[d.type].props.find(p=>p[0]==='menu')[3].lines,d.menu.split('|'));
+}
+assert.ok(core.includes('PigCityLife.interiors(INTERIORS)'));
+const plans = new Function(core.match(/const PLANS = \{[^]*?\n  };/)[0]+';return PLANS;')();
+for (const [i,plan] of Object.values(plans).entries()) {
+  const cells = new Set();
+  assert.equal(plan.rooms.length,[5,6,9][i]);
+  for (const [,x,y,w,h] of plan.rooms) for(let u=x;u<x+w;u++) for(let v=y;v<y+h;v++) {
+    assert.ok(u<plan.W && v<plan.H && !cells.has(u+','+v));
+    cells.add(u+','+v);
+  }
+  assert.equal(cells.size,plan.W*plan.H);
+}
