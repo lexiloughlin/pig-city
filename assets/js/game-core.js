@@ -4656,7 +4656,11 @@ const PigHospital = window.PigHospital || null;
       seats: [[60, 166, 1, '☕'], [102, 166, -1, '🧁'], [126, 238, 1, '☕'], [174, 238, -1, '🥐'], [246, 240, 1, '☕'], [294, 240, -1, '🍰'], [40, 240, 1, '☕'], [84, 240, -1, '🧋']]
     }
   };
-  Object.assign(WORKPLACES, PigCityLife.interiors(WORKPLACES.wheekcoffee), CorporateTowers.registry().WORKPLACES);
+  Object.assign(WORKPLACES, CorporateTowers.registry().WORKPLACES);
+  for (const d of PigCityLife.defs.filter(d => d.job)) {
+    WORKPLACES[d.type] = { wall: d.level % 6, floor: d.kind === 'park' ? 1 : 0 };
+  }
+  Object.assign(INTERIORS, PigCityLife.interiors(INTERIORS));
   function drawPropArt(c, x, y, o) {
     if (!F[o.k] || !furnitureArt(o.k)) return;
     const image = furnitureImage(o.k);
@@ -4730,7 +4734,7 @@ const PigHospital = window.PigHospital || null;
   function interiorScene(c, b) {
     const IN = workplaceLayout(b.type, b), props = [], bakery = economyBakery(b), e = bakery ? PigEconomy.state(b) : null;
     const staffed = bakery ? bakeryStaffed(b) : workersHere(b).length > 0;
-    const open = bakery ? PigEconomy.open(hourNow()) && (staffed || bakeryPlayerOpen(b)) : staffed;
+    const open = bakery ? PigEconomy.open(hourNow()) && (staffed || bakeryPlayerOpen(b)) : staffed && (!PigCityLife.byType[b.type] || PigCityLife.open(PigCityLife.byType[b.type],hourNow()));
     const full = open && staffed && (!bakery || e?.stock.berry_bun > 0) ? shopFullness(b) : 0, slot = Math.floor((G.time || 0) / 25);
     for (const p of IN.props) if (p[2] < 80) iprop(c, p[0], p[1], p[2], p[3]);
     const [title, color, lettering] = IN.sign || [lvName(b), IN.color, '#fff4df'];
@@ -9431,6 +9435,8 @@ const PigHospital = window.PigHospital || null;
     return H;
   }
   const STARTER_ROOMS = {
+    'Guest Room': ['bed', 'nightstand', 'lamp', 'plant'],
+    Sunroom: ['couch', 'plant', 'table', 'plant'],
     'Living Room': ['couch', 'table', 'bookshelf', 'lamp', 'plant'],
     Kitchen: ['fridge', 'stove', 'sink'],
     Bedroom: ['bed', 'nightstand', 'plant'],

@@ -44,10 +44,13 @@
     JOBS[type] = { title:job,place:name,emoji:ic,pay:spend>=5?4:3,every:6,slots:[2,3,4] };
     PROFILE[type] = { cls:name,zone:kind==='park'?'rec':'com',acts:kind==='dining'?['eat','shop']:kind==='concert'?['music','dance']:['shop'],spend };
   }
-  function interiors(template) {
+  function interiors(templates) {
     const rooms = {};
     for (const d of defs.filter(d => d.spend)) {
-      const room = JSON.parse(JSON.stringify(template));
+      const model = ['dumplingden','basilbistro','tacotrail'].includes(d.type) ? 'tokiramen'
+        : ['gelatogrove','slicehouse'].includes(d.type) ? 'mochibakery' : 'wheekcoffee';
+      const room = JSON.parse(JSON.stringify(templates[model]));
+      if (!room.props.some(p=>p[0]==='menu')) room.props.push(['menu',300,22,{chalk:true}]);
       for (const [prop,,,options] of room.props) if (prop === 'menu') {
         options.title = d.name; options.lines = d.menu.split('|');
       }
