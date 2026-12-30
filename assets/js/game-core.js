@@ -144,7 +144,7 @@ const PigHospital = window.PigHospital || null;
 
   // ---------- buildings ----------
   const B = {
-    townhouse: { name: 'Townhouse', ic: '🏡', city: true, cat: 'cbiz', cost: 65, desc: 'A pastel row home with a little front garden.' },
+    townhouse: { name: 'Townhouse', ic: '🏡', cat: 'home', cost: 65, desc: 'A pastel row home with a little front garden.' },
     playarcade: { name: 'Wheek Street Arcade', ic: '🕹️', cat: 'biz', cost: 120, desc: 'Nine playable arcade machines. Open a cabinet inside or view the Mini-Games center.' },
     artstudio: { name: PigArts.names.artstudio, ic: '🎨', cat: 'biz', cost: 90, desc: 'Painting, pottery and art lessons. Includes 60 coins of working capital.' },
     artgallery: { name: PigArts.names.artgallery, ic: '🖼️', cat: 'biz', cost: 110, desc: 'Original artworks, consignment and rotating exhibitions. Includes 70 coins of working capital.' },
@@ -221,6 +221,7 @@ const PigHospital = window.PigHospital || null;
     hydrant:   { name: 'Fire Hydrant', ic: '🧯', cat: 'street', cost: 5, city: true, desc: 'A cheerful red hydrant for the curb.' },
     road:   { name: 'Road', ic: '🛣️', cat: 'plan', cost: 2, any: true, desc: 'Drag across the map to pave streets (2 🪙 a tile). Bulldoze removes them.' },
     path:   { name: 'Sidewalk', ic: '🧱', cat: 'plan', cost: 1, any: true, desc: 'Drag to lay sidewalks and plazas (1 🪙 a tile)' },
+    expandland: { name:'Add land', ic:'🌱', cat:'plan', any:true, cost:1, desc:'Drag over water beside Home Town to attach land. One coin per tile.' },
     island: { name: 'Island', ic: '🏝️', cat: 'plan', cost: 150, any: true, desc: 'Drag a rectangle out in the water to raise a new island town (150 🪙)' },
     bridge: { name: 'Bridge', ic: '🌉', cat: 'plan', cost: 4, any: true, desc: 'Drag from one shore to another (island to island, or island to town) and the bridge finds its way across the water (4 🪙 a tile)' },
     zone:   { name: 'Neighborhood', ic: '📐', cat: 'plan', cost: 0, any: true, desc: 'Drag a rectangle to draw a neighborhood, then name and zone it' },
@@ -247,9 +248,9 @@ const PigHospital = window.PigHospital || null;
     pigmansion:{name:'Pig Mansion',ic:'🏯',cat:'home',cost:0,prize:'mansion',desc:'A giant 3×3 palace home for Toki, Mochi, Poke and Miso Soup'},
     beachhome:{name:'Clover Beach Home',ic:'🏖️',cat:'home',cost:95,desc:'A 2×2 coastal home for four pigs with full interior decorating'}
   });
-  Object.assign(B, CorporateTowers.registry().B); // 30 corporate towers; definitions mirror public.corporate_tower_definitions
+  Object.assign(B, PigCityLife.B, CorporateTowers.registry().B); // 30 corporate towers; definitions mirror public.corporate_tower_definitions
   const CATS = [['home', '🏡 Homes & food'], ['biz', '💼 Shops & jobs'], ['town', '⛪ Town'], ['help', '🧑‍⚕️ Helpers'], ['power', '⚡ Power'], ['district', '🏘️ Districts'], ['decor', '🌷 Decor'], ['street', '🚏 Streets'], ['plan', '📐 Planning'], ['tool', '🛠️ Tools']];
-  const CITY_CATS = [['cdown', '🏙️ Downtown'], ['ctower', '🏢 Corporate towers'], ['cbiz', '🏢 Businesses'], ['district', '🏘️ Districts'], ['cdecor', '🌳 City decor'], ['street', '🚏 Streets'], ['plan', '📐 Planning'], ['tool', '🛠️ Tools']];
+  const CITY_CATS = [['citylife', '🌳 City life'], ['dining', '🍕 Dining'], ['cdown', '🏙️ Downtown'], ['ctower', '🏢 Corporate towers'], ['cbiz', '🏢 Businesses'], ['district', '🏘️ Districts'], ['cdecor', '🌳 City decor'], ['street', '🚏 Streets'], ['plan', '📐 Planning'], ['tool', '🛠️ Tools']];
   const SHARED_CATS = ['district', 'street']; // tabs that show in both maps (each item still says which map it belongs to)
   const DECOR = { tree: 1, flowers: .6, bench: 1, lantern: 1.2, pond: 2.5, citytree: 1, streetlamp: 1, fountain: 2.5,
     hedge: .6, planter: .6, table: .5, busstop: .5, parkedcar: .2, mailbox: .3, trash: .3, coffeecart: .8, tunnel: 1, statue: 2.5, ticker: .6,
@@ -290,7 +291,7 @@ const PigHospital = window.PigHospital || null;
     finoffice:   { cls: 'Office', zone: 'down' }, office: { cls: 'Office', zone: 'down' }, pcse: { cls: 'Stock exchange', zone: 'down' },
     bbb: { cls: 'Bank tower', zone: 'down' }, bank: { cls: 'Bank', zone: 'down' }
   };
-  Object.assign(PROFILE, CorporateTowers.registry().PROFILE);
+  Object.assign(PROFILE, PigCityLife.PROFILE, CorporateTowers.registry().PROFILE);
   // parked car looks (b.v picks one), and the little finance firms on Hay Street (b.v picks one)
   const PARKED = [{ m: 'hatch', c: '#e0483f' }, { m: 'bug', c: '#5aa9e0' }, { m: 'van', c: '#f2b134' }, { m: 'jeep', c: '#6fae3e' }, { m: 'bug', c: '#f4a3b8' }, { m: 'limo', c: '#1d2540' }, { m: 'sport', c: '#1d2540' }, { m: 'hatch', c: '#fbf6ee' }];
   const FIRMS = [{ n: 'TIMOTHY & CO', w: '#ece0cb', a: '#2f6b4f' }, { n: 'PELLET LLP', w: '#d3dceb', a: '#3c5a8a' }, { n: 'ROMAINE CAP', w: '#ead7dc', a: '#8a3c55' }, { n: 'BURROW BROS', w: '#f1e4c4', a: '#8a6a2c' }];
@@ -789,14 +790,14 @@ const PigHospital = window.PigHospital || null;
     misomarket:  { title: 'Grocer', place: 'Miso Market', emoji: '🥬', pay: 2, every: 6, slots: [3, 4, 5] },
     wheekcoffee: { title: 'Barista', place: 'Wheek Coffee', emoji: '☕', pay: 2, every: 4, slots: [3, 4, 5] }
   };
-  Object.assign(JOBS, CorporateTowers.registry().JOBS);
-  const MULT = [1, 1.5, 2], CAP = [4, 6, 8], BEDS = [3, 4, 6], SLOT_N = [2, 3, 4];
+  Object.assign(JOBS, PigCityLife.JOBS, CorporateTowers.registry().JOBS);
+  const MULT = [1, 1.5, 2], CAP = PigCityLife.beds.hutch, BEDS = [3, 4, 6], SLOT_N = [2, 3, 4];
   const L = b => b.lvl || 1;
   // The Pig Mansion (type 'pigmansion', 3×3, always level 3) is a home reserved for the four original pigs.
   const isMansion = b => !!b && b.type === 'pigmansion';
   const MANSION_PIGS = ['Toki', 'Mochi', 'Poke', 'Miso Soup'];
   const isMansionPig = p => MANSION_PIGS.includes(p.name) && !p.mainPig;
-  const capOf = b => PigFounderHome.isCottage(b) ? (PigFounderHome.ownerFor(G, b) ? 1 : 0) : isMansion(b) ? 4 : CAP[L(b) - 1];
+  const capOf = b => PigFounderHome.isCottage(b) ? (PigFounderHome.ownerFor(G, b) ? 1 : 0) : isMansion(b) ? 4 : PigCityLife.capacity(b.type,L(b));
   const slotsOf = b => (JOBS[b.type].slots || SLOT_N)[L(b) - 1];
   const upCost = b => Math.max(1, B[b.type].cost * L(b) - (G.playtime?.materials > 0 ? 8 : 0));
   const lvlSum = t => G.buildings.filter(b => b.type === t).reduce((n, b) => n + L(b), 0);
@@ -837,6 +838,7 @@ const PigHospital = window.PigHospital || null;
   const houseStyle = b => (b.v || 0) % HOUSE_STYLES.length;
   const lvName = (b, l = L(b)) => PigFounderHome.isCottage(b) ? 'Lexi’s Cottage' : isMansion(b) ? 'Pig Mansion' : (b.type === 'hutch' || b.type === 'beachhome') && l < 3 ? (b.type === 'beachhome' ? ['Clover Beach Home', 'Clover Beach House'][l - 1] : HOUSE_STYLES[houseStyle(b)].n[l - 1]) : ((LV_NAMES[b.type] || [B[b.type].name])[l - 1] || B[b.type].name);
   function perkText(t, l) {
+    if (PigCityLife.capacity(t,l)) return PigCityLife.capacity(t,l) + ' beds · ' + [5,6,9][l-1] + ' rooms';
     const every = k => +(RATE[k] / MULT[l - 1]).toFixed(1) + 's';
     switch (t) {
       case 'post': { const P = PigPost.LEVELS[l]; return `${P.workers} postal workers · ${P.counters} counter${P.counters > 1 ? 's' : ''}, ${P.sorters} sorter${P.sorters > 1 ? 's' : ''}, ${P.carriers} carrier${P.carriers > 1 ? 's' : ''} · sorts ${P.sortPerMinute} a minute`; }
@@ -912,7 +914,8 @@ const PigHospital = window.PigHospital || null;
   const WORLD = { x0: -16, y0: -16, x1: COLS + 16, y1: ROWS + 16 };
   const inWorld = (x, y) => x >= WORLD.x0 && x < WORLD.x1 && y >= WORLD.y0 && y < WORLD.y1;
   const islandsOf = m => (G && G.islands && G.islands[m]) || [];
-  const landRects = m => [{ x: 0, y: 0, w: COLS, h: ROWS, main: true }].concat(islandsOf(m));
+  const blocksOf = m => m==='home' && Array.isArray(G?.homeBlocks) ? G.homeBlocks : [];
+  const landRects = m => [{ x: 0, y: 0, w: COLS, h: ROWS, main: true }].concat(islandsOf(m),blocksOf(m));
   const landRectAt = (m, x, y) => landRects(m).find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null;
   const isLand = (m, x, y) => !!landRectAt(m, x, y);
   const onMain = (x, y) => x >= 0 && x < COLS && y >= 0 && y < ROWS;
@@ -2129,11 +2132,12 @@ const PigHospital = window.PigHospital || null;
     for (const p of G.pigs) if (!p.mainPig && OLD_NAMES.has(p.name)) { const n = NAMES.find(n => !used.has(n)); if (n) { used.add(n); p.name = n; } }
   }
 
-  const SIZE = { warehouse:2, 'lantern-night-market': 2, artstudio: 2, artgallery: 2, resorthotel:2, casino:2, resortpool:2, showstage:2, marina:2, beachhome:2, 'lexi-cottage':2, pigmansion:3, gasplant:2, solarfarm:2, windfarm:2, batterybank:2, biomassplant:2, police: 2, fire: 2, church: 2, school: 2, townhall: 2, hutch: 2, hospital: 2, office: 2, pcse: 2, bbb: 2, bronsonbank: 2, misomarket: 2, wheekcoffee: 2, ...CorporateTowers.registry().SIZE };
+  const SIZE = { warehouse:2, 'lantern-night-market': 2, artstudio: 2, artgallery: 2, resorthotel:2, casino:2, resortpool:2, showstage:2, marina:2, beachhome:2, 'lexi-cottage':2, pigmansion:3, gasplant:2, solarfarm:2, windfarm:2, batterybank:2, biomassplant:2, police: 2, fire: 2, church: 2, school: 2, townhall: 2, hutch: 2, hospital: 2, office: 2, pcse: 2, bbb: 2, bronsonbank: 2, misomarket: 2, wheekcoffee: 2, ...PigCityLife.SIZE, ...CorporateTowers.registry().SIZE };
   const sz = t => SIZE[t] || 1;
   const PER_CASTLE = 4;
+  const residences = () => G.buildings.concat((G.city || []).filter(b => PigCityLife.apartment(b.type)));
   const capacity = () => {
-    const ordinary = G.buildings.filter(b => b.type === 'hutch' || b.type === 'beachhome' || b.type === 'pigmansion').reduce((n, b) => n + capOf(b), 0);
+    const ordinary = residences().filter(b => PigCityLife.capacity(b.type,1) || b.type === 'pigmansion').reduce((n, b) => n + capOf(b), 0);
     const owners = new Set(G.buildings.filter(PigFounderHome.isCottage).map(b => PigFounderHome.ownerFor(G, b)?.id).filter(id => id != null));
     const reserved = G.pigs.some(p => p.mainPig && !owners.has(p.id)) ? 1 : 0;
     return ordinary + owners.size + reserved;
@@ -2192,7 +2196,11 @@ const PigHospital = window.PigHospital || null;
   const workSpot = (b, slot) => { const n = sz(b.type); return { x: b.x * T + 7 + (slot % 3) * (n * T - 14) / 2, y: (b.y + n) * T + 7 + Math.floor(slot / 3) * 10 }; };
   function fits(type, x, y, ignore) {
     const n = sz(type), mm = view === 'city' ? 'city' : 'home', lr = landRectAt(mm, x, y);
-    if (!lr || x + n > lr.x + lr.w || y + n > lr.y + lr.h) return false;
+    if (!lr) return false;
+    if (x+n>lr.x+lr.w || y+n>lr.y+lr.h) {
+      if (!lr.main) return false;
+      for (let i=0;i<n;i++) for(let j=0;j<n;j++) if (!landRectAt(mm,x+i,y+j)?.main) return false;
+    }
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const m = view === 'city' ? 'city' : 'home'; if (isRoad(m, x + i, y + j) || isPath(m, x + i, y + j)) return false; }
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (bl().some(b => b !== ignore && covers(b, x + i, y + j))) return false;
     return true;
@@ -2236,7 +2244,7 @@ const PigHospital = window.PigHospital || null;
     }
     const defs = view === 'inside' ? F : B;
     const house = isHouse();
-    Object.entries(defs).filter(([k, b]) => (view==='inside'||k!=='warehouse'||economyEnabled()) && !b.prize && (house || (view === 'inside' && ['food', 'haymill', 'post'].includes(b.hcat)) ? (b.hcat || b.cat) === cat : b.cat === cat) && !(['haymill', 'post'].includes(b.hcat) && insideB?.type !== b.hcat) && !(b.house && view === 'inside' && !isHouse()) && (view === 'inside' || !SHARED_CATS.includes(b.cat) || b.both || !!b.city === (view === 'city'))).forEach(([k, b]) => {
+    Object.entries(defs).filter(([k, b]) => (k!=='expandland'||view==='home') && (view==='inside'||k!=='warehouse'||economyEnabled()) && !b.prize && (house || (view === 'inside' && ['food', 'haymill', 'post'].includes(b.hcat)) ? (b.hcat || b.cat) === cat : b.cat === cat) && !(['haymill', 'post'].includes(b.hcat) && insideB?.type !== b.hcat) && !(b.house && view === 'inside' && !isHouse()) && (view === 'inside' || !SHARED_CATS.includes(b.cat) || b.both || !!b.city === (view === 'city'))).forEach(([k, b]) => {
       const el = document.createElement('button');
       el.className = 'tool'; el.dataset.k = k; el.setAttribute('aria-pressed', 'false'); el.title = b.desc || `Coziness +${b.cozy}`;
       const bth = view !== 'inside' && hasThumb(k);
@@ -2258,7 +2266,7 @@ const PigHospital = window.PigHospital || null;
   }
   // build-menu pictures: the real isometric art, drawn once per type and reused
   const thumbCache = new Map();
-  const hasThumb = k => B[k] && ['cdown', 'cbiz', 'cdecor', 'street', 'home', 'biz', 'town', 'help', 'decor'].includes(B[k].cat) && !['roomba', 'sitter'].includes(k);
+  const hasThumb = k => B[k] && ['dining','citylife','cdown', 'cbiz', 'cdecor', 'street', 'home', 'biz', 'town', 'help', 'decor'].includes(B[k].cat) && !['roomba', 'sitter'].includes(k);
   function bldThumb(k, cv) {
     const entry = sprEntry({ type: k });
     if (entry?.src) {
@@ -2275,6 +2283,7 @@ const PigHospital = window.PigHospital || null;
     const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); c.drawImage(img, 0, 0);
   }
   function syncTools() {
+    $('expandBtn').setAttribute('aria-pressed',String(tool==='expandland'));
     [...toolsEl.children].forEach(el => {
       const k = el.dataset.k;
       el.setAttribute('aria-pressed', tool === k ? 'true' : 'false');
@@ -2288,7 +2297,7 @@ const PigHospital = window.PigHospital || null;
       return;
     }
     $('toolHint').innerHTML = tool === 'bulldoze' && !hoverTool ? 'Click a building to remove it, or drag a box to clear a whole area. You get back half of what you spent.'
-      : tool === 'upgrade' && !hoverTool ? 'Click a building to upgrade it through level 3. Homes fit 4, 6 or 8 pigs; upgraded buildings work better.'
+      : tool === 'upgrade' && !hoverTool ? 'Click a building to upgrade it through level 3. Houses fit 4, 8 or 12 pigs. Apartment towers fit up to 36 pigs and upgraded buildings work better.'
       : show && B[show].district ? districtHint(show)
       : show ? `<b>${B[show].ic} ${B[show].name}</b>${B[show].cost ? ` · ${B[show].cost} 🪙` : ''} · ${B[show].desc}${window.PigCityJourney?.lockNote('building', show) || ''}${tool === show && B[show].cost ? (show === 'bridge' ? '. Press Esc to stop.' : ['road', 'path'].includes(show) ? '. Click and drag to paint it, or press Esc to stop.' : '. Click empty grass to place it, or press Esc to stop.') : ''}`
       : tool === 'broom' && !hoverTool ? 'Drag across poop to sweep it up (1 🪙 each). Press Esc when you are done.'
@@ -2474,7 +2483,7 @@ const PigHospital = window.PigHospital || null;
     const pigId = p.trackingId;
     const households = G.households || { assignments: [], upkeep: [], chores: [], taxes: [] };
     const assignment = households.assignments.find(a => a.pigTrackingId === pigId);
-    const home = assignment ? G.buildings.find(b => b.trackingId === assignment.propertyTrackingId) : null;
+    const home = assignment ? residences().find(b => b.trackingId === assignment.propertyTrackingId) : null;
     const upkeep = home ? households.upkeep.find(u => u.propertyTrackingId === home.trackingId) : null;
     const chore = households.chores.find(c => c.pigTrackingId === pigId && c.propertyTrackingId === assignment?.propertyTrackingId && c.gameDay === dayNum() && !c.completed);
     if (home) {
@@ -2624,15 +2633,15 @@ const PigHospital = window.PigHospital || null;
     }
   }
   // Homes with selectable beds. Founder and mansion residents retain their reserved homes.
-  function movableHome(b) { return !!b && (b.type === 'hutch' || b.type === 'beachhome') && !!b.trackingId; }
+  function movableHome(b) { return !!b && PigCityLife.capacity(b.type,1) > 0 && !!b.trackingId; }
   let homeSig = '';
   function renderHomeSel(p) {
     const sel = $('homeSel');
     if (!sel) return;
     const households = G.households || { assignments: [] };
     const mine = households.assignments.find(a => a.pigTrackingId === p.trackingId)?.propertyTrackingId;
-    const current = G.buildings.find(b => b.trackingId === mine);
-    const homes = G.buildings.filter(movableHome);
+    const current = residences().find(b => b.trackingId === mine);
+    const homes = residences().filter(movableHome);
     const counts = new Map();
     for (const a of households.assignments) counts.set(a.propertyTrackingId, (counts.get(a.propertyTrackingId) || 0) + 1);
     const locked = readOnly || saveLocked || householdActionBusy || (current && !movableHome(current));
@@ -2647,7 +2656,7 @@ const PigHospital = window.PigHospital || null;
     const options = [new Option(`Automatic${current && !p.homeId ? ' · now ' + lvName(current) : ''}`, '')];
     for (const h of homes) {
       const n = counts.get(h.trackingId) || 0;
-      const option = new Option(`${lvName(h)} at ${h.x},${h.y} (${n}/${capOf(h)})`, h.trackingId);
+      const option = new Option(`${h.map === 'city' ? 'Job City · ' : ''}${lvName(h)} at ${h.x},${h.y} (${n}/${capOf(h)})`, h.trackingId);
       option.disabled = mine !== h.trackingId && n >= capOf(h);
       options.push(option);
     }
@@ -2669,7 +2678,7 @@ const PigHospital = window.PigHospital || null;
       residents(); listSig = ''; toast(`${p.name} will live wherever there is room. 🏡`); renderPig(); save();
       return;
     }
-    const home = G.buildings.find(b => b.trackingId === value && movableHome(b));
+    const home = residences().find(b => b.trackingId === value && movableHome(b));
     if (!home || !p.trackingId) { renderPig(); return; }
     const occupied = state.assignments.filter(a => a.propertyTrackingId === value && a.pigTrackingId !== p.trackingId).length;
     if (occupied >= capOf(home)) { toast(`${lvName(home)} has no free beds.`); renderPig(); return; }
@@ -4086,7 +4095,7 @@ const PigHospital = window.PigHospital || null;
     if (!onPig && view === 'park' && tool === 'ppath' && ptrs.size === 1) { parkPaint = true; lastPP = null; parkPaintAt(e); return; }
     if (!onPig && tool === 'bridge' && (view === 'home' || view === 'city') && ptrs.size === 1) { const w = toWorld(e), x = Math.floor(w.x / T), y = Math.floor(w.y / T); bridgeLine = { s: [x, y], e: [x, y], path: bridgePath(mapOfView(), [x, y], [x, y]) }; return; }
     if (!onPig && (tool === 'road' || tool === 'path') && (view === 'home' || view === 'city') && ptrs.size === 1) { paintMode = tool; paintTile(e); return; }
-    if (!onPig && (tool === 'zone' || tool === 'island' || (tool === 'bulldoze' && !builder)) && (view === 'home' || view === 'city') && ptrs.size === 1) { const w = toWorld(e), x = Math.floor(w.x / T), y = Math.floor(w.y / T); zoneDrag = { x0: x, y0: y, x1: x, y1: y, kind: tool }; return; }
+    if (!onPig && (tool === 'expandland' || tool === 'zone' || tool === 'island' || (tool === 'bulldoze' && !builder)) && (view === 'home' || view === 'city') && ptrs.size === 1) { const w = toWorld(e), x = Math.floor(w.x / T), y = Math.floor(w.y / T); zoneDrag = { x0: x, y0: y, x1: x, y1: y, kind: tool }; return; }
     if (ptrs.size === 2) { const [a, b2] = [...ptrs.values()]; pinch0 = { d: Math.hypot(a.x - b2.x, a.y - b2.y), z: cam().z }; drag = null; }
     else { const p = cssPt(e); drag = { x: p.x, y: p.y, cx: cam().x, cy: cam().y }; }
   });
@@ -4446,7 +4455,7 @@ const PigHospital = window.PigHospital || null;
     if (view === 'park') { parkClick(tx, ty); return; }
     if (view === 'home' || view === 'city') hover = { x: tx, y: ty };
     if (builder) { builderClick(s, tx, ty); return; }
-    if (tool === 'broom' || tool === 'road' || tool === 'path' || tool === 'zone' || tool === 'bridge' || tool === 'island') return;
+    if (tool === 'broom' || tool === 'road' || tool === 'path' || tool === 'zone' || tool === 'bridge' || tool === 'island' || tool === 'expandland') return;
     if (tool === 'bulldoze') {
       const b = pickBuilding(s) || at(tx, ty); if (!b) { if (removeRoadAt(mapOfView(), tx, ty)) { popup(tx * T + T / 2, ty * T + 10, 'Cleared!', INK, view); sfx('tap'); hudRes(); save(); } return; }
       if (PigFounderHome.ownerFor(G, b)) { toast('Lexi lives here. You can move her cottage in Builder mode.'); return; }
@@ -4555,7 +4564,7 @@ const PigHospital = window.PigHospital || null;
     'clover-produce-stand': { wall: 1, floor: 0 },
     artstudio: {wall:0,floor:7}, artgallery: {wall:8,floor:6}, resorthotel:{wall:0,floor:6},casino:{wall:8,floor:6},resortpool:{wall:1,floor:1},showstage:{wall:8,floor:5},office: { wall: 2, floor: 1 }, factory: { wall: 6, floor: 4 }, market: { wall: 1, floor: 1 }, sushi: { wall: 3, floor: 0 }, dealer: { wall: 7, floor: 5 }, pcse: { wall: 5, floor: 6 }, bbb: { wall: 8, floor: 6 },
     bronsonbank: { wall: 8, floor: 6 }, tokiramen: { wall: 3, floor: 0 }, mochibakery: { wall: 0, floor: 7 }, misomarket: { wall: 1, floor: 1 }, wheekcoffee: { wall: 9, floor: 0 }, adamlaw: { wall: 8, floor: 6 } };
-  const isHome = b => !!b && (b.type === 'hutch' || b.type === 'townhouse' || b.type === 'beachhome' || b.type === 'pigmansion' || PigFounderHome.isCottage(b));
+  const isHome = b => !!b && (PigCityLife.apartment(b.type) || b.type === 'hutch' || b.type === 'townhouse' || b.type === 'beachhome' || b.type === 'pigmansion' || PigFounderHome.isCottage(b));
   const canEnter = b => !!b && (isHome(b) || Object.hasOwn(WORKPLACES, b.type) || Object.hasOwn(JOBS, b.type) ||
     Object.hasOwn(PigWorkplaceInteriors.rooms, b.type));
   const isWork = b => !!b && !isHome(b) && canEnter(b);
@@ -4647,7 +4656,7 @@ const PigHospital = window.PigHospital || null;
       seats: [[60, 166, 1, '☕'], [102, 166, -1, '🧁'], [126, 238, 1, '☕'], [174, 238, -1, '🥐'], [246, 240, 1, '☕'], [294, 240, -1, '🍰'], [40, 240, 1, '☕'], [84, 240, -1, '🧋']]
     }
   };
-  Object.assign(WORKPLACES, CorporateTowers.registry().WORKPLACES);
+  Object.assign(WORKPLACES, PigCityLife.interiors(WORKPLACES.wheekcoffee), CorporateTowers.registry().WORKPLACES);
   function drawPropArt(c, x, y, o) {
     if (!F[o.k] || !furnitureArt(o.k)) return;
     const image = furnitureImage(o.k);
@@ -5693,7 +5702,7 @@ const PigHospital = window.PigHospital || null;
   function newDay() {
     trackCheckpoint();
     const d = dayNum(), yd = yearDay(d);
-    const householdHomes = G.buildings.filter(isHome);
+    const householdHomes = residences().filter(isHome);
     if (!readOnly && !saveLocked) {
       residents();
       PigLife.upkeep(G, householdHomes, d);
@@ -5768,7 +5777,7 @@ const PigHospital = window.PigHospital || null;
   }
   function startHome(p) {
     const pk = p.park || { x: p.x, y: CURB_N };
-    const hc = residents().get(p.id), n2 = hc ? sz(hc.type) : 1;
+    const address = residents().get(p.id), hc = address?.map === 'city' ? null : address, n2 = hc ? sz(hc.type) : 1;
     const hx = hc ? (hc.x + n2 / 2) * T : 120 + Math.random() * (W - 240), hy = hc ? (hc.y + n2) * T + 16 : 60 + Math.random() * (HOME_ROAD * T - 100);
     const rc = roadRoute('city', pk, { x: 20, y: ROAD[0] * T + 20 }), rh = roadRoute('home', { x: (COLS - 1) * T + 20, y: HOME_ROAD * T + 20 }, { x: hx, y: hy });
     p.trip = { to: 'home', i: 0, j: 1, x: pk.x, y: pk.y, dir: -1, legs: [
@@ -5791,8 +5800,8 @@ const PigHospital = window.PigHospital || null;
     else { p.x = tr.x; p.y = tr.y; p.tx = p.x; p.ty = p.y; p.wait = 1; popup(p.x, p.y - 20, 'Home! 🏡', '#5f8f2e'); }
   }
   function residents() {
-    const hs = G.buildings.filter(b => isHome(b) && !PigFounderHome.isCottage(b));
-    const allHomes = G.buildings.filter(isHome);
+    const hs = residences().filter(b => isHome(b) && !PigFounderHome.isCottage(b));
+    const allHomes = residences().filter(isHome);
     // Each castle keeps its place in line when moved. Older saves use the original order.
     if (!readOnly && !saveLocked) { let top = hs.reduce((mx, b) => Math.max(mx, b.ord ?? -1), -1); for (const b of hs.filter(b => b.ord === undefined).sort((a, b) => a.y - b.y || a.x - b.x)) b.ord = ++top; }
     let map = new Map(), castles = hs.sort((a, b) => (isMansion(b) ? 1 : 0) - (isMansion(a) ? 1 : 0) || (a.ord ?? Infinity) - (b.ord ?? Infinity) || a.y - b.y || a.x - b.x);
@@ -6259,6 +6268,7 @@ const PigHospital = window.PigHospital || null;
     worldTick(dt); insideTick(dt); houseTick(dt); parkTick(dt); districtTick(dt); trafficTick(dt); standaloneTick(dt);
     G.time += dt;
     bakeryEconomyTick();
+    const cityParks = G.city.reduce((n,b)=>n+(PigCityLife.byType[b.type]?.kind==='park'?L(b):0),0);
     const parks = lvlSum('park') * (evOn('spa') ? 1.5 : 1), vets = lvlSum('vet');
     const decor = G.buildings.reduce((s, b) => s + (DECOR[b.type] || 0) * (zoneBonus.get(b) === 'park' ? 2 : 1), 0), lanterns = count('lantern');
     const dark = darkness(), wk = G.weather.k, sn = season().name;
@@ -6328,7 +6338,7 @@ const PigHospital = window.PigHospital || null;
         } }
       p.food -= (has(p, 'foodie') ? .75 : .6) * dt; p.water -= (sn === 'Summer' ? .85 : .75) * dt;
       const inCity = pigMap(p) === 'city', dBase = inCity ? cityDecor : decor;
-      const pk = inCity ? 0 : has(p, 'zoomies') ? parks * 2 : parks, dc = has(p, 'fancy') ? dBase * 2 : dBase;
+      const pk = inCity ? cityParks : has(p, 'zoomies') ? parks * 2 : parks, dc = has(p, 'fancy') ? dBase * 2 : dBase;
       let jd = .45 / (1 + .5 * pk + .07 * dc) + (inCity ? 0 : (has(p, 'shy') ? .25 : .5) * dirt);
       jd /= 1 + Math.min(.8, .035 * cozyOf(inCity ? jobOf(p) : home.get(p.id)));
       { const zb = zoneBonus.get(inCity ? jobOf(p) : home.get(p.id)); if ((!inCity && zb === 'res') || (inCity && zb === 'down')) jd *= .8; }
@@ -6386,11 +6396,21 @@ const PigHospital = window.PigHospital || null;
         if (dwelling) { artMove(p, dwelling, dt); continue; }
       }
       const cityJob = wb && wb.map === 'city';
+      const apt = home.get(p.id);
+      if (apt?.map === 'city' && !p.state && p.food > 35 && p.water > 35 && p.health > 60) {
+        const offDuty = !wb || (cityJob && !(PigCityLife.byType[wb.type] ? PigCityLife.open(PigCityLife.byType[wb.type],hourH) : hourH >= p.leaveH && hourH < p.backH));
+        if (offDuty && (inCity || hourH >= 19 || hourH < 6)) {
+          if (!inCity) { p.loc='city'; p.x=(apt.x+1)*T; p.y=(apt.y+2)*T; }
+          const dx=(apt.x+1)*T-p.x, dy=(apt.y+2)*T-p.y, dist=Math.hypot(dx,dy);
+          if (dist>1) { const step=Math.min(1,dt*35/dist); p.x+=dx*step; p.y+=dy*step; }
+          continue;
+        }
+      }
       if (inCity && !cityJob) { startHome(p); continue; } // job gone while downtown: drive home
       if (wb && wb.map !== 'park' && !p.state) {
         const able = p.food > 30 && p.water > 30 && p.joy > 20 && p.health > 60;
         if (cityJob) {
-          const onShift = hourH >= p.leaveH && hourH < p.backH;
+          const onShift = PigCityLife.byType[wb.type] ? PigCityLife.open(PigCityLife.byType[wb.type],hourH) : hourH >= p.leaveH && hourH < p.backH;
           if (!inCity) { if (onShift && able && p.age >= 90) { startCommute(p, wb); continue; } }
           else if (!onShift || !able) {
             const pk = p.park || { x: p.x, y: p.y }, dx = pk.x - p.x, dy = pk.y - p.y, d = Math.hypot(dx, dy);
@@ -6458,7 +6478,7 @@ const PigHospital = window.PigHospital || null;
           if (bench) { p.tx = bench.x * T + T / 2 + (Math.random() - .5) * 10; p.ty = bench.y * T + T - 4; }
           else if (dspot) { p.tx = dspot.x * T + (Math.random() - .5) * 12; p.ty = dspot.y * T + (Math.random() - .5) * 8; p.goAct = dspot.k; }
           else if (fr && Math.random() < (has(p, 'social') ? .6 : .3)) { p.tx = Math.max(24, Math.min(W - 24, fr.x + (Math.random() - .5) * 40)); p.ty = Math.max(30, Math.min(H - 20, fr.y + (Math.random() - .5) * 30)); }
-          else { const hc = home.get(p.id); if (hc) { const n2 = sz(hc.type); const lr = landRectAt('home', hc.x, hc.y) || { x: 0, y: 0, w: COLS, h: ROWS }; p.tx = Math.max(lr.x * T + 16, Math.min((lr.x + lr.w) * T - 16, (hc.x + n2 / 2) * T + (Math.random() - .5) * 11 * T)); p.ty = Math.max(lr.y * T + 20, Math.min((lr.y + lr.h) * T - 12, (hc.y + n2 + 1) * T + (Math.random() - .5) * 9 * T)); } else { p.tx = 24 + Math.random() * (W - 48); p.ty = 30 + Math.random() * (H - 50); } }
+          else { const hc = home.get(p.id); if (hc && hc.map !== 'city') { const n2 = sz(hc.type); const lr = landRectAt('home', hc.x, hc.y) || { x: 0, y: 0, w: COLS, h: ROWS }; p.tx = Math.max(lr.x * T + 16, Math.min((lr.x + lr.w) * T - 16, (hc.x + n2 / 2) * T + (Math.random() - .5) * 11 * T)); p.ty = Math.max(lr.y * T + 20, Math.min((lr.y + lr.h) * T - 12, (hc.y + n2 + 1) * T + (Math.random() - .5) * 9 * T)); } else { p.tx = 24 + Math.random() * (W - 48); p.ty = 30 + Math.random() * (H - 50); } }
         }
         else if (d > 0) { const step = Math.min(d, sp * dt); p.x += dx / d * step; p.y += dy / d * step; if (Math.abs(dx) > 1) p.face = dx > 0 ? 1 : -1; }
       }
@@ -7350,6 +7370,8 @@ const PigHospital = window.PigHospital || null;
     if (isArts(b)) return 65;
     if (b.type==='warehouse') return 38+L(b)*5;
     if (sprEntry(b)?.height) return sprEntry(b).height;
+    if (PigCityLife.apartment(b.type)) return (b.type==='skygardens'?140:88)+18*(L(b)-1);
+    if (PigCityLife.byType[b.type]) return [48,60,70][L(b)-1];
     if (CorporateTowers.has(b.type)) return CorporateTowers.heightOf(CorporateTowers.byType[b.type], L(b));
     if (VacationIsland.types.includes(b.type)) return b.type==='resorthotel' ? 140+L(b)*20 : ({casino:80,resortpool:30,showstage:60,palm:55,resortsign:85})[b.type];
     if (CloverCoast.types.includes(b.type)) return ({ lighthouse: 128, marina: 36, seafoodshop: 48, beachhome: 76 })[b.type];
@@ -8538,11 +8560,67 @@ const PigHospital = window.PigHospital || null;
     box(c,o,1.69,1.62,.19,.19,12,8,pink);
     const [mx,my]=IP(o,1.785,1.825,17); c.fillStyle='#f2d193';c.font='bold 7px Nunito, sans-serif';c.textAlign='center';c.fillText('L',mx,my+2);
   }
+  function drawCityLife(c,o,b,d) {
+    const lv=L(b);
+    if (d.kind==='housing') {
+      const h=htOf(b)-12, floors=Math.floor(h/13);
+      shadowQ(c,o,.14,.14,1.72,1.72,h);
+      box(c,o,.14,.14,1.72,1.72,0,h,d.color);
+      windowsL(c,o,1.865,.2,1.8,17,h-2,4,floors,.23);
+      windowsR(c,o,1.865,.2,1.8,17,h-2,4,floors,.23);
+      for (let i=0;i<floors;i++) {
+        const z=16+i*(h-16)/floors;
+        box(c,o,.2,1.86,1.6,.13,z,2,'#f9ead6');
+        drail(c,o,.2,1.99,1.8,1.99,z+2,4,'#495361');
+      }
+      kdoor(c,o,'L',1.87,.74,1.26,14,'#614760');
+      cornice(c,o,.1,.1,1.8,1.8,h,'#f9ead6',3);
+      dplants(c,o,.2,.2,1.5,.45,h+3,5);
+      if (lv>1) dplants(c,o,.2,1.2,1.5,.45,h+3,3);
+      dbush(c,o,.38,1.93,'#f5bda9'); dbush(c,o,1.62,1.93,'#ffcc80');
+    } else if (d.kind==='park' || d.type==='concertlawn') {
+      box(c,o,0,0,2,2,0,1,'#95c77b');
+      for (const [u,v,w,h] of [[.2,.2,1.6,.25],[.2,1.55,1.6,.25],[.2,.45,.25,1.1],[1.55,.45,.25,1.1]]) box(c,o,u,v,w,h,1,.5,'#f1dab0');
+      if (d.type==='concertlawn') {
+        box(c,o,.25,.18,1.5,.83,2,8,'#654564');
+        box(c,o,.25,.18,1.5,.12,10,26,d.color);
+        box(c,o,.16,.1,1.68,1,36,3,'#3c315e');
+        for (const u of [.25,1.52]) box(c,o,u,.86,.2,.2,10,14,'#332a48');
+      } else {
+        if (d.type==='riversidewalk') box(c,o,.55,.55,.9,.9,1,1,'#72b9c8');
+        for (const [u,v] of [[.55,.7],[1.22,.64],[.76,1.2]]) {
+          box(c,o,u,v,.08,.08,1,14,'#815f47');
+          shrub(c,...IP(o,u,v,18),10+lv,d.color);
+        }
+      }
+      for (const u of [.17,.6,1.7]) dbush(c,o,u,1.9,'#ffb9c5');
+    } else {
+      shop(c,o,b,'#f2dbba',d.color,d.color,'#fff4da',d.ic);
+      const [x,y]=IP(o,.5,.5,[37,49,56][lv-1]);
+      c.fillStyle='#fff7dd'; ell(c,x,y,10,10); c.fill();
+      c.font='14px sans-serif'; c.textAlign='center'; c.fillText(d.ic,x,y+5);
+    }
+  }
+  function cityCrowd(c,o,b,d) {
+    if (!PigCityLife.open(d,hourNow())) return;
+    const show=d.type==='concertlawn';
+    if (show && !workersAt(b).length) return;
+    const time=G.time || 0;
+    for (let i=0;i<(show?7:3);i++) {
+      const a=time*.35+2.094*i;
+      const u=show ? (i===0?1:.43+((i-1)%3)*.55) : 1+.68*Math.cos(a);
+      const v=show ? (i===0 ? .7 : 1.32+.35*(i>3)) : 1+.68*Math.sin(a);
+      const [x,y]=IP(o,u,v,(show && !i ? 16:5)+Math.abs(Math.sin(a*9))*2);
+      c.save(); c.translate(x,y); c.scale(Math.sin(a)>0?-.16:.16,.16);
+      drawPig(c,{base:['#db9961','#795343','#f1dac4'][i%3],ear:'#ebadab'}); c.restore();
+    }
+  }
   function isoBuilding(c, b, o) {
     const lv = L(b), n = sz(b.type), t = G.time || 0;
     c.save(); c.lineJoin = 'round';
     const art = b.type === 'hutch' ? null : spriteArt(b);
-    if (PigFounderHome.isCottage(b)) drawLexiCottage(c, o);
+    if (PigCityLife.byType[b.type]) drawCityLife(c,o,b,PigCityLife.byType[b.type]);
+    else if (PigFounderHome.isCottage(b)) drawLexiCottage(c, o);
     else if (b.type === 'warehouse') {
       const h=34+lv*5;
       shadowQ(c,o,.1,.1,1.8,1.8,h);box(c,o,.1,.14,1.8,1.72,0,h,'#a7c6bb');
@@ -8589,7 +8667,7 @@ const PigHospital = window.PigHospital || null;
       case 'pigmansion': drawPigMansion(c, o, b); break;
       case 'hutch': {
         if (lv < 3 && houseStyle(b)) { houseArt(c, o, b, lv); break; }
-        const wall = ['#f5dcc3', '#e7b0b8', '#b7cfc5'][lv - 1];
+        const wall = ['#f5dcc3', '#efc9bc', '#bad6d4'][lv - 1];
         const roof = ['#8d79af', '#906b81', '#618b87'][lv - 1];
         const height = [34, 59, 87][lv - 1];
         poly(c, [IP(o, 0, 0), IP(o, 2, 0), IP(o, 2, 2), IP(o, 0, 2)], '#a8cb82', EDGE);
@@ -8604,6 +8682,11 @@ const PigHospital = window.PigHospital || null;
         else {
           box(c, o, .1, .07, 1.8, 1.55, height, 5, roof);
           for (const z of [31, 59]) {
+            for (const u of [.4,1.34]) {
+              box(c,o,u,1.6,.24,.14,z,4,'#ae7659');
+              box(c,o,u-.02,1.59,.28,.16,z+4,4,'#6fa976');
+              box(c,o,u+.06,1.63,.1,.1,z+8,2,'#ffb6bc');
+            }
             box(c, o, .35, 1.54, 1.3, .24, z - 3, 3, '#f4ddc7');
             drail(c, o, .35, 1.78, 1.65, 1.78, z, 8, '#644e58');
           }
@@ -9075,6 +9158,8 @@ const PigHospital = window.PigHospital || null;
     const kind = b.type + '|' + L(b) + (b.v ? '|' + b.v : '') + (b.plain ? '|plain' : '') + '|' + (districtStyle || '') + (turned ? '|r' : ''), info = kinds.get(kind), phase = !info || info.anim ? ((b.x % 4) + 4) % 4 : 0;
     const render = (cx, o2) => isoBuilding(cx, Object.assign({}, b, { x: phase, y: 0, districtStyle }), o2);
     stampSprite(c, kind, seasonIdx() + '|' + (lit() ? 1 : 0) + '|' + phase, bLoose(b), turned ? (cx, o2) => drawMirrored(cx, o2.x, () => render(cx, o2)) : render, o);
+    const venue=PigCityLife.byType[b.type];
+    if (venue && (venue.kind==='park' || b.type==='concertlawn')) cityCrowd(c,o,b,venue);
     if (xmas && !DECOR[b.type] && !['hay', 'garden', 'park', 'roomba'].includes(b.type)) xmas.lights(c, o, sz(b.type), htOf(b));
   }
   // furniture: o is the house origin, the piece is stamped at its own tile
@@ -9173,7 +9258,7 @@ const PigHospital = window.PigHospital || null;
     cv.width = Math.ceil((gb.x1 - gb.x0) * GS); cv.height = Math.ceil((gb.y1 - gb.y0) * GS);
     const c = cv.getContext('2d'); c.setTransform(GS, 0, 0, GS, -gb.x0 * GS, -gb.y0 * GS);
     const S = season(), si = seasonIdx(), city = mapName === 'city', O = { x: 0, y: 0 };
-    const extra = islandsOf(mapName).slice().sort((a, b) => (a.x + a.w + a.y + a.h) - (b.x + b.w + b.y + b.h)), MAINF = COLS + ROWS;
+    const extra = islandsOf(mapName).concat(blocksOf(mapName)).sort((a, b) => (a.x + a.w + a.y + a.h) - (b.x + b.w + b.y + b.h)), MAINF = COLS + ROWS;
     for (const r of extra) if (r.x + r.w + r.y + r.h < MAINF) drawIsland(c, O, r, city, S, si);
     // island cliffs
     const D = 34, cl = city ? '#d9c9b4' : '#c98f6b', cl2 = city ? '#bfae98' : '#a8735a';
@@ -9289,10 +9374,10 @@ const PigHospital = window.PigHospital || null;
   // ================= SIMS-STYLE HOUSES (inside Pig Castles) =================
   const PLANS = {
     1: { W: 12, H: 9, rooms: [['Living Room', 0, 0, 6, 5], ['Kitchen', 6, 0, 6, 4], ['Bedroom', 0, 5, 6, 4], ['Bathroom', 6, 4, 3, 5], ['Playroom', 9, 4, 3, 5]] },
-    2: { W: 14, H: 10, rooms: [['Living Room', 0, 0, 6, 5], ['Kitchen', 6, 0, 4, 4], ['Bathroom', 10, 0, 4, 4], ['Bedroom', 0, 5, 6, 5], ['Playroom', 6, 4, 8, 6]] },
-    3: { W: 16, H: 11, rooms: [['Living Room', 0, 0, 6, 5], ['Kitchen', 6, 0, 5, 4], ['Dining Room', 11, 0, 5, 4], ['Bedroom', 0, 5, 6, 6], ['Bathroom', 6, 4, 4, 3], ['Media Room', 6, 7, 4, 4], ['Playroom', 10, 4, 6, 7]] }
+    2: { W: 18, H: 10, rooms: [['Guest Room',14,0,4,10],['Living Room', 0, 0, 6, 5], ['Kitchen', 6, 0, 4, 4], ['Bathroom', 10, 0, 4, 4], ['Bedroom', 0, 5, 6, 5], ['Playroom', 6, 4, 8, 6]] },
+    3: { W: 21, H: 11, rooms: [['Guest Room',16,0,5,6],['Sunroom',16,6,5,5],['Living Room', 0, 0, 6, 5], ['Kitchen', 6, 0, 5, 4], ['Dining Room', 11, 0, 5, 4], ['Bedroom', 0, 5, 6, 6], ['Bathroom', 6, 4, 4, 3], ['Media Room', 6, 7, 4, 4], ['Playroom', 10, 4, 6, 7]] }
   };
-  const ROOM_STYLE = { 'Living Room': [0, 0], Kitchen: [3, 1], Bedroom: [4, 2], Bathroom: [2, 1], Playroom: [1, 3], 'Dining Room': [3, 0], 'Media Room': [5, 6] };
+  const ROOM_STYLE = { 'Guest Room':[4,2], Sunroom:[1,3], 'Living Room': [0, 0], Kitchen: [3, 1], Bedroom: [4, 2], Bathroom: [2, 1], Playroom: [1, 3], 'Dining Room': [3, 0], 'Media Room': [5, 6] };
   const HOUSE_CATS = [['floor', '🛋️ Living'], ['bed', '🛏️ Bedroom'], ['kitchen', '🍳 Kitchen & bath'], ['sweet', '🧁 Sweets & café'], FOOD_CAT, ['wall', '🖼️ Wall decor'], ['style', '🎨 Walls & floor'], ['tool', '🛠️ Tools']];
   const WALL_H = [6, 14, 60], WALL_MODES = ['Walls down', 'Cutaway', 'Walls up'];
   const isHouse = () => view === 'inside' && isHome(insideB);
@@ -10302,6 +10387,7 @@ const PigHospital = window.PigHospital || null;
     const z = zoneDrag; zoneDrag = null; if (!z) return;
     const x = Math.min(z.x0, z.x1), y = Math.min(z.y0, z.y1), w = Math.max(z.x0, z.x1) + 1 - x, h = Math.max(z.y0, z.y1) + 1 - y;
     if (z.kind === 'bulldoze') { if (w * h > 1) { dragMoved = true; await boxClear(x, y, w, h); } return; } // a 1-tile box is a plain click
+    if (z.kind === 'expandland') { await addLand({x,y,w,h}); return; }
     if (z.kind === 'island') { finishIsland(x, y, w, h); return; }
     if (w * h < 4) { toast('Drag a bigger rectangle to make a neighborhood (at least 2×2).'); return; }
     const m = mapOfView(), used = new Set(hoodsOf('home').concat(hoodsOf('city')).map(q => q.name));
@@ -10448,6 +10534,10 @@ const PigHospital = window.PigHospital || null;
       if (clear && w * h === 1) return;
       poly(c, [IP(O, x, y), IP(O, x + w, y), IP(O, x + w, y + h), IP(O, x, y + h)], clear ? 'rgba(217,69,90,.22)' : zoneDrag.kind === 'island' ? 'rgba(182,221,143,.6)' : 'rgba(233,185,59,.25)', clear ? '#d9455a' : zoneDrag.kind === 'island' ? '#5f8f2e' : '#e9b93b', 2.5);
       let label = `${w}×${h}`;
+      if (zoneDrag.kind==='expandland') {
+        const quote=landQuote({x,y,w,h});
+        label=quote.error?'Choose clear shoreline':label+' · '+quote.cost+' 🪙';
+      }
       if (clear) { const plan = boxClearPlan(mapName, x, y, w, h); label = plan.buildings.length || plan.tiles.length ? `🚜 ${plan.buildings.length} buildings · +${plan.refund} 🪙` : '🚜 Nothing here'; }
       const [lx, ly] = IP(O, x + w / 2, y + h / 2); c.font = 'bold 12px Nunito, sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#fff'; c.strokeText(label, lx, ly); c.fillStyle = INK; c.fillText(label, lx, ly);
     }
@@ -10847,7 +10937,7 @@ const PigHospital = window.PigHospital || null;
     const h = { id, name: districtName(m, { name: K.name }), x: bk.x, y: bk.y, w: bk.w, h: bk.h, zone: K.zone, preset: 'gen_' + bk.kind, rot: 0, roads: [], paths: [], xw: [], spots: [], conns: [] };
     const taken = new Set(), items = [];
     const okTile = (x, y) => inInner(x, y) && !taken.has(x + ',' + y) && !occ.has(x + ',' + y) && isLand(m, x, y) && !isRoad(m, x, y) && !isPath(m, x, y);
-    const put = (type, x, y, v) => { if (!B[type]) return false; const n = sz(type); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (!okTile(x + i, y + j)) return false; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) taken.add((x + i) + ',' + (y + j)); items.push({ type, x, y, v }); return true; };
+    const put = (type, x, y, v) => { if (!B[type] || window.PigCityJourney?.gate('building',type)) return false; const n = sz(type); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (!okTile(x + i, y + j)) return false; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) taken.add((x + i) + ',' + (y + j)); items.push({ type, x, y, v }); return true; };
     // put a building wherever it fits in this block: street side first, then the far side, then the middle
     const tryAny = t => { const n = sz(t); for (const y of [iy + ih - n, iy, iy + ((ih - n) >> 1)]) for (let x = ix; x + n <= ix + iw; x++) if (put(t, x, y)) return true; return false; };
     // Home Town: once the civic square has had its turn, any block may take a public building that is still missing
@@ -10862,7 +10952,7 @@ const PigHospital = window.PigHospital || null;
       } else if (bk.kind === 'homes') {
         for (let y = iy; y < iy + ih; y++) for (let x = ix; x < ix + iw; x++) {
           if (y === iy + ih - 1 || y === iy && ih >= 4) {
-            put((x - ix) % 4 === 3 ? 'blossom' : 'townhouse', x, y);
+            if (y === iy && (x-ix)%3 === 0 && ih >= 4) put('cloverflats', x, y); else put('blossom', x, y);
           } else if ((x + y) % 4 === 0) put(pickR(['hedge', 'flowers', 'citytree']), x, y);
         }
       } else if (bk.kind === 'cottages') {
@@ -11033,7 +11123,7 @@ const PigHospital = window.PigHospital || null;
   // or has pigs working in it stays as a normal building, and so do the sidewalks of its block and the streets
   // next to it. Buildings the player placed themselves were never part of a block, so they always stay.
   const grownBlocks = (m = 'city') => hoodsOf(m).filter(q => q.preset && DISTRICTS[q.preset] && DISTRICTS[q.preset].generated);
-  const customized = b => L(b) > 1 || workersAt(b).length > 0 || !!b.house?.items?.some(it => !it.starter) || !!b.room?.items?.length;
+  const customized = b => PigCityLife.apartment(b.type) || L(b) > 1 || workersAt(b).length > 0 || !!b.house?.items?.some(it => !it.starter) || !!b.room?.items?.length;
   // which generated buildings stay when the grown blocks are cleared: the ones the player made their own, and in
   // Home Town as many generated cottages as it takes for every pig to keep a bed
   function grownKeeper(m) {
@@ -11406,6 +11496,8 @@ const PigHospital = window.PigHospital || null;
     bakeryRecordSale(b,sale,life.pig); hudRes(); lifeMessage('Bought a berry bun for '+sale.amount+' coins.');
   }
   function payShop(m, b, x, y) {
+    const venue = PigCityLife.byType[b.type];
+    if (venue && (!venue.spend || !PigCityLife.open(venue,hourNow()))) return false;
     if (economyBakery(b)) {
       if (readOnly || saveLocked || !PigEconomy.open(hourNow()) || !bakeryStaffed(b)) return false;
       const sale = PigEconomy.sell(G,b); if (!sale) return false;
@@ -11480,7 +11572,7 @@ const PigHospital = window.PigHospital || null;
           standListVersion[m] = version;
         }
         for (const b of standList[m]) {
-          if (!workersAt(b).length || Math.random() >= (1 + STAND_DECOR * Math.min(4, decorNear(m, b))) / STAND_EVERY) continue;
+          if (!workersAt(b).length || (PigCityLife.byType[b.type] && !PigCityLife.open(PigCityLife.byType[b.type],hourNow())) || Math.random() >= (1 + STAND_DECOR * Math.min(4, decorNear(m, b))) / STAND_EVERY) continue;
           const f = shopFrontage(m, b), n = sz(b.type), door = { x: (f[2] ? (f[2] > 0 ? b.x + n : b.x) : f[0] + .5) * T, y: (f[3] ? (f[3] > 0 ? b.y + n : b.y) : f[1] + .5) * T };
           if (!payShop(m, b, door.x, door.y)) continue;
           if (view === m && visitors[m].length < 30) { const st = { x: (f[0] + .5) * T, y: (f[1] + .5) * T }, look = walkerLook(m === 'city' ? 'downtown' : 'cozy');
@@ -11823,6 +11915,7 @@ const PigHospital = window.PigHospital || null;
   const growMap = () => view === 'city' ? 'city' : 'home';
   function syncGrowBtn() {
     const m = growMap(), city = m === 'city', g = grownBlocks(m).length > 0;
+    $('expandBtn').hidden = view!=='home';
     $('growBtn').textContent = g ? (city ? '🧹 Clear grown city' : '🧹 Clear grown town') : city ? '🏙️ Grow city' : '🏘️ Grow town';
     $('growBtn').title = g ? 'Remove the generated blocks and streets (buildings you made your own stay)' : city ? 'Fill the empty land of Job City with streets and city blocks' : 'Fill the empty land of Home Town with streets, mixed houses, shops, a town hall, a chapel and a village green';
   }
@@ -12185,6 +12278,29 @@ const PigHospital = window.PigHospital || null;
     } catch (error) { toast(error.message); }
   });
 
+  function landQuote(r) {
+    return PigCityLife.plot(r,WORLD,landRects('home').filter(a=>a.main),
+      (x,y)=> !isWater('home',x,y) || isPath('home',x,y) || bridgeSets.home.has(x+','+y) ||
+        G.buildings.some(b=>covers(b,x,y)) || islandsOf('home').some(a=>rectsHit(a,{x,y,w:1,h:1},1)));
+  }
+  async function addLand(r) {
+    if (view!=='home' || readOnly || saveLocked) return;
+    const town=G, {cost,error}=landQuote(r);
+    if (error) return toast(error);
+    if (G.coins<cost) return toast('You need '+cost+' coins for that land.');
+    if (!await askYes(`Add ${r.w} × ${r.h} tiles to Home Town for ${cost} coins?`)) return;
+    if (town!==G || view!=='home' || readOnly || saveLocked || G.coins<cost || landQuote(r).error) return;
+    archiveCurrent('before-construction');
+    (G.homeBlocks ||= []).push({...r,main:true,id:crypto.randomUUID(),cost,day:dayNum(),createdAt:Date.now()});
+    G.coins-=cost;
+    markGround(); walkCache.clear(); hudRes(); syncTools(); save(); sfx('build');
+    toast('New land ready! Drag again to expand or choose a building.');
+  }
+  $('expandBtn').onclick=()=>{
+    if (readOnly || saveLocked || view!=='home') return;
+    setBuilder(false); tool=tool==='expandland'?null:'expandland'; syncTools();
+    if (tool) toast('Drag across water touching Home Town. One coin per tile.');
+  };
   async function finishIsland(x, y, w, h) {
     const m = mapOfView(), r = { x, y, w, h };
     if (w < 5 || h < 5) { toast('Islands need to be at least 5×5 tiles. Drag a bigger rectangle.'); return; }
@@ -12477,6 +12593,7 @@ const PigHospital = window.PigHospital || null;
     if (!p) return;
     p.loc = 'home'; p.working = false;
     const hc = residents().get(p.id);
+    if (hc?.map === 'city') p.loc='city';
     p.x = hc ? (hc.x + 1) * T : W / 2; p.y = hc ? (hc.y + 2) * T + 8 : H / 2; p.tx = p.x; p.ty = p.y; p.hop = .5;
     if (!a.work && a.rides) popup(p.x, p.y - 22, `Home from ${PARK_NAME}! 🎢`, '#c96a85');
   }
@@ -13243,7 +13360,7 @@ const PigHospital = window.PigHospital || null;
     // build preview
     let dGhost = null;
     if (bridgeLine && (view === 'home' || view === 'city')) { const L = bridgeLine, okc = L.path && G.coins >= L.path.length * B.bridge.cost; for (const [x, y] of (L.path || [L.e])) footprint(c, x, y, 1, okc ? 'rgba(255,255,255,.6)' : 'rgba(217,69,90,.3)', okc ? '#fff' : '#d9455a'); if (L.path && L.path.length) { const [x, y] = L.path[L.path.length - 1], P = iso(x * T + 20, y * T + 20); c.font = 'bold 13px Nunito, sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#fff'; const txt = `${L.path.length} tiles · ${L.path.length * B.bridge.cost} 🪙`; c.strokeText(txt, P.x, P.y - 22); c.fillStyle = INK; c.fillText(txt, P.x, P.y - 22); } }
-    else if (hover && ['road', 'path', 'zone', 'bridge', 'island'].includes(tool) && inWorld(hover.x, hover.y) && !zoneDrag) { const m = view; const ok = tool === 'zone' || tool === 'island' || (!isRoad(m, hover.x, hover.y) && !isPath(m, hover.x, hover.y) && !at(hover.x, hover.y) && (tool === 'bridge' ? !isLand(m, hover.x, hover.y) && !inCommute(m, hover.x, hover.y) : isLand(m, hover.x, hover.y))); footprint(c, hover.x, hover.y, 1, ok ? 'rgba(255,255,255,.5)' : 'rgba(217,69,90,.3)', ok ? '#fff' : '#d9455a'); }
+    else if (hover && ['road', 'path', 'zone', 'bridge', 'island'].includes(tool) && inWorld(hover.x, hover.y) && !zoneDrag) { const m = view; const ok = tool === 'expandland' || tool === 'zone' || tool === 'island' || (!isRoad(m, hover.x, hover.y) && !isPath(m, hover.x, hover.y) && !at(hover.x, hover.y) && (tool === 'bridge' ? !isLand(m, hover.x, hover.y) && !inCommute(m, hover.x, hover.y) : isLand(m, hover.x, hover.y))); footprint(c, hover.x, hover.y, 1, ok ? 'rgba(255,255,255,.5)' : 'rgba(217,69,90,.3)', ok ? '#fff' : '#d9455a'); }
     else if (hover && tool && B[tool] && B[tool].district) dGhost = districtPreview(c);
     else if (hover && tool && tool !== 'broom' && (tool === 'bulldoze' || tool === 'upgrade' || isLand(view, hover.x, hover.y))) {
       const onB = tool === 'bulldoze' || tool === 'upgrade';

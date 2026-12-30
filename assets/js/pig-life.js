@@ -142,7 +142,9 @@
     if (!uuid(entity?.trackingId) && globalThis.crypto?.randomUUID) entity.trackingId = globalThis.crypto.randomUUID();
     return uuid(entity?.trackingId) ? entity.trackingId : null;
   }
-  const ordinaryHome = property => property?.type === 'hutch' || property?.type === 'beachhome';
+  const cityLife = typeof module !== 'undefined' && module.exports ? require('./city-life.js') : root.PigCityLife;
+  const ordinaryHome = property => !!property && !!cityLife.capacity(property.type,1);
+  const properties = town => (town.buildings||[]).concat((town.city||[]).filter(b=>cityLife.apartment(b.type)));
   const reservedFor = (property,pigId) => property?.type === 'lexi-cottage' && property.lexiHome?.version === 1
     && property.lexiHome.preset === 'lexi_founder_v1' && property.lexiHome.residentTrackingId === pigId;
   function reconcile(town, homes, cap, pigKeys, propertyKeys, options = {}) {
@@ -208,14 +210,14 @@
   }
   function chooseHome(town,pig,propertyId) {
     if(!uuid(propertyId)||!town.pigs?.includes(pig))return null;
-    const matches=(town.buildings||[]).filter(property=>property.trackingId===propertyId);
+    const matches=properties(town).filter(property=>property.trackingId===propertyId);
     if(matches.length!==1||!ordinaryHome(matches[0]))return null;
     const pigId=ensureTrackingId(pig), home=matches[0];
     if(!pigId||town.pigs.filter(resident=>resident.trackingId===pigId).length!==1
       ||(town.buildings||[]).some(property=>reservedFor(property,pigId)))return null;
     const state=households(town);
     const level=Number.isFinite(home.lvl)?Math.max(1,Math.min(3,Math.round(home.lvl))):1;
-    const capacity=[4,6,8][level-1];
+    const capacity=cityLife.capacity(home.type,level);
     const occupied=new Set(state.assignments.filter(row=>row?.propertyTrackingId===propertyId&&row.pigTrackingId!==pigId).map(row=>row.pigTrackingId));
     if(occupied.size>=capacity)return null;
     const row={pigTrackingId:pigId,propertyTrackingId:propertyId,role:'resident'};
@@ -294,9 +296,9 @@
   function acceptHouseholdReceipt(town, name, receipt) {
     if(name==='assign_town_household') {
       const {assignment,home_id:homeId,household_upkeep:upkeep,pig_tracking_id:pigId,property_tracking_id:propertyId,role}=receipt||{};
-      const pigs=(town.pigs||[]).filter(pig=>pig.trackingId===pigId), homes=(town.buildings||[]).filter(property=>property.trackingId===propertyId);
+      const pigs=(town.pigs||[]).filter(pig=>pig.trackingId===pigId), homes=properties(town).filter(property=>property.trackingId===propertyId);
       const pig=pigs[0],property=homes[0];
-      if(!uuid(pigId)||!uuid(propertyId)||pigs.length!==1||homes.length!==1||!['hutch','beachhome','pigmansion','lexi-cottage'].includes(property.type)
+      if(!uuid(pigId)||!uuid(propertyId)||pigs.length!==1||homes.length!==1||!ordinaryHome(property)&&!['pigmansion','lexi-cottage'].includes(property.type)
           ||(property.type==='lexi-cottage'&&!reservedFor(property,pigId))
           ||(property.type!=='lexi-cottage'&&(town.buildings||[]).some(home=>reservedFor(home,pigId)))
           ||!assignment||assignment.pigTrackingId!==pigId||assignment.propertyTrackingId!==propertyId||assignment.role!==role||!['resident','owner'].includes(role)
