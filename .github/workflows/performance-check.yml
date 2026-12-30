@@ -33,3 +33,8 @@ jobs:
         run: xvfb-run -a node scripts/benchmark-city.cjs
       - name: App shell layout
         run: xvfb-run -a npx electron --no-sandbox scripts/test-app-shell-browser.cjs
+
+      - name: Phone layout, touch and offline asset cache
+        run: |
+          node scripts/mobile-cache.cjs --check
+          xvfb-run -a npx electron --no-sandbox scripts/test-mobile-browser.cjs
