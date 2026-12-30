@@ -22,15 +22,16 @@
 (function (root) {
   'use strict';
 
-  const VERSION = 2;
+  const VERSION = 3;
   // Save layout v1 remains readable by the original City Journey release.
   const SAVE_VERSION = 1;
   const GAME_DAY = 240;
-  const HOME_BEDS = [4, 6, 8];
+  const life = typeof module !== 'undefined' && module.exports ? require('./city-life.js') : root.PigCityLife;
+  const venues = life.defs.filter(d => d.spend).map(d => d.type);
 
   // ---------------------------------------------------------------- content groups
   const FARM_TYPES = ['hay', 'water', 'garden'];
-  const BUSINESS_TYPES = ['cafe', 'salon', 'toys', 'store', 'diner', 'popcorn-kiosk', 'clover-produce-stand', 'post', 'furniture',
+  const BUSINESS_TYPES = [...venues, 'cafe', 'salon', 'toys', 'store', 'diner', 'popcorn-kiosk', 'clover-produce-stand', 'post', 'furniture',
     'clothes', 'bank', 'haymill', 'artstudio', 'artgallery', 'playarcade', 'roller', 'sizzle-hotpot', 'lantern-night-market',
     'office', 'factory', 'market', 'sushi', 'dealer', 'finoffice', 'pcse', 'bbb', 'bronsonbank', 'adamlaw', 'tokiramen',
     'mochibakery', 'misomarket', 'wheekcoffee', 'warehouse', 'squealtopia', 'resorthotel', 'casino', 'resortpool', 'showstage'];
@@ -72,7 +73,7 @@
   // ---------------------------------------------------------------- development XP
   // tiers: [units up to, XP per unit]. null = no upper limit. unit: how many of the metric make one unit.
   const XP_SOURCES = [
-    { key: 'homes', name: 'Homes built', branch: 'infrastructure', metric: 'building_count', params: { types: ['hutch', 'townhouse'] }, unit: 1,
+    { key: 'homes', name: 'Homes built', branch: 'infrastructure', metric: 'building_count', params: { types: ['hutch', 'townhouse', 'beachhome', 'cloverflats', 'skygardens'] }, unit: 1,
       tiers: [[5, 20], [15, 14], [40, 8], [null, 4]] },
     { key: 'upgrades', name: 'Building upgrades', branch: 'infrastructure', metric: 'upgrade_levels', params: {}, unit: 1,
       tiers: [[5, 15], [20, 10], [60, 6], [null, 3]] },
@@ -133,7 +134,9 @@
     district_presets: { name: 'Designed districts', description: 'Place a whole designed district (Main Street, Maple Lane ...) in one click.' },
     job_city: { name: 'Job City construction', description: 'Build offices, factories, markets and downtown landmarks in Job City.' },
     islands: { name: 'Islands & bridges', description: 'Raise new islands and connect them with bridges.' },
-    big_projects: { name: 'Big projects', description: 'Grow city, New town, Squeakville Island and the Vacation island.' },
+    big_projects: { name: 'Big projects', description: 'Fill open land with city blocks.' },
+    sister_towns: { name: 'Sister towns', description: 'Found a new town or build Squeakville Island.' },
+    vacation: { name: 'Vacation island', description: 'Build a resort across the water in Job City.' },
     theme_park: { name: 'Squealtopia theme park', description: 'Build rides, stands and paths in your own theme park.' },
   };
   // [level, kind, key]
@@ -154,7 +157,7 @@
     [8, 'building', 'artgallery'], [8, 'collection', 'studio'],
     [9, 'building', 'townhall'], [9, 'building', 'playarcade'], [9, 'building', 'roller'], [9, 'mechanic', 'district_presets'],
     [9, 'collection', 'grand_home'],
-    [10, 'mechanic', 'job_city'], [10, 'mechanic', 'islands'], [10, 'mechanic', 'big_projects'],
+    [10, 'mechanic', 'job_city'], [14, 'mechanic', 'islands'], [10, 'mechanic', 'big_projects'],
     // Levels above the last active one keep their intended place on the pathway. Until their level is switched
     // on they open together with the last active level, so a Campaign town is never left without them.
     [11, 'building', 'sushi'], [10, 'building', 'market'], [11, 'building', 'factory'], [11, 'building', 'citytree'],
@@ -167,6 +170,7 @@
     [16, 'building', 'adamlaw'], [16, 'building', 'warehouse'],
     [17, 'building', 'bbb'],
     [18, 'building', 'squealtopia'], [18, 'mechanic', 'theme_park'],
+    [19, 'mechanic', 'sister_towns'], [20, 'mechanic', 'vacation'],
     [20, 'building', 'resorthotel'], [20, 'building', 'casino'], [20, 'building', 'resortpool'], [20, 'building', 'showstage'],
     [20, 'building', 'palm'], [20, 'building', 'resortsign'],
   ];
@@ -184,7 +188,7 @@
     'sizzle-hotpot', 'lantern-night-market', 'popcorn-kiosk', 'clover-produce-stand', 'diner', 'police', 'fire',
     'post', 'furniture', 'clothes', 'store', 'library', 'school', 'bank', 'office', 'factory', 'market',
     'sushi', 'dealer', 'pcse', 'bbb', 'squealtopia', 'finoffice', 'bronsonbank', 'adamlaw', 'tokiramen',
-    'mochibakery', 'misomarket', 'wheekcoffee', ...towers.types
+    'mochibakery', 'misomarket', 'wheekcoffee', ...towers.types, ...Object.keys(life.JOBS)
   ];
 
   const ACTIVE = [
@@ -265,21 +269,66 @@
         r('city_commuters', 6, 'Have 6 pigs working in Job City', 'Open the resident card to assign a job. The starter Wheek Tech HQ has four positions and a Veggie Market adds three.', { types: JOB_TYPES }),
         r('building_count', 1, 'Build a Hay Factory or Veggie Market', 'Place a Veggie Market in Job City after earning the Village Charter. An existing Hay Factory also counts.', { types: ['factory', 'market'], map: 'city' }),
         r('list_total', 30, 'Pave 30 road tiles', 'Use the Road tool in Home Town or Job City. Tiles from both maps count.', { paths: [['roads', 'home'], ['roads', 'city']] })] },
+    { n: 12, key: 'tech_start_up', name: 'Tech Start-up', icon: 'office', xp: 2350, coins: 130,
+      description: 'Wheek Tech and Hay Street bring well-paid work.',
+      req: [r('population', 32, 'Reach 32 residents'),
+        r('employed', 18, 'Give 18 residents jobs'),
+        r('building_count', 1, 'Open a Hay Factory', '', { types: ['factory'] }),
+        r('stat', 9000, 'Earn 9,000 coins in wages', '', { key: 'jobPay' })] },
+    { n: 13, key: 'downtown_lights', name: 'Downtown Lights', icon: 'downtown', xp: 2750, coins: 140,
+      description: 'Ramen, mochi and coffee: downtown comes alive.',
+      req: [r('population', 36, 'Reach 36 residents'),
+        r('building_count', 1, 'Open an office', '', { types: ['office','finoffice'] }),
+        r('employed', 22, 'Employ 22 residents'),
+        r('list_total', 3, 'Plan three neighborhoods', '', { paths: [['hoods','home'],['hoods','city']] })] },
+    { n: 14, key: 'island_hopping', name: 'Island Hopping', icon: 'island', xp: 3200, coins: 150,
+      description: 'Raise an island and bridge it to town.',
+      req: [r('population', 40, 'Reach 40 residents'),
+        r('distinct_types', 3, 'Open three kinds of downtown shops', 'Open different restaurants, shops or leisure venues in Job City.', { types: ['tokiramen','mochibakery','wheekcoffee','misomarket',...venues] }),
+        r('stat', 300, 'Earn 300 coins from customers', '', { key: 'custPay' }),
+        r('list_total', 60, 'Pave 60 road tiles', '', { paths: [['roads','home'],['roads','city']] })] },
+    { n: 15, key: 'town_exchange', name: 'Town Exchange', icon: 'exchange', xp: 3700, coins: 350, major: true,
+      description: 'The PCSE Tower opens. Pig City is a Small Town no more.',
+      req: [r('population', 45, 'Reach 45 residents'),
+        r('list_total', 1, 'Raise an island', '', { paths: [['islands','home'],['islands','city']] }),
+        r('building_count', 15, 'Open 15 businesses', '', { types: BUSINESS_TYPES }),
+        r('distinct_types', 8, 'Run eight kinds of business', '', { types: BUSINESS_TYPES }),
+        r('employed', 28, 'Employ 28 residents')] },
+    { n: 16, key: 'law_and_logistics', name: 'Law & Logistics', icon: 'factory', xp: 4250, coins: 170,
+      description: 'Adam opens the firm and goods start moving.',
+      req: [r('population', 50, 'Reach 50 residents'),
+        r('building_count', 1, 'Build the PCSE Tower', '', { types: ['pcse'] }),
+        r('requests_done', 20, 'Complete 20 town requests'),
+        r('stat', 15000, 'Earn 15,000 coins in wages', '', { key: 'jobPay' })] },
+    { n: 17, key: 'bron_corp_tower', name: 'Bron Corp Tower', icon: 'tower', xp: 4850, coins: 190,
+      description: 'The tallest tower in town, and Bronson moves in.',
+      req: [r('population', 55, 'Reach 55 residents'),
+        r('building_count', 1, 'Open Adam & Associates', '', { types: ['adamlaw'] }),
+        r('employed', 35, 'Employ 35 residents'),
+        r('happiness_avg', 75, 'Reach 75 average happiness')] },
+    { n: 18, key: 'squealtopia', name: 'Squealtopia', icon: 'ferris', xp: 5500, coins: 210,
+      description: 'A theme park of your own.',
+      req: [r('population', 60, 'Reach 60 residents'),
+        r('building_count', 1, 'Build Bron Corp Tower', '', { types: ['bbb'] }),
+        r('goals_done', 22, 'Earn 22 goal badges'),
+        r('list_total', 5, 'Plan five neighborhoods', '', { paths: [['hoods','home'],['hoods','city']] })] },
+    { n: 19, key: 'sister_towns', name: 'Sister Towns', icon: 'bridge', xp: 6200, coins: 230,
+      description: 'Found a second town across the water.',
+      req: [r('population', 68, 'Reach 68 residents'),
+        r('building_count', 1, 'Build Squealtopia HQ', '', { types: ['squealtopia'] }),
+        r('list_total', 5, 'Place five park attractions or facilities', '', { paths: [['park','rides']] }),
+        r('list_total', 2, 'Have 2 islands', '', { paths: [['islands','home'],['islands','city']] })] },
+    { n: 20, key: 'resort_season', name: 'Resort Season', icon: 'resort', xp: 6950, coins: 500, major: true,
+      description: 'A vacation island puts the town on the map.',
+      req: [r('population', 75, 'Reach 75 residents'),
+        r('list_total', 3, 'Have 3 islands', '', { paths: [['islands','home'],['islands','city']] }),
+        r('employed', 45, 'Employ 45 residents'),
+        r('goals_done', 28, 'Earn 28 goal badges'),
+        r('distinct_types', 12, 'Run twelve kinds of business', '', { types: BUSINESS_TYPES })] },
   ];
 
-  // Levels 12-50. status 'defined': every objective uses a system that exists today; not yet balanced or
-  // switched on. status 'planned': waits for gameplay that has not been built (named in `needs`).
-  // [n, key, name, icon, xp, coins, status, description, objectives (plain language), needs]
+  // Future levels need additional gameplay.
   const LATER = [
-    [12, 'tech_start_up', 'Tech Start-up', 'office', 2350, 130, 'defined', 'Wheek Tech and Hay Street bring well-paid work.', ['Reach 32 residents', 'Fill every job at Wheek Tech HQ', 'Open a Hay Street Office', 'Earn 3,000 coins in wages']],
-    [13, 'downtown_lights', 'Downtown Lights', 'downtown', 2750, 140, 'defined', 'Ramen, mochi and coffee: downtown comes alive.', ['Reach 36 residents', 'Open 3 downtown food businesses', 'Serve 300 coins of customers', 'Have 3 neighborhoods with active zoning bonuses']],
-    [14, 'island_hopping', 'Island Hopping', 'island', 3200, 150, 'defined', 'Raise an island and bridge it to town.', ['Reach 40 residents', 'Raise an island', 'Connect it with a bridge', 'Reach tier 4 in any branch']],
-    [15, 'town_exchange', 'Town Exchange', 'exchange', 3700, 350, 'defined', 'The PCSE Tower opens. Pig City is a Small Town no more.', ['Reach 45 residents', 'Build the PCSE Tower', 'Own stocks worth 1,000 coins', 'Run 15 businesses of 8 kinds', 'Reach tier 4 in two branches'], null, true],
-    [16, 'law_and_logistics', 'Law & Logistics', 'factory', 4250, 170, 'defined', 'Adam opens the firm and goods start moving.', ['Reach 50 residents', 'Open Adam & Associates', 'Run a Distribution Center (economy beta)', 'Complete 20 town requests']],
-    [17, 'bron_corp_tower', 'Bron Corp Tower', 'tower', 4850, 190, 'defined', 'The tallest tower in town, and Bronson moves in.', ['Reach 55 residents', 'Build Bron Corp', 'Fill all 4 banker jobs', 'Keep average happiness at 75']],
-    [18, 'squealtopia', 'Squealtopia', 'ferris', 5500, 210, 'defined', 'A theme park of your own.', ['Reach 60 residents', 'Build Squealtopia HQ', 'Run 5 rides in the park', 'Earn 300 coins from park guests']],
-    [19, 'sister_towns', 'Sister Towns', 'bridge', 6200, 230, 'defined', 'Found a second town across the water.', ['Reach 68 residents', 'Found a new island town', 'Have 4 islands', 'Reach tier 5 in any branch']],
-    [20, 'resort_season', 'Resort Season', 'resort', 6950, 500, 'defined', 'A vacation island puts the town on the map.', ['Reach 75 residents', 'Build the Vacation island', 'Staff every resort venue', 'Earn 28 goal badges', 'Reach tier 5 in two branches'], null, true],
     [21, 'carrot_line', 'Carrot Line', 'tram', 7900, 260, 'planned', 'The first bus line runs between districts.', ['Run a Carrot Line route between 3 stops', 'Carry 100 riders in a day'], 'Transit routes and ridership'],
     [22, 'city_budget', 'City Budget', 'cityhall', 8750, 280, 'planned', 'Set taxes and decide where the coins go.', ['Pass a balanced city budget', 'Fund 4 public services for 3 days'], 'Taxes and the city budget'],
     [23, 'mayoral_election', 'Mayoral Election', 'cityhall', 9650, 300, 'planned', 'The residents vote for their mayor.', ['Hold the first election', 'Win approval from 60% of residents'], 'Elections and approval'],
@@ -329,6 +378,7 @@
   const levelDef = n => LEVELS[n - 1] || null;
 
   const UNLOCKS = [];
+  for (const d of life.defs) UNLOCK_LIST.push([d.level, 'building', d.type]);
   for (const [level, kind, key] of UNLOCK_LIST) {
     if (kind === 'collection') for (const item of COLLECTIONS[key].items) UNLOCKS.push({ key: 'furniture:' + item, kind: 'furniture', content: item, level, collection: key });
     else UNLOCKS.push({ key: kind + ':' + key, kind, content: key, level, collection: null });
@@ -360,7 +410,8 @@
   const typed = (state, types) => { const all = buildingsOf(state); if (!Array.isArray(types)) return all; const set = new Set(types); return all.filter(b => set.has(b.type)); };
   const pigsOf = state => list(state.pigs).filter(p => p && typeof p === 'object');
   const hasJob = p => !!p.job && typeof p.job === 'object' && !Array.isArray(p.job);
-  const housingCapacity = state => list(state.buildings).filter(b => b && b.type === 'hutch').reduce((n, b) => n + HOME_BEDS[lvlOf(b) - 1], 0);
+  const housingCapacity = state => list(state.buildings).reduce((n,b) => n + (b && !life.apartment(b.type) ? life.capacity(b.type,lvlOf(b)) : 0),0)
+    + list(state.city).reduce((n,b) => n + (b && life.apartment(b.type) ? life.capacity(b.type,lvlOf(b)) : 0),0);
   const at = (state, path) => path.reduce((value, key) => (value && typeof value === 'object' ? value[key] : undefined), state);
 
   function commutersOf(state, types = JOB_TYPES) {
@@ -521,9 +572,17 @@
       if (!current.requests || typeof current.requests !== 'object') current.requests = blank(current.mode).requests;
       if (!Array.isArray(current.owned)) current.owned = [];
       // V1 opened the entire catalog at the Village Charter, including items never placed.
-      const upgraded = (current.rulesVersion === undefined || current.rulesVersion === 1) && current.v === SAVE_VERSION;
+      const previous = current.rulesVersion ?? 1;
+      const upgraded = previous < VERSION;
       if (upgraded) {
-        if (current.done[10]) current.owned = [...new Set(current.owned.concat(UNLOCKS.filter(u => u.level >= 10).map(u => u.key)))].sort();
+        const keep = new Set(current.owned);
+        if (current.done[10]) {
+          for (const key of ['islands','sister_towns','vacation']) keep.add('mechanic:' + key);
+          if (previous === 1 || current.done[11]) {
+            for (const u of UNLOCKS) if (u.level >= 10 && !life.byType[u.content]) keep.add(u.key);
+          }
+        }
+        current.owned = [...keep].sort();
         current.rulesVersion = VERSION;
       }
       return { progression: current, created: null, upgraded };
