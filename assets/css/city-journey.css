@@ -142,3 +142,19 @@ dialog.jdialog::backdrop { background: rgba(59,42,26,.55); }
 @media (prefers-reduced-motion: reduce) {
   #journeyBtn.ready, .jclaim, .jnode .jglow, .jnode .jring, #journeyCelebrate .jrays, #journeyCelebrate .jbadge, #journeyCelebrate .jlevels span.new, #journeyCelebrate .jrank { animation: none !important; }
 }
+
+#journeyMeter {
+  display: grid; grid-template-columns: auto auto; justify-content: space-between;
+  align-content: center; gap: 4px 3px; flex: 0 0 108px; width: 108px; height: 42px;
+  box-sizing: border-box; padding: 4px 8px; border: 1px solid var(--line-strong);
+  background: var(--surface); color: var(--ink); border-radius: 12px; cursor: pointer;
+  font: inherit; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums;
+}
+#journeyMeter i { grid-column: 1 / -1; height: 5px; border-radius: 5px; background: #e0e5d6; overflow: hidden; }
+#journeyMeter b { display: block; height: 100%; background: #548339; }
+#journeyMeter.ready { background: #ffdf91; color: #583410; }
+#journeyMeter[hidden], body.pig-life #journeyMeter { display: none; }
+@media (max-width: 540px) {
+  .topbar .brand { max-width: 100%; }
+  .topbar .brand #townTitle { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+}

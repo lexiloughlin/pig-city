@@ -286,13 +286,24 @@
     if (!button || !panel) return;
     const on = live();
     const visibilityChanged = button.hidden === on || panel.hidden === on;
-    button.hidden = panel.hidden = !on;
+    const meter = doc.getElementById('journeyMeter');
+    meter.hidden = button.hidden = panel.hidden = !on;
     if (!on) { if (visibilityChanged) host.layoutChanged?.(); return; }
     const st = P.status(state()), rq = P.requestsStatus(state());
     const sig = JSON.stringify([st.level, st.xp, st.ready, st.mode, st.pin, st.target && st.target.requirements.map(q => [q.met, q.value]), rq.active.map(q => [q.id, q.value]), rq.done]);
     if (sig === cardSig) { if (visibilityChanged) host.layoutChanged?.(); return; }
     cardSig = sig;
     const level = P.levelDef(st.level);
+    const next = st.target;
+    const pct = !next || !next.xp ? 100 : Math.min(100, Math.max(0,
+      100 * (st.xp - st.baseXp) / Math.max(1, next.xp - st.baseXp)));
+    const left = next ? next.requirements.filter(q => !q.met).length : 0;
+    const label = st.ready ? 'Claim' : !next ? 'Complete' : pct >= 100 ? left + (left === 1 ? ' goal' : ' goals') : Math.floor(pct) + '%';
+    meter.innerHTML = `<span>Lv ${st.level}</span><span>${label}</span><i><b style="width:${pct}%"></b></i>`;
+    meter.classList.toggle('ready', st.ready);
+    meter.title = `Level ${st.level} · ${level.name} · ${nf(st.xp)} XP` +
+      (next ? ` · ${next.name} at ${nf(next.xp)} XP · ${left} goals left` : ' · All playable levels complete');
+    meter.setAttribute('aria-label', (st.ready ? 'Claim reward. ' : 'Open City Journey. ') + meter.title);
     const oldButtonLabel = button.textContent;
     button.classList.toggle('ready', st.ready);
     button.innerHTML = `<span class="jlv">${st.level}</span><span class="lbl">${st.ready ? 'Claim reward' : 'City Journey'}</span>`;
@@ -610,10 +621,18 @@
   }
 
   // ------------------------------------------------------------------ building the screens once
+  const projectGates = {
+    growBtn: 'big_projects', cloverCoastBtn: 'islands', newTownBtn: 'sister_towns',
+    squeakvilleBtn: 'sister_towns', vacationBtn: 'vacation',
+  };
   function build() {
     const ctrls = doc.querySelector('.actions') || doc.querySelector('.ctrls'), goalPanel = doc.getElementById('goalPanel');
     const button = el('button', 'btn', ''); button.id = 'journeyBtn'; button.type = 'button'; button.hidden = true;
     button.onclick = () => { const st = P.status(state()); if (st.ready) claim(); else open(); };
+    const meter = el('button', '', '');
+    meter.id = 'journeyMeter'; meter.type = 'button'; meter.hidden = true;
+    meter.onclick = button.onclick;
+    (doc.querySelector('.topbar .brand') || ctrls).appendChild(meter);
     const help = doc.getElementById('helpBtn');
     if (help && help.parentNode === ctrls) ctrls.insertBefore(button, help); else if (ctrls) ctrls.appendChild(button);
     const panel = el('div', 'panel'); panel.id = 'journeyPanel'; panel.hidden = true;
@@ -645,7 +664,7 @@
     });
 
     // Big projects are a mechanic: stop the click before the game's own handler when they are still locked.
-    for (const [id, mechanic] of [['growBtn', 'big_projects'], ['newTownBtn', 'big_projects'], ['squeakvilleBtn', 'big_projects'], ['cloverCoastBtn', 'big_projects'], ['vacationBtn', 'big_projects']]) {
+    for (const [id, mechanic] of Object.entries(projectGates)) {
       const b = doc.getElementById(id);
       if (!b) continue;
       b.addEventListener('click', event => { if (!allowMechanic(mechanic, true)) { event.stopImmediatePropagation(); event.preventDefault(); } }, true);
@@ -653,12 +672,12 @@
   }
   function syncGatedButtons() {
     if (!live()) return;
-    const open = P.mechanicUnlocked(state().progression, 'big_projects');
-    for (const id of ['growBtn', 'newTownBtn', 'squeakvilleBtn', 'cloverCoastBtn', 'vacationBtn']) {
+    for (const [id, mechanic] of Object.entries(projectGates)) {
+      const open = P.mechanicUnlocked(state().progression, mechanic);
       const b = doc.getElementById(id);
       if (!b) continue;
       b.classList.toggle('jgated', !open);
-      if (!open && !b.dataset.jtitle) { b.dataset.jtitle = b.title || ' '; const level = P.unlockOf('mechanic', 'big_projects').level; b.title = `Unlocks at City Level ${level}: ${P.levelDef(level).name}`; }
+      if (!open && !b.dataset.jtitle) { b.dataset.jtitle = b.title || ' '; const level = P.unlockOf('mechanic', mechanic).level; b.title = `Unlocks at City Level ${level}: ${P.levelDef(level).name}`; }
       else if (open && b.dataset.jtitle) { b.title = b.dataset.jtitle.trim(); delete b.dataset.jtitle; }
     }
   }
