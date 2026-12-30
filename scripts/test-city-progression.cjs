@@ -21,7 +21,8 @@ function catalog(startMarker, endMarker) {
   }
   return out;
 }
-const B = Object.assign(catalog('const B = {', 'const CATS = ['), C.registry().B);
+const life = require('../assets/js/city-life');
+const B = Object.assign(catalog('const B = {', 'const CATS = ['), C.registry().B, life.B);
 const F = catalog('const F = {', 'const FOOD_CAT');
 const defOf = key => B[key] || (key.startsWith('d_') ? { district: key.slice(2), city: false } : undefined);
 
@@ -55,10 +56,10 @@ const claimId = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
     if (i) assert.ok(l.xp > P.LEVELS[i - 1].xp, 'XP rises at level ' + l.number);
     assert.equal(l.major, l.number % 5 === 0 && l.number > 0, 'every fifth level is a major milestone: ' + l.number);
   });
-  assert.equal(P.LAST_ACTIVE, 11);
+  assert.equal(P.LAST_ACTIVE, 20);
   const jobs = html.split('const JOBS = {')[1].split('\n  };')[0];
   const jobTypes = [...jobs.matchAll(/^\s*'?([a-z][a-z0-9-]*)'?:\s*\{/gm)].map(match => match[1]);
-  assert.deepEqual(new Set(P.levelDef(11).requirements[1].params.types), new Set(jobTypes.concat(C.types)), 'Commuter workplaces follow the hiring catalog');
+  assert.deepEqual(new Set(P.levelDef(11).requirements[1].params.types), new Set(jobTypes.concat(C.types,Object.keys(life.JOBS))), 'Commuter workplaces follow the hiring catalog');
   for (const l of P.LEVELS) {
     for (const req of l.requirements) {
       if (l.status === 'active') { assert.ok(P.METRICS.includes(req.metric), req.key + ' metric'); assert.ok(req.target > 0, req.key); }
@@ -132,12 +133,12 @@ const claimId = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
   assert.equal(P.claim(town, claimId(3)), null);
   const st = P.status(town);
   assert.equal(st.target.number, 2); assert.equal(st.levels[0].state, 'done'); assert.equal(st.levels[1].state, 'current'); assert.equal(st.levels[2].state, 'locked');
-  assert.equal(st.levels[11].requirements[0].evaluated, false, 'inactive levels are inspectable but not evaluated');
+  assert.equal(st.levels[20].requirements[0].evaluated, false, 'inactive levels are inspectable but not evaluated');
   // Catalog locks.
   assert.equal(P.unlocked(p, 'building', 'hutch', B.hutch), true);
   assert.equal(P.unlocked(p, 'building', 'cafe', B.cafe), false);
   assert.equal(P.gateOf(p, 'building', 'cafe', B.cafe).level, 2);
-  assert.equal(P.gateOf(p, 'building', 'office', B.office).level, 11, 'future offices open with the last playable milestone');
+  assert.equal(P.gateOf(p, 'building', 'office', B.office).level, 12, 'offices open at Tech Start-up');
   assert.equal(P.gateOf(p, 'building', 'office', B.office).plannedLevel, 12);
   assert.equal(P.unlocked(p, 'building', 'hedge', B.hedge), false);
   assert.equal(P.unlocked(p, 'building', 'd_mainst', defOf('d_mainst')), false);
@@ -233,9 +234,28 @@ let completedCampaign;
     },
     10: () => { grow(24); build('townhall', 10); build('hutch', 10, 2); employ(16); badges(15); town.stats.jobPay = 7000; },
   };
+  const city = { map: 'city' };
+  const island = () => town.islands.home.push({ id: town.islands.home.length + 1 });
+  Object.assign(steps, {
+    12: () => { grow(32); employ(18); build('factory', 12, 1, city); town.stats.jobPay = 9000; },
+    13: () => { grow(36); employ(22); build('office', 13, 1, city); town.hoods.home.push({}, {}); },
+    14: () => { grow(40); for (const t of ['tokiramen','mochibakery','misomarket']) build(t, 14, 1, city); town.stats.custPay = 300; town.roads.home.push(...Array.from({length:60}, (_,i) => i+',10')); },
+    15: () => { grow(45); employ(28); island(); build('cafe',15,6); },
+    16: () => { grow(50); build('pcse',16,1,city); town.progression.requests.done = 20; town.stats.jobPay = 15000; },
+    17: () => { grow(55); build('adamlaw',17,1,city); employ(35); },
+    18: () => { grow(60); build('bbb',18,1,city); badges(22); town.hoods.home.push({}, {}); },
+    19: () => { grow(68); build('squealtopia',19,1,city); island(); town.park = { rides: Array.from({length:5}, () => ({type:'ride'})) }; },
+    20: () => { grow(75); employ(45); island(); badges(28); },
+  });
   const xpAt = {};
   for (let n = 1; n <= P.LAST_ACTIVE; n++) {
     steps[n]();
+    if (n >= 12) {
+      build('hutch', n, 2); build('garden', n, 5);
+      build('park', n, 4); build('cafe', n, 5); build('vet', n, 3); build('tree', n, 6);
+      town.buildings.forEach(b => { b.lvl = 3; });
+      town.progression.requests.done += 5;
+    }
     const seen = P.observe(town);
     const st = P.status(town);
     assert.equal(st.target.number, n);
@@ -243,22 +263,30 @@ let completedCampaign;
     const coins = town.coins;
     const done = P.claim(town, claimId(100 + n));
     assert.equal(done.to, n); assert.equal(town.coins, coins + P.levelDef(n).coins);
-    assert.equal(!!done.newStage, n === 6 || n === 11, 'a new rank is announced when the stage changes');
+    assert.equal(!!done.newStage, n === 6 || n === 11 || n === 16, 'a new rank is announced when the stage changes');
     assert.equal(done.level.major, n % 5 === 0);
     xpAt[n] = st.xp;
     campaignSaves.push(JSON.stringify(town));
   }
+  for (const n of [10, 11]) {
+    const old = JSON.parse(campaignSaves[n - 1]);
+    old.progression.rulesVersion = 2;
+    P.ensure(old);
+    assert.ok(P.mechanicUnlocked(old.progression, 'vacation'));
+    assert.equal(P.mechanicUnlocked(old.progression, 'theme_park'), n === 11);
+    assert.equal(P.ensure(old).upgraded, false);
+  }
   completedCampaign = JSON.parse(JSON.stringify(town));
   P.ensure(completedCampaign);
-  assert.equal(completedCampaign.progression.level, 11);
-  assert.equal(P.commutersOf(completedCampaign).length, 6);
+  assert.equal(completedCampaign.progression.level, 20);
+  assert.equal(P.commutersOf(JSON.parse(campaignSaves[10])).length, 6);
   assert.equal(P.claim(completedCampaign, claimId(111)), null);
   assert.equal(completedCampaign.coins, town.coins);
   assert.equal(P.unlocked(completedCampaign.progression, 'building', 'factory', B.factory), true);
   assert.equal(P.nextLevel(town.progression), null, 'the pathway stops at the last active level');
   assert.equal(P.status(town).pathwayComplete, true);
   // After the last active level nothing in today's catalog stays locked.
-  for (const key of Object.keys(B)) assert.ok(P.unlocked(town.progression, 'building', key, defOf(key)), key + ' should be open after level 11');
+  for (const key of Object.keys(B)) assert.ok(P.unlocked(town.progression, 'building', key, defOf(key)), key + ' should be open after level 20');
   for (const key of Object.keys(F)) assert.ok(P.unlocked(town.progression, 'furniture', key, F[key]), key);
   if (process.env.PIGCITY_VERBOSE) console.log('XP when each level was claimed in the scripted campaign:', xpAt);
 }
@@ -438,6 +466,15 @@ async function migration() {
     // Compare the effective schema after replaying all immutable migrations.
     // ---- definitions match the game ----
     await role('anon');
+    assert.deepEqual((await run('select building_type,level,beds from public.city_home_levels order by 1,2')).map(r=>r.beds),Object.keys(life.beds).sort().flatMap(k=>life.beds[k]));
+    const catalog = await run('select * from public.city_life_catalog order by building_type');
+    assert.equal(catalog.length,20);
+    for(const row of catalog) {
+      const d=life.byType[row.building_type];
+      assert.deepEqual([row.name,row.cost,row.job_title,row.opens,row.closes,row.spend,row.program,row.unlock_level],
+        [d.name,d.cost,d.job,d.start,d.end,d.spend,d.menu.split('|'),d.level]);
+    }
+    await assert.rejects(run("update public.city_home_levels set beds=99"),/permission denied/);
     const stages = await run('select * from public.city_development_stages order by stage_number');
     assert.deepEqual(stages.map(s => [s.stage_number, s.stage_key, s.name, s.level_from, s.level_to]), P.STAGES.map(s => [s.number, s.key, s.name, s.from, s.to]));
     const levels = await run('select * from public.city_level_definitions order by level_number');
@@ -656,15 +693,15 @@ async function migration() {
     assert.equal(r.verified_level, 4);
 
     // Bob cannot sync or read Alice's town.
-    // A full 1→11 campaign verifies from its saved town. A repeated sync grants one reward.
+    // A full 1→20 campaign verifies from its saved town. A repeated sync grants one reward.
     const [{ id: commuterId }] = await run("insert into public.towns (player_id,name,state,pig_count,building_count,coins) values ($1,'Commuter',$2::jsonb,5,5,100) returning id", [alice, campaignSaves[0]]);
     for (const [i, snapshot] of campaignSaves.entries()) {
       const version = i === 0 ? 1 : (await run('select public.save_town($1,$2,$3::jsonb) v', [commuterId, i, snapshot]))[0].v;
       const result = (await run('select public.sync_city_progression($1,$2) r', [commuterId, version]))[0].r;
       assert.equal(result.verified_level, i + 1);
     }
-    const retry = (await run('select public.sync_city_progression($1,11) r', [commuterId]))[0].r;
-    assert.equal(retry.verified_level, 11);
+    const retry = (await run('select public.sync_city_progression($1,20) r', [commuterId]))[0].r;
+    assert.equal(retry.verified_level, 20);
     assert.deepEqual(await run('select amount,claim_id from public.city_reward_claims where town_id=$1 and level_number=11', [commuterId]), [{amount: 120, claim_id: claimId(111)}]);
     assert.equal((await run("select level_number from public.city_unlock_records where town_id=$1 and unlock_key='building:factory'", [commuterId]))[0].level_number, 11);
     await role('authenticated', bob);
