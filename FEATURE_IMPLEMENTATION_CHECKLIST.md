@@ -178,3 +178,13 @@ Work through these gates in order. Link evidence from the feature change, and re
 | I | Coverage, architecture, ERD, dictionary, dependencies, economy, owner reports, roadmap and migration history describe the contracts and remaining gaps. |
 
 All three forward migrations were applied to staging and production after isolated verification. Four hosted rollback-only fixture groups and full-row preservation checks passed on each. See [migration history](DATABASE_MIGRATION_HISTORY.md#december-20-accuracy-repairs).
+
+
+## Pig City Mobile (December 29)
+
+| Gate | Evidence |
+| --- | --- |
+| A–E, G | Runtime presentation only, with device preferences and a public-asset cache. Reuses existing game actions, local checkpoint and cloud authority, no new persistent gameplay data, economy events, schema, migration, backend or history. See MOBILE.md. |
+| F | Phone shell adapts the existing DOM, build and rail controls, movement and canvas; same game and entity identities. |
+| H | Dedicated isolated phone-layout/touch/cache regression and existing desktop shell test are checked in. Physical iPhone/Android, live save/reopen and authenticated second-device restore remain release checks; no live database changes. |
+| I | MOBILE.md documents installation, backup and offline behavior. Database architecture/ERD/dictionary/migration and economy unchanged. |
